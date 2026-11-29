@@ -92,7 +92,9 @@ export default function TeamSection() {
             <li
               key={member.slug}
               // slide = min(80vw, 420px); the list pads half the leftover space each side, so it is centred
-              className="flex w-[80vw] max-w-[420px] shrink-0 snap-center flex-col items-center md:w-auto md:max-w-none"
+              // relative: keeps the sr-only name inside the slider; without it the off-screen
+              // slide's name widened the whole phone page
+              className="relative flex w-[80vw] max-w-[420px] shrink-0 snap-center flex-col items-center md:w-auto md:max-w-none"
             >
               <div className="relative h-[480px] w-full sm:h-[540px]">
                 {/* the strap fades in from the page colour instead of starting with a hard edge */}
