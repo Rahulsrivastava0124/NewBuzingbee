@@ -26,6 +26,70 @@ import { LoadingState, PageHeader } from "../components/common";
 import DataTable from "../components/DataTable";
 import { Modal } from "./finance/shared";
 import { PAYMENT_METHODS, dateToApi, money, toInputDate } from "./finance/format";
+import QRCode from "qrcode";
+
+// UPI QR for paying a user's expenses: scan with any UPI app and the payee and amount
+// are filled in. Uses the UPI ID they saved in Settings > Payment details.
+function UpiQr({ user, amount }) {
+  const upiId = user.payment?.upiId || "";
+  const name = user.payment?.bankAccountName || user.username;
+  const amt = Number(amount) > 0 ? Number(amount).toFixed(2) : "";
+  const link = upiId
+    ? "upi://pay?" +
+      [
+        ["pa", upiId],
+        ["pn", name],
+        ["am", amt],
+        ["cu", "INR"],
+        ["tn", "Expense reimbursement"],
+      ]
+        .filter(([, v]) => v)
+        // keep "@" literal: some UPI apps don't decode %40 in the payee address
+        .map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%40/g, "@")}`)
+        .join("&")
+    : "";
+  const [qr, setQr] = useState({ link: "", url: "" });
+  useEffect(() => {
+    if (!link) return;
+    let live = true;
+    QRCode.toDataURL(link, { margin: 1, width: 220 })
+      .then((url) => live && setQr({ link, url }))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [link]);
+
+  if (!upiId) {
+    return (
+      <Alert severity="info">
+        {user.username} hasn&apos;t saved a UPI ID yet. They can add it in Settings › Payment details to get a
+        pay-by-QR code here.
+      </Alert>
+    );
+  }
+  return (
+    <Stack direction="row" spacing={2} alignItems="center" sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 1 }}>
+      {qr.link === link && qr.url ? (
+        <Box component="img" src={qr.url} alt={`UPI QR code to pay ${name}`} sx={{ width: 140, height: 140 }} />
+      ) : (
+        <Box sx={{ width: 140, height: 140 }} />
+      )}
+      <Box sx={{ minWidth: 0 }}>
+        <Typography sx={{ fontWeight: 600 }}>Scan to pay with UPI</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ wordBreak: "break-all" }}>
+          {name} · {upiId}
+        </Typography>
+        <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 600 }}>
+          {amt ? money(Number(amt)) : "Enter an amount to add it to the QR"}
+        </Typography>
+        <Typography variant="caption" color="text.secondary">
+          After paying, press Record payment.
+        </Typography>
+      </Box>
+    </Stack>
+  );
+}
 
 const ROLE_COLORS = { super: "warning", admin: "primary", team: "default" };
 const ROLE_LABELS = { super: "Super admin", admin: "Admin", team: "Team" };
@@ -512,6 +576,7 @@ export default function Users() {
                 onChange={setPay("amount")}
                 slotProps={{ htmlInput: { min: 0.01, step: "any" } }}
               />
+              <UpiQr user={paying.user} amount={paying.amount} />
               <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
                 <TextField select label="Paid via" value={paying.method} onChange={setPay("method")}>
                   {PAYMENT_METHODS.map(([v, l]) => (

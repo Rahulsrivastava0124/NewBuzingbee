@@ -323,9 +323,15 @@ const updatePaymentDetails = async (req, res) => {
 };
 
 // Team members (used by the "managed by" dropdown AND the user-management page)
-const listAdmins = async (_req, res) => {
+const listAdmins = async (req, res) => {
   try {
-    const admins = await Admin.find({}, "username email phone services role showBills createdAt").sort({
+    // Only the super admin (who pays expense wallets) also gets each person's UPI
+    // ID and account name, to show a pay-by-UPI QR code
+    const fields = "username email phone services role showBills createdAt";
+    const admins = await Admin.find(
+      {},
+      req.admin?.role === "super" ? `${fields} payment.upiId payment.bankAccountName` : fields,
+    ).sort({
       role: 1,
       username: 1,
     });
