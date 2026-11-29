@@ -31,6 +31,8 @@ import { Check, FileText, Paperclip, Pencil, Plus, Printer, Receipt, Upload, X }
 // Same limits as the server (Backend/middleware/uploadMiddleware.js)
 const INVOICE_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
 const INVOICE_MAX_MB = 8;
+// value of the "Custom category…" choice; the typed name replaces it on save
+const CUSTOM = "__custom__";
 const fileSize = (bytes) =>
   bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
@@ -85,6 +87,7 @@ export default function Expenses() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
+  const [usedCategories, setUsedCategories] = useState([]);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -109,6 +112,7 @@ export default function Expenses() {
       setExpenses(data.expenses || []);
       setByCategory(data.byCategory || []);
       setTotalAmount(data.totalAmount || 0);
+      setUsedCategories(data.categories || []);
       setError("");
     } catch (e) {
       if (req === latest.current) setError(e.message);
@@ -131,10 +135,18 @@ export default function Expenses() {
     let savedId = editing._id;
     try {
       // the invoice fields are sent separately, not with the expense
-      const { _id, invoice, invoiceFile, removeInvoice, ...fields } = editing;
+      const { _id, invoice, invoiceFile, removeInvoice, customCategory, approved, ...fields } = editing;
+      delete fields.ownerName; // display only
       const body = { ...fields, spentAt: dateToApi(editing.spentAt) };
-      if (_id) {
-        // paid-from can't change after creation; the server ignores it
+      if (fields.category === CUSTOM) {
+        body.category = (customCategory || "").trim().replace(/\s+/g, " ").toLowerCase();
+        if (!body.category) throw new Error("Type a name for the custom category");
+      }
+      if (_id && approved) {
+        // approved: only the amount and who paid it can change
+        await financeAPI.expenses.update(_id, { amount: fields.amount, paidFrom: fields.paidFrom });
+      } else if (_id) {
+        // paid-from can't change while it waits for approval; the server ignores it
         delete body.paidFrom;
         await financeAPI.expenses.update(_id, body);
       } else {
@@ -224,6 +236,16 @@ export default function Expenses() {
 
   const set = (k) => (e) => setEditing({ ...editing, [k]: e.target.value });
 
+  // Built-in categories plus any custom ones already used
+  const categoryOptions = [...new Set([...EXPENSE_CATEGORIES, ...usedCategories])];
+  // the form also keeps the edited expense's own category, even if the list doesn't have it
+  // approved expense: every field except amount and paid-from is read-only
+  const locked = Boolean(editing?.approved);
+  const formCategories =
+    editing && editing.category && editing.category !== CUSTOM && !categoryOptions.includes(editing.category)
+      ? [...categoryOptions, editing.category]
+      : categoryOptions;
+
   // Super admin can edit any expense; admin/team only while it is still pending
   // (their edit sends it back for approval)
   const canEdit = (x) => isSuper || (x.status || "approved") === "pending";
@@ -239,6 +261,10 @@ export default function Expenses() {
       spentAt: toInputDate(x.spentAt),
       note: x.note || "",
       invoice: x.invoice || null,
+      // approved ones only allow amount + paid from (company or the person's own wallet)
+      approved: !["pending", "rejected", "cancelled"].includes(x.status || "approved"),
+      paidFrom: x.spentBy ? "mine" : "company",
+      ownerName: x.spentBy?.username || x.createdBy?.username || "",
     });
   };
 
@@ -367,7 +393,7 @@ export default function Expenses() {
               sx={{ minWidth: 200, width: { md: "auto" } }}
             >
               <MenuItem value="all">All categories</MenuItem>
-              {EXPENSE_CATEGORIES.map((c) => (
+              {categoryOptions.map((c) => (
                 <MenuItem key={c} value={c}>
                   {titleCase(c)}
                 </MenuItem>
@@ -451,8 +477,15 @@ export default function Expenses() {
         <Modal title={editing._id ? "Edit expense" : "Add expense"} busy={saving} onClose={() => setEditing(null)}>
           <Box component="form" onSubmit={save}>
             <Grid container spacing={2} sx={{ pt: 1 }}>
+              {editing.approved && (
+                <Grid size={12}>
+                  <Alert severity="info">
+                    This expense is approved. Only the amount and who paid it can be changed.
+                  </Alert>
+                </Grid>
+              )}
               <Grid size={12}>
-                <TextField label="Title" required value={editing.title} onChange={set("title")} />
+                <TextField label="Title" required disabled={locked} value={editing.title} onChange={set("title")} />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
@@ -468,22 +501,40 @@ export default function Expenses() {
                 <TextField
                   type="date"
                   label="Date"
+                  disabled={locked}
                   value={editing.spentAt}
                   onChange={set("spentAt")}
                   slotProps={{ inputLabel: { shrink: true } }}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField select label="Category" value={editing.category} onChange={set("category")}>
-                  {EXPENSE_CATEGORIES.map((c) => (
+                <TextField select label="Category" disabled={locked} value={editing.category} onChange={set("category")}>
+                  {formCategories.map((c) => (
                     <MenuItem key={c} value={c}>
                       {titleCase(c)}
                     </MenuItem>
                   ))}
+                  <MenuItem value={CUSTOM} sx={{ borderTop: 1, borderColor: "divider", fontWeight: 600 }}>
+                    + Custom category…
+                  </MenuItem>
                 </TextField>
               </Grid>
+              {editing.category === CUSTOM && (
+                <Grid size={12}>
+                  <TextField
+                    label="Custom category"
+                    required
+                    autoFocus
+                    value={editing.customCategory || ""}
+                    onChange={set("customCategory")}
+                    placeholder="e.g. Domain, Printing, Courier"
+                    helperText="Saved with this expense and offered in the list next time"
+                    slotProps={{ htmlInput: { maxLength: 40 } }}
+                  />
+                </Grid>
+              )}
               <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField select label="Paid via" value={editing.method} onChange={set("method")}>
+                <TextField select label="Paid via" disabled={locked} value={editing.method} onChange={set("method")}>
                   {PAYMENT_METHODS.map(([v, l]) => (
                     <MenuItem key={v} value={v}>
                       {l}
@@ -491,6 +542,16 @@ export default function Expenses() {
                   ))}
                 </TextField>
               </Grid>
+              {editing.approved && (
+                <Grid size={12}>
+                  <TextField select label="Paid from" value={editing.paidFrom} onChange={set("paidFrom")}>
+                    <MenuItem value="company">Company wallet</MenuItem>
+                    <MenuItem value="mine" disabled={!editing.ownerName}>
+                      {editing.ownerName ? `${editing.ownerName}'s own expense wallet` : "Own expense wallet"}
+                    </MenuItem>
+                  </TextField>
+                </Grid>
+              )}
               {!isSuper && !editing._id && (
                 <Grid size={12}>
                   <TextField select label="Paid from" value={editing.paidFrom} onChange={set("paidFrom")}>
@@ -500,10 +561,10 @@ export default function Expenses() {
                 </Grid>
               )}
               <Grid size={12}>
-                <TextField label="Vendor" value={editing.vendor} onChange={set("vendor")} />
+                <TextField label="Vendor" disabled={locked} value={editing.vendor} onChange={set("vendor")} />
               </Grid>
               <Grid size={12}>
-                <TextField label="Note" value={editing.note} onChange={set("note")} />
+                <TextField label="Note" disabled={locked} value={editing.note} onChange={set("note")} />
               </Grid>
               <Grid size={12}>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>

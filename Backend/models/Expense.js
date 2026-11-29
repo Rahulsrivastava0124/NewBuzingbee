@@ -3,19 +3,13 @@ const mongoose = require("mongoose");
 const expenseSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true },
+    // One of the built-in categories (software, hosting, marketing, salary, freelancer,
+    // office, travel, tax, other) or a custom one typed in the admin panel
     category: {
       type: String,
-      enum: [
-        "software",
-        "hosting",
-        "marketing",
-        "salary",
-        "freelancer",
-        "office",
-        "travel",
-        "tax",
-        "other",
-      ],
+      trim: true,
+      lowercase: true,
+      maxlength: 40,
       default: "other",
     },
     amount: { type: Number, required: true, min: 0.01 },

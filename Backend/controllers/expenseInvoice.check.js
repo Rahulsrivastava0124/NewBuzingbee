@@ -3,6 +3,7 @@ const assert = require("assert");
 const express = require("express");
 const Expense = require("../models/Expense");
 const ExpenseInvoice = require("../models/ExpenseInvoice");
+const LedgerEntry = require("../models/LedgerEntry");
 const { uploadInvoice } = require("../middleware/uploadMiddleware");
 const expense = require("./expenseController");
 
@@ -23,6 +24,8 @@ ExpenseInvoice.findOne = async () => stored;
 ExpenseInvoice.deleteMany = async () => {
   stored = null;
 };
+LedgerEntry.deleteMany = async () => {};
+LedgerEntry.findOneAndUpdate = async () => {};
 
 const app = express();
 app.use((req, _res, next) => {
@@ -33,6 +36,7 @@ app.use((req, _res, next) => {
 app.get("/e/:id/invoice", expense.getExpenseInvoice);
 app.post("/e/:id/invoice", uploadInvoice("invoice"), expense.uploadExpenseInvoice);
 app.delete("/e/:id/invoice", expense.deleteExpenseInvoice);
+app.put("/e/:id", express.json(), expense.updateExpense);
 
 const PDF = Buffer.from("%PDF-1.7\n1 0 obj << >> endobj\n%%EOF");
 const HTML = Buffer.from("<html><script>alert(1)</script></html>");
@@ -92,6 +96,41 @@ const upload = (base, as, bytes, type, name) => {
     assert.strictEqual(res.status, 200);
     assert.strictEqual(row.invoice, null);
     assert.strictEqual(stored, null);
+
+    // approved expense: the super admin may change only the amount and who paid it
+    const put = (as, body) =>
+      fetch(`${base}/e/${row._id}`, {
+        method: "PUT",
+        headers: { "x-as": as, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    reset("approved");
+    res = await put(`${OTHER}:super`, { title: "Changed", note: "x", vendor: "y", amount: 300, paidFrom: "company" });
+    assert.strictEqual(res.status, 200, await res.clone().text());
+    assert.strictEqual(row.title, "Domain"); // other fields untouched
+    assert.strictEqual(row.note, "");
+    assert.strictEqual(row.amount, 300);
+    assert.strictEqual(row.spentBy, null); // moved to the company wallet
+    assert.strictEqual(row.status, "approved");
+    res = await put(`${OTHER}:super`, { paidFrom: "mine" });
+    assert.strictEqual(String(row.spentBy), OWNER); // back to the person who entered it
+    res = await put(`${OTHER}:super`, { amount: 0 });
+    assert.strictEqual(res.status, 400);
+    res = await put(`${OTHER}:super`, { paidFrom: "someone-else" });
+    assert.strictEqual(res.status, 400);
+    // admin/team still can't touch it once approved
+    res = await put(`${OWNER}:admin`, { amount: 1 });
+    assert.strictEqual(res.status, 400);
+
+    // custom categories: tidied and lower-cased; empty means "other"; junk is refused
+    assert.strictEqual(expense.cleanCategory("  Domain   Renewal "), "domain renewal");
+    assert.strictEqual(expense.cleanCategory("hosting"), "hosting");
+    assert.strictEqual(expense.cleanCategory(""), "other");
+    assert.strictEqual(expense.cleanCategory(undefined), "other");
+    assert.strictEqual(expense.cleanCategory("   "), null);
+    assert.strictEqual(expense.cleanCategory("x".repeat(41)), null);
+    assert.strictEqual(expense.cleanCategory({ $ne: 1 }), null);
+    assert.strictEqual(new Expense({ title: "t", amount: 1, category: "Courier" }).validateSync(), undefined);
 
     console.log("expenseInvoice checks passed");
   } finally {
