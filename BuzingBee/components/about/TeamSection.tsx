@@ -29,6 +29,13 @@ export default function TeamSection() {
   // so there they only sway and auto-flip
   const [isPhone, setIsPhone] = useState(false);
   const phoneRef = useRef(false);
+  // scroll only the slider (not the page) so badge i lands in the middle
+  const slideTo = (i: number) => {
+    const list = listRef.current;
+    const item = list?.children[i] as HTMLElement | undefined;
+    if (!list || !item) return;
+    list.scrollTo({ left: item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2, behavior: "smooth" });
+  };
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
     const update = () => {
@@ -50,11 +57,18 @@ export default function TeamSection() {
     io.observe(list);
     let step = 0; // even = flip to the back, odd = flip back to the front
     let card = 0;
+    let phoneStep = 0; // phones: 0 = flip, 1 = flip back, 2 = slide to the next badge
     const timer = window.setInterval(() => {
       if (!visible.current || paused.current || document.hidden) return;
-      // phones show one badge at a time, so only the one in view flips
-      const i = phoneRef.current ? activeRef.current : card;
-      setFlips((cur) => cur.map((n, k) => (k === i ? n + 1 : n)));
+      if (phoneRef.current) {
+        // phones show one badge at a time: flip the one in view, flip it back, then slide on
+        const i = activeRef.current;
+        if (phoneStep === 2) slideTo((i + 1) % team.length);
+        else setFlips((cur) => cur.map((n, k) => (k === i ? n + 1 : n)));
+        phoneStep = (phoneStep + 1) % 3;
+        return;
+      }
+      setFlips((cur) => cur.map((n, k) => (k === card ? n + 1 : n)));
       step += 1;
       if (step % 2 === 0) card = (card + 1) % team.length; // back on its front: move on
     }, FLIP_STEP_MS);
@@ -134,13 +148,7 @@ export default function TeamSection() {
               type="button"
               aria-label={`Show ${member.name}`}
               aria-current={active === i}
-              onClick={() => {
-                const list = listRef.current;
-                const item = list?.children[i] as HTMLElement | undefined;
-                if (!list || !item) return;
-                // scroll only the slider (not the page) so the badge lands in the middle
-                list.scrollTo({ left: item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2, behavior: "smooth" });
-              }}
+              onClick={() => slideTo(i)}
               className={`h-2 rounded-full transition-all ${active === i ? "w-6 bg-[#fdb905]" : "w-2 bg-ink/20"}`}
             />
           ))}
