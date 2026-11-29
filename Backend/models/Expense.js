@@ -40,6 +40,16 @@ const expenseSchema = new mongoose.Schema(
     },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", default: null },
     reviewedAt: { type: Date, default: null },
+    // Details of the attached invoice/receipt; the file itself is in ExpenseInvoice
+    invoice: {
+      type: {
+        filename: String,
+        mimetype: String,
+        size: Number,
+        uploadedAt: Date,
+      },
+      default: null,
+    },
   },
   { timestamps: true },
 );

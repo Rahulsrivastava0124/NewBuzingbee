@@ -6,6 +6,7 @@ const expense = require("../controllers/expenseController");
 const expenseWallet = require("../controllers/expenseWalletController");
 const wallet = require("../controllers/walletController");
 const loan = require("../controllers/loanController");
+const { uploadInvoice } = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
 
@@ -41,6 +42,9 @@ router.delete("/expenses/:id", expense.deleteExpense);
 router.post("/expenses/:id/approve", requireSuper, expense.approveExpense);
 router.post("/expenses/:id/reject", requireSuper, expense.rejectExpense);
 router.post("/expenses/:id/cancel", expense.cancelExpense);
+router.get("/expenses/:id/invoice", expense.getExpenseInvoice);
+router.post("/expenses/:id/invoice", uploadInvoice("invoice"), expense.uploadExpenseInvoice);
+router.delete("/expenses/:id/invoice", expense.deleteExpenseInvoice);
 
 // Per-person expense wallets: super admin pays people, everyone sees their own
 router.get("/expense-wallets", requireSuper, expenseWallet.getExpenseWallets);

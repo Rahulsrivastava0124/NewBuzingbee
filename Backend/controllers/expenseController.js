@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Expense = require("../models/Expense");
 const LedgerEntry = require("../models/LedgerEntry");
+const ExpenseInvoice = require("../models/ExpenseInvoice");
 const { errorDetail } = require("../utils/errors");
 
 const fail = (res, message, error, code = 500) =>
@@ -181,6 +182,7 @@ const deleteExpense = async (req, res) => {
     }
     await expense.deleteOne();
     await LedgerEntry.deleteMany({ refType: "expense", refId: expense._id });
+    await ExpenseInvoice.deleteMany({ expense: expense._id });
     return res.json({ success: true, message: "Expense deleted" });
   } catch (error) {
     return fail(res, "Failed to delete expense", error);
@@ -231,8 +233,96 @@ const cancelExpense = async (req, res) => {
   }
 };
 
+// Invoice file: anyone who can see the expense may view it; adding, replacing or
+// removing it follows the same rule as editing (super admin always, others while pending)
+const findForInvoice = async (req, res, forChange) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    res.status(404).json({ success: false, message: "Expense not found" });
+    return null;
+  }
+  const expense = await Expense.findOne({ _id: req.params.id, ...ownScope(req) });
+  if (!expense) {
+    res.status(404).json({ success: false, message: "Expense not found" });
+    return null;
+  }
+  if (forChange && !canChange(isSuper(req), expense)) {
+    res.status(400).json({ success: false, message: LOCKED });
+    return null;
+  }
+  return expense;
+};
+
+// a safe, short file name for the download header
+const cleanFilename = (name) =>
+  String(name || "invoice")
+    .replace(/[^\w.\- ]+/g, "_")
+    .slice(0, 120) || "invoice";
+
+// POST /expenses/:id/invoice (multipart, field "invoice") — adds or replaces it
+const uploadExpenseInvoice = async (req, res) => {
+  try {
+    const expense = await findForInvoice(req, res, true);
+    if (!expense) return;
+    const meta = {
+      filename: cleanFilename(req.file.originalname),
+      mimetype: req.file.mimetype,
+      size: req.file.size,
+      uploadedAt: new Date(),
+    };
+    await ExpenseInvoice.findOneAndUpdate(
+      { expense: expense._id },
+      { expense: expense._id, data: req.file.buffer, ...meta, uploadedBy: req.admin.id },
+      { upsert: true },
+    );
+    expense.invoice = meta;
+    await expense.save();
+    return res.json({ success: true, invoice: meta });
+  } catch (error) {
+    return fail(res, "Failed to upload invoice", error);
+  }
+};
+
+// GET /expenses/:id/invoice — sends the file to a signed-in user who can see the expense
+const getExpenseInvoice = async (req, res) => {
+  try {
+    const expense = await findForInvoice(req, res, false);
+    if (!expense) return;
+    const file = await ExpenseInvoice.findOne({ expense: expense._id });
+    if (!file) {
+      return res.status(404).json({ success: false, message: "No invoice uploaded" });
+    }
+    res.set({
+      "Content-Type": file.mimetype,
+      "Content-Length": file.data.length,
+      "Content-Disposition": `inline; filename="${cleanFilename(file.filename)}"`,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    });
+    return res.send(file.data);
+  } catch (error) {
+    return fail(res, "Failed to load invoice", error);
+  }
+};
+
+// DELETE /expenses/:id/invoice
+const deleteExpenseInvoice = async (req, res) => {
+  try {
+    const expense = await findForInvoice(req, res, true);
+    if (!expense) return;
+    await ExpenseInvoice.deleteMany({ expense: expense._id });
+    expense.invoice = null;
+    await expense.save();
+    return res.json({ success: true });
+  } catch (error) {
+    return fail(res, "Failed to remove invoice", error);
+  }
+};
+
 module.exports = {
   getExpenses,
+  uploadExpenseInvoice,
+  getExpenseInvoice,
+  deleteExpenseInvoice,
   cancelExpense,
   createExpense,
   updateExpense,

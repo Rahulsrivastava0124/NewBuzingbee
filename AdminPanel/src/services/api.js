@@ -740,6 +740,26 @@ export const financeAPI = {
     reject: (id) => financeRequest(`/expenses/${id}/reject`, { method: "POST" }),
     // Owner withdraws a pending expense
     cancel: (id) => financeRequest(`/expenses/${id}/cancel`, { method: "POST" }),
+    // Invoice file (PDF or photo). Viewing returns a Blob, since the file is
+    // private and needs the sign-in header (a plain link can't send it)
+    uploadInvoice: async (id, file) => {
+      const formData = new FormData();
+      formData.append("invoice", file);
+      const response = await fetch(`${API_BASE_URL}/finance/expenses/${id}/invoice`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${getAuthToken()}` },
+        body: formData,
+      });
+      return handleResponse(response);
+    },
+    getInvoice: async (id) => {
+      const response = await fetch(`${API_BASE_URL}/finance/expenses/${id}/invoice`, {
+        headers: { Authorization: `Bearer ${getAuthToken()}` },
+      });
+      if (!response.ok) await handleResponse(response); // throws with the server's message
+      return response.blob();
+    },
+    removeInvoice: (id) => financeRequest(`/expenses/${id}/invoice`, { method: "DELETE" }),
   },
 
   // Per-person expense wallets (list + pay are super admin only)

@@ -187,6 +187,7 @@ All routes need `Authorization: Bearer <token>` and live under `/api/finance`.
 | DELETE | `/payments/:id` | Remove a payment (recalculates the invoice) |
 | GET / POST | `/expenses` | List / create (debits the wallet) |
 | PUT / DELETE | `/expenses/:id` | Update / delete (ledger stays in sync) |
+| GET / POST / DELETE | `/expenses/:id/invoice` | View / upload (multipart field `invoice`: PDF, PNG, JPEG or WebP, max 8 MB) / remove the invoice file |
 | GET / POST | `/wallet` | Ledger with running balance / manual credit or debit |
 | DELETE | `/wallet/:id` | Delete a manual entry |
 

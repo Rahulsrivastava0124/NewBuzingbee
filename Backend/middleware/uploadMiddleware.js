@@ -1,5 +1,5 @@
 const multer = require("multer");
-const { sniffImageType } = require("../utils/imageSniff");
+const { sniffImageType, sniffInvoiceType } = require("../utils/imageSniff");
 const storage = multer.memoryStorage();
 
 const rawBlogUpload = multer({
@@ -63,7 +63,44 @@ const uploadLogo = multer({
   },
 });
 
+// Expense invoices: PDF or photo (PNG, JPEG, WebP), 8 MB cap. The content is
+// checked too, since the declared type comes from the client.
+const INVOICE_MAX_MB = 8;
+const rawInvoiceUpload = multer({
+  storage,
+  limits: { fileSize: INVOICE_MAX_MB * 1024 * 1024 },
+});
+
+const uploadInvoice = (field) => [
+  (req, res, next) =>
+    rawInvoiceUpload.single(field)(req, res, (error) => {
+      if (!error) return next();
+      return res.status(400).json({
+        success: false,
+        message:
+          error.code === "LIMIT_FILE_SIZE"
+            ? `Invoice must be ${INVOICE_MAX_MB} MB or smaller`
+            : error.message,
+      });
+    }),
+  (req, res, next) => {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: "Choose an invoice file to upload" });
+    }
+    const detected = sniffInvoiceType(req.file.buffer);
+    if (!detected) {
+      return res.status(400).json({
+        success: false,
+        message: "Invoice must be a PDF, PNG, JPEG or WebP file",
+      });
+    }
+    req.file.mimetype = detected;
+    return next();
+  },
+];
+
 module.exports = {
+  uploadInvoice,
   verifyImageContent,
   uploadBlogImage,
   uploadLogo,

@@ -26,7 +26,13 @@ import {
   titleCase,
   toInputDate,
 } from "./format";
-import { Check, Plus, Printer, Receipt, X } from "lucide-react";
+import { Check, FileText, Paperclip, Pencil, Plus, Printer, Receipt, Upload, X } from "lucide-react";
+
+// Same limits as the server (Backend/middleware/uploadMiddleware.js)
+const INVOICE_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
+const INVOICE_MAX_MB = 8;
+const fileSize = (bytes) =>
+  bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
 const blank = () => ({
   title: "",
@@ -120,17 +126,74 @@ export default function Expenses() {
     e.preventDefault();
     setSaving(true);
     setFormError("");
+    // set once the expense itself is saved, so a failed invoice upload can be retried
+    // as an edit instead of creating the expense twice
+    let savedId = editing._id;
     try {
-      const body = { ...editing, spentAt: dateToApi(editing.spentAt) };
-      await financeAPI.expenses.create(body);
+      // the invoice fields are sent separately, not with the expense
+      const { _id, invoice, invoiceFile, removeInvoice, ...fields } = editing;
+      const body = { ...fields, spentAt: dateToApi(editing.spentAt) };
+      if (_id) {
+        // paid-from can't change after creation; the server ignores it
+        delete body.paidFrom;
+        await financeAPI.expenses.update(_id, body);
+      } else {
+        const created = await financeAPI.expenses.create(body);
+        savedId = created.expense?._id;
+      }
+      if (invoiceFile && savedId) {
+        await financeAPI.expenses.uploadInvoice(savedId, invoiceFile);
+      } else if (removeInvoice && invoice && savedId) {
+        await financeAPI.expenses.removeInvoice(savedId);
+      }
       setEditing(null);
-      notify(isSuper ? "Expense saved" : "Expense sent to the super admin for approval", "success");
+      const done = _id ? "Expense updated" : "Expense saved";
+      notify(isSuper ? done : "Expense sent to the super admin for approval", "success");
       await load();
     } catch (err) {
-      setFormError(err.message);
+      if (savedId && !editing._id) {
+        // the expense was created but the invoice failed: keep the form open as an edit
+        setEditing((cur) => ({ ...cur, _id: savedId }));
+        setFormError(`Expense saved, but the invoice was not uploaded: ${err.message}`);
+        load();
+      } else {
+        setFormError(err.message);
+      }
     } finally {
       setSaving(false);
     }
+  };
+
+  // Invoices are private, so they are fetched with the sign-in header and opened
+  // from a temporary blob link. The tab is opened first so popup blockers allow it.
+  const viewInvoice = async (x) => {
+    const win = window.open("", "_blank");
+    try {
+      const blob = await financeAPI.expenses.getInvoice(x._id);
+      const url = URL.createObjectURL(blob);
+      if (win) win.location.href = url;
+      else window.location.assign(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      win?.close();
+      notify(err.message, "error");
+    }
+  };
+
+  const pickInvoice = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // lets the same file be picked again after removing it
+    if (!file) return;
+    if (!INVOICE_TYPES.includes(file.type)) {
+      setFormError("Invoice must be a PDF, PNG, JPEG or WebP file");
+      return;
+    }
+    if (file.size > INVOICE_MAX_MB * 1024 * 1024) {
+      setFormError(`Invoice must be ${INVOICE_MAX_MB} MB or smaller`);
+      return;
+    }
+    setFormError("");
+    setEditing((cur) => ({ ...cur, invoiceFile: file, removeInvoice: false }));
   };
 
   const review = async (x, approve) => {
@@ -160,6 +223,24 @@ export default function Expenses() {
   };
 
   const set = (k) => (e) => setEditing({ ...editing, [k]: e.target.value });
+
+  // Super admin can edit any expense; admin/team only while it is still pending
+  // (their edit sends it back for approval)
+  const canEdit = (x) => isSuper || (x.status || "approved") === "pending";
+  const startEdit = (x) => {
+    setFormError("");
+    setEditing({
+      _id: x._id,
+      title: x.title || "",
+      category: x.category || "other",
+      amount: String(x.amount ?? ""),
+      vendor: x.vendor || "",
+      method: x.method || "bank-transfer",
+      spentAt: toInputDate(x.spentAt),
+      note: x.note || "",
+      invoice: x.invoice || null,
+    });
+  };
 
   if (loading) return <LoadingState text="Loading expenses..." />;
 
@@ -324,34 +405,50 @@ export default function Expenses() {
             </TextField>
           </TableToolbar>
         }
-        // Pending expenses only: the super admin approves or rejects, the owner can cancel
-        actions={(x) =>
-          x.status === "pending" &&
-          (isSuper ? (
-            <>
-              <Tooltip title="Approve">
-                <IconButton size="small" color="success" aria-label={`Approve ${x.title}`} onClick={() => review(x, true)}>
-                  <Check />
+        // Edit (see canEdit); pending ones also get approve/reject (super) or cancel (owner)
+        actions={(x) => (
+          <>
+            {x.invoice && (
+              <Tooltip title={`View invoice (${x.invoice.filename})`}>
+                <IconButton size="small" aria-label={`View invoice for ${x.title}`} onClick={() => viewInvoice(x)}>
+                  <Paperclip />
                 </IconButton>
               </Tooltip>
-              <Tooltip title="Reject">
-                <IconButton size="small" color="error" aria-label={`Reject ${x.title}`} onClick={() => review(x, false)}>
-                  <X />
+            )}
+            {canEdit(x) && (
+              <Tooltip title="Edit expense">
+                <IconButton size="small" color="primary" aria-label={`Edit ${x.title}`} onClick={() => startEdit(x)}>
+                  <Pencil />
                 </IconButton>
               </Tooltip>
-            </>
-          ) : (
-            <Tooltip title="Cancel expense">
-              <IconButton size="small" color="warning" aria-label={`Cancel ${x.title}`} onClick={() => cancel(x)}>
-                <X />
-              </IconButton>
-            </Tooltip>
-          ))
-        }
+            )}
+            {x.status === "pending" &&
+              (isSuper ? (
+                <>
+                  <Tooltip title="Approve">
+                    <IconButton size="small" color="success" aria-label={`Approve ${x.title}`} onClick={() => review(x, true)}>
+                      <Check />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Reject">
+                    <IconButton size="small" color="error" aria-label={`Reject ${x.title}`} onClick={() => review(x, false)}>
+                      <X />
+                    </IconButton>
+                  </Tooltip>
+                </>
+              ) : (
+                <Tooltip title="Cancel expense">
+                  <IconButton size="small" color="warning" aria-label={`Cancel ${x.title}`} onClick={() => cancel(x)}>
+                    <X />
+                  </IconButton>
+                </Tooltip>
+              ))}
+          </>
+        )}
       />
 
       {editing && (
-        <Modal title="Add expense" busy={saving} onClose={() => setEditing(null)}>
+        <Modal title={editing._id ? "Edit expense" : "Add expense"} busy={saving} onClose={() => setEditing(null)}>
           <Box component="form" onSubmit={save}>
             <Grid container spacing={2} sx={{ pt: 1 }}>
               <Grid size={12}>
@@ -394,7 +491,7 @@ export default function Expenses() {
                   ))}
                 </TextField>
               </Grid>
-              {!isSuper && (
+              {!isSuper && !editing._id && (
                 <Grid size={12}>
                   <TextField select label="Paid from" value={editing.paidFrom} onChange={set("paidFrom")}>
                     <MenuItem value="mine">My expense wallet</MenuItem>
@@ -408,6 +505,65 @@ export default function Expenses() {
               <Grid size={12}>
                 <TextField label="Note" value={editing.note} onChange={set("note")} />
               </Grid>
+              <Grid size={12}>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                  Invoice / receipt (optional) · PDF, PNG, JPEG or WebP, up to {INVOICE_MAX_MB} MB
+                </Typography>
+                {editing.invoiceFile || (editing.invoice && !editing.removeInvoice) ? (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1.5,
+                      p: 1.5,
+                      border: 1,
+                      borderColor: "divider",
+                      borderRadius: 1,
+                    }}
+                  >
+                    <FileText size={20} />
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography noWrap sx={{ fontWeight: 600 }}>
+                        {editing.invoiceFile ? editing.invoiceFile.name : editing.invoice.filename}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {editing.invoiceFile
+                          ? `${fileSize(editing.invoiceFile.size)} · uploads when you save`
+                          : fileSize(editing.invoice.size || 0)}
+                      </Typography>
+                    </Box>
+                    {!editing.invoiceFile && editing._id && (
+                      <Button size="small" onClick={() => viewInvoice(editing)}>
+                        View
+                      </Button>
+                    )}
+                    <Button size="small" component="label" disabled={saving}>
+                      Replace
+                      <input hidden type="file" accept={INVOICE_TYPES.join(",")} onChange={pickInvoice} />
+                    </Button>
+                    <IconButton
+                      size="small"
+                      aria-label="Remove invoice"
+                      disabled={saving}
+                      onClick={() =>
+                        setEditing((cur) => ({ ...cur, invoiceFile: null, removeInvoice: Boolean(cur.invoice) }))
+                      }
+                    >
+                      <X />
+                    </IconButton>
+                  </Box>
+                ) : (
+                  <Button variant="outlined" component="label" startIcon={<Upload />} disabled={saving}>
+                    Upload invoice
+                    <input hidden type="file" accept={INVOICE_TYPES.join(",")} onChange={pickInvoice} />
+                  </Button>
+                )}
+                {editing.removeInvoice && !editing.invoiceFile && (
+                  <Typography variant="body2" color="warning.main" sx={{ mt: 1 }}>
+                    The current invoice will be removed when you save.
+                  </Typography>
+                )}
+              </Grid>
               {formError && (
                 <Grid size={12}>
                   <Alert severity="error">{formError}</Alert>
@@ -419,7 +575,7 @@ export default function Expenses() {
                 Cancel
               </Button>
               <Button type="submit" variant="contained" disabled={saving}>
-                {saving ? "Saving..." : "Save expense"}
+                {saving ? "Saving..." : editing._id ? "Save changes" : "Save expense"}
               </Button>
             </DialogActions>
           </Box>

@@ -19,4 +19,13 @@ const sniffImageType = (buffer) => {
   return null;
 };
 
-module.exports = { sniffImageType };
+// Invoices: PNG, JPEG or WebP from the above, or a PDF ("%PDF-")
+const sniffInvoiceType = (buffer) => {
+  if (buffer && buffer.length >= 5 && buffer.toString("ascii", 0, 5) === "%PDF-") {
+    return "application/pdf";
+  }
+  const image = sniffImageType(buffer);
+  return image && image !== "image/gif" ? image : null;
+};
+
+module.exports = { sniffImageType, sniffInvoiceType };
