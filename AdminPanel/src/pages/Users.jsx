@@ -397,6 +397,8 @@ export default function Users() {
                 );
               },
             },
+            // every approved expense they entered, whichever wallet paid it
+            walletCol("expenses", "Expenses", (w) => money(w.expenses || 0)),
             walletCol("spent", "Spent", (w) => money(w.spent)),
             walletCol("paid", "Received", (w) => money(w.paid)),
             walletCol("balance", "Balance", (w) => (
@@ -423,9 +425,11 @@ export default function Users() {
               <>
                 {editBtn}
                 {!pinned && (
-                  <Button size="small" variant="contained" onClick={() => openPay(u)}>
-                    Pay
-                  </Button>
+                  <Tooltip title="Pay this user's expenses into their wallet">
+                    <Button size="small" variant="contained" onClick={() => openPay(u)} sx={{ whiteSpace: "nowrap" }}>
+                      Pay expense
+                    </Button>
+                  </Tooltip>
                 )}
                 <Tooltip
                   title={pinned ? "Super admin cannot be deleted" : isSelf ? "You cannot delete yourself" : "Delete user"}
@@ -495,7 +499,9 @@ export default function Users() {
             <Stack spacing={2} sx={{ pt: 1 }}>
               {wallets[paying.user._id] && (
                 <Typography variant="body2" color="text.secondary">
-                  Spent {money(wallets[paying.user._id].spent)} · Received {money(wallets[paying.user._id].paid)}
+                  Expenses added {money(wallets[paying.user._id].expenses || 0)} · Spent from own wallet{" "}
+                  {money(wallets[paying.user._id].spent)} · Received {money(wallets[paying.user._id].paid)}
+                  {wallets[paying.user._id].balance < 0 && ` · Owed ${money(-wallets[paying.user._id].balance)}`}
                 </Typography>
               )}
               <TextField

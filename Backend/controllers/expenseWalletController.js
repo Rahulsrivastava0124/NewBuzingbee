@@ -39,16 +39,19 @@ const sumBy = (Model, field, match = {}) =>
 // GET /finance/expense-wallets (super) — every non-super user's wallet
 const getExpenseWallets = async (_req, res) => {
   try {
-    const [admins, spent, paid] = await Promise.all([
+    const [admins, spent, paid, added] = await Promise.all([
       Admin.find({ role: { $ne: "super" } }, "username email role").lean(),
       sumBy(Expense, "spentBy", { spentBy: { $ne: null }, ...Expense.APPROVED }),
       sumBy(ExpensePayout, "to"),
+      // every approved expense they entered, whichever wallet paid it
+      sumBy(Expense, "createdBy", { createdBy: { $ne: null }, ...Expense.APPROVED }),
     ]);
     const amountFor = (rows, id) => rows.find((r) => String(r._id) === String(id))?.amount || 0;
     const wallets = admins.map((a) => ({
       adminId: a._id,
       username: a.username,
       ...walletSummary(amountFor(spent, a._id), amountFor(paid, a._id)),
+      expenses: round2(amountFor(added, a._id)),
     }));
     return res.json({ success: true, wallets });
   } catch (error) {
