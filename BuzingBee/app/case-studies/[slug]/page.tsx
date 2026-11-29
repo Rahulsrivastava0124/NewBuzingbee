@@ -299,7 +299,7 @@ export default async function CaseStudyDetailPage({
                   More Case Studies
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {related.map((item, i) => (
+                  {related.map((item) => (
                     <Link
                       key={item.id}
                       href={`/case-studies/${item.slug}`}

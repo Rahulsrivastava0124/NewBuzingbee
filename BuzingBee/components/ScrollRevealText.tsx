@@ -64,7 +64,6 @@ function parseRgb(css: string): RGB {
 }
 
 export default function ScrollRevealText({ eyebrow, words, className = "" }: Props) {
-  const rootRef = useRef<HTMLDivElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLParagraphElement>(null);
 
@@ -192,7 +191,7 @@ export default function ScrollRevealText({ eyebrow, words, className = "" }: Pro
   let index = 0;
 
   return (
-    <div ref={rootRef} className={className}>
+    <div className={className}>
       {/* text is centred in the space below the fixed navbar (top padding = navbar
           height), so the gaps above and below it match while pinned */}
       <div

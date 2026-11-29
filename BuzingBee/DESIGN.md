@@ -73,7 +73,7 @@ Rules for new code:
   use the fixed hex `bg-[#12141c]`.
 - The hero animations (`HeroStories`, `GrowthStairs`) are illustrations and keep their light
   cards in dark mode.
-- Logos: the navbar swaps to `public/buzingbee-logo-dark.webp` (off-white lettering).
+- Logos: the navbar swaps to `public/buzingbee-logo-v2-dark-88.webp` (off-white lettering).
   Brand logos with black wordmarks get `invertDark` (`dark:invert dark:hue-rotate-180`).
 - Check every change in both themes.
 

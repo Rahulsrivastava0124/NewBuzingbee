@@ -21,6 +21,7 @@ import ProjectsMarquee from "@/components/ProjectsMarquee";
 import { FaShopify, FaWhatsapp } from "react-icons/fa6";
 import RibbonText, { type Ribbon } from "@/components/RibbonText";
 import ScrollRevealText, { type RevealWord } from "@/components/ScrollRevealText";
+import TeamSection from "@/components/about/TeamSection";
 import { Highlighter } from "@/components/ui/highlighter";
 import { RollingText } from "@/components/animate-ui/primitives/texts/rolling";
 import { openAuditPopup } from "@/lib/audit-popup";
@@ -30,11 +31,8 @@ const WRAP = "max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12";
 const H2 =
   "text-[32px] sm:text-[40px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink";
 const LEAD = "text-[17px] leading-relaxed text-slate";
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2";
 const BTN_INK = "btn-dark";
 const BTN_HONEY = "btn-honey";
-const TEXT_LINK = `w-fit rounded text-[15px] font-semibold text-ink underline decoration-[#fdb905] decoration-2 underline-offset-[6px] hover:decoration-ink ${FOCUS}`;
 
 // logos from svglogos.dev (CC0) unless noted; heights tuned so the marks read at a similar size.
 // invertDark: black wordmarks; in dark mode invert + hue-rotate(180) flips light/dark but keeps hues
@@ -383,6 +381,9 @@ export default function HomePage() {
       <section aria-label="About us" className="bg-paper">
         <ScrollRevealText words={ABOUT_WORDS} />
       </section>
+
+      {/* Team: heading, swinging lanyard badge and the three team cards (same as About) */}
+      <TeamSection />
 
       {/* ══════════════════════════════════════════
           3. RECENT PROJECTS (navbar "Our Work")
