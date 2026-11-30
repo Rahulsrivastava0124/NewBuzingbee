@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import "@/styles/globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import ChatWidget from "@/components/ChatWidget";
+import WhatsAppButton from "@/components/WhatsAppButton";
 import PageViewTracker from "@/components/PageViewTracker";
 import { SITE_CONFIG } from "@/lib/constants";
 
@@ -186,7 +186,7 @@ export default function RootLayout({
         <Navbar />
         <main className="min-h-screen">{children}</main>
         <Footer />
-        <ChatWidget />
+        <WhatsAppButton />
         <PageViewTracker />
       </body>
     </html>

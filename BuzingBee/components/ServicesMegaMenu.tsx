@@ -14,7 +14,7 @@ import {
 } from "react-icons/fa6";
 import type { ComponentType, CSSProperties } from "react";
 import { SiGoogleads, SiMeta, SiShopify } from "react-icons/si";
-import { SERVICES } from "@/components/ServicesGrid";
+import { SERVICES } from "@/lib/services";
 import { openAuditPopup } from "@/lib/audit-popup";
 
 // services with their own landing page link there; the rest open the audit popup

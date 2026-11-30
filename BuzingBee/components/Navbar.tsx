@@ -25,7 +25,7 @@ import ThankYouCard from "@/components/ThankYouCard";
 import OfferBar from "@/components/OfferBar";
 
 // homepage sections the menu links to, in page order (used to underline the one in view)
-const SECTION_IDS = ["about", "work", "insights", "all-services"];
+const SECTION_IDS = ["about", "work"];
 
 const ENQUIRY_API_URL = process.env.NEXT_PUBLIC_API_BASE_URL
   ? `${process.env.NEXT_PUBLIC_API_BASE_URL}/enquiries/submit`

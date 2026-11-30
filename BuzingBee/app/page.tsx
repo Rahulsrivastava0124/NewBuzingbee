@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import HeroStories from "@/components/HeroStories";
 import ServiceRevealCard from "@/components/ServiceRevealCard";
-import ServicesGrid from "@/components/ServicesGrid";
 import ProjectsMarquee from "@/components/ProjectsMarquee";
 import { FaShopify, FaWhatsapp } from "react-icons/fa6";
 import RibbonText, { type Ribbon } from "@/components/RibbonText";
@@ -31,7 +30,6 @@ const WRAP = "max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12";
 const H2 =
   "text-[32px] sm:text-[40px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink";
 const LEAD = "text-[17px] leading-relaxed text-slate";
-const BTN_INK = "btn-dark";
 const BTN_HONEY = "btn-honey";
 
 // logos from svglogos.dev (CC0) unless noted; heights tuned so the marks read at a similar size.
@@ -100,7 +98,7 @@ const SERVICE_OVERVIEW = [
     color: "#4285f4", // Google blue
     title: "Search & AI Visibility",
     desc: "Grow your presence on Google and AI platforms with SEO, GEO and AEO strategies.",
-    href: "#all-services",
+    href: "/services",
   },
   {
     icon: Megaphone,
@@ -114,7 +112,7 @@ const SERVICE_OVERVIEW = [
     color: "#f97316",
     title: "Website Development",
     desc: "Design and develop modern, fast and conversion-focused websites and web apps.",
-    href: "#all-services",
+    href: "/services",
   },
 ];
 
@@ -250,7 +248,7 @@ export default function HomePage() {
                 Let&apos;s Grow Together
                 <ArrowUpRight className="w-4 h-4" />
               </button>
-              <a href="#all-services" className="btn-light hidden sm:inline-flex">
+              <a href="/services" className="btn-light hidden sm:inline-flex">
                 <PlayCircle className="w-5 h-5" />
                 Explore Services
               </a>
@@ -348,7 +346,7 @@ export default function HomePage() {
                 From AI automation to digital marketing and e-commerce, we help
                 you build, market and scale your business.
               </p>
-              <a href="#all-services" className={`mt-8 ${BTN_HONEY}`}>
+              <a href="/services" className={`mt-8 ${BTN_HONEY}`}>
                 Explore All Services
                 <ArrowUpRight className="h-5 w-5" />
               </a>
@@ -404,38 +402,6 @@ export default function HomePage() {
           <ProjectsMarquee />
         </div>
       </section>
-
-      {/* ══════════════════════════════════════════
-          4. ALL SERVICES (where growth usually stalls)
-      ══════════════════════════════════════════ */}
-      <section id="insights" className="scroll-mt-4 bg-paper py-20 lg:py-28">
-        <div className={WRAP}>
-          {/* heading on top: title left, intro + CTA right */}
-          <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end lg:gap-20">
-            <h2 className={`${H2} max-w-[18ch]`}>
-              Where growth usually stalls, and what we do about it
-            </h2>
-            <div>
-              <p className={`max-w-[46ch] ${LEAD}`}>
-                Wasted ad spend, slow builds, invisible rankings. We&apos;ve fixed
-                each of these before, and a free audit shows you how we&apos;d fix
-                yours.
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-                <button type="button" onClick={() => openAuditPopup()} className={BTN_INK}>
-                  Book a free audit
-                </button>
-                <span className="text-sm text-slate">500+ businesses have made the switch.</span>
-              </div>
-            </div>
-          </div>
-
-          <div id="all-services" className="mt-14 scroll-mt-24">
-            <ServicesGrid />
-          </div>
-        </div>
-      </section>
-
     </>
   );
 }
