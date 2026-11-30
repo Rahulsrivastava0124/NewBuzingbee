@@ -38,7 +38,14 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # reuse Next.js's compile cache between runs, so unchanged code isn't rebuilt
+      - uses: actions/cache@v4
+        with:
+          path: BuzingBee/.next/cache
+          key: next-${{ hashFiles('BuzingBee/package-lock.json') }}-${{ hashFiles('BuzingBee/**/*.ts', 'BuzingBee/**/*.tsx', 'BuzingBee/**/*.js', '!BuzingBee/node_modules/**') }}
+          restore-keys: next-${{ hashFiles('BuzingBee/package-lock.json') }}-
       - run: npm run build
+        env: { SKIP_BUILD_TYPECHECK: "1" } # already type-checked above
 
   secrets-and-hygiene:
     runs-on: ubuntu-latest

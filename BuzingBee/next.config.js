@@ -3,6 +3,10 @@ const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
   pageExtensions: ["ts", "tsx"],
+  // CI runs `npm run typecheck` as its own step right before the build, so it sets
+  // SKIP_BUILD_TYPECHECK=1 to skip checking the same code twice. Everywhere else
+  // (Docker, local builds) the build still type-checks.
+  typescript: { ignoreBuildErrors: process.env.SKIP_BUILD_TYPECHECK === "1" },
   experimental: {
     forceSwcTransforms: true,
     // Put the (small, ~15 KB gzipped) CSS straight into the HTML so the first

@@ -14,7 +14,6 @@ const cleanServices = (value) => {
   if (!Array.isArray(value) || value.some((s) => !SERVICES.includes(s))) return null;
   return [...new Set(value)];
 };
-const { sendMail } = require("../services/mailService");
 const jwt = require("jsonwebtoken");
 const { getJwtSecret } = require("../config");
 const { logAuthEvent } = require("../middleware/auditLog");

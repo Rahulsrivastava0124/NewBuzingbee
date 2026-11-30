@@ -7,7 +7,7 @@ const assert = require("assert");
 const Admin = require("../models/Admin");
 const OtpCode = require("../models/OtpCode");
 const mailService = require("../services/mailService");
-let mails = [];
+const mails = [];
 mailService.sendMail = async (msg) => mails.push(msg);
 const {
   sendLoginOtp,
@@ -44,7 +44,7 @@ OtpCode.create = async (doc) => {
   return row;
 };
 
-let sent = [];
+const sent = [];
 global.fetch = async (url) => {
   sent.push(new URL(url).searchParams);
   return { ok: true, text: async () => "Submitted Successfully" };

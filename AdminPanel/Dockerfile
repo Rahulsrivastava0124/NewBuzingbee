@@ -1,3 +1,7 @@
+# syntax=docker/dockerfile:1
+# Cache mounts below keep the npm download cache (and Next.js build cache)
+# between builds, so rebuilds skip re-downloading packages. Needs BuildKit
+# (the default builder since Docker 23).
 # Multi-stage build for React Vite application
 
 # Stage 1: Build the application
@@ -9,7 +13,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
 # Copy source code
 COPY . .

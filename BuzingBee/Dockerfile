@@ -1,3 +1,7 @@
+# syntax=docker/dockerfile:1
+# Cache mounts below keep the npm download cache (and Next.js build cache)
+# between builds, so rebuilds skip re-downloading packages. Needs BuildKit
+# (the default builder since Docker 23).
 # Build stage
 FROM node:20-alpine AS builder
 
@@ -14,10 +18,10 @@ ENV N8N_WEBHOOK_URL=$N8N_WEBHOOK_URL
 ENV SITE_URL=$SITE_URL
 
 COPY package*.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
 COPY . .
-RUN npm run build
+RUN --mount=type=cache,target=/app/.next/cache npm run build
 
 # Runtime stage
 FROM node:20-alpine AS runner

@@ -1,0 +1,13 @@
+# Keep the Docker build context small: the image installs its own node_modules
+# and builds its own .next, so local copies only slow the upload and can clash
+# (Windows node_modules overwriting the Linux ones installed by `npm ci`).
+node_modules
+.next
+.git
+*.log
+coverage
+tsconfig.tsbuildinfo
+# .env.production is copied into the image by the Dockerfile, so only local env files are skipped
+.env
+.env.local
+.env.*.local
