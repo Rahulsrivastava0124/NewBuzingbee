@@ -383,7 +383,7 @@ export default function Users() {
       ) : (
         <DataTable
           rows={rows}
-          minWidth={1080}
+          minWidth={860}
           initialSort={{ key: "role", dir: "asc" }}
           empty={
             isSuper
@@ -501,16 +501,6 @@ export default function Users() {
             },
             // every approved expense they entered, whichever wallet paid it
             walletCol("expenses", "Expenses", (w) => money(w.expenses || 0)),
-            walletCol("spent", "Spent", (w) => money(w.spent)),
-            walletCol("paid", "Received", (w) => money(w.paid)),
-            walletCol("balance", "Balance", (w) => (
-              <Box
-                component="span"
-                sx={{ fontWeight: 600, color: w.balance < 0 ? "error.main" : w.balance > 0 ? "success.main" : "text.primary" }}
-              >
-                {w.balance < 0 ? `Owed ${money(-w.balance)}` : money(w.balance)}
-              </Box>
-            )),
           ]}
           actions={(u) => {
             const pinned = u.role === "super";
