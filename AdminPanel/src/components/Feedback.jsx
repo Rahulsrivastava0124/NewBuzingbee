@@ -10,7 +10,7 @@ import DialogTitle from "@mui/material/DialogTitle";
 
 const FeedbackContext = createContext(null);
 
-// Match the admin theme: DM Sans, rounded corners, the panel's status colours
+// Match the admin theme: Raleway, rounded corners, the panel's status colours
 const toastStyles = {
   ":root": {
     "--toastify-font-family": "inherit",

@@ -32,7 +32,7 @@ const theme = createTheme({
   shape: { borderRadius: RADIUS },
   spacing: 8,
   typography: {
-    fontFamily: '"DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    fontFamily: '"Raleway", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     h4: { fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.25 },
     h5: { fontWeight: 700, letterSpacing: "-0.01em" },
     h6: { fontWeight: 700, fontSize: "1.0625rem" },
@@ -44,7 +44,8 @@ const theme = createTheme({
     MuiCssBaseline: {
       styleOverrides: {
         "html, body, #root": { height: "100%" },
-        body: { WebkitFontSmoothing: "antialiased" },
+        // Raleway defaults to old-style (uneven) numbers; even, fixed-width ones read better in tables and stats
+        body: { WebkitFontSmoothing: "antialiased", fontVariantNumeric: "lining-nums tabular-nums" },
         // Lucide icons inherit the colour of their container
         "svg.lucide": { flexShrink: 0 },
         "*": { scrollbarWidth: "thin" },
