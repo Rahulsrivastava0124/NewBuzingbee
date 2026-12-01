@@ -309,15 +309,22 @@ export default function Users() {
   const openPay = (user) => {
     const owed = -(wallets[user._id]?.balance || 0);
     setPayError("");
-    setPaying({ user, amount: owed > 0 ? owed : "", method: "upi", paidAt: toInputDate(), note: "" });
+    setPaying({ user, amount: owed > 0 ? owed : "", method: "upi", paidAt: toInputDate(), note: "", showQr: false });
   };
+
+  // UPI to someone with a saved UPI ID is two steps: Pay shows the QR, then Record payment
+  const usesQr = (p) => p.method === "upi" && Boolean(p.user.payment?.upiId);
 
   const submitPay = async (e) => {
     e.preventDefault();
+    if (usesQr(paying) && !paying.showQr) {
+      setPaying({ ...paying, showQr: true });
+      return;
+    }
     setSaving(true);
     setPayError("");
     try {
-      const { user, ...body } = paying;
+      const { user, showQr: _showQr, ...body } = paying;
       await financeAPI.expenseWallets.pay(user._id, { ...body, paidAt: dateToApi(body.paidAt) });
       notify(`Paid ${money(body.amount)} to ${user.username}`, "success");
       setPaying(null);
@@ -329,7 +336,9 @@ export default function Users() {
     }
   };
 
-  const setPay = (k) => (e) => setPaying({ ...paying, [k]: e.target.value });
+  // Changing the amount or method hides the QR again until Pay is pressed
+  const setPay = (k) => (e) =>
+    setPaying({ ...paying, [k]: e.target.value, ...(k === "amount" || k === "method" ? { showQr: false } : {}) });
 
   // Spent / received / balance columns for each user's expense wallet
   const walletCol = (key, label, render) => ({
@@ -604,7 +613,9 @@ export default function Users() {
                 onChange={setPay("amount")}
                 slotProps={{ htmlInput: { min: 0.01, step: "any" } }}
               />
-              <UpiQr user={paying.user} amount={paying.amount} />
+              {paying.method === "upi" && (!paying.user.payment?.upiId || paying.showQr) && (
+                <UpiQr user={paying.user} amount={paying.amount} />
+              )}
               <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
                 <TextField select label="Paid via" value={paying.method} onChange={setPay("method")}>
                   {PAYMENT_METHODS.map(([v, l]) => (
@@ -629,7 +640,11 @@ export default function Users() {
                 Cancel
               </Button>
               <Button type="submit" variant="contained" disabled={saving}>
-                {saving ? "Saving..." : "Record payment"}
+                {saving
+                  ? "Saving..."
+                  : usesQr(paying) && !paying.showQr
+                    ? `Pay${Number(paying.amount) > 0 ? ` ${money(paying.amount)}` : ""}`
+                    : "Record payment"}
               </Button>
             </DialogActions>
           </Box>
