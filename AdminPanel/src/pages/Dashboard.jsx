@@ -32,6 +32,8 @@ import {
   enquiryAPI,
   PORTAL,
   PORTAL_LABELS,
+  IS_CRM_PORTAL,
+  canUseCrm,
   portalHost,
 } from "../services/api";
 import { BookOpen, HandCoins, Wallet, ChevronDown, Briefcase, Contact, FileText, Inbox, LayoutDashboard, LogOut, Menu, ReceiptText, Search, Settings, ShieldCheck, Target, TrendingUp, UserRound } from "lucide-react";
@@ -120,6 +122,13 @@ function Dashboard() {
     };
   }, [path, site]);
 
+  // crm.buzingbee.com is the CRM alone (plus the person's own settings)
+  useEffect(() => {
+    if (IS_CRM_PORTAL && !/^\/dashboard\/(crm|settings)/.test(path)) {
+      navigate("/dashboard/crm/leads", { replace: true });
+    }
+  }, [path, navigate]);
+
   // Leave BuzingBee-only pages when switching to another website
   useEffect(() => {
     if (
@@ -135,12 +144,17 @@ function Dashboard() {
       .getProfile()
       .then((res) => {
         const profile = res?.admin || null;
-        // A session from another role's portal (or after a role change) is signed out
-        if (profile && PORTAL && (profile.role || "admin") !== PORTAL) {
-          const role = profile.role || "admin";
+        // A session from another role's portal (or after a role change) is signed
+        // out; on the CRM portal, so is anyone whose CRM access was taken away
+        const role = profile?.role || "admin";
+        const wrongPortal = IS_CRM_PORTAL ? !canUseCrm(profile) : role !== PORTAL;
+        if (profile && PORTAL && wrongPortal) {
           authHelper.removeToken();
           // Shown on the login page so the person knows where to sign in instead
-          sessionStorage.setItem("portalNotice", JSON.stringify({ role, host: portalHost(role) }));
+          sessionStorage.setItem(
+            "portalNotice",
+            JSON.stringify({ role, host: portalHost(role), noCrm: IS_CRM_PORTAL }),
+          );
           navigate("/login", { replace: true });
           return;
         }
@@ -185,6 +199,24 @@ function Dashboard() {
     Boolean(admin) &&
     (admin.role === "super" || admin.showBills !== false);
 
+  const salesSection = {
+    label: "Sales",
+    items: [
+      {
+        to: "/dashboard/crm/leads",
+        label: "Leads (CRM)",
+        icon: <Target />,
+        selected: path.startsWith("/dashboard/crm"),
+      },
+    ],
+  };
+  const settingsItem = {
+    to: "/dashboard/settings",
+    label: "Settings",
+    icon: <Settings />,
+    selected: path.startsWith("/dashboard/settings"),
+  };
+
   const sections = [
     {
       label: "Overview",
@@ -217,17 +249,8 @@ function Dashboard() {
         },
       ],
     },
-    {
-      label: "Sales",
-      items: [
-        {
-          to: "/dashboard/crm/leads",
-          label: "Leads (CRM)",
-          icon: <Target />,
-          selected: path.startsWith("/dashboard/crm"),
-        },
-      ],
-    },
+    // Team members only see the CRM when the super admin allows it
+    ...(canUseCrm(admin) ? [salesSection] : []),
     ...(canSeeBills
       ? [
     {
@@ -294,12 +317,7 @@ function Dashboard() {
               },
             ]
           : []),
-        {
-          to: "/dashboard/settings",
-          label: "Settings",
-          icon: <Settings />,
-          selected: path.startsWith("/dashboard/settings"),
-        },
+        settingsItem,
       ],
     },
   ];
@@ -352,10 +370,12 @@ function Dashboard() {
 
   // Finance, case studies and company settings only hold BuzingBee data
   const hiddenForSite = { hustlershive: ["Finance", "Case Studies", "Settings"] }[site] || [];
-  const visibleSections = sections
-    .filter((s) => !hiddenForSite.includes(s.label))
-    .map((s) => ({ ...s, items: s.items.filter((i) => !hiddenForSite.includes(i.label)) }))
-    .filter((s) => s.items.length);
+  const visibleSections = IS_CRM_PORTAL
+    ? [salesSection, { label: "Account", items: [settingsItem] }]
+    : sections
+        .filter((s) => !hiddenForSite.includes(s.label))
+        .map((s) => ({ ...s, items: s.items.filter((i) => !hiddenForSite.includes(i.label)) }))
+        .filter((s) => s.items.length);
 
   const drawerContent = (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", bgcolor: SIDEBAR_BG }}>
@@ -453,10 +473,12 @@ function Dashboard() {
         })}
       </Box>
 
-      {/* pinned footer: stays put while the menu above scrolls */}
-      <Box sx={{ flexShrink: 0, px: 1.5, py: 1.5, borderTop: 1, borderColor: "divider" }}>
-        <SiteSwitcher site={site} onChange={switchSite} />
-      </Box>
+      {/* pinned footer: stays put while the menu above scrolls (the CRM has one website) */}
+      {!IS_CRM_PORTAL && (
+        <Box sx={{ flexShrink: 0, px: 1.5, py: 1.5, borderTop: 1, borderColor: "divider" }}>
+          <SiteSwitcher site={site} onChange={switchSite} />
+        </Box>
+      )}
     </Box>
   );
 
@@ -559,7 +581,11 @@ function Dashboard() {
               component="form"
               role="search"
               onSubmit={submitSearch}
-              sx={{ flex: "0 1 420px", minWidth: 0, display: { xs: "none", sm: "block" } }}
+              sx={{
+                flex: "0 1 420px",
+                minWidth: 0,
+                display: { xs: "none", sm: IS_CRM_PORTAL ? "none" : "block" },
+              }}
             >
               <TextField
                 placeholder="Search blogs…"
@@ -582,14 +608,18 @@ function Dashboard() {
               direction="row"
               sx={{ flex: "1 1 0", minWidth: 0, alignItems: "center", justifyContent: "flex-end", gap: 0.5 }}
             >
-              <IconButton
-                aria-label="Search blogs"
-                onClick={() => navigate("/dashboard/blogs")}
-                sx={{ display: { xs: "inline-flex", sm: "none" } }}
-              >
-                <Search size={18} />
-              </IconButton>
-              <NotificationBell newEnquiries={newEnqCount} showInvoices={canSeeBills} />
+              {!IS_CRM_PORTAL && (
+                <>
+                  <IconButton
+                    aria-label="Search blogs"
+                    onClick={() => navigate("/dashboard/blogs")}
+                    sx={{ display: { xs: "inline-flex", sm: "none" } }}
+                  >
+                    <Search size={18} />
+                  </IconButton>
+                  <NotificationBell newEnquiries={newEnqCount} showInvoices={canSeeBills} />
+                </>
+              )}
               <ButtonBase
                 onClick={(e) => setMenuAnchor(e.currentTarget)}
                 aria-label="Open account menu"

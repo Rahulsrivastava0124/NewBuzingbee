@@ -194,7 +194,9 @@ export default function Login() {
 
         {portalNotice && (
           <Alert severity="warning" sx={{ mb: 3 }}>
-            This account is a {PORTAL_LABELS[portalNotice.role] || portalNotice.role} account and signs in at{" "}
+            {portalNotice.noCrm
+              ? "This account doesn't have CRM access. Ask the super admin to turn it on, or sign in at "
+              : `This account is a ${PORTAL_LABELS[portalNotice.role] || portalNotice.role} account and signs in at `}
             <Link href={`${window.location.protocol}//${portalNotice.host}/login`} sx={{ fontWeight: 600 }}>
               {portalNotice.host}
             </Link>

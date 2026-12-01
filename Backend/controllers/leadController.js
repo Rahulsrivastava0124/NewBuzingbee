@@ -62,8 +62,10 @@ const applyFields = (lead, body) => {
 // Managers may assign anyone; team members always own what they create
 const resolveOwner = async (req, requested) => {
   if (!isManager(req) || !requested) return req.admin.id;
-  if (!mongoose.isValidObjectId(requested) || !(await Admin.exists({ _id: requested }))) return null;
-  return requested;
+  if (!mongoose.isValidObjectId(requested)) return null;
+  // The owner must be able to open the CRM, or the lead would be invisible to them
+  const owner = await Admin.findById(requested).select("role showCrm").lean();
+  return Admin.canUseCrm(owner) ? requested : null;
 };
 
 const findScoped = (req) =>
@@ -109,7 +111,7 @@ const createLead = async (req, res) => {
     const body = req.body || {};
     if (!String(body.businessName || "").trim()) return bad(res, "Enter the business name");
     const owner = await resolveOwner(req, body.owner);
-    if (!owner) return bad(res, "Choose a valid sales owner");
+    if (!owner) return bad(res, "Choose a sales owner who has CRM access");
 
     let enquiry = null;
     if (body.enquiry) {
@@ -143,7 +145,7 @@ const updateLead = async (req, res) => {
     if (body.owner !== undefined && String(body.owner) !== String(lead.owner)) {
       if (!isManager(req)) return res.status(403).json({ success: false, message: "Only admins can reassign leads" });
       const owner = await resolveOwner(req, body.owner);
-      if (!owner) return bad(res, "Choose a valid sales owner");
+      if (!owner) return bad(res, "Choose a sales owner who has CRM access");
       lead.owner = owner;
     }
     applyFields(lead, body);

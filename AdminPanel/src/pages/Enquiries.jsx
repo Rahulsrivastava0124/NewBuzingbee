@@ -16,7 +16,7 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { SERVICE_LABELS, enquiryAPI } from "../services/api";
+import { SERVICE_LABELS, adminAPI, canUseCrm, enquiryAPI } from "../services/api";
 import { useFeedback } from "../components/Feedback";
 import { LoadingState, PageHeader, SearchField, TableToolbar } from "../components/common";
 import DataTable from "../components/DataTable";
@@ -102,6 +102,14 @@ const leadFromEnquiry = (e) => ({
 
 export default function Enquiries() {
   const navigate = useNavigate();
+  // "Convert to CRM lead" only for people who can use the CRM
+  const [crmAllowed, setCrmAllowed] = useState(false);
+  useEffect(() => {
+    adminAPI
+      .getProfile()
+      .then((res) => setCrmAllowed(canUseCrm(res?.admin)))
+      .catch(() => {});
+  }, []);
   const { confirm, notify } = useFeedback();
   const [enquiries, setEnquiries] = useState([]);
   const [total, setTotal] = useState(0);
@@ -437,13 +445,15 @@ export default function Enquiries() {
                 >
                   Reply via email
                 </Button>
-                <Button
-                  variant="outlined"
-                  startIcon={<Target size={16} />}
-                  onClick={() => navigate("/dashboard/crm/leads", { state: { prefill: leadFromEnquiry(selected) } })}
-                >
-                  Convert to CRM lead
-                </Button>
+                {crmAllowed && (
+                  <Button
+                    variant="outlined"
+                    startIcon={<Target size={16} />}
+                    onClick={() => navigate("/dashboard/crm/leads", { state: { prefill: leadFromEnquiry(selected) } })}
+                  >
+                    Convert to CRM lead
+                  </Button>
+                )}
 
                 <Stack spacing={1}>
                   <TextField

@@ -3,10 +3,14 @@ const normalizeApiBaseUrl = (value) => value?.replace(/\/$/, "");
 // Each role has its own sign-in subdomain: super. / admin. / team.
 // (buzingbee.com in production, *.localhost in development). On any other
 // host (e.g. plain localhost) there is no portal and every role may sign in.
-const PORTAL_ROLES = ["super", "admin", "team"];
+// crm. is the sales CRM on its own: anyone with CRM access signs in there.
+const PORTALS = ["super", "admin", "team", "crm"];
 const hostLabel = typeof window !== "undefined" ? window.location.hostname.split(".")[0] : "";
-export const PORTAL = PORTAL_ROLES.includes(hostLabel) ? hostLabel : null;
-export const PORTAL_LABELS = { super: "Super admin", admin: "Admin", team: "Team" };
+export const PORTAL = PORTALS.includes(hostLabel) ? hostLabel : null;
+export const IS_CRM_PORTAL = PORTAL === "crm";
+export const PORTAL_LABELS = { super: "Super admin", admin: "Admin", team: "Team", crm: "CRM" };
+// Same rule as the server: super admin and admins always, team members when allowed
+export const canUseCrm = (admin) => Boolean(admin) && (admin.role !== "team" || admin.showCrm === true);
 
 // Where a role signs in, on the current domain: team -> team.buzingbee.com
 export const portalHost = (role) => {
@@ -26,7 +30,7 @@ const resolveApiBaseUrl = () => {
   if (typeof window !== "undefined") {
     const { hostname } = window.location;
 
-    if (/^(super|admin|team)\.buzingbee\.com$/.test(hostname)) {
+    if (/^(super|admin|team|crm)\.buzingbee\.com$/.test(hostname)) {
       return "https://api.buzingbee.com/api";
     }
 

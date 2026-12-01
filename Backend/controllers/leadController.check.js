@@ -34,7 +34,14 @@ Lead.prototype.populate = async function () {
   return this;
 };
 Counter.findOneAndUpdate = async () => ({ seq: 7 });
-Admin.exists = async ({ _id }) => [ownerId, otherId].includes(String(_id));
+// ownerId: team member with CRM access; otherId: super admin; noCrmId: team member without it
+const noCrmId = "64b000000000000000000003";
+const USERS = {
+  [ownerId]: { role: "team", showCrm: true },
+  [otherId]: { role: "super" },
+  [noCrmId]: { role: "team", showCrm: false },
+};
+Admin.findById = (id) => ({ select: () => ({ lean: async () => USERS[String(id)] || null }) });
 let lastQuery;
 let found = null;
 Lead.findOne = (q) => {
@@ -89,6 +96,8 @@ Lead.findOne = (q) => {
   assert.strictEqual(String(res.body.lead.owner), ownerId, "managers can assign");
   res = await call(ctrl.createLead, { ...boss, body: { businessName: "Acme", owner: "64b0000000000000000000ff" } });
   assert.strictEqual(res.statusCode, 400, "unknown owner rejected");
+  res = await call(ctrl.createLead, { ...boss, body: { businessName: "Acme", owner: noCrmId } });
+  assert.strictEqual(res.statusCode, 400, "owner without CRM access rejected");
   res = await call(ctrl.createLead, { ...team, body: { businessName: "Acme", temperature: "nope" } });
   assert.strictEqual(res.statusCode, 400, "bad enum is a 400");
 

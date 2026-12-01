@@ -13,7 +13,7 @@ const loadAdmin = async (id) => {
   const cached = adminCache.get(id);
   if (cached && cached.until > Date.now()) return cached.admin;
 
-  const doc = await Admin.findById(id).select("role username email showBills passwordChangedAt");
+  const doc = await Admin.findById(id).select("role username email showBills showCrm passwordChangedAt");
   let admin = null;
   if (doc) {
     // Accounts that pre-date the role column (or are already signed in) get
@@ -27,6 +27,7 @@ const loadAdmin = async (id) => {
       username: doc.username,
       role: doc.role,
       showBills: doc.role === "super" || doc.showBills !== false,
+      canCrm: Admin.canUseCrm(doc),
       passwordChangedAt: doc.passwordChangedAt ? doc.passwordChangedAt.getTime() : 0,
     };
   }
@@ -105,6 +106,13 @@ const requireBills = (req, res, next) => {
   return next();
 };
 
+const requireCrm = (req, res, next) => {
+  if (!req.admin?.canCrm) {
+    return res.status(403).json({ success: false, message: "You don't have access to the CRM" });
+  }
+  return next();
+};
+
 module.exports = {
   protectAdmin,
   optionalAdmin,
@@ -112,4 +120,5 @@ module.exports = {
   requireRole,
   requireSuper: requireRole("super"),
   requireBills,
+  requireCrm,
 };

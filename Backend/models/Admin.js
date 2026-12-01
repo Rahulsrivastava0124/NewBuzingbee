@@ -40,6 +40,9 @@ const adminSchema = new mongoose.Schema(
     services: { type: [{ type: String, enum: SERVICES }], default: [] },
     // Super admin decides who can see bills (the whole Finance section)
     showBills: { type: Boolean, default: true },
+    // Team members only get the sales CRM (crm.buzingbee.com and the Leads tab)
+    // when the super admin allows it; super admin and admins always have it
+    showCrm: { type: Boolean, default: false },
     // Printed on invoices for this admin's personal clients
     payment: {
       bankAccountName: { type: String, trim: true, default: "" },
@@ -66,3 +69,4 @@ module.exports = mongoose.model("Admin", adminSchema);
 module.exports.ROLES = ROLES;
 module.exports.SERVICES = SERVICES;
 module.exports.SUPER_EMAIL = SUPER_EMAIL;
+module.exports.canUseCrm = (admin) => Boolean(admin) && (admin.role !== "team" || admin.showCrm === true);

@@ -206,6 +206,21 @@ export default async function BlogDetailPage({
             )}
           </article>
 
+          {/* keyword-rich internal links: pass every post's authority to the pages that should rank */}
+          <aside className="mt-12 rounded-[14px] border border-border bg-bgSection p-6 text-textBody leading-relaxed">
+            <p className="font-semibold text-textHeading">Want results like this for your business?</p>
+            <p className="mt-2">
+              BuzingBee is a{" "}
+              <Link href="/" className="font-medium text-accent underline underline-offset-2">digital marketing agency in Dhanbad</Link>{" "}
+              helping businesses across Jharkhand and India grow with{" "}
+              <Link href="/services/performance-marketing" className="font-medium text-accent underline underline-offset-2">Google &amp; Meta ads</Link>,{" "}
+              <Link href="/services/shopify-development" className="font-medium text-accent underline underline-offset-2">Shopify stores</Link> and{" "}
+              <Link href="/services/ai-automation" className="font-medium text-accent underline underline-offset-2">AI automation</Link>.{" "}
+              See <Link href="/services" className="font-medium text-accent underline underline-offset-2">all our services</Link> or{" "}
+              <Link href="/contact" className="font-medium text-accent underline underline-offset-2">talk to our team</Link>.
+            </p>
+          </aside>
+
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{

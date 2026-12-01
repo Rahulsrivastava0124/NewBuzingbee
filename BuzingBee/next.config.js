@@ -50,6 +50,16 @@ const nextConfig = {
         destination: "https://buzingbee.com/:path*",
         permanent: true,
       },
+      // retired/duplicate blog URLs Google still shows: pass them (and their ranking) to the closest live page
+      ...[
+        ["power-of-digital-marketing-2026", "/blog/the-power-of-digital-marketing-unlocking-success-in-the-digital-age"],
+        ["seo-strategies-2026", "/blog/how-to-generate-more-leads-from-google-search-in-india-a-practical-guide-for-small-businesses-2026"],
+        ["ai-revolutionizing-customer-experience", "/blog/how-businesses-can-use-ai-instagram-reels-and-whatsapp-to-generate-customers"],
+        ["top-ai-digital-marketing-agency-in-jharkhand-complete-guide-for-businesses-2026", "/blog/best-ai-digital-marketing-agency-in-jharkhand-complete-guide-for-businesses"],
+        ["high-converting-ecommerce-store", "/services/shopify-development"],
+        ["why-business-needs-mobile-app", "/blog"],
+        ["social-media-marketing-trends", "/blog/human-generated-vs-ai-content-in-2026-why-authenticity-wins-more-clients-on-social-media"],
+      ].map(([from, destination]) => ({ source: `/blog/${from}`, destination, permanent: true })),
     ];
   },
 };

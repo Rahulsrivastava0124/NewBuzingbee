@@ -40,7 +40,7 @@ const generateToken = (admin) => {
 
 const adminRegister = async (req, res) => {
   try {
-    const { username, email, role, showBills } = req.body;
+    const { username, email, role, showBills, showCrm } = req.body;
     const phone = cleanPhone(req.body.phone);
     const services = cleanServices(req.body.services);
     if (!isValidPhone(phone)) {
@@ -97,6 +97,7 @@ const adminRegister = async (req, res) => {
       role: assignedRole,
       // Bill access is opt-in: the super admin turns it on per person
       showBills: showBills === true,
+      showCrm: showCrm === true,
       phone,
       services,
     });
@@ -131,13 +132,26 @@ const finishLogin = async (req, res, admin) => {
 
   // Each role signs in on its own subdomain (super./admin./team.). The panel
   // sends which one; an account may only sign in on its own role's portal.
+  // crm. is shared: anyone with CRM access may sign in there.
   const { portal } = req.body;
   if (portal) {
-    if (!ROLES.includes(portal)) {
+    if (![...ROLES, "crm"].includes(portal)) {
       return res.status(400).json({ success: false, message: "Unknown sign-in portal" });
     }
     const role = admin.role || "admin";
-    if (role !== portal) {
+    if (portal === "crm" && !Admin.canUseCrm(admin)) {
+      logAuthEvent(req, {
+        action: "login_failed",
+        username: admin.username,
+        admin: admin._id,
+        success: false,
+      });
+      return res.status(403).json({
+        success: false,
+        message: `This account doesn't have CRM access. Ask the super admin, or sign in at ${portalUrl(role)}`,
+      });
+    }
+    if (portal !== "crm" && role !== portal) {
       logAuthEvent(req, {
         action: "login_failed",
         username: admin.username,
@@ -177,7 +191,7 @@ const finishLogin = async (req, res, admin) => {
 const getAdminProfile = async (req, res) => {
   try {
     const admin = await Admin.findById(req.admin.id).select(
-      "username email phone services role showBills payment createdAt updatedAt",
+      "username email phone services role showBills showCrm payment createdAt updatedAt",
     );
 
     if (!admin) {
@@ -326,7 +340,7 @@ const listAdmins = async (req, res) => {
   try {
     // Only the super admin (who pays expense wallets) also gets each person's UPI
     // ID and account name, to show a pay-by-UPI QR code
-    const fields = "username email phone services role showBills createdAt";
+    const fields = "username email phone services role showBills showCrm createdAt";
     const admins = await Admin.find(
       {},
       req.admin?.role === "super" ? `${fields} payment.upiId payment.bankAccountName` : fields,
@@ -343,7 +357,7 @@ const listAdmins = async (req, res) => {
 // Super admin edits another user's role and/or bill access
 const updateAdminRole = async (req, res) => {
   try {
-    const { role, showBills } = req.body || {};
+    const { role, showBills, showCrm } = req.body || {};
     if (role !== undefined && (!ROLES.includes(role) || role === "super")) {
       return res
         .status(400)
@@ -352,7 +366,10 @@ const updateAdminRole = async (req, res) => {
     if (showBills !== undefined && typeof showBills !== "boolean") {
       return res.status(400).json({ success: false, message: "showBills must be true or false" });
     }
-    if (role === undefined && showBills === undefined) {
+    if (showCrm !== undefined && typeof showCrm !== "boolean") {
+      return res.status(400).json({ success: false, message: "showCrm must be true or false" });
+    }
+    if (role === undefined && showBills === undefined && showCrm === undefined) {
       return res.status(400).json({ success: false, message: "No changes submitted" });
     }
 
@@ -368,6 +385,7 @@ const updateAdminRole = async (req, res) => {
 
     if (role !== undefined) admin.role = role;
     if (showBills !== undefined) admin.showBills = showBills;
+    if (showCrm !== undefined) admin.showCrm = showCrm;
     await admin.save();
     forgetAdmin(admin._id);
     return res.json({
@@ -379,6 +397,7 @@ const updateAdminRole = async (req, res) => {
         email: admin.email,
         role: admin.role,
         showBills: admin.showBills,
+        showCrm: admin.showCrm,
       },
     });
   } catch (_error) {

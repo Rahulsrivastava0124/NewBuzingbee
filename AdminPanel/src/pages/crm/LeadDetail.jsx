@@ -14,7 +14,7 @@ import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { ArrowLeft, ClipboardCopy, Pencil, Send, Trash2 } from "lucide-react";
-import { SERVICE_LABELS, adminAPI, leadAPI } from "../../services/api";
+import { SERVICE_LABELS, adminAPI, canUseCrm, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState, PageHeader } from "../../components/common";
 import { Modal } from "../finance/shared";
@@ -83,7 +83,8 @@ export default function LeadDetail() {
       .catch(() => {});
     adminAPI
       .listUsers()
-      .then(setOwners)
+      // only people who can open the CRM can own a lead
+      .then((list) => setOwners(list.filter(canUseCrm)))
       .catch(() => {});
   }, [load]);
 

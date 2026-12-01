@@ -95,7 +95,7 @@ const ROLE_COLORS = { super: "warning", admin: "primary", team: "default" };
 const ROLE_LABELS = { super: "Super admin", admin: "Admin", team: "Team" };
 // "other" is for enquiries only, not something a person handles
 const SERVICE_KEYS = Object.keys(SERVICE_LABELS).filter((k) => k !== "other");
-const EMPTY_USER = { username: "", email: "", phone: "", services: [], role: "team", showBills: false };
+const EMPTY_USER = { username: "", email: "", phone: "", services: [], role: "team", showBills: false, showCrm: false };
 
 // Two-column form grid (one column on phones); FULL spans both columns
 const FORM_GRID = {
@@ -249,6 +249,13 @@ export default function Users() {
       showBills ? `${user.username} can now see bills` : `Bills hidden from ${user.username}`,
     );
 
+  const handleCrmChange = (user, showCrm) =>
+    updateUser(
+      user,
+      { showCrm },
+      showCrm ? `${user.username} can now use the CRM` : `CRM hidden from ${user.username}`,
+    );
+
   const handleDelete = async (user) => {
     const ok = await confirm({
       title: "Remove user",
@@ -376,7 +383,7 @@ export default function Users() {
       ) : (
         <DataTable
           rows={rows}
-          minWidth={1000}
+          minWidth={1080}
           initialSort={{ key: "role", dir: "asc" }}
           empty={
             isSuper
@@ -455,6 +462,37 @@ export default function Users() {
                         disabled={pinned}
                         onChange={(e) => handleBillsChange(u, e.target.checked)}
                         slotProps={{ input: { "aria-label": `Show bills to ${u.username}` } }}
+                      />
+                    </span>
+                  </Tooltip>
+                );
+              },
+            },
+            {
+              key: "showCrm",
+              label: "CRM",
+              sortable: false,
+              render: (u) => {
+                // super admin and admins always have the CRM; only team access is a choice
+                const pinned = u.role !== "team";
+                const on = pinned || u.showCrm === true;
+                if (!isSuper) return on ? "Yes" : "No";
+                return (
+                  <Tooltip
+                    title={
+                      pinned
+                        ? "Super admin and admins always have the CRM"
+                        : on
+                          ? `Sees the Leads tab and can sign in at ${portalHost("crm")} (their own leads only)`
+                          : "CRM is hidden"
+                    }
+                  >
+                    <span>
+                      <Switch
+                        checked={on}
+                        disabled={pinned}
+                        onChange={(e) => handleCrmChange(u, e.target.checked)}
+                        slotProps={{ input: { "aria-label": `CRM access for ${u.username}` } }}
                       />
                     </span>
                   </Tooltip>
@@ -659,6 +697,18 @@ export default function Users() {
               }
               label="Show bills (Finance section)"
             />
+            {form.role === "team" && (
+              <FormControlLabel
+                sx={{ alignSelf: "start", mt: 1 }}
+                control={
+                  <Switch
+                    checked={form.showCrm}
+                    onChange={(e) => setForm({ ...form, showCrm: e.target.checked })}
+                  />
+                }
+                label={`CRM access (Leads tab and ${portalHost("crm")})`}
+              />
+            )}
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>

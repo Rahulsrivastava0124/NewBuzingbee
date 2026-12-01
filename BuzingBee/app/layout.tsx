@@ -26,30 +26,30 @@ const generalSans = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: `${SITE_CONFIG.name} — Digital Marketing & AI Services Agency`,
+    default: "Digital Marketing Agency in Dhanbad | SEO, Ads & AI – BuzingBee",
     template: `%s | ${SITE_CONFIG.name}`,
   },
   alternates: {
     canonical: "https://buzingbee.com/",
   },
   description:
-    "BuzingBee is a digital marketing and AI services agency. We help businesses grow with web development, mobile apps, SEO, paid ads, and AI-powered automation.",
+    "Dhanbad's AI-powered digital marketing agency: SEO, Google & Meta ads, websites and WhatsApp automation that bring real leads. Get a free growth audit.",
   metadataBase: new URL(SITE_CONFIG.url),
   openGraph: {
     type: "website",
     locale: "en_US",
     url: SITE_CONFIG.url,
     siteName: SITE_CONFIG.name,
-    title: `${SITE_CONFIG.name} — Digital Marketing & AI Services Agency`,
+    title: "Digital Marketing Agency in Dhanbad | SEO, Ads & AI – BuzingBee",
     description:
-      "BuzingBee is a leading digital marketing and AI services agency helping businesses grow with intelligent solutions.",
+      "Dhanbad's AI-powered digital marketing agency: SEO, Google & Meta ads, websites and WhatsApp automation that bring real leads. Get a free growth audit.",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE_CONFIG.name} — Digital Marketing & AI Services Agency`,
+    title: "Digital Marketing Agency in Dhanbad | SEO, Ads & AI – BuzingBee",
     description:
-      "BuzingBee is a digital marketing and AI services agency.",
+      "Dhanbad's AI-powered digital marketing agency: SEO, Google & Meta ads, websites and WhatsApp automation that bring real leads. Get a free growth audit.",
     images: ["/og-image.png"],
   },
   robots: {
@@ -77,9 +77,24 @@ const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "Organization",
+      // ProfessionalService is a LocalBusiness type: lets Google tie the brand to its Dhanbad address for local searches
+      "@type": ["Organization", "ProfessionalService"],
       "@id": `${SITE_CONFIG.url}/#organization`,
       name: SITE_CONFIG.name,
+      // spellings people search with, so "buzing bee" / "buzzing bee" resolve to this brand
+      alternateName: ["Buzing Bee", "BuzingBee Digital", "Buzzing Bee Dhanbad"],
+      telephone: SITE_CONFIG.phone,
+      areaServed: [
+        { "@type": "City", name: "Dhanbad" },
+        { "@type": "State", name: "Jharkhand" },
+        { "@type": "Country", name: "India" },
+      ],
+      openingHoursSpecification: {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+        opens: "09:00",
+        closes: "19:00",
+      },
       url: SITE_CONFIG.url,
       logo: {
         "@type": "ImageObject",
@@ -89,7 +104,7 @@ const structuredData = {
       },
       image: `${SITE_CONFIG.url}/og-image.png`,
       description:
-        "BuzingBee provides digital marketing services and AI services to help businesses grow.",
+        "BuzingBee is a digital marketing and AI agency in Dhanbad, Jharkhand, offering SEO, Google and Meta ads, websites and automation.",
       email: SITE_CONFIG.email,
       knowsAbout: [
         "SEO",
@@ -130,6 +145,7 @@ const structuredData = {
       "@type": "WebSite",
       "@id": `${SITE_CONFIG.url}/#website`,
       name: SITE_CONFIG.name,
+      alternateName: "Buzing Bee",
       url: SITE_CONFIG.url,
       description: "Digital marketing services and AI services to grow your business online.",
       publisher: { "@id": `${SITE_CONFIG.url}/#organization` },

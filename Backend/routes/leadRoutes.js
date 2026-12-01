@@ -1,11 +1,12 @@
 const express = require("express");
-const { protectAdmin, requireRole } = require("../middleware/authMiddleware");
+const { protectAdmin, requireRole, requireCrm } = require("../middleware/authMiddleware");
 const lead = require("../controllers/leadController");
 
 const router = express.Router();
 
-// Every role may use the CRM; team members are limited to their own leads in the controller
-router.use(protectAdmin);
+// Super admin and admins always; team members only with CRM access, and then
+// limited to their own leads in the controller
+router.use(protectAdmin, requireCrm);
 
 router.get("/", lead.getLeads);
 router.get("/stats/weekly", lead.getWeeklyStats);

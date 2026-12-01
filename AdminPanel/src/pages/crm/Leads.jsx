@@ -12,7 +12,7 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { Plus, RefreshCw, Target } from "lucide-react";
-import { adminAPI, leadAPI } from "../../services/api";
+import { adminAPI, canUseCrm, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { PageHeader, SearchField } from "../../components/common";
 import DataTable from "../../components/DataTable";
@@ -120,7 +120,8 @@ export default function Leads() {
       .catch(() => {});
     adminAPI
       .listUsers()
-      .then(setOwners)
+      // only people who can open the CRM can own a lead
+      .then((list) => setOwners(list.filter(canUseCrm)))
       .catch(() => {});
   }, []);
 

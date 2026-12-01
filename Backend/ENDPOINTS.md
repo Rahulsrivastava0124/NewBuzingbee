@@ -193,7 +193,7 @@ All routes need `Authorization: Bearer <token>` and live under `/api/finance`.
 
 ## 6b) Sales CRM (`/api/leads`)
 
-Any signed-in user; team members only see and edit leads assigned to them.
+Super admin and admins always; team members only when the super admin turns on CRM access (`PATCH /api/admin/users/:id` with `showCrm`), and then only the leads assigned to them. Also available on its own at `crm.buzingbee.com` (sign-in sends `portal: "crm"`).
 
 | Method | Path | Purpose |
 | --- | --- | --- |
