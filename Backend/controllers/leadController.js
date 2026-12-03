@@ -3,6 +3,7 @@ const Lead = require("../models/Lead");
 const Admin = require("../models/Admin");
 const Enquiry = require("../models/Enquiry");
 const { nextSequence } = require("../models/Counter");
+const { LISTS, getLeadOptions, saveLeadOptions, checkLeadOptions, OptionsError } = require("../services/leadOptions");
 
 const fail = (res, message, error) => {
   // Schema checks (enum, required, custom reasons) are the caller's mistake
@@ -126,6 +127,8 @@ const createLead = async (req, res) => {
 
     const lead = new Lead({ owner, enquiry, createdBy: req.admin.id });
     applyFields(lead, body);
+    const wrong = checkLeadOptions(lead, await getLeadOptions());
+    if (wrong) return bad(res, wrong);
     await lead.validate(); // reject before using up a lead number
     lead.leadId = `BB${String(await nextSequence("lead")).padStart(3, "0")}`;
     await lead.save();
@@ -150,6 +153,10 @@ const updateLead = async (req, res) => {
       lead.owner = owner;
     }
     applyFields(lead, body);
+    if (lead.isModified("source") || lead.isModified("lostReason")) {
+      const wrong = checkLeadOptions(lead, await getLeadOptions());
+      if (wrong) return bad(res, wrong);
+    }
     await lead.save();
     return res.json({ success: true, lead });
   } catch (error) {
@@ -200,6 +207,193 @@ const deleteActivity = async (req, res) => {
     return res.json({ success: true, lead });
   } catch (error) {
     return fail(res, "Failed to remove activity", error);
+  }
+};
+
+// ---- CSV import -------------------------------------------------------------
+// The admin panel parses the file and posts { rows: [{ "<column header>": "<cell>" }] }.
+// Column names are free: common names map to lead fields (case, spaces and symbols
+// ignored), and any other column is kept as a note on the lead so nothing is lost.
+const IMPORT_LIMIT = 1000;
+const key = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const COLUMN_ALIASES = {
+  businessName: ["businessname", "business", "company", "companyname", "brand", "organisation", "organization"],
+  contactPerson: ["contactperson", "contact", "contactname", "name", "person", "fullname"],
+  phone: ["phone", "mobile", "phonenumber", "mobilenumber", "whatsapp", "whatsappnumber", "contactnumber", "number"],
+  email: ["email", "emailaddress", "emailid", "mail"],
+  source: ["source", "leadsource"],
+  industry: ["industry", "category", "niche", "businesstype"],
+  services: ["services", "service", "requiredservice", "requiredservices"],
+  owner: ["owner", "salesowner", "assignedto"],
+  temperature: ["temperature", "temp"],
+  disqualifyReason: ["disqualifyreason", "notqualifiedreason"],
+  stage: ["stage", "status"],
+  lostReason: ["lostreason"],
+  budgetType: ["budgettype"],
+  budget: ["budget", "budgetamount"],
+  proposalValue: ["proposalvalue", "proposal"],
+  nextFollowUpAt: ["nextfollowup", "followup", "followupdate", "nextfollowupat"],
+  nextAction: ["nextaction"],
+  currentMarketing: ["currentmarketing"],
+  mainProblem: ["mainproblem", "problem"],
+  decisionMaker: ["decisionmaker"],
+  interest: ["interest", "interestlevel"],
+  doNotContact: ["donotcontact", "dnc"],
+  note: ["note", "notes", "remarks", "remark", "comment", "comments"],
+  // written by the export, worked out again on import
+  ignore: ["leadid", "deal", "dealstatus", "created", "createdat"],
+};
+const COLUMN_FIELD = Object.fromEntries(
+  Object.entries(COLUMN_ALIASES).flatMap(([field, names]) => names.map((n) => [n, field])),
+);
+// "Meeting booked", "meeting_booked" and "meeting-booked" all match the same value
+const pick = (list, value) => list.find((v) => key(v) === key(value));
+const TRUE_WORDS = ["yes", "y", "true", "1"];
+const last10 = (phone) => String(phone || "").replace(/\D/g, "").slice(-10);
+
+// One CSV row -> lead fields, or a message saying what is wrong with it
+// Option from a master list matching the cell by value or label
+const pickOption = (list, value) => list.find((o) => key(o.value) === key(value) || key(o.label) === key(value));
+
+const rowToLead = (row, owners, canAssign, options) => {
+  const data = {};
+  const extra = [];
+  for (const [header, raw] of Object.entries(row || {})) {
+    const value = String(raw ?? "").trim();
+    if (!value) continue;
+    const field = COLUMN_FIELD[key(header)];
+    if (field === "ignore") continue;
+    if (!field) extra.push(`${String(header).trim()}: ${value}`);
+    else if (field === "note") extra.unshift(value);
+    else data[field] = value;
+  }
+  if (!data.businessName) return { error: "Business name is empty" };
+
+  const lead = { ...data, services: [], extra };
+  lead.source = pickOption(options.sources, data.source)?.value || "other";
+  if (data.industry) lead.industry = pickOption(options.industries, data.industry)?.label || data.industry;
+  if (data.lostReason !== undefined) {
+    lead.lostReason = pickOption(options.lostReasons, data.lostReason)?.value;
+    if (!lead.lostReason) return { error: `Unknown lost reason "${data.lostReason}"` };
+  }
+  lead.services = [
+    ...new Set(
+      (data.services || "")
+        .split(/[,;|]/)
+        .filter((s) => s.trim())
+        .map((s) => pick(Admin.SERVICES, s) || "other"),
+    ),
+  ];
+  for (const [field, list] of [
+    ["temperature", Lead.TEMPERATURES],
+    ["stage", Lead.STAGES],
+    ["interest", Lead.INTEREST_LEVELS],
+  ]) {
+    if (data[field] === undefined) continue;
+    lead[field] = pick(list, data[field]);
+    if (!lead[field]) return { error: `Unknown ${field} "${data[field]}"` };
+  }
+  for (const field of ["budget", "proposalValue"]) {
+    if (data[field] === undefined) continue;
+    const n = Number(data[field].replace(/[₹,\s]/g, ""));
+    if (!Number.isFinite(n) || n < 0) return { error: `${field} "${data[field]}" is not a number` };
+    lead[field] = n;
+  }
+  if (lead.budget !== undefined || data.budgetType) {
+    const type = pick(Lead.BUDGET_TYPES, data.budgetType) || (lead.budget != null ? "estimated" : "unknown");
+    lead.budget = { type, amount: lead.budget ?? null };
+  }
+  delete lead.budgetType;
+  if (data.nextFollowUpAt) {
+    const d = new Date(data.nextFollowUpAt);
+    if (Number.isNaN(d.getTime())) return { error: `Next follow-up "${data.nextFollowUpAt}" is not a date` };
+    lead.nextFollowUpAt = d;
+  }
+  if (data.doNotContact !== undefined) lead.doNotContact = TRUE_WORDS.includes(data.doNotContact.toLowerCase());
+  delete lead.owner;
+  if (data.owner && canAssign) {
+    const owner = owners.find((o) => o.username.toLowerCase() === data.owner.toLowerCase());
+    if (!owner) return { error: `Owner "${data.owner}" not found or has no CRM access` };
+    lead.owner = owner._id;
+  }
+  return { lead };
+};
+
+// POST /leads/import — creates the rows' leads; skips ones whose phone or email is
+// already in the CRM (or earlier in the same file); reports every skipped/failed row.
+const importLeads = async (req, res) => {
+  try {
+    const rows = req.body?.rows;
+    if (!Array.isArray(rows) || !rows.length) return bad(res, "The file has no rows to import");
+    if (rows.length > IMPORT_LIMIT) return bad(res, `Import at most ${IMPORT_LIMIT} leads at a time`);
+
+    const manager = isManager(req);
+    const owners = manager
+      ? (await Admin.find().select("username role showCrm").lean()).filter((a) => Admin.canUseCrm(a))
+      : [];
+    // ponytail: loads every lead's phone/email to spot duplicates; fine at CRM size
+    const options = await getLeadOptions();
+    const existing = await Lead.find().select("phone email").lean();
+    const phones = new Set(existing.map((l) => last10(l.phone)).filter((p) => p.length === 10));
+    const emails = new Set(existing.map((l) => l.email).filter(Boolean));
+
+    const created = [];
+    const skipped = [];
+    const failed = [];
+    for (const [i, row] of rows.entries()) {
+      const line = i + 2; // row 1 of the file is the header
+      const { lead: fields, error } = rowToLead(row, owners, manager, options);
+      if (error) {
+        failed.push({ row: line, message: error });
+        continue;
+      }
+      const phone = last10(fields.phone);
+      const email = String(fields.email || "").toLowerCase();
+      if ((phone.length === 10 && phones.has(phone)) || (email && emails.has(email))) {
+        skipped.push({ row: line, message: `${fields.businessName}: phone or email already in the CRM` });
+        continue;
+      }
+      try {
+        const lead = new Lead({ owner: fields.owner || req.admin.id, createdBy: req.admin.id });
+        applyFields(lead, fields);
+        if (fields.extra.length) {
+          lead.activities.push({ type: "note", note: fields.extra.join("\n"), by: req.admin.id, byName: req.admin.username });
+        }
+        await lead.validate(); // reject before using up a lead number
+        lead.leadId = `BB${String(await nextSequence("lead")).padStart(3, "0")}`;
+        await lead.save();
+        created.push(lead.leadId);
+        if (phone.length === 10) phones.add(phone);
+        if (email) emails.add(email);
+      } catch (err) {
+        const first = Object.values(err.errors || {})[0];
+        failed.push({ row: line, message: first?.message || err.message });
+      }
+    }
+    return res.json({ success: true, created: created.length, leadIds: created, skipped, failed });
+  } catch (error) {
+    return fail(res, "Failed to import leads", error);
+  }
+};
+
+// GET /leads/options — the master lists for the lead dropdowns (everyone in the CRM)
+const getOptions = async (_req, res) => {
+  try {
+    // locked: options the system relies on, which can be renamed but not removed
+    const locked = Object.fromEntries(Object.entries(LISTS).map(([name, l]) => [name, l.locked]));
+    return res.json({ success: true, options: await getLeadOptions(), locked });
+  } catch (error) {
+    return fail(res, "Failed to load lead options", error);
+  }
+};
+
+// PUT /leads/options (super/admin) — body: { sources?, industries?, lostReasons? }, each [{ value?, label }]
+const updateOptions = async (req, res) => {
+  try {
+    return res.json({ success: true, options: await saveLeadOptions(req.body || {}) });
+  } catch (error) {
+    if (error instanceof OptionsError) return bad(res, error.message);
+    return fail(res, "Failed to save lead options", error);
   }
 };
 
@@ -269,6 +463,9 @@ module.exports = {
   deleteLead,
   addActivity,
   deleteActivity,
+  importLeads,
+  getOptions,
+  updateOptions,
   getWeeklyStats,
   weeklyNumbers,
   startOfWeek,

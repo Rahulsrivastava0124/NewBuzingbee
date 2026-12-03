@@ -41,12 +41,11 @@ import { LoadingState } from "../../components/common";
 import { Modal } from "../finance/shared";
 import { dateToApi, dueLabel, fmtDate, money } from "../finance/format";
 import LeadForm from "./LeadForm";
+import { useLeadOptions } from "./useLeadOptions";
 import {
   ACTIVITY_TYPES,
   BUDGET_TYPES,
   INTEREST_LEVELS,
-  LOST_REASONS,
-  SOURCES,
   STAGES,
   TEMPERATURES,
   fmtDateTime,
@@ -137,6 +136,7 @@ export default function LeadDetail() {
   const [dueQueue, setDueQueue] = useState([]);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
+  const leadOptions = useLeadOptions();
   const [handover, setHandover] = useState(false);
   const [log, setLog] = useState(emptyLog);
   const [saving, setSaving] = useState(false);
@@ -290,7 +290,7 @@ export default function LeadDetail() {
 
   const copyHandover = async () => {
     try {
-      await navigator.clipboard.writeText(handoverText(lead));
+      await navigator.clipboard.writeText(handoverText(lead, leadOptions));
       notify("Handover copied", "success");
     } catch {
       notify("Copy failed; select the text and copy it", "error");
@@ -344,7 +344,7 @@ export default function LeadDetail() {
             {lead.businessName}
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            {lead.leadId}, owned by {lead.owner?.username || "nobody yet"}, from {SOURCES[lead.source] || "other"}
+            {lead.leadId}, owned by {lead.owner?.username || "nobody yet"}, from {leadOptions.sources[lead.source] || lead.source || "other"}
           </Typography>
         </Box>
         <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
@@ -683,7 +683,7 @@ export default function LeadDetail() {
             )}
             {lead.stage === "lost" && (
               <Alert severity="error" sx={{ mb: 1.5 }}>
-                Lost: {LOST_REASONS[lead.lostReason] || lead.lostReason}
+                Lost: {leadOptions.lostReasons[lead.lostReason] || lead.lostReason}
               </Alert>
             )}
             <Box sx={{ "& > div + div": { borderTop: 1, borderColor: "divider" } }}>
@@ -757,7 +757,7 @@ export default function LeadDetail() {
                 value={asking.reason}
                 onChange={(e) => setAsking({ ...asking, reason: e.target.value })}
               >
-                {Object.entries(LOST_REASONS).map(([v, l]) => (
+                {Object.entries(leadOptions.lostReasons).map(([v, l]) => (
                   <MenuItem key={v} value={v}>
                     {l}
                   </MenuItem>
@@ -791,7 +791,7 @@ export default function LeadDetail() {
             component="pre"
             sx={{ m: 0, p: 2, bgcolor: "action.hover", borderRadius: 1, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14 }}
           >
-            {handoverText(lead)}
+            {handoverText(lead, leadOptions)}
           </Box>
           <Stack direction="row" sx={{ justifyContent: "flex-end", pt: 2 }}>
             <Button variant="contained" startIcon={<ClipboardCopy size={16} />} onClick={copyHandover}>

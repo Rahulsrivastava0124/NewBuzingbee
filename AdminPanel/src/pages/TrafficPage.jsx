@@ -21,14 +21,13 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { analyticsAPI, getBlogSite } from "../services/api";
 import { EmptyState, LoadingState, PageHeader } from "../components/common";
+import { downloadCsv } from "../services/csv";
 import { Download, Monitor, RefreshCw, Smartphone, Tablet, TrendingUp, X } from "lucide-react";
 
 const DEVICE_ICON = {
   mobile: <Smartphone size={18} />,
   tablet: <Tablet size={18} />,
 };
-
-const csvCell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
 
 function TrafficPage() {
   const [traffic, setTraffic] = useState([]);
@@ -79,8 +78,8 @@ function TrafficPage() {
     setPagination((prev) => ({ ...prev, page: 0 }));
   };
 
-  const handleExport = () => {
-    const csv = [
+  const handleExport = () =>
+    downloadCsv(`traffic-${Date.now()}.csv`, [
       ["Date", "Time", "Page", "Device", "IP Address", "Location"],
       ...traffic.map((item) => [
         new Date(item.eventDate).toLocaleDateString(),
@@ -90,18 +89,7 @@ function TrafficPage() {
         item.ipAddress,
         item.location || "-",
       ]),
-    ]
-      .map((row) => row.map(csvCell).join(","))
-      .join("\n");
-
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `traffic-${Date.now()}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
-  };
+    ]);
 
   const toggleSort = (key) =>
     setSortConfig((prev) =>

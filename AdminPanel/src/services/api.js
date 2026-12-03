@@ -816,6 +816,11 @@ export const leadAPI = {
   addActivity: (id, body) => leadRequest(`/${id}/activities`, { method: "POST", body }),
   deleteActivity: (id, activityId) => leadRequest(`/${id}/activities/${activityId}`, { method: "DELETE" }),
   weekly: (params) => leadRequest("/stats/weekly", { params }),
+  // rows: CSV rows as { "<column header>": "<cell>" }
+  import: (rows) => leadRequest("/import", { method: "POST", body: { rows } }),
+  // master lists for the lead dropdowns: { sources, industries, lostReasons }, each [{ value, label }]
+  options: () => leadRequest("/options"),
+  saveOptions: (body) => leadRequest("/options", { method: "PUT", body }),
 };
 
 // Auth helpers

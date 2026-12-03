@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -17,12 +17,11 @@ import { dateToApi, toInputDate } from "../finance/format";
 import {
   BUDGET_TYPES,
   INTEREST_LEVELS,
-  LOST_REASONS,
-  SOURCES,
   STAGES,
   TEMPERATURES,
   toInputDateTime,
 } from "./labels";
+import { useLeadOptions } from "./useLeadOptions";
 import DateField from "../../components/DateField";
 
 // Same two-column grid as the Add/Edit user dialogs
@@ -41,7 +40,7 @@ const toForm = (l = {}) => ({
   contactPerson: l.contactPerson || "",
   phone: l.phone || "",
   email: l.email || "",
-  source: l.source || "hunter-x",
+  source: l.source || "",
   industry: l.industry || "",
   services: l.services || [],
   owner: l.owner?._id || l.owner || "",
@@ -87,6 +86,13 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const { sources, industries, lostReasons } = useLeadOptions();
+  // a new lead starts on the first source in the list (Settings → CRM lists)
+  useEffect(() => {
+    if (!form.source) setForm((f) => (f.source ? f : { ...f, source: Object.keys(sources)[0] || "" }));
+  }, [sources, form.source]);
+  // a lead keeps an industry typed before the list existed (or imported), even if not listed
+  const industryOptions = form.industry && !industries[form.industry] ? { [form.industry]: form.industry, ...industries } : industries;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -128,9 +134,14 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
           <TextField label="Phone" type="tel" value={form.phone} onChange={set("phone")} placeholder="+91 98765 43210" />
           <TextField label="Email" type="email" value={form.email} onChange={set("email")} />
           <TextField select label="Lead source" value={form.source} onChange={set("source")}>
-            {options(SOURCES)}
+            {options(sources)}
           </TextField>
-          <TextField label="Industry" value={form.industry} onChange={set("industry")} />
+          <TextField select label="Industry" value={form.industry} onChange={set("industry")}>
+            <MenuItem value="">
+              <em>None</em>
+            </MenuItem>
+            {options(industryOptions)}
+          </TextField>
           <TextField
             select
             label="Required services"
@@ -179,7 +190,7 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
           )}
           {form.stage === "lost" && (
             <TextField select label="Lost reason" required value={form.lostReason} onChange={set("lostReason")} sx={FULL}>
-              {options(LOST_REASONS)}
+              {options(lostReasons)}
             </TextField>
           )}
           <TextField select label="Budget" value={form.budgetType} onChange={set("budgetType")}>

@@ -1,7 +1,6 @@
 const mongoose = require("mongoose");
 const { SERVICES } = require("./Admin");
 
-const SOURCES = ["hunter-x", "website", "referral", "other"];
 const TEMPERATURES = ["hot", "warm", "cold", "not-qualified"];
 const STAGES = [
   "new",
@@ -14,7 +13,6 @@ const STAGES = [
   "lost",
 ];
 const BUDGET_TYPES = ["disclosed", "estimated", "unknown"];
-const LOST_REASONS = ["budget", "no-response", "competitor", "other"];
 const INTEREST_LEVELS = ["high", "medium", "low"];
 // "conversation" = actually spoke with them (counts toward meaningful conversations);
 // call/message/email are outreach attempts
@@ -42,7 +40,8 @@ const leadSchema = new mongoose.Schema(
     contactPerson: { type: String, trim: true, default: "" },
     phone: { type: String, trim: true, default: "" },
     email: { type: String, trim: true, lowercase: true, default: "" },
-    source: { type: String, enum: SOURCES, default: "other" },
+    // source, industry and lostReason come from the admin-managed lists in services/leadOptions.js
+    source: { type: String, trim: true, default: "other" },
     industry: { type: String, trim: true, default: "" },
     services: { type: [{ type: String, enum: [...SERVICES, "other"] }], default: [] },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", index: true },
@@ -63,7 +62,7 @@ const leadSchema = new mongoose.Schema(
     proposalValue: { type: Number, min: 0, default: null },
     // Follows the stage: won/lost close the deal, everything else is open
     dealStatus: { type: String, enum: ["open", "won", "lost"], default: "open", index: true },
-    lostReason: { type: String, enum: [...LOST_REASONS, ""], default: "" },
+    lostReason: { type: String, trim: true, default: "" },
     nextAction: { type: String, trim: true, default: "" },
 
     // Handover to the closer
@@ -137,11 +136,9 @@ leadSchema.methods.logActivity = function ({ type, note, at, by, byName }) {
 
 module.exports = mongoose.model("Lead", leadSchema);
 Object.assign(module.exports, {
-  SOURCES,
   TEMPERATURES,
   STAGES,
   BUDGET_TYPES,
-  LOST_REASONS,
   INTEREST_LEVELS,
   ACTIVITY_TYPES,
   CONTACT_TYPES,

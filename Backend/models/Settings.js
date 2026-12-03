@@ -1,6 +1,11 @@
 const mongoose = require("mongoose");
 
-// Single document (key: "main") holding company details and SMTP settings.
+const optionSchema = new mongoose.Schema(
+  { value: { type: String, required: true }, label: { type: String, required: true, trim: true } },
+  { _id: false },
+);
+
+// Single document (key: "main") holding company details, SMTP settings and CRM lists.
 const settingsSchema = new mongoose.Schema(
   {
     key: { type: String, default: "main", unique: true },
@@ -34,6 +39,13 @@ const settingsSchema = new mongoose.Schema(
       // AES-256-GCM payload (iv.tag.data); never returned by the API
       passEncrypted: { type: String, default: "", select: false },
       from: { type: String, trim: true, default: "" },
+    },
+    // CRM master lists for the lead dropdowns (services/leadOptions.js); the lead
+    // stores `value`, the dropdown shows `label`. Unset until first saved.
+    leadOptions: {
+      sources: { type: [optionSchema], default: undefined },
+      industries: { type: [optionSchema], default: undefined },
+      lostReasons: { type: [optionSchema], default: undefined },
     },
   },
   { timestamps: true },

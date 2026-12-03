@@ -3,6 +3,7 @@ const assert = require("assert");
 const Lead = require("../models/Lead");
 const Admin = require("../models/Admin");
 const Counter = require("../models/Counter");
+const Settings = require("../models/Settings");
 const ctrl = require("./leadController");
 
 const DAY = 86400000;
@@ -34,6 +35,15 @@ Lead.prototype.populate = async function () {
   return this;
 };
 Counter.findOneAndUpdate = async () => ({ seq: 7 });
+// Lead option lists: nothing saved yet (defaults); no industries typed on leads
+let savedOptions = null;
+Settings.findOne = () => ({ select: () => ({ lean: async () => (savedOptions ? { leadOptions: savedOptions } : null) }) });
+Settings.updateOne = async (_q, update) => {
+  savedOptions = update.$set.leadOptions;
+};
+Lead.distinct = async () => ["Food", " food ", "Retail", ""];
+let usage = {};
+Lead.countDocuments = async (q) => usage[JSON.stringify(q)] || 0;
 // ownerId: team member with CRM access; otherId: super admin; noCrmId: team member without it
 const noCrmId = "64b000000000000000000003";
 const USERS = {
@@ -135,6 +145,89 @@ Lead.findOne = (q) => {
     [wk.prospects, wk.outreach, wk.conversations, wk.qualified, wk.followUpsDone, wk.followUpsOverdue, wk.followUps],
     [1, 1, 1, 1, 2, 1, 67],
   );
+
+  // CSV import: free column names, unknown columns kept as a note, duplicates skipped
+  const realFind = Lead.find;
+  Lead.find = () => ({ select: () => ({ lean: async () => [{ phone: "+91 98765 43210", email: "old@x.com" }] }) });
+  Admin.find = () => ({ select: () => ({ lean: async () => [{ _id: ownerId, username: "Anshu", role: "team", showCrm: true }] }) });
+  saved.length = 0;
+  res = await call(ctrl.importLeads, {
+    ...boss,
+    body: {
+      rows: [
+        { "Company Name": "Alpha Cafe", "Contact": "Ravi", "Mobile": "9000000001", "Stage": "Meeting booked", "Services": "SEO; Web Development", "Owner": "anshu", "City": "Dhanbad", "Remarks": "Call after 5" },
+        { Company: "Dup by phone", Phone: "98765-43210" },
+        { Company: "Dup by email", Email: "OLD@x.com" },
+        { Company: "Same as row 2", Mobile: "9000000001" },
+        { Contact: "No business" },
+        { Company: "Bad stage", Stage: "maybe" },
+        { Company: "Lost no reason", Stage: "lost" },
+        { Company: "Beta", "Lead ID": "BB001", Deal: "Open", Budget: "₹25,000", "Next follow-up": "2026-12-10", "Do not contact": "no" },
+      ],
+    },
+  });
+  assert.strictEqual(res.statusCode, 200);
+  assert.strictEqual(res.body.created, 2);
+  assert.deepStrictEqual(res.body.skipped.map((s) => s.row), [3, 4, 5]);
+  assert.deepStrictEqual(res.body.failed.map((f) => f.row), [6, 7, 8]);
+  const [alpha, beta] = saved;
+  assert.strictEqual(alpha.businessName, "Alpha Cafe");
+  assert.strictEqual(alpha.contactPerson, "Ravi");
+  assert.strictEqual(alpha.stage, "meeting-booked");
+  assert.deepStrictEqual([...alpha.services], ["seo", "web-development"]);
+  assert.strictEqual(String(alpha.owner), ownerId, "owner matched by username");
+  assert.strictEqual(alpha.activities[0].note, "Call after 5\nCity: Dhanbad", "free columns kept as a note");
+  assert.strictEqual(beta.budget.amount, 25000);
+  assert.strictEqual(beta.nextFollowUpAt.toISOString().slice(0, 10), "2026-12-10");
+  assert.strictEqual(beta.activities.length, 0, "export-only columns are not notes");
+  // team members always own what they import
+  saved.length = 0;
+  res = await call(ctrl.importLeads, { ...team, body: { rows: [{ Business: "Gamma", Owner: "someone" }] } });
+  assert.strictEqual(res.body.created, 1);
+  assert.strictEqual(String(saved[0].owner), ownerId);
+  res = await call(ctrl.importLeads, { ...team, body: { rows: [] } });
+  assert.strictEqual(res.statusCode, 400);
+  Lead.find = realFind;
+
+  // Master lists: defaults, industries seeded from leads, add/rename/remove rules
+  res = await call(ctrl.getOptions, { ...team });
+  assert.deepStrictEqual(res.body.options.sources.map((o) => o.value), ["hunter-x", "website", "referral", "other"]);
+  assert.deepStrictEqual(res.body.options.industries.map((o) => o.label), ["food", "Retail"]);
+  res = await call(ctrl.updateOptions, {
+    ...boss,
+    body: {
+      sources: [
+        { value: "hunter-x", label: "Hunter X Pro" }, // rename keeps the value
+        { label: "Instagram" },
+        { label: "instagram" }, // duplicate label dropped
+        { value: "referral", label: "Referral" },
+      ], // website + other left out: locked, so they stay
+      industries: [{ label: "Real Estate" }],
+    },
+  });
+  assert.strictEqual(res.statusCode, 200);
+  assert.deepStrictEqual(
+    res.body.options.sources.map((o) => `${o.value}=${o.label}`),
+    ["hunter-x=Hunter X Pro", "instagram=Instagram", "referral=Referral", "website=Website", "other=Other"],
+  );
+  assert.deepStrictEqual(res.body.options.industries, [{ value: "Real Estate", label: "Real Estate" }]);
+  assert.strictEqual(res.body.options.lostReasons.length, 4, "lists not sent stay as they were");
+  usage = { [JSON.stringify({ source: "instagram" })]: 3 };
+  res = await call(ctrl.updateOptions, { ...boss, body: { sources: [{ value: "hunter-x", label: "Hunter X" }] } });
+  assert.strictEqual(res.statusCode, 400);
+  assert.match(res.body.message, /Instagram.*3 leads/);
+  // New sources are accepted on leads; unknown ones are not
+  res = await call(ctrl.createLead, { ...team, body: { businessName: "Insta Co", source: "instagram" } });
+  assert.strictEqual(res.statusCode, 201);
+  res = await call(ctrl.createLead, { ...team, body: { businessName: "X", source: "tiktok" } });
+  assert.strictEqual(res.statusCode, 400);
+  // Import matches sources by label
+  Lead.find = () => ({ select: () => ({ lean: async () => [] }) });
+  saved.length = 0;
+  res = await call(ctrl.importLeads, { ...team, body: { rows: [{ Company: "Q", Source: "instagram", Industry: "real estate" }] } });
+  assert.strictEqual(saved[0].source, "instagram");
+  assert.strictEqual(saved[0].industry, "Real Estate");
+  Lead.find = realFind;
 
   console.log("leads: all checks passed");
 })().catch((err) => {

@@ -11,13 +11,28 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { Archive, CalendarClock, Layers, MessageCircle, Phone, PhoneCall, Plus, RefreshCw, Target } from "lucide-react";
+import {
+  Archive,
+  CalendarClock,
+  Download,
+  Layers,
+  MessageCircle,
+  Phone,
+  PhoneCall,
+  Plus,
+  RefreshCw,
+  Target,
+  Upload,
+} from "lucide-react";
 import { adminAPI, canUseCrm, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState, SearchField } from "../../components/common";
 import { dueLabel, fmtDate } from "../finance/format";
 import LeadForm from "./LeadForm";
+import ImportLeadsDialog from "./LeadImport";
+import { exportLeads } from "./leadCsv";
 import { ACTIVITY_TYPES, STAGES, TEMPERATURES } from "./labels";
+import { useLeadOptions } from "./useLeadOptions";
 
 const INK = "#111827";
 const PAGE = 50;
@@ -308,6 +323,8 @@ export default function Leads() {
   const [filters, setFilters] = useState({ temperature: "", stage: "", owner: "" });
   // Prefilled lead from "Convert to lead" on the Enquiries page
   const [creating, setCreating] = useState(location.state?.prefill || null);
+  const [importing, setImporting] = useState(false);
+  const leadOptions = useLeadOptions();
   const isManager = me?.role === "super" || me?.role === "admin";
 
   useEffect(() => {
@@ -390,12 +407,28 @@ export default function Leads() {
                 : `No calls due today. ${isManager ? "Everyone's leads." : "Your leads."}`}
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+        <Stack direction="row" sx={{ flexShrink: 0, flexWrap: "wrap", gap: 1 }}>
           <Tooltip title="Reload">
             <IconButton aria-label="Reload leads" onClick={load} disabled={loading}>
               <RefreshCw size={18} />
             </IconButton>
           </Tooltip>
+          {/* exports what the list shows now: tab, filters and search applied */}
+          <Tooltip title="Download these leads as a CSV file">
+            <span>
+              <Button
+                variant="outlined"
+                startIcon={<Download size={16} />}
+                onClick={() => exportLeads(current.rows, leadOptions)}
+                disabled={loading || !current.rows.length}
+              >
+                Export
+              </Button>
+            </span>
+          </Tooltip>
+          <Button variant="outlined" startIcon={<Upload size={16} />} onClick={() => setImporting(true)}>
+            Import
+          </Button>
           <Button variant="outlined" startIcon={<Plus size={16} />} onClick={() => setCreating({})}>
             New lead
           </Button>
@@ -535,6 +568,8 @@ export default function Leads() {
       </Paper>
 
       <WeeklyTargets owner={filters.owner} />
+
+      {importing && <ImportLeadsDialog onClose={() => setImporting(false)} onImported={load} />}
 
       {creating && (
         <LeadForm
