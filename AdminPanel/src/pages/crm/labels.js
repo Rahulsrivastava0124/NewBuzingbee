@@ -1,7 +1,6 @@
 import { SERVICE_LABELS } from "../../services/api";
 import { money } from "../finance/format";
 
-export const SOURCES = { "hunter-x": "Hunter X", website: "Website", referral: "Referral", other: "Other" };
 export const TEMPERATURES = { hot: "Hot", warm: "Warm", cold: "Cold", "not-qualified": "Not qualified" };
 export const TEMPERATURE_COLORS = { hot: "error", warm: "warning", cold: "info", "not-qualified": "default" };
 export const STAGES = {
@@ -17,7 +16,6 @@ export const STAGES = {
 export const DEAL_STATUSES = { open: "Open", won: "Won", lost: "Lost" };
 export const DEAL_COLORS = { open: "default", won: "success", lost: "error" };
 export const BUDGET_TYPES = { disclosed: "Disclosed", estimated: "Estimated", unknown: "Unknown" };
-export const LOST_REASONS = { budget: "Budget", "no-response": "No response", competitor: "Competitor", other: "Other" };
 export const INTEREST_LEVELS = { high: "High", medium: "Medium", low: "Low" };
 export const ACTIVITY_TYPES = {
   call: "Call attempt",
@@ -46,14 +44,14 @@ const budgetText = (b) => {
 };
 
 // The summary Anshu sends Ritik once a lead is ready for a discovery call
-export const handoverText = (l) =>
+export const handoverText = (l, { sources }) =>
   [
     "LEAD HANDOVER – BUZINGBEE",
     "",
     `Business Name: ${l.businessName}`,
     `Contact Person: ${[l.contactPerson, l.phone, l.email].filter(Boolean).join(" · ") || "—"}`,
     `Industry: ${l.industry || "—"}`,
-    `Lead Source: ${SOURCES[l.source] || l.source}`,
+    `Lead Source: ${sources[l.source] || l.source}`,
     `Required Service: ${(l.services || []).map((s) => SERVICE_LABELS[s] || s).join(", ") || "—"}`,
     `Current Marketing: ${l.currentMarketing || "—"}`,
     `Main Problem: ${l.mainProblem || "—"}`,

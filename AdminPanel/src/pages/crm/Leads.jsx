@@ -11,14 +11,17 @@ import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
-import { Plus, RefreshCw, Target } from "lucide-react";
+import { Download, Plus, RefreshCw, Target, Upload } from "lucide-react";
 import { adminAPI, canUseCrm, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { PageHeader, SearchField } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { dueLabel, fmtDate, money } from "../finance/format";
 import LeadForm from "./LeadForm";
-import { DEAL_COLORS, DEAL_STATUSES, SOURCES, STAGES, TEMPERATURES, TEMPERATURE_COLORS } from "./labels";
+import ImportLeadsDialog from "./LeadImport";
+import { exportLeads } from "./leadCsv";
+import { DEAL_COLORS, DEAL_STATUSES, STAGES, TEMPERATURES, TEMPERATURE_COLORS } from "./labels";
+import { useLeadOptions } from "./useLeadOptions";
 
 const TARGET_ROWS = [
   ["prospects", "New prospects researched"],
@@ -111,6 +114,8 @@ export default function Leads() {
   const [filters, setFilters] = useState({ temperature: "", stage: "", owner: "", dealStatus: "" });
   // Prefilled lead from "Convert to lead" on the Enquiries page
   const [creating, setCreating] = useState(location.state?.prefill || null);
+  const [importing, setImporting] = useState(false);
+  const leadOptions = useLeadOptions();
   const isManager = me?.role === "super" || me?.role === "admin";
 
   useEffect(() => {
@@ -160,6 +165,13 @@ export default function Leads() {
           <>
             <Button variant="outlined" startIcon={<RefreshCw size={16} />} onClick={load} disabled={loading}>
               Refresh
+            </Button>
+            {/* exports what the list shows now: filters and search applied */}
+            <Button variant="outlined" startIcon={<Download size={16} />} onClick={() => exportLeads(rows, leadOptions)} disabled={loading || !rows.length}>
+              Export
+            </Button>
+            <Button variant="outlined" startIcon={<Upload size={16} />} onClick={() => setImporting(true)}>
+              Import
             </Button>
             <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => setCreating({})}>
               New lead
@@ -220,7 +232,7 @@ export default function Leads() {
                 </Typography>
                 <Typography variant="body2" color="text.secondary" noWrap>
                   {l.leadId}
-                  {l.contactPerson ? ` · ${l.contactPerson}` : ""} · {SOURCES[l.source]}
+                  {l.contactPerson ? ` · ${l.contactPerson}` : ""} · {leadOptions.sources[l.source] || l.source}
                 </Typography>
               </Box>
             ),
@@ -268,6 +280,8 @@ export default function Leads() {
           },
         ]}
       />
+
+      {importing && <ImportLeadsDialog onClose={() => setImporting(false)} onImported={load} />}
 
       {creating && (
         <LeadForm

@@ -20,14 +20,13 @@ import { LoadingState, PageHeader } from "../../components/common";
 import { Modal } from "../finance/shared";
 import { dueLabel, fmtDate, money } from "../finance/format";
 import LeadForm from "./LeadForm";
+import { useLeadOptions } from "./useLeadOptions";
 import {
   ACTIVITY_TYPES,
   BUDGET_TYPES,
   DEAL_COLORS,
   DEAL_STATUSES,
   INTEREST_LEVELS,
-  LOST_REASONS,
-  SOURCES,
   STAGES,
   TEMPERATURES,
   TEMPERATURE_COLORS,
@@ -61,6 +60,7 @@ export default function LeadDetail() {
   const [owners, setOwners] = useState([]);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
+  const leadOptions = useLeadOptions();
   const [handover, setHandover] = useState(false);
   const [activity, setActivity] = useState(newActivity);
   const [logging, setLogging] = useState(false);
@@ -132,7 +132,7 @@ export default function LeadDetail() {
 
   const copyHandover = async () => {
     try {
-      await navigator.clipboard.writeText(handoverText(lead));
+      await navigator.clipboard.writeText(handoverText(lead, leadOptions));
       notify("Handover copied", "success");
     } catch {
       notify("Copy failed; select the text and copy it", "error");
@@ -153,7 +153,7 @@ export default function LeadDetail() {
     <Box>
       <PageHeader
         title={lead.businessName}
-        subtitle={`${lead.leadId} · ${SOURCES[lead.source]} · owned by ${lead.owner?.username || "—"}`}
+        subtitle={`${lead.leadId} · ${leadOptions.sources[lead.source] || lead.source} · owned by ${lead.owner?.username || "—"}`}
         actions={
           <>
             <Button variant="outlined" startIcon={<ArrowLeft size={16} />} onClick={() => navigate("/dashboard/crm/leads")}>
@@ -201,7 +201,7 @@ export default function LeadDetail() {
               <Field label="Next follow-up">{followUp}</Field>
               <Field label="Next action">{lead.nextAction}</Field>
               {lead.temperature === "not-qualified" && <Field label="Not qualified because">{lead.disqualifyReason}</Field>}
-              {lead.stage === "lost" && <Field label="Lost reason">{LOST_REASONS[lead.lostReason]}</Field>}
+              {lead.stage === "lost" && <Field label="Lost reason">{leadOptions.lostReasons[lead.lostReason] || lead.lostReason}</Field>}
             </Box>
             <Divider sx={{ my: 2.5 }} />
             <Typography variant="subtitle2" sx={{ mb: 1.5 }}>

@@ -10,7 +10,10 @@ router.use(protectAdmin, requireCrm);
 
 router.get("/", lead.getLeads);
 router.get("/stats/weekly", lead.getWeeklyStats);
+router.get("/options", lead.getOptions);
+router.put("/options", requireRole("super", "admin"), lead.updateOptions);
 router.post("/", lead.createLead);
+router.post("/import", lead.importLeads);
 router.get("/:id", lead.getLead);
 router.put("/:id", lead.updateLead);
 router.delete("/:id", requireRole("super", "admin"), lead.deleteLead);

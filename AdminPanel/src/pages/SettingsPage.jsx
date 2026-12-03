@@ -15,7 +15,8 @@ import CompanyTab from "./settings/CompanyTab";
 import EmailTab from "./settings/EmailTab";
 import ActivityTab from "./settings/ActivityTab";
 import PaymentTab from "./settings/PaymentTab";
-import { Building2, KeyRound, Landmark, Mail, MessageCircle, Save, ScrollText, User } from "lucide-react";
+import CrmListsTab from "./settings/CrmListsTab";
+import { Building2, KeyRound, Landmark, ListChecks, Mail, MessageCircle, Save, ScrollText, User } from "lucide-react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 
 function SectionTitle({ icon, title, subtitle }) {
@@ -195,6 +196,8 @@ const TABS = [
   { key: "payment", label: "Payment details", icon: <Landmark size={18} />, notSuper: true },
   { key: "company", label: "Company", icon: <Building2 size={18} />, superOnly: true },
   { key: "email", label: "Email (SMTP)", icon: <Mail size={18} />, superOnly: true },
+  // master lists for the CRM lead dropdowns
+  { key: "crm", label: "CRM lists", icon: <ListChecks size={18} />, managers: true },
   { key: "activity", label: "Activity log", icon: <ScrollText size={18} />, superOnly: true },
 ];
 
@@ -202,7 +205,8 @@ export default function SettingsPage() {
   const [params, setParams] = useSearchParams();
   const { admin } = useOutletContext() || {};
   const isSuper = admin?.role === "super";
-  const tabs = TABS.filter((t) => (t.superOnly ? isSuper : t.notSuper ? !isSuper : true));
+  const isManager = isSuper || admin?.role === "admin";
+  const tabs = TABS.filter((t) => (t.superOnly ? isSuper : t.notSuper ? !isSuper : t.managers ? isManager : true));
   const current = tabs.some((t) => t.key === params.get("tab"))
     ? params.get("tab")
     : "profile";
@@ -235,6 +239,7 @@ export default function SettingsPage() {
       {current === "payment" && <PaymentTab />}
       {current === "company" && <CompanyTab />}
       {current === "email" && <EmailTab />}
+      {current === "crm" && <CrmListsTab />}
       {current === "activity" && <ActivityTab />}
     </Box>
   );
