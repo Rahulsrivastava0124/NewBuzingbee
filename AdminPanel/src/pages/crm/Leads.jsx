@@ -2,23 +2,28 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
+import ButtonBase from "@mui/material/ButtonBase";
+import IconButton from "@mui/material/IconButton";
 import LinearProgress from "@mui/material/LinearProgress";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { Plus, RefreshCw, Target } from "lucide-react";
+import { Archive, CalendarClock, Layers, MessageCircle, Phone, PhoneCall, Plus, RefreshCw, Target } from "lucide-react";
 import { adminAPI, canUseCrm, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { PageHeader, SearchField } from "../../components/common";
-import DataTable from "../../components/DataTable";
-import { dueLabel, fmtDate, money } from "../finance/format";
+import { LoadingState, SearchField } from "../../components/common";
+import { dueLabel, fmtDate } from "../finance/format";
 import LeadForm from "./LeadForm";
-import { DEAL_COLORS, DEAL_STATUSES, SOURCES, STAGES, TEMPERATURES, TEMPERATURE_COLORS } from "./labels";
+import { ACTIVITY_TYPES, STAGES, TEMPERATURES } from "./labels";
+
+const INK = "#111827";
+const PAGE = 50;
+
+const TEMP_DOT = { hot: "#dc2626", warm: "#f59e0b", cold: "#3b82f6", "not-qualified": "#9ca3af" };
+const TEMP_RANK = { hot: 0, warm: 1, cold: 2, "not-qualified": 3 };
 
 const TARGET_ROWS = [
   ["prospects", "New prospects researched"],
@@ -28,6 +33,70 @@ const TARGET_ROWS = [
   ["meetings", "Meetings booked"],
   ["proposals", "Proposals sent", "2–4"],
   ["followUps", "Follow-ups due completed", "100%"],
+];
+
+const digits = (phone = "") => phone.replace(/\D/g, "");
+const prettyPhone = (phone = "") => {
+  const d = digits(phone).replace(/^91(?=\d{10}$)/, "");
+  return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : phone;
+};
+const whatsappLink = (phone = "") => {
+  const d = digits(phone);
+  return `https://wa.me/${d.length === 10 ? `91${d}` : d}`;
+};
+const ago = (date) => {
+  const days = Math.floor((Date.now() - new Date(date)) / 86400000);
+  if (days < 1) return "today";
+  if (days === 1) return "yesterday";
+  return days < 30 ? `${days} days ago` : fmtDate(date);
+};
+
+const isClosed = (l) => l.stage === "won" || l.stage === "lost" || l.temperature === "not-qualified" || l.doNotContact;
+const endOfToday = () => {
+  const d = new Date();
+  d.setHours(23, 59, 59, 999);
+  return d;
+};
+const dueBy = (l, end) => !isClosed(l) && l.nextFollowUpAt && new Date(l.nextFollowUpAt) <= end;
+const byFollowUp = (a, b) =>
+  (a.nextFollowUpAt ? new Date(a.nextFollowUpAt) : Infinity) - (b.nextFollowUpAt ? new Date(b.nextFollowUpAt) : Infinity) ||
+  TEMP_RANK[a.temperature] - TEMP_RANK[b.temperature];
+
+// The caller's views. "To call today" is the working queue: overdue first, then hottest.
+// Each has its own colour (accent for the icon and underline, a tint for the count)
+const TABS = [
+  {
+    key: "today",
+    label: "To call today",
+    icon: PhoneCall,
+    tone: { accent: "#f5a623", fg: "#92400e", bg: "#fef3c7" },
+    test: (l, end) => dueBy(l, end),
+    sort: byFollowUp,
+  },
+  {
+    key: "upcoming",
+    label: "Upcoming",
+    icon: CalendarClock,
+    tone: { accent: "#3b82f6", fg: "#1e40af", bg: "#dbeafe" },
+    test: (l, end) => !isClosed(l) && !dueBy(l, end),
+    sort: byFollowUp,
+  },
+  {
+    key: "open",
+    label: "All open",
+    icon: Layers,
+    tone: { accent: "#10b981", fg: "#065f46", bg: "#d1fae5" },
+    test: (l) => !isClosed(l),
+    sort: byFollowUp,
+  },
+  {
+    key: "closed",
+    label: "Closed",
+    icon: Archive,
+    tone: { accent: "#6b7280", fg: "#374151", bg: "#e5e7eb" },
+    test: (l) => isClosed(l),
+    sort: (a, b) => new Date(b.updatedAt) - new Date(a.updatedAt),
+  },
 ];
 
 function WeeklyTargets({ owner }) {
@@ -41,17 +110,14 @@ function WeeklyTargets({ owner }) {
   if (!data) return null;
   const { week, targets } = data;
   return (
-    <Paper sx={{ p: 2.5, mb: 3 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 2 }}>
-        <Target size={18} />
-        <Typography variant="h6" sx={{ fontSize: 16 }}>
-          This week's targets
-        </Typography>
+    <Paper sx={{ p: { xs: 2, md: 3 }, mt: 3 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", mb: 2 }}>
+        <Typography variant="h6">This week</Typography>
         <Typography variant="body2" color="text.secondary">
           since {fmtDate(week.from)}
         </Typography>
       </Stack>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", lg: "repeat(4, 1fr)" }, gap: 2 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", lg: "repeat(4, 1fr)" }, gap: 2.5 }}>
         {TARGET_ROWS.map(([key, label, goalText]) => {
           const value = week[key];
           const goal = targets[key];
@@ -59,23 +125,27 @@ function WeeklyTargets({ owner }) {
           const isPct = key === "followUps";
           return (
             <Box key={key}>
-              <Stack direction="row" sx={{ justifyContent: "space-between", mb: 0.5 }}>
+              <Stack direction="row" sx={{ justifyContent: "space-between", mb: 0.75, gap: 1 }}>
                 <Typography variant="body2" color="text.secondary">
                   {label}
                 </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {isPct ? `${value}%` : value} / {goalText || goal}
+                <Typography variant="body2" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>
+                  {isPct ? `${value}%` : value}
+                  <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>
+                    {" "}
+                    of {goalText || goal}
+                  </Box>
                 </Typography>
               </Stack>
               <LinearProgress
                 variant="determinate"
                 value={pct}
                 color={pct >= 100 ? "success" : "primary"}
-                sx={{ height: 6, borderRadius: 1 }}
+                sx={{ height: 6, borderRadius: 1, bgcolor: "#f4f4f5" }}
               />
               {isPct && (
                 <Typography variant="caption" color="text.secondary">
-                  {week.followUpsDone} done · {week.followUpsOverdue} overdue
+                  {week.followUpsDone} done, {week.followUpsOverdue} overdue
                 </Typography>
               )}
             </Box>
@@ -86,10 +156,136 @@ function WeeklyTargets({ owner }) {
   );
 }
 
-const filterSelect = (label, value, onChange, labels, extra) => (
-  <TextField select size="small" fullWidth={false} label={label} value={value} onChange={(e) => onChange(e.target.value)} sx={{ flex: { xs: "1 1 calc(50% - 6px)", sm: "1 1 135px" }, maxWidth: { sm: 170 } }}>
+function LeadRow({ lead, onOpen }) {
+  const last = lead.activities?.[lead.activities.length - 1];
+  const due = lead.nextFollowUpAt ? dueLabel(lead.nextFollowUpAt) : "";
+  const late = /overdue/i.test(due);
+  const today = /today/i.test(due);
+  const stop = (e) => e.stopPropagation();
+  return (
+    <Box
+      component="li"
+      role="link"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(e) => e.key === "Enter" && onOpen()}
+      sx={{
+        display: "grid",
+        gridTemplateColumns: { xs: "1fr auto", md: "minmax(0, 2.2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.8fr)" },
+        gap: { xs: 1, md: 2.5 },
+        alignItems: "center",
+        px: { xs: 2, md: 2.5 },
+        py: 1.75,
+        cursor: "pointer",
+        borderTop: 1,
+        borderColor: "divider",
+        "&:first-of-type": { borderTop: 0 },
+        "&:hover": { bgcolor: "#fafafa" },
+        "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
+      }}
+    >
+      {/* Who */}
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minWidth: 0 }}>
+        <Tooltip title={TEMPERATURES[lead.temperature]}>
+          <Box
+            aria-label={TEMPERATURES[lead.temperature]}
+            sx={{ width: 10, height: 10, borderRadius: "50%", flexShrink: 0, bgcolor: TEMP_DOT[lead.temperature] }}
+          />
+        </Tooltip>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontWeight: 600 }} noWrap>
+            {lead.businessName}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" noWrap>
+            {[lead.contactPerson, lead.industry, lead.owner?.username && `owned by ${lead.owner.username}`]
+              .filter(Boolean)
+              .join(", ") || lead.leadId}
+          </Typography>
+        </Box>
+      </Stack>
+
+      {/* Reach them: one tap, without opening the lead */}
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", justifySelf: { xs: "end", md: "start" }, gridRow: { xs: "1", md: "auto" }, gridColumn: { xs: "2", md: "auto" } }}>
+        {lead.phone && !lead.doNotContact ? (
+          <>
+            <Typography sx={{ fontWeight: 600, mr: 0.5, display: { xs: "none", md: "block" }, whiteSpace: "nowrap" }}>
+              {prettyPhone(lead.phone)}
+            </Typography>
+            <Tooltip title={`Call ${prettyPhone(lead.phone)}`}>
+              <IconButton size="small" color="primary" href={`tel:${digits(lead.phone)}`} onClick={stop} aria-label={`Call ${lead.businessName}`}>
+                <Phone size={16} />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="WhatsApp">
+              <IconButton
+                size="small"
+                color="success"
+                href={whatsappLink(lead.phone)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={stop}
+                aria-label={`WhatsApp ${lead.businessName}`}
+              >
+                <MessageCircle size={16} />
+              </IconButton>
+            </Tooltip>
+          </>
+        ) : (
+          <Typography variant="body2" color="text.disabled">
+            {lead.doNotContact ? "Do not contact" : "No phone"}
+          </Typography>
+        )}
+      </Stack>
+
+      {/* Where they are, and when to call */}
+      <Box sx={{ minWidth: 0, display: { xs: "flex", md: "block" }, gap: 1, gridColumn: { xs: "1 / -1", md: "auto" } }}>
+        <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>
+          {STAGES[lead.stage]}
+        </Typography>
+        {due && !isClosed(lead) && (
+          <Typography
+            variant="body2"
+            noWrap
+            sx={{ fontWeight: late || today ? 700 : 400, color: late ? "error.main" : today ? "#b45309" : "text.secondary" }}
+          >
+            {due}
+          </Typography>
+        )}
+      </Box>
+
+      {/* What happened last */}
+      <Box sx={{ minWidth: 0, gridColumn: { xs: "1 / -1", md: "auto" } }}>
+        {last ? (
+          <>
+            <Typography variant="body2" noWrap>
+              {last.note || ACTIVITY_TYPES[last.type]}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" noWrap component="div">
+              {ago(last.at)}
+              {last.byName ? ` by ${last.byName}` : ""}
+            </Typography>
+          </>
+        ) : (
+          <Typography variant="body2" color="text.disabled">
+            Not contacted yet
+          </Typography>
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+const filterSelect = (label, value, onChange, labels) => (
+  <TextField
+    select
+    size="small"
+    fullWidth={false}
+    label={label}
+    value={value}
+    onChange={(e) => onChange(e.target.value)}
+    sx={{ flex: { xs: "1 1 calc(50% - 6px)", sm: "0 1 160px" } }}
+  >
     <MenuItem value="">All</MenuItem>
-    {extra}
     {Object.entries(labels).map(([v, l]) => (
       <MenuItem key={v} value={v}>
         {l}
@@ -107,8 +303,9 @@ export default function Leads() {
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [view, setView] = useState("all");
-  const [filters, setFilters] = useState({ temperature: "", stage: "", owner: "", dealStatus: "" });
+  const [tab, setTab] = useState("today");
+  const [shown, setShown] = useState(PAGE);
+  const [filters, setFilters] = useState({ temperature: "", stage: "", owner: "" });
   // Prefilled lead from "Convert to lead" on the Enquiries page
   const [creating, setCreating] = useState(location.state?.prefill || null);
   const isManager = me?.role === "super" || me?.role === "admin";
@@ -125,149 +322,219 @@ export default function Leads() {
       .catch(() => {});
   }, []);
 
+  // ponytail: loads every lead in scope and filters in the browser; page it on the server past a few thousand
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await leadAPI.getAll({ ...filters, followUp: view === "due" ? "due" : "" });
+      const res = await leadAPI.getAll();
       setLeads(res.leads || []);
     } catch (err) {
       notify(err.message || "Could not load leads", "error");
     } finally {
       setLoading(false);
     }
-  }, [filters, view, notify]);
+  }, [notify]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const rows = useMemo(() => {
+  // Search and filters apply to every tab, so the tab counts match what you see
+  const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return leads;
-    return leads.filter((l) =>
-      [l.leadId, l.businessName, l.contactPerson, l.phone, l.email, l.industry].some((v) => v?.toLowerCase().includes(q)),
+    const qDigits = digits(q);
+    return leads.filter(
+      (l) =>
+        (!filters.temperature || l.temperature === filters.temperature) &&
+        (!filters.stage || l.stage === filters.stage) &&
+        (!filters.owner || String(l.owner?._id || l.owner) === filters.owner) &&
+        (!q ||
+          [l.leadId, l.businessName, l.contactPerson, l.email, l.industry].some((v) => v?.toLowerCase().includes(q)) ||
+          (qDigits.length >= 3 && digits(l.phone).includes(qDigits))),
     );
-  }, [leads, search]);
+  }, [leads, search, filters]);
 
-  const setFilter = (k) => (v) => setFilters((f) => ({ ...f, [k]: v }));
+  const tabs = useMemo(() => {
+    const end = endOfToday();
+    return TABS.map((t) => {
+      const rows = filtered.filter((l) => t.test(l, end)).sort(t.sort);
+      return { ...t, rows };
+    });
+  }, [filtered]);
+  const current = tabs.find((t) => t.key === tab);
+  const queue = tabs[0].rows;
+  const overdue = queue.filter((l) => /overdue/i.test(dueLabel(l.nextFollowUpAt))).length;
+
+  const setFilter = (k) => (v) => {
+    setFilters((f) => ({ ...f, [k]: v }));
+    setShown(PAGE);
+  };
+  const open = (l) => navigate(`/dashboard/crm/leads/${l._id}`);
 
   return (
-    <Box>
-      <PageHeader
-        title="Leads"
-        subtitle={isManager ? "Every lead in the pipeline" : "Leads assigned to you"}
-        actions={
+    <Box sx={{ maxWidth: 1280 }}>
+      {/* Header: the day's job in one line, and the button that starts it */}
+      <Stack
+        direction={{ xs: "column", md: "row" }}
+        sx={{ justifyContent: "space-between", alignItems: { md: "flex-end" }, gap: 2, mb: 3 }}
+      >
+        <Box>
+          <Typography variant="h4" sx={{ fontSize: { xs: 26, md: 32 } }}>
+            Leads
+          </Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+            {loading
+              ? "Loading your calls..."
+              : queue.length
+                ? `${queue.length} to call today${overdue ? `, ${overdue} overdue` : ""}. ${isManager ? "Everyone's leads." : "Your leads."}`
+                : `No calls due today. ${isManager ? "Everyone's leads." : "Your leads."}`}
+          </Typography>
+        </Box>
+        <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+          <Tooltip title="Reload">
+            <IconButton aria-label="Reload leads" onClick={load} disabled={loading}>
+              <RefreshCw size={18} />
+            </IconButton>
+          </Tooltip>
+          <Button variant="outlined" startIcon={<Plus size={16} />} onClick={() => setCreating({})}>
+            New lead
+          </Button>
+          <Button
+            variant="contained"
+            size="large"
+            startIcon={<PhoneCall size={18} />}
+            disabled={!queue.length}
+            onClick={() => open(queue[0])}
+          >
+            Start calling
+          </Button>
+        </Stack>
+      </Stack>
+
+      <Paper sx={{ overflow: "hidden" }}>
+        {/* Tabs with counts */}
+        <Box role="tablist" aria-label="Lead views" sx={{ display: "flex", borderBottom: 1, borderColor: "divider", overflowX: "auto", px: 1 }}>
+          {tabs.map((t) => {
+            const active = t.key === tab;
+            const Icon = t.icon;
+            return (
+              <ButtonBase
+                key={t.key}
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setTab(t.key);
+                  setShown(PAGE);
+                }}
+                sx={{
+                  px: 2,
+                  py: 1.75,
+                  gap: 1,
+                  fontSize: 15,
+                  fontWeight: active ? 700 : 500,
+                  color: active ? INK : "text.secondary",
+                  whiteSpace: "nowrap",
+                  boxShadow: active ? `inset 0 -3px 0 ${t.tone.accent}` : "none",
+                  "&:hover": { color: INK, bgcolor: "#fafafa" },
+                  "&.Mui-focusVisible": { outline: "2px solid", outlineColor: t.tone.accent, outlineOffset: -2 },
+                }}
+              >
+                <Icon size={17} color={t.tone.accent} />
+                {t.label}
+                <Box
+                  component="span"
+                  sx={{
+                    minWidth: 22,
+                    px: 0.75,
+                    borderRadius: 1,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    lineHeight: "20px",
+                    textAlign: "center",
+                    bgcolor: t.tone.bg,
+                    color: t.tone.fg,
+                    opacity: t.rows.length ? 1 : 0.6,
+                  }}
+                >
+                  {t.rows.length}
+                </Box>
+              </ButtonBase>
+            );
+          })}
+        </Box>
+
+        {/* Find and narrow down */}
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center", p: { xs: 2, md: 2.5 }, borderBottom: 1, borderColor: "divider" }}>
+          <SearchField
+            value={search}
+            onChange={(v) => {
+              setSearch(v);
+              setShown(PAGE);
+            }}
+            placeholder="Search by name or number"
+            sx={{ flex: { xs: "1 1 100%", sm: "1 1 220px" }, maxWidth: { sm: 320 } }}
+          />
+          {filterSelect("Temperature", filters.temperature, setFilter("temperature"), TEMPERATURES)}
+          {filterSelect("Stage", filters.stage, setFilter("stage"), STAGES)}
+          {isManager &&
+            filterSelect("Owner", filters.owner, setFilter("owner"), Object.fromEntries(owners.map((u) => [u._id, u.username])))}
+        </Box>
+
+        {loading ? (
+          <LoadingState text="Loading leads..." />
+        ) : current.rows.length === 0 ? (
+          <Stack spacing={1.5} sx={{ alignItems: "center", textAlign: "center", py: 8, px: 2 }}>
+            <Target size={28} color="#9ca3af" />
+            <Typography sx={{ fontWeight: 600 }}>
+              {tab === "today" ? "No calls due today" : search || filters.temperature || filters.stage || filters.owner ? "Nothing matches" : "No leads here"}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 360 }}>
+              {tab === "today"
+                ? "Every follow-up is done. Add a new lead, or look at Upcoming to get ahead."
+                : search || filters.temperature || filters.stage || filters.owner
+                  ? "Try a different search or clear the filters."
+                  : "Add a lead with the New lead button."}
+            </Typography>
+          </Stack>
+        ) : (
           <>
-            <Button variant="outlined" startIcon={<RefreshCw size={16} />} onClick={load} disabled={loading}>
-              Refresh
-            </Button>
-            <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => setCreating({})}>
-              New lead
-            </Button>
+            {/* Column names on wide screens only */}
+            <Box
+              aria-hidden="true"
+              sx={{
+                display: { xs: "none", md: "grid" },
+                gridTemplateColumns: "minmax(0, 2.2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.8fr)",
+                gap: 2.5,
+                px: 2.5,
+                py: 1,
+                bgcolor: "#fafafa",
+                borderBottom: 1,
+                borderColor: "divider",
+                "& > *": { fontSize: 13, color: "text.secondary", fontWeight: 600 },
+              }}
+            >
+              <Typography>Lead</Typography>
+              <Typography>Phone</Typography>
+              <Typography>Stage and follow-up</Typography>
+              <Typography>Last activity</Typography>
+            </Box>
+            <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
+              {current.rows.slice(0, shown).map((l) => (
+                <LeadRow key={l._id} lead={l} onOpen={() => open(l)} />
+              ))}
+            </Box>
+            {current.rows.length > shown && (
+              <Box sx={{ p: 2, textAlign: "center", borderTop: 1, borderColor: "divider" }}>
+                <Button onClick={() => setShown((n) => n + PAGE)}>
+                  Show {Math.min(PAGE, current.rows.length - shown)} more
+                </Button>
+              </Box>
+            )}
           </>
-        }
-      />
+        )}
+      </Paper>
 
       <WeeklyTargets owner={filters.owner} />
-
-      <DataTable
-        rows={rows}
-        loading={loading}
-        minWidth={1000}
-        onRowClick={(l) => navigate(`/dashboard/crm/leads/${l._id}`)}
-        empty={{ icon: <Target />, title: view === "due" ? "No follow-ups due" : "No leads", text: view === "due" ? "You're all caught up." : "Add one with the New lead button." }}
-        toolbar={
-          // One wrapping row; gap (not Stack spacing) so wrapped lines start flush left
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center" }}>
-            <SearchField
-              value={search}
-              onChange={setSearch}
-              placeholder="Search leads..."
-              sx={{ flex: { xs: "1 1 100%", sm: "1 1 200px" }, maxWidth: { sm: 300 } }}
-            />
-            <ToggleButtonGroup
-              exclusive
-              size="small"
-              value={view}
-              onChange={(_, v) => v && setView(v)}
-              sx={{ height: 40, "& .MuiToggleButton-root": { px: 1.5, whiteSpace: "nowrap" } }}
-            >
-              <ToggleButton value="all">All</ToggleButton>
-              <ToggleButton value="due">Follow-ups due</ToggleButton>
-            </ToggleButtonGroup>
-            {filterSelect("Temperature", filters.temperature, setFilter("temperature"), TEMPERATURES)}
-            {filterSelect("Stage", filters.stage, setFilter("stage"), STAGES)}
-            {filterSelect("Deal", filters.dealStatus, setFilter("dealStatus"), DEAL_STATUSES)}
-            {isManager &&
-              filterSelect(
-                "Owner",
-                filters.owner,
-                setFilter("owner"),
-                Object.fromEntries(owners.map((u) => [u._id, u.username])),
-              )}
-          </Box>
-        }
-        columns={[
-          {
-            key: "businessName",
-            label: "Lead",
-            mobile: "title",
-            value: (l) => l.businessName,
-            render: (l) => (
-              <Box sx={{ minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 600 }} noWrap>
-                  {l.businessName}
-                </Typography>
-                <Typography variant="body2" color="text.secondary" noWrap>
-                  {l.leadId}
-                  {l.contactPerson ? ` · ${l.contactPerson}` : ""} · {SOURCES[l.source]}
-                </Typography>
-              </Box>
-            ),
-          },
-          {
-            key: "temperature",
-            label: "Temperature",
-            mobile: "subtitle",
-            value: (l) => Object.keys(TEMPERATURES).indexOf(l.temperature),
-            render: (l) => <Chip size="small" label={TEMPERATURES[l.temperature]} color={TEMPERATURE_COLORS[l.temperature]} />,
-          },
-          { key: "stage", label: "Stage", value: (l) => Object.keys(STAGES).indexOf(l.stage), render: (l) => STAGES[l.stage] },
-          { key: "owner", label: "Owner", value: (l) => l.owner?.username || "" },
-          {
-            key: "nextFollowUpAt",
-            label: "Next follow-up",
-            value: (l) => (l.nextFollowUpAt ? new Date(l.nextFollowUpAt).getTime() : null),
-            render: (l) => {
-              if (l.doNotContact) return <Chip size="small" label="Do not contact" />;
-              if (!l.nextFollowUpAt) return "—";
-              const label = dueLabel(l.nextFollowUpAt);
-              const late = /overdue|today/.test(label);
-              return (
-                <Box>
-                  <Typography variant="body2">{fmtDate(l.nextFollowUpAt)}</Typography>
-                  <Typography variant="caption" color={late ? "error.main" : "text.secondary"}>
-                    {label}
-                  </Typography>
-                </Box>
-              );
-            },
-          },
-          {
-            key: "proposalValue",
-            label: "Proposal",
-            align: "right",
-            value: (l) => l.proposalValue ?? null,
-            render: (l) => (l.proposalValue != null ? money(l.proposalValue) : "—"),
-          },
-          {
-            key: "dealStatus",
-            label: "Deal",
-            render: (l) => <Chip size="small" label={DEAL_STATUSES[l.dealStatus]} color={DEAL_COLORS[l.dealStatus]} variant="outlined" />,
-            value: (l) => l.dealStatus,
-          },
-        ]}
-      />
 
       {creating && (
         <LeadForm

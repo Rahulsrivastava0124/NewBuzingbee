@@ -25,6 +25,7 @@ const BLOG_URL_PREFIX = {
 import { LoadingState } from "../components/common";
 import RichTextField from "../components/RichTextField";
 import { ArrowLeft, ImagePlus, Save } from "lucide-react";
+import DateField from "../components/DateField";
 
 const CATEGORIES = ["technology", "design", "business", "lifestyle", "development"];
 
@@ -436,17 +437,14 @@ export default function BlogForm() {
                 </RadioGroup>
                 {formData.status === "scheduled" && (
                   <Box sx={{ mt: 1.5 }}>
-                    <TextField
+                    <DateField
+                      disablePast
                       label="Publish at"
-                      type="datetime-local"
+                      time
                       name="scheduledAt"
                       value={formData.scheduledAt}
                       onChange={handleChange}
                       disabled={loading}
-                      slotProps={{
-                        inputLabel: { shrink: true },
-                        htmlInput: { min: toDatetimeLocal(new Date()) },
-                      }}
                     />
                     <FormHelperText>Uses your local time zone</FormHelperText>
                   </Box>

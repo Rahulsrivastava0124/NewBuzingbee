@@ -27,6 +27,7 @@ import {
   toInputDate,
 } from "./format";
 import { Check, FileText, Paperclip, Pencil, Plus, Printer, Receipt, Upload, X } from "lucide-react";
+import DateField from "../../components/DateField";
 
 // Same limits as the server (Backend/middleware/uploadMiddleware.js)
 const INVOICE_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
@@ -498,13 +499,11 @@ export default function Expenses() {
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField
-                  type="date"
+                <DateField
                   label="Date"
                   disabled={locked}
                   value={editing.spentAt}
                   onChange={set("spentAt")}
-                  slotProps={{ inputLabel: { shrink: true } }}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>

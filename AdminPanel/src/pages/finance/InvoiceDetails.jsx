@@ -33,6 +33,8 @@ import {
 import { ArrowLeft, Ban, Banknote, Link2, Pencil, Printer, Send, Trash2 } from "lucide-react";
 import QRCode from "qrcode";
 import BrandMark from "../../components/Brand";
+import DateField from "../../components/DateField";
+import companyStamp from "../../assets/invoice-stamp.png";
 
 function SumRow({ label, value, strong, color }) {
   return (
@@ -237,6 +239,47 @@ export default function InvoiceDetails() {
   });
   const canPay = !["cancelled", "paid"].includes(invoice.status) && invoice.balance > 0;
 
+  const showPayment = Boolean(payee.bankAccountNumber || payee.upiId);
+  // Company stamp, pressed loosely near the bottom of every invoice (personal clients too).
+  // It floats over the page instead of taking a row, so it never adds height or a page.
+  // Tilt and position vary a little per invoice, like a real stamp, but come from the
+  // invoice number so the same invoice always looks (and prints) the same.
+  // FNV-1a hash of the number, then mixed per value so neighbouring invoices differ
+  const seed = [...(invoice?.number || "")].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  const pick = (min, max, salt) => {
+    let x = Math.imul(seed ^ Math.imul(salt + 1, 0x9e3779b1), 0x85ebca6b) >>> 0;
+    x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
+    return min + (((x ^ (x >>> 16)) >>> 0) / 4294967296) * (max - min);
+  };
+  const stampTilt = pick(-16, 10, 0);
+  const stampRight = pick(24, 38, 3); // % from the right edge: between the details and the QR
+  const stampLift = pick(0, 22, 6); // px above the last line
+  const stamp = (
+    <Box
+      component="img"
+      src={companyStamp}
+      alt={`${company.name || "BuzingBee"} company stamp`}
+      sx={{
+        position: "absolute",
+        right: `${stampRight}%`,
+        bottom: { xs: 20 + stampLift, sm: 40 + stampLift },
+        width: 112,
+        height: 112,
+        transform: `rotate(${stampTilt}deg)`,
+        pointerEvents: "none",
+        // let the paper (and any text under it) show through, like ink
+        mixBlendMode: "multiply",
+        opacity: 0.92,
+        "@media print": {
+          bottom: stampLift,
+          width: 100,
+          height: 100,
+          printColorAdjust: "exact",
+          WebkitPrintColorAdjust: "exact",
+        },
+      }}
+    />
+  );
   return (
     <Box>
       <Stack
@@ -300,7 +343,14 @@ export default function InvoiceDetails() {
         </Alert>
       )}
 
-      <Paper sx={{ p: { xs: 2.5, sm: 5 }, "@media print": { border: 0, p: 0 } }}>
+      <Paper
+        sx={{
+          position: "relative",
+          p: { xs: 2.5, sm: 5 },
+          // on paper: tighter table rows so payment details and the stamp stay on page one
+          "@media print": { border: 0, p: 0, "& .MuiTableCell-root": { py: 0.75 } },
+        }}
+      >
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={2}
@@ -446,13 +496,22 @@ export default function InvoiceDetails() {
           </Box>
         )}
 
-        {(payee.bankAccountNumber || payee.upiId) && (
+        {showPayment && (
           <Stack
             direction={{ xs: "column", sm: "row" }}
             spacing={3}
-            sx={{ mt: 4, pt: 3, borderTop: 1, borderColor: "divider", justifyContent: "space-between", breakInside: "avoid" }}
+            sx={{
+              mt: 4,
+              pt: 3,
+              borderTop: 1,
+              borderColor: "divider",
+              justifyContent: "space-between",
+              alignItems: { sm: "center" },
+              breakInside: "avoid",
+              "@media print": { mt: 2.5, pt: 2, flexDirection: "row", alignItems: "center" },
+            }}
           >
-            <Box>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                 PAYMENT INFORMATION
               </Typography>
@@ -480,7 +539,12 @@ export default function InvoiceDetails() {
             </Box>
             {qrUrl && (
               <Box sx={{ textAlign: "center", flexShrink: 0 }}>
-                <Box component="img" src={qrUrl} alt="UPI payment QR code" sx={{ width: 120, height: 120, display: "block", mx: "auto" }} />
+                <Box
+                  component="img"
+                  src={qrUrl}
+                  alt="UPI payment QR code"
+                  sx={{ width: 120, height: 120, display: "block", mx: "auto", "@media print": { width: 100, height: 100 } }}
+                />
                 <Typography variant="caption" color="text.secondary">
                   Scan to pay {money(invoice.balance)}
                 </Typography>
@@ -489,26 +553,39 @@ export default function InvoiceDetails() {
           </Stack>
         )}
 
-        {company.invoiceFooter && (
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ mt: 4, whiteSpace: "pre-line" }}
-          >
-            {company.invoiceFooter}
-          </Typography>
-        )}
-
-        {(invoice.notes || invoice.terms) && (
-          <Box sx={{ mt: 4 }}>
-            {invoice.notes && <Typography sx={{ mb: 1 }}>{invoice.notes}</Typography>}
-            {invoice.terms && (
-              <Typography variant="body2" color="text.secondary">
-                {invoice.terms}
+        {/* Closing row: footer note and terms on the left, the company stamp on the right,
+            so the stamp shares the last lines of the page instead of starting a new one */}
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          spacing={3}
+          sx={{
+            mt: 4,
+            justifyContent: "space-between",
+            alignItems: { sm: "flex-end" },
+            breakInside: "avoid",
+            "@media print": { mt: 2, flexDirection: "row", alignItems: "flex-end" },
+          }}
+        >
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            {(invoice.notes || invoice.terms) && (
+              <Box>
+                {invoice.notes && <Typography sx={{ mb: 1 }}>{invoice.notes}</Typography>}
+                {invoice.terms && (
+                  <Typography variant="body2" color="text.secondary">
+                    {invoice.terms}
+                  </Typography>
+                )}
+              </Box>
+            )}
+            {company.invoiceFooter && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 2, whiteSpace: "pre-line" }}>
+                {company.invoiceFooter}
               </Typography>
             )}
           </Box>
-        )}
+
+        </Stack>
+        {stamp}
       </Paper>
 
       <Paper className="no-print" sx={{ mt: 3 }}>
@@ -613,12 +690,10 @@ export default function InvoiceDetails() {
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField
-                  type="date"
+                <DateField
                   label="Date"
                   value={pay.paidAt}
                   onChange={(e) => setPay({ ...pay, paidAt: e.target.value })}
-                  slotProps={{ inputLabel: { shrink: true } }}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>

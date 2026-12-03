@@ -26,6 +26,7 @@ import DataTable from "../../components/DataTable";
 import { Modal } from "./shared";
 import { PAYMENT_METHODS, dateToApi, dueLabel, fmtDate, methodLabel, money, toInputDate } from "./format";
 import { Eye, HandCoins, Pencil, Plus, Trash2 } from "lucide-react";
+import DateField from "../../components/DateField";
 
 const DIRECTION_LABEL = { taken: "Taken", given: "Given" };
 const NUM = { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
@@ -403,22 +404,20 @@ export default function Loans() {
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField
+                <DateField
                   label="Date"
-                  type="date"
+                 
                   required
                   value={editing.startDate}
                   onChange={setLoan("startDate")}
-                  slotProps={{ inputLabel: { shrink: true } }}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField
+                <DateField
                   label="Repay by (optional)"
-                  type="date"
+                 
                   value={editing.dueDate}
                   onChange={setLoan("dueDate")}
-                  slotProps={{ inputLabel: { shrink: true } }}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
@@ -473,13 +472,12 @@ export default function Loans() {
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField
+                <DateField
                   label="Date"
-                  type="date"
+                 
                   required
                   value={repaying.form.paidAt}
                   onChange={setRepay("paidAt")}
-                  slotProps={{ inputLabel: { shrink: true } }}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>

@@ -18,6 +18,7 @@ import DataTable from "../../components/DataTable";
 import { Modal } from "./shared";
 import { dateToApi, fmtDate, money, titleCase, toInputDate } from "./format";
 import { BookOpen, Plus, Printer } from "lucide-react";
+import DateField from "../../components/DateField";
 
 const SOURCES = [
   ["all", "All sources"],
@@ -238,20 +239,16 @@ export default function WalletLedger() {
                   </MenuItem>
                 ))}
               </TextField>
-              <TextField
-                type="date"
+              <DateField
                 label="From"
                 value={from}
                 onChange={(e) => setFrom(e.target.value)}
-                slotProps={{ inputLabel: { shrink: true } }}
                 sx={{ minWidth: 160 }}
               />
-              <TextField
-                type="date"
+              <DateField
                 label="To"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
-                slotProps={{ inputLabel: { shrink: true } }}
                 sx={{ minWidth: 160 }}
               />
             </Stack>
@@ -292,12 +289,10 @@ export default function WalletLedger() {
                 <TextField label="Category" value={editing.category} onChange={set("category")} />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField
-                  type="date"
+                <DateField
                   label="Date"
                   value={editing.date}
                   onChange={set("date")}
-                  slotProps={{ inputLabel: { shrink: true } }}
                 />
               </Grid>
               {formError && (

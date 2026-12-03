@@ -27,6 +27,7 @@ import DataTable from "../components/DataTable";
 import { Modal } from "./finance/shared";
 import { PAYMENT_METHODS, dateToApi, money, toInputDate } from "./finance/format";
 import QRCode from "qrcode";
+import DateField from "../components/DateField";
 
 // UPI QR for paying a user's expenses: scan with any UPI app and the payee and amount
 // are filled in. Uses the UPI ID they saved in Settings > Payment details.
@@ -624,12 +625,10 @@ export default function Users() {
                     </MenuItem>
                   ))}
                 </TextField>
-                <TextField
-                  type="date"
+                <DateField
                   label="Date"
                   value={paying.paidAt}
                   onChange={setPay("paidAt")}
-                  slotProps={{ inputLabel: { shrink: true } }}
                 />
               </Stack>
               <TextField label="Note" value={paying.note} onChange={setPay("note")} />

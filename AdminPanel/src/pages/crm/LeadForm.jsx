@@ -23,6 +23,7 @@ import {
   TEMPERATURES,
   toInputDateTime,
 } from "./labels";
+import DateField from "../../components/DateField";
 
 // Same two-column grid as the Add/Edit user dialogs
 const FORM_GRID = {
@@ -34,7 +35,6 @@ const FORM_GRID = {
   pt: 1,
 };
 const FULL = { gridColumn: "1 / -1" };
-const DATE_LABEL = { inputLabel: { shrink: true } };
 
 const toForm = (l = {}) => ({
   businessName: l.businessName || "",
@@ -205,16 +205,14 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
           </TextField>
 
           <Section>Follow-up</Section>
-          <TextField type="date" label="Last contact" value={form.lastContactAt} onChange={set("lastContactAt")} slotProps={DATE_LABEL} />
-          <TextField
-            type="date"
+          <DateField label="Last contact" value={form.lastContactAt} onChange={set("lastContactAt")} />
+          <DateField
             label="Next follow-up"
             value={form.nextFollowUpAt}
             onChange={set("nextFollowUpAt")}
-            slotProps={DATE_LABEL}
             helperText="Leave blank to follow the cadence"
           />
-          <TextField type="datetime-local" label="Meeting" value={form.meetingAt} onChange={set("meetingAt")} slotProps={DATE_LABEL} />
+          <DateField time label="Meeting" value={form.meetingAt} onChange={set("meetingAt")} />
           <TextField label="Next action" value={form.nextAction} onChange={set("nextAction")} />
 
           <Section>Handover</Section>

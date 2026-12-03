@@ -86,8 +86,9 @@ const getLeads = async (req, res) => {
     if (dealStatus) query.dealStatus = dealStatus;
     if (owner && isManager(req) && mongoose.isValidObjectId(owner)) query.owner = owner;
     if (followUp === "due") query.nextFollowUpAt = { $ne: null, $lte: endOfToday() };
+    // Only the latest activity: the list shows "last thing that happened"
     const leads = await Lead.find(query)
-      .select("-activities")
+      .slice("activities", -1)
       .populate("owner", "username")
       .sort({ createdAt: -1 });
     return res.json({ success: true, leads });

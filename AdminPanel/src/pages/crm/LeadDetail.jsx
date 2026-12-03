@@ -3,54 +3,129 @@ import { useNavigate, useParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import ButtonBase from "@mui/material/ButtonBase";
 import Chip from "@mui/material/Chip";
-import Divider from "@mui/material/Divider";
+import DialogActions from "@mui/material/DialogActions";
 import IconButton from "@mui/material/IconButton";
-import Link from "@mui/material/Link";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { ArrowLeft, ClipboardCopy, Pencil, Send, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarCheck,
+  Check,
+  ChevronRight,
+  ClipboardCopy,
+  Mail,
+  MessageCircle,
+  MessagesSquare,
+  Pencil,
+  Phone,
+  PhoneMissed,
+  PhoneOff,
+  Send,
+  StickyNote,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import { SERVICE_LABELS, adminAPI, canUseCrm, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, PageHeader } from "../../components/common";
+import { LoadingState } from "../../components/common";
 import { Modal } from "../finance/shared";
-import { dueLabel, fmtDate, money } from "../finance/format";
+import { dateToApi, dueLabel, fmtDate, money } from "../finance/format";
 import LeadForm from "./LeadForm";
 import {
   ACTIVITY_TYPES,
   BUDGET_TYPES,
-  DEAL_COLORS,
-  DEAL_STATUSES,
   INTEREST_LEVELS,
   LOST_REASONS,
   SOURCES,
   STAGES,
   TEMPERATURES,
-  TEMPERATURE_COLORS,
   fmtDateTime,
   handoverText,
-  toInputDateTime,
 } from "./labels";
+import DateField from "../../components/DateField";
 
-function Field({ label, children }) {
+const INK = "#111827";
+// Disabled buttons on the dark call desk: faint outline, not their bright colour
+const DESK_DISABLED = {
+  "&.Mui-disabled": { bgcolor: "transparent", color: "rgba(255,255,255,0.35)", border: "1px solid rgba(255,255,255,0.12)" },
+};
+
+// What a caller picks after a call. Each one logs an activity (and, for some,
+// moves the lead) so the log reads the same whoever made the call.
+const OUTCOMES = [
+  { key: "no-answer", label: "No answer", icon: PhoneMissed, type: "call", text: "No answer" },
+  { key: "busy", label: "Busy / cut the call", icon: PhoneOff, type: "call", text: "Busy, call cut" },
+  { key: "callback", label: "Call back later", icon: Undo2, type: "conversation", text: "Asked to call back", needsFollowUp: true },
+  { key: "interested", label: "Interested", icon: ThumbsUp, type: "conversation", text: "Interested" },
+  { key: "not-interested", label: "Not interested", icon: ThumbsDown, type: "conversation", text: "Not interested" },
+  { key: "meeting", label: "Meeting booked", icon: CalendarCheck, type: "conversation", text: "Meeting booked", needsMeeting: true },
+  { key: "whatsapp", label: "WhatsApp sent", icon: MessageCircle, type: "message", text: "WhatsApp sent" },
+  { key: "note", label: "Just a note", icon: StickyNote, type: "note", text: "" },
+];
+
+const ACTIVITY_ICONS = {
+  call: Phone,
+  message: MessageCircle,
+  email: Mail,
+  conversation: MessagesSquare,
+  meeting: CalendarCheck,
+  note: StickyNote,
+};
+
+const PIPELINE = ["new", "contacted", "qualified", "meeting-booked", "proposal-sent", "negotiation", "won"];
+
+const TEMP_TONES = {
+  hot: { fg: "#b91c1c", bg: "#fef2f2" },
+  warm: { fg: "#b45309", bg: "#fffbeb" },
+  cold: { fg: "#1d4ed8", bg: "#eff6ff" },
+  "not-qualified": { fg: "#4b5563", bg: "#f4f4f5" },
+};
+
+const digits = (phone = "") => phone.replace(/\D/g, "");
+// Indian numbers read best as 5 + 5 digits
+const prettyPhone = (phone = "") => {
+  const d = digits(phone).replace(/^91(?=\d{10}$)/, "");
+  return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : phone;
+};
+const whatsappLink = (phone = "") => {
+  const d = digits(phone);
+  return `https://wa.me/${d.length === 10 ? `91${d}` : d}`;
+};
+
+const ago = (date) => {
+  const mins = Math.round((Date.now() - new Date(date)) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? "yesterday" : days < 30 ? `${days} days ago` : fmtDate(date);
+};
+
+function Fact({ label, children }) {
   return (
-    <Box>
-      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: "uppercase" }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: 1.5, py: 1 }}>
+      <Typography variant="body2" color="text.secondary">
         {label}
       </Typography>
-      <Typography component="div" sx={{ wordBreak: "break-word" }}>
-        {children || "—"}
+      <Typography variant="body2" component="div" sx={{ fontWeight: 500, wordBreak: "break-word" }}>
+        {children || <Box component="span" sx={{ color: "text.disabled", fontWeight: 400 }}>Not added</Box>}
       </Typography>
     </Box>
   );
 }
 
-const GRID = { display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 };
-const newActivity = () => ({ type: "call", note: "", at: toInputDateTime(new Date()) });
+const emptyLog = () => ({ outcome: null, note: "", followUp: "", meetingAt: "" });
 
 export default function LeadDetail() {
   const { id } = useParams();
@@ -59,11 +134,14 @@ export default function LeadDetail() {
   const [lead, setLead] = useState(null);
   const [me, setMe] = useState(null);
   const [owners, setOwners] = useState([]);
+  const [dueQueue, setDueQueue] = useState([]);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [handover, setHandover] = useState(false);
-  const [activity, setActivity] = useState(newActivity);
-  const [logging, setLogging] = useState(false);
+  const [log, setLog] = useState(emptyLog);
+  const [saving, setSaving] = useState(false);
+  // a change that needs a reason first: { field: "stage", value: "lost" } or temperature not-qualified
+  const [asking, setAsking] = useState(null);
   const isManager = me?.role === "super" || me?.role === "admin";
 
   const load = useCallback(async () => {
@@ -75,8 +153,26 @@ export default function LeadDetail() {
     }
   }, [id]);
 
+  // Follow-ups due today or overdue, oldest first: the caller's queue
+  const loadQueue = useCallback(() => {
+    leadAPI
+      .getAll({ followUp: "due" })
+      .then((res) =>
+        setDueQueue(
+          (res.leads || []).sort((a, b) => new Date(a.nextFollowUpAt) - new Date(b.nextFollowUpAt)),
+        ),
+      )
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
+    setLead(null);
+    setLog(emptyLog());
     load();
+    loadQueue();
+  }, [load, loadQueue]);
+
+  useEffect(() => {
     adminAPI
       .getProfile()
       .then((res) => setMe(res?.admin || null))
@@ -86,25 +182,87 @@ export default function LeadDetail() {
       // only people who can open the CRM can own a lead
       .then((list) => setOwners(list.filter(canUseCrm)))
       .catch(() => {});
-  }, [load]);
+  }, []);
 
-  const logActivity = async (e) => {
-    e.preventDefault();
-    setLogging(true);
+  const nextDue = dueQueue.find((l) => l._id !== id);
+  const othersDue = dueQueue.filter((l) => l._id !== id).length;
+
+  const update = async (changes, done) => {
     try {
-      const res = await leadAPI.addActivity(id, { ...activity, at: activity.at ? new Date(activity.at).toISOString() : undefined });
-      setLead(res.lead);
-      setActivity(newActivity());
-      notify("Activity logged", "success");
+      const res = await leadAPI.update(id, changes);
+      setLead((cur) => ({ ...res.lead, owner: cur.owner }));
+      if (done) notify(done, "success");
+      loadQueue();
+      return true;
     } catch (err) {
-      notify(err.message || "Could not log activity", "error");
+      notify(err.message || "Could not update the lead", "error");
+      return false;
+    }
+  };
+
+  const moveStage = (stage) => {
+    if (stage === lead.stage) return;
+    if (stage === "lost") setAsking({ field: "stage", value: "lost", reason: "" });
+    else update({ stage }, `Moved to ${STAGES[stage]}`);
+  };
+
+  const setTemperature = (temperature) => {
+    if (!temperature || temperature === lead.temperature) return;
+    if (temperature === "not-qualified") setAsking({ field: "temperature", value: temperature, reason: "" });
+    else update({ temperature }, `Marked ${TEMPERATURES[temperature]}`);
+  };
+
+  const confirmReason = async (e) => {
+    e.preventDefault();
+    const changes =
+      asking.field === "stage"
+        ? { stage: "lost", lostReason: asking.reason }
+        : { temperature: "not-qualified", disqualifyReason: asking.reason };
+    if (await update(changes, asking.field === "stage" ? "Marked as lost" : "Marked not qualified")) setAsking(null);
+  };
+
+  const outcome = OUTCOMES.find((o) => o.key === log.outcome);
+
+  const saveLog = async (e) => {
+    e.preventDefault();
+    if (!outcome) return;
+    if (outcome.type === "note" && !log.note.trim()) {
+      notify("Write the note first", "error");
+      return;
+    }
+    if (outcome.needsFollowUp && !log.followUp) {
+      notify("Pick when to call back", "error");
+      return;
+    }
+    if (outcome.needsMeeting && !log.meetingAt) {
+      notify("Pick the meeting date and time", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      const note = [outcome.text, log.note.trim()].filter(Boolean).join(": ");
+      let res = await leadAPI.addActivity(id, { type: outcome.type, note });
+      // A chosen date beats the automatic schedule; a booked meeting moves the stage
+      const changes = {};
+      if (log.followUp) changes.nextFollowUpAt = dateToApi(log.followUp);
+      if (outcome.needsMeeting) {
+        changes.meetingAt = new Date(log.meetingAt).toISOString();
+        if (PIPELINE.indexOf(lead.stage) < PIPELINE.indexOf("meeting-booked")) changes.stage = "meeting-booked";
+      }
+      if (Object.keys(changes).length) res = await leadAPI.update(id, changes);
+      setLead((cur) => ({ ...res.lead, owner: res.lead.owner?.username ? res.lead.owner : cur.owner }));
+      setLog(emptyLog());
+      notify("Call saved", "success");
+      loadQueue();
+    } catch (err) {
+      notify(err.message || "Could not save the call", "error");
     } finally {
-      setLogging(false);
+      setSaving(false);
     }
   };
 
   const removeActivity = async (a) => {
-    const ok = await confirm({ title: "Remove entry", message: "Remove this activity from the log?", confirmLabel: "Remove" });
+    const ok = await confirm({ title: "Remove entry", message: "Remove this entry from the history?", confirmLabel: "Remove" });
     if (!ok) return;
     try {
       const res = await leadAPI.deleteActivity(id, a._id);
@@ -117,7 +275,7 @@ export default function LeadDetail() {
   const removeLead = async () => {
     const ok = await confirm({
       title: "Delete lead",
-      message: `Delete ${lead.leadId} (${lead.businessName}) and its activity log? This cannot be undone.`,
+      message: `Delete ${lead.leadId} (${lead.businessName}) and its history? This cannot be undone.`,
       confirmLabel: "Delete",
     });
     if (!ok) return;
@@ -142,141 +300,432 @@ export default function LeadDetail() {
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!lead) return <LoadingState text="Loading lead..." />;
 
-  const followUp = lead.doNotContact
-    ? "Do not contact"
-    : lead.nextFollowUpAt
-      ? `${fmtDate(lead.nextFollowUpAt)} (${dueLabel(lead.nextFollowUpAt)})`
-      : "None (closed)";
+  const closed = lead.stage === "won" || lead.stage === "lost" || lead.temperature === "not-qualified" || lead.doNotContact;
+  const due = lead.nextFollowUpAt ? dueLabel(lead.nextFollowUpAt) : "";
+  const late = /overdue|today/i.test(due);
   const activities = [...(lead.activities || [])].sort((a, b) => new Date(b.at) - new Date(a.at));
+  const stageIndex = PIPELINE.indexOf(lead.stage);
+  const canRemove = (a) => isManager || String(a.by) === String(me?._id || me?.id);
 
   return (
-    <Box>
-      <PageHeader
-        title={lead.businessName}
-        subtitle={`${lead.leadId} · ${SOURCES[lead.source]} · owned by ${lead.owner?.username || "—"}`}
-        actions={
-          <>
-            <Button variant="outlined" startIcon={<ArrowLeft size={16} />} onClick={() => navigate("/dashboard/crm/leads")}>
-              Leads
+    <Box sx={{ maxWidth: 1280 }}>
+      {/* Back, and the next follow-up in the queue */}
+      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mb: 1.5, gap: 1 }}>
+        <Button
+          variant="text"
+          color="inherit"
+          startIcon={<ArrowLeft size={16} />}
+          onClick={() => navigate("/dashboard/crm/leads")}
+          sx={{ ml: -1.5, color: "text.secondary" }}
+        >
+          All leads
+        </Button>
+        <Tooltip title={nextDue ? `Next: ${nextDue.businessName}` : "No other follow-ups due today"}>
+          <span>
+            <Button
+              variant="outlined"
+              endIcon={<ChevronRight size={16} />}
+              disabled={!nextDue}
+              onClick={() => navigate(`/dashboard/crm/leads/${nextDue._id}`)}
+            >
+              Next due lead{othersDue ? ` (${othersDue})` : ""}
             </Button>
-            <Button variant="outlined" startIcon={<Pencil size={16} />} onClick={() => setEditing(true)}>
-              Edit
-            </Button>
-            <Button variant="contained" startIcon={<Send size={16} />} onClick={() => setHandover(true)}>
-              Handover to Ritik
-            </Button>
-            {isManager && (
-              <Tooltip title="Delete lead">
-                <IconButton color="error" aria-label="Delete lead" onClick={removeLead}>
-                  <Trash2 />
-                </IconButton>
-              </Tooltip>
-            )}
-          </>
-        }
-      />
+          </span>
+        </Tooltip>
+      </Stack>
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "3fr 2fr" }, gap: 3, alignItems: "start" }}>
-        <Stack spacing={3}>
-          <Paper sx={{ p: 2.5 }}>
-            <Stack direction="row" spacing={1} sx={{ mb: 2, flexWrap: "wrap", rowGap: 1 }}>
-              <Chip label={TEMPERATURES[lead.temperature]} color={TEMPERATURE_COLORS[lead.temperature]} />
-              <Chip label={STAGES[lead.stage]} variant="outlined" />
-              <Chip label={`Deal: ${DEAL_STATUSES[lead.dealStatus]}`} color={DEAL_COLORS[lead.dealStatus]} variant="outlined" />
-              {lead.doNotContact && <Chip label="Do not contact" color="error" />}
-            </Stack>
-            <Box sx={GRID}>
-              <Field label="Contact person">{lead.contactPerson}</Field>
-              <Field label="Industry">{lead.industry}</Field>
-              <Field label="Phone">{lead.phone && <Link href={`tel:${lead.phone}`}>{lead.phone}</Link>}</Field>
-              <Field label="Email">{lead.email && <Link href={`mailto:${lead.email}`}>{lead.email}</Link>}</Field>
-              <Field label="Required services">{(lead.services || []).map((s) => SERVICE_LABELS[s] || s).join(", ")}</Field>
-              <Field label="Budget">
-                {BUDGET_TYPES[lead.budget?.type] || "Unknown"}
-                {lead.budget?.amount != null ? ` · ${money(lead.budget.amount)}` : ""}
-              </Field>
-              <Field label="Proposal value">{lead.proposalValue != null && money(lead.proposalValue)}</Field>
-              <Field label="Meeting">{lead.meetingAt && fmtDateTime(lead.meetingAt)}</Field>
-              <Field label="Last contact">{lead.lastContactAt && fmtDate(lead.lastContactAt)}</Field>
-              <Field label="Next follow-up">{followUp}</Field>
-              <Field label="Next action">{lead.nextAction}</Field>
-              {lead.temperature === "not-qualified" && <Field label="Not qualified because">{lead.disqualifyReason}</Field>}
-              {lead.stage === "lost" && <Field label="Lost reason">{LOST_REASONS[lead.lostReason]}</Field>}
+      {/* Title row */}
+      <Stack
+        direction={{ xs: "column", md: "row" }}
+        sx={{ justifyContent: "space-between", alignItems: { md: "flex-end" }, gap: 2, mb: 2.5 }}
+      >
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="h4" sx={{ fontSize: { xs: 26, md: 32 } }}>
+            {lead.businessName}
+          </Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+            {lead.leadId}, owned by {lead.owner?.username || "nobody yet"}, from {SOURCES[lead.source] || "other"}
+          </Typography>
+        </Box>
+        <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+          <Button variant="outlined" startIcon={<Pencil size={16} />} onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+          <Button variant="outlined" startIcon={<Send size={16} />} onClick={() => setHandover(true)}>
+            Handover to Ritik
+          </Button>
+          {isManager && (
+            <Tooltip title="Delete lead">
+              <IconButton color="error" aria-label="Delete lead" onClick={removeLead}>
+                <Trash2 size={18} />
+              </IconButton>
+            </Tooltip>
+          )}
+        </Stack>
+      </Stack>
+
+      {/* Call desk: who to call, one tap to reach them, and when they're due */}
+      <Box
+        sx={{
+          bgcolor: INK,
+          color: "#fff",
+          borderRadius: 1,
+          p: { xs: 2.5, md: 3 },
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", md: "1fr auto" },
+          gap: { xs: 2.5, md: 4 },
+          alignItems: "center",
+        }}
+      >
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ color: "rgba(255,255,255,0.65)", fontSize: 14 }}>
+            {lead.contactPerson ? `Ask for ${lead.contactPerson}` : "Contact name not added"}
+          </Typography>
+          <Typography
+            sx={{ fontSize: { xs: 30, md: 38 }, fontWeight: 700, letterSpacing: "0.01em", lineHeight: 1.2, mt: 0.25 }}
+          >
+            {lead.phone ? prettyPhone(lead.phone) : "No phone number"}
+          </Typography>
+          <Stack direction="row" sx={{ gap: 1, mt: 2, flexWrap: "wrap" }}>
+            <Button
+              variant="contained"
+              size="large"
+              startIcon={<Phone size={18} />}
+              href={lead.phone ? `tel:${digits(lead.phone)}` : undefined}
+              disabled={!lead.phone || lead.doNotContact}
+              sx={DESK_DISABLED}
+            >
+              Call
+            </Button>
+            <Button
+              size="large"
+              startIcon={<MessageCircle size={18} />}
+              href={lead.phone ? whatsappLink(lead.phone) : undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              disabled={!lead.phone || lead.doNotContact}
+              sx={{ bgcolor: "#25d366", color: "#062e16", "&:hover": { bgcolor: "#1ebe5a" }, ...DESK_DISABLED }}
+            >
+              WhatsApp
+            </Button>
+            <Button
+              size="large"
+              startIcon={<Mail size={18} />}
+              href={lead.email ? `mailto:${lead.email}` : undefined}
+              disabled={!lead.email || lead.doNotContact}
+              sx={{
+                color: "#fff",
+                border: "1px solid rgba(255,255,255,0.25)",
+                "&:hover": { bgcolor: "rgba(255,255,255,0.08)" },
+                "&.Mui-disabled": { color: "rgba(255,255,255,0.35)", borderColor: "rgba(255,255,255,0.12)" },
+              }}
+            >
+              Email
+            </Button>
+          </Stack>
+        </Box>
+
+        <Box
+          sx={{
+            borderLeft: { md: "1px solid rgba(255,255,255,0.15)" },
+            borderTop: { xs: "1px solid rgba(255,255,255,0.15)", md: "none" },
+            pl: { md: 4 },
+            pt: { xs: 2, md: 0 },
+            minWidth: { md: 220 },
+          }}
+        >
+          <Typography sx={{ color: "rgba(255,255,255,0.65)", fontSize: 14 }}>
+            {lead.doNotContact ? "Follow-ups stopped" : "Next follow-up"}
+          </Typography>
+          {lead.doNotContact ? (
+            <Typography sx={{ fontSize: 20, fontWeight: 700, mt: 0.5 }}>Do not contact</Typography>
+          ) : lead.nextFollowUpAt ? (
+            <>
+              <Typography sx={{ fontSize: 22, fontWeight: 700, mt: 0.5 }}>
+                {new Date(lead.nextFollowUpAt).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
+              </Typography>
+              <Typography sx={{ fontSize: 14, fontWeight: 600, color: late ? "#fca5a5" : "#fcd34d" }}>{due}</Typography>
+            </>
+          ) : (
+            <Typography sx={{ fontSize: 20, fontWeight: 700, mt: 0.5 }}>{closed ? "Closed" : "Not set"}</Typography>
+          )}
+          <Typography sx={{ color: "rgba(255,255,255,0.65)", fontSize: 13, mt: 1.5 }}>
+            {lead.lastContactAt ? `Last contact ${ago(lead.lastContactAt)}` : "Not contacted yet"}
+            {lead.contactAttempts ? `, ${lead.contactAttempts} attempt${lead.contactAttempts === 1 ? "" : "s"}` : ""}
+          </Typography>
+        </Box>
+      </Box>
+
+      {/* Stage track: click a step to move the lead there */}
+      <Box
+        role="group"
+        aria-label="Lead stage"
+        sx={{
+          display: "flex",
+          mt: 2,
+          mb: 3,
+          border: 1,
+          borderColor: "divider",
+          borderRadius: 1,
+          bgcolor: "background.paper",
+          overflowX: "auto",
+        }}
+      >
+        {[...PIPELINE, "lost"].map((stage, i) => {
+          const current = lead.stage === stage;
+          const passed = lead.stage !== "lost" && stageIndex > i && stage !== "lost";
+          const isLost = stage === "lost";
+          return (
+            <ButtonBase
+              key={stage}
+              onClick={() => moveStage(stage)}
+              aria-pressed={current}
+              sx={{
+                flex: "1 0 auto",
+                px: 2,
+                py: 1.25,
+                gap: 0.75,
+                fontSize: 14,
+                fontWeight: current ? 700 : 500,
+                whiteSpace: "nowrap",
+                borderLeft: i ? 1 : 0,
+                borderColor: "divider",
+                color: current ? (isLost ? "#fff" : INK) : passed ? INK : "text.secondary",
+                bgcolor: current ? (isLost ? "error.main" : stage === "won" ? "success.light" : "primary.main") : passed ? "#fff7e6" : "transparent",
+                "&:hover": { bgcolor: current ? undefined : "action.hover" },
+                "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
+              }}
+            >
+              {passed && <Check size={14} />}
+              {STAGES[stage]}
+            </ButtonBase>
+          );
+        })}
+      </Box>
+
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 3fr) minmax(0, 2fr)" }, gap: 3, alignItems: "start" }}>
+        {/* Log the call, then the history */}
+        <Paper sx={{ p: { xs: 2, md: 3 } }}>
+          <Typography variant="h6">How did it go?</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Pick what happened. The next follow-up follows the call schedule unless you choose a date.
+          </Typography>
+
+          <Box component="form" onSubmit={saveLog}>
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" }, gap: 1 }}>
+              {OUTCOMES.map((o) => {
+                const Icon = o.icon;
+                const selected = log.outcome === o.key;
+                return (
+                  <ButtonBase
+                    key={o.key}
+                    onClick={() => setLog({ ...log, outcome: selected ? null : o.key })}
+                    aria-pressed={selected}
+                    sx={{
+                      flexDirection: "column",
+                      alignItems: "flex-start",
+                      gap: 1,
+                      p: 1.5,
+                      minHeight: 76,
+                      textAlign: "left",
+                      border: "1px solid",
+                      borderColor: selected ? "primary.main" : "divider",
+                      bgcolor: selected ? "#fff7e6" : "background.paper",
+                      borderRadius: 1,
+                      fontSize: 14,
+                      fontWeight: 600,
+                      color: INK,
+                      boxShadow: selected ? "inset 0 0 0 1px var(--mui-palette-primary-main)" : "none",
+                      "&:hover": { borderColor: selected ? "primary.main" : "#d4d4d8" },
+                      "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 },
+                    }}
+                  >
+                    <Icon size={18} color={selected ? "#b45309" : "#6b7280"} />
+                    {o.label}
+                  </ButtonBase>
+                );
+              })}
             </Box>
-            <Divider sx={{ my: 2.5 }} />
-            <Typography variant="subtitle2" sx={{ mb: 1.5 }}>
-              Handover details
+
+            {outcome && (
+              <Stack spacing={2} sx={{ mt: 2.5 }}>
+                <TextField
+                  label={outcome.type === "note" ? "Note" : "Note (optional)"}
+                  placeholder={outcome.key === "not-interested" ? "Why? e.g. already has an agency" : "What did they say?"}
+                  multiline
+                  minRows={2}
+                  value={log.note}
+                  onChange={(e) => setLog({ ...log, note: e.target.value })}
+                  autoFocus
+                />
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                  {outcome.needsMeeting && (
+                    <DateField
+                      time
+                      label="Meeting"
+                      required
+                      value={log.meetingAt}
+                      onChange={(e) => setLog({ ...log, meetingAt: e.target.value })}
+                    />
+                  )}
+                  {outcome.type !== "note" && (
+                    <DateField
+                      label={outcome.needsFollowUp ? "Call back on" : "Next follow-up (optional)"}
+                      required={Boolean(outcome.needsFollowUp)}
+                      value={log.followUp}
+                      onChange={(e) => setLog({ ...log, followUp: e.target.value })}
+                      helperText={outcome.needsFollowUp ? " " : "Leave empty to use the schedule"}
+                    />
+                  )}
+                </Stack>
+                <Stack direction="row" spacing={1}>
+                  <Button type="submit" variant="contained" size="large" disabled={saving}>
+                    {saving ? "Saving..." : outcome.type === "note" ? "Save note" : "Save call"}
+                  </Button>
+                  <Button color="inherit" onClick={() => setLog(emptyLog())} disabled={saving}>
+                    Cancel
+                  </Button>
+                </Stack>
+              </Stack>
+            )}
+          </Box>
+
+          <Typography variant="h6" sx={{ mt: 4, mb: 1.5 }}>
+            History
+          </Typography>
+          {activities.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">
+              No calls yet. Make the first call and pick how it went above.
             </Typography>
-            <Box sx={GRID}>
-              <Field label="Current marketing">{lead.currentMarketing}</Field>
-              <Field label="Decision maker">{lead.decisionMaker}</Field>
-              <Field label="Interest">{INTEREST_LEVELS[lead.interest]}</Field>
-              <Field label="Main problem">{lead.mainProblem}</Field>
+          ) : (
+            <Box component="ol" sx={{ listStyle: "none", m: 0, p: 0 }}>
+              {activities.map((a, i) => {
+                const Icon = ACTIVITY_ICONS[a.type] || StickyNote;
+                return (
+                  <Box component="li" key={a._id} sx={{ display: "grid", gridTemplateColumns: "32px 1fr auto", gap: 1.5 }}>
+                    {/* icon on a line joining the entries */}
+                    <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                      <Box
+                        sx={{
+                          width: 32,
+                          height: 32,
+                          borderRadius: "50%",
+                          display: "grid",
+                          placeItems: "center",
+                          bgcolor: "#f4f4f5",
+                          color: "#4b5563",
+                        }}
+                      >
+                        <Icon size={16} />
+                      </Box>
+                      {i < activities.length - 1 && <Box sx={{ flex: 1, width: "1px", bgcolor: "divider", my: 0.5 }} />}
+                    </Box>
+                    <Box sx={{ pb: 2.5, minWidth: 0 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: "pre-wrap" }}>
+                        {a.note || ACTIVITY_TYPES[a.type]}
+                      </Typography>
+                      <Tooltip title={fmtDateTime(a.at)} placement="bottom-start">
+                        <Typography variant="caption" color="text.secondary">
+                          {ACTIVITY_TYPES[a.type].replace(/ \(.*\)$/, "")}, {ago(a.at)}
+                          {a.byName ? ` by ${a.byName}` : ""}
+                        </Typography>
+                      </Tooltip>
+                    </Box>
+                    {canRemove(a) ? (
+                      <IconButton size="small" aria-label="Remove entry" onClick={() => removeActivity(a)}>
+                        <Trash2 size={15} />
+                      </IconButton>
+                    ) : (
+                      <span />
+                    )}
+                  </Box>
+                );
+              })}
+            </Box>
+          )}
+        </Paper>
+
+        {/* What we know about them */}
+        <Stack spacing={3}>
+          <Paper sx={{ p: { xs: 2, md: 3 } }}>
+            <Typography variant="h6" sx={{ mb: 1.5 }}>
+              Lead
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              How warm are they?
+            </Typography>
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              value={lead.temperature}
+              onChange={(_, v) => setTemperature(v)}
+              aria-label="Lead temperature"
+              sx={{ mb: 2, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", alignSelf: "stretch", width: "100%" }}
+            >
+              {Object.entries(TEMPERATURES).map(([v, l]) => (
+                <ToggleButton
+                  key={v}
+                  value={v}
+                  sx={{
+                    fontWeight: 600,
+                    textTransform: "none",
+                    "&.Mui-selected, &.Mui-selected:hover": { color: TEMP_TONES[v].fg, bgcolor: TEMP_TONES[v].bg },
+                  }}
+                >
+                  {l}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+            {lead.temperature === "not-qualified" && (
+              <Alert severity="info" sx={{ mb: 1.5 }}>
+                Not qualified: {lead.disqualifyReason}
+              </Alert>
+            )}
+            {lead.stage === "lost" && (
+              <Alert severity="error" sx={{ mb: 1.5 }}>
+                Lost: {LOST_REASONS[lead.lostReason] || lead.lostReason}
+              </Alert>
+            )}
+            <Box sx={{ "& > div + div": { borderTop: 1, borderColor: "divider" } }}>
+              <Fact label="Industry">{lead.industry}</Fact>
+              <Fact label="Needs">
+                {(lead.services || []).length > 0 && (
+                  <Stack direction="row" sx={{ gap: 0.5, flexWrap: "wrap" }}>
+                    {lead.services.map((s) => (
+                      <Chip key={s} size="small" label={SERVICE_LABELS[s] || s} />
+                    ))}
+                  </Stack>
+                )}
+              </Fact>
+              <Fact label="Budget">
+                {lead.budget?.amount != null
+                  ? `${money(lead.budget.amount)} (${(BUDGET_TYPES[lead.budget.type] || "").toLowerCase()})`
+                  : lead.budget?.type && lead.budget.type !== "unknown"
+                    ? BUDGET_TYPES[lead.budget.type]
+                    : null}
+              </Fact>
+              <Fact label="Proposal">{lead.proposalValue != null && money(lead.proposalValue)}</Fact>
+              <Fact label="Meeting">{lead.meetingAt && fmtDateTime(lead.meetingAt)}</Fact>
+              <Fact label="Next action">{lead.nextAction}</Fact>
+              <Fact label="Email">{lead.email}</Fact>
+            </Box>
+          </Paper>
+
+          <Paper sx={{ p: { xs: 2, md: 3 } }}>
+            <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mb: 1 }}>
+              <Typography variant="h6">For Ritik</Typography>
+              <Button size="small" variant="text" startIcon={<Pencil size={14} />} onClick={() => setEditing(true)}>
+                Fill in
+              </Button>
+            </Stack>
+            <Box sx={{ "& > div + div": { borderTop: 1, borderColor: "divider" } }}>
+              <Fact label="Decision maker">{lead.decisionMaker}</Fact>
+              <Fact label="Interest">{INTEREST_LEVELS[lead.interest]}</Fact>
+              <Fact label="Marketing now">{lead.currentMarketing}</Fact>
+              <Fact label="Main problem">{lead.mainProblem}</Fact>
             </Box>
           </Paper>
         </Stack>
-
-        <Paper sx={{ p: 2.5 }}>
-          <Typography variant="h6" sx={{ fontSize: 16, mb: 2 }}>
-            Activity log
-          </Typography>
-          <Box component="form" onSubmit={logActivity} sx={{ display: "grid", gap: 1.5, mb: 2.5 }}>
-            <Box sx={GRID}>
-              <TextField select size="small" label="Type" value={activity.type} onChange={(e) => setActivity({ ...activity, type: e.target.value })}>
-                {Object.entries(ACTIVITY_TYPES).map(([v, l]) => (
-                  <MenuItem key={v} value={v}>
-                    {l}
-                  </MenuItem>
-                ))}
-              </TextField>
-              <TextField
-                size="small"
-                type="datetime-local"
-                label="When"
-                value={activity.at}
-                onChange={(e) => setActivity({ ...activity, at: e.target.value })}
-                slotProps={{ inputLabel: { shrink: true } }}
-              />
-            </Box>
-            <TextField
-              size="small"
-              label="Note"
-              multiline
-              minRows={2}
-              value={activity.note}
-              onChange={(e) => setActivity({ ...activity, note: e.target.value })}
-              required={activity.type === "note"}
-            />
-            <Button type="submit" variant="contained" disabled={logging} sx={{ justifySelf: "start" }}>
-              {logging ? "Saving..." : "Log activity"}
-            </Button>
-          </Box>
-          {activities.length === 0 ? (
-            <Typography color="text.secondary">Nothing logged yet.</Typography>
-          ) : (
-            <Stack divider={<Divider />} spacing={1.5}>
-              {activities.map((a) => (
-                <Stack key={a._id} direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                      {ACTIVITY_TYPES[a.type]}
-                    </Typography>
-                    {a.note && <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>{a.note}</Typography>}
-                    <Typography variant="caption" color="text.secondary">
-                      {fmtDateTime(a.at)}
-                      {a.byName ? ` · ${a.byName}` : ""}
-                    </Typography>
-                  </Box>
-                  {(isManager || String(a.by) === String(me?._id || me?.id)) && (
-                    <IconButton size="small" aria-label="Remove entry" onClick={() => removeActivity(a)}>
-                      <Trash2 size={16} />
-                    </IconButton>
-                  )}
-                </Stack>
-              ))}
-            </Stack>
-          )}
-        </Paper>
       </Box>
 
       {editing && (
@@ -289,12 +738,55 @@ export default function LeadDetail() {
             notify("Lead updated", "success");
             setEditing(false);
             load();
+            loadQueue();
           }}
         />
       )}
 
+      {asking && (
+        <Modal
+          title={asking.field === "stage" ? "Why was it lost?" : "Why isn't this lead qualified?"}
+          onClose={() => setAsking(null)}
+        >
+          <Box component="form" onSubmit={confirmReason} sx={{ pt: 1, minWidth: { sm: 400 } }}>
+            {asking.field === "stage" ? (
+              <TextField
+                select
+                label="Reason"
+                required
+                value={asking.reason}
+                onChange={(e) => setAsking({ ...asking, reason: e.target.value })}
+              >
+                {Object.entries(LOST_REASONS).map(([v, l]) => (
+                  <MenuItem key={v} value={v}>
+                    {l}
+                  </MenuItem>
+                ))}
+              </TextField>
+            ) : (
+              <TextField
+                label="Reason"
+                required
+                autoFocus
+                placeholder="e.g. no budget, not the decision maker"
+                value={asking.reason}
+                onChange={(e) => setAsking({ ...asking, reason: e.target.value })}
+              />
+            )}
+            <DialogActions sx={{ px: 0, pt: 3, pb: 0 }}>
+              <Button color="inherit" onClick={() => setAsking(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="contained" disabled={!asking.reason.trim()}>
+                {asking.field === "stage" ? "Mark as lost" : "Mark not qualified"}
+              </Button>
+            </DialogActions>
+          </Box>
+        </Modal>
+      )}
+
       {handover && (
-        <Modal title="Lead handover" onClose={() => setHandover(false)}>
+        <Modal title="Handover to Ritik" onClose={() => setHandover(false)}>
           <Box
             component="pre"
             sx={{ m: 0, p: 2, bgcolor: "action.hover", borderRadius: 1, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14 }}

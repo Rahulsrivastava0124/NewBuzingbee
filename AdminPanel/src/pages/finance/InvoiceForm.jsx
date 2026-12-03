@@ -15,6 +15,7 @@ import { financeAPI } from "../../services/api";
 import { LoadingState, PageHeader } from "../../components/common";
 import { dateToApi, money, toInputDate } from "./format";
 import { Plus, Trash2 } from "lucide-react";
+import DateField from "../../components/DateField";
 
 const blankItem = () => ({ description: "", quantity: 1, rate: 0 });
 
@@ -148,25 +149,19 @@ export default function InvoiceForm() {
             </TextField>
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <TextField
-              type="date"
+            <DateField
               label="Issue date"
               value={form.issueDate}
               onChange={setField("issueDate")}
-              slotProps={{ inputLabel: { shrink: true } }}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <TextField
-              type="date"
+            <DateField
+              minDate={form.issueDate}
               required
               label="Due date"
               value={form.dueDate}
               onChange={setField("dueDate")}
-              slotProps={{
-                inputLabel: { shrink: true },
-                htmlInput: { min: form.issueDate },
-              }}
             />
           </Grid>
         </Grid>
