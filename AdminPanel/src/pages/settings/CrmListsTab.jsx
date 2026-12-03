@@ -50,7 +50,7 @@ function OptionList({ title, help, items, locked, onChange }) {
                 size="small"
                 fullWidth
                 value={o.label}
-                inputProps={{ "aria-label": `${title} option ${i + 1}`, maxLength: 60 }}
+                slotProps={{ htmlInput: { "aria-label": `${title} option ${i + 1}`, maxLength: 60 } }}
                 onChange={(e) => onChange(items.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)))}
               />
               <Tooltip title={isLocked ? "Used by the system; can be renamed, not removed" : "Remove"}>
@@ -78,7 +78,7 @@ function OptionList({ title, help, items, locked, onChange }) {
             fullWidth
             placeholder={`Add ${title.toLowerCase().replace(/s$/, "")}`}
             value={draft}
-            inputProps={{ maxLength: 60 }}
+            slotProps={{ htmlInput: { maxLength: 60 } }}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {

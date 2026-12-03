@@ -46,7 +46,7 @@ export default function DateField({
       disabled={disabled}
       disablePast={disablePast}
       minDate={minDate ? dayjs(minDate) : undefined}
-      ampm={time}
+      {...(time ? { ampm: true } : {})}
       slots={ICONS}
       sx={sx}
       slotProps={{

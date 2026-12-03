@@ -69,7 +69,7 @@ export default function SiteSwitcher({ site, onChange }) {
             placeholder="Search websites…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            inputProps={{ "aria-label": "Search websites" }}
+            slotProps={{ input: { "aria-label": "Search websites" } }}
           />
         </Stack>
         <Typography variant="caption" color="text.secondary" sx={{ px: 1, fontWeight: 700 }}>

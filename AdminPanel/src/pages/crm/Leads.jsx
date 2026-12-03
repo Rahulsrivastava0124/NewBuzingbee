@@ -5,16 +5,28 @@ import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
 import IconButton from "@mui/material/IconButton";
 import LinearProgress from "@mui/material/LinearProgress";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import ListItemText from "@mui/material/ListItemText";
+import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import {
   Archive,
+  ArrowUpRight,
   CalendarClock,
+  ChevronDown,
   Download,
+  FileSpreadsheet,
   Layers,
   MessageCircle,
   Phone,
@@ -171,6 +183,187 @@ function WeeklyTargets({ owner }) {
   );
 }
 
+// Wide screens: one column per fact, under a solid header
+const TEMP_CHIP = {
+  hot: { fg: "#b91c1c", bg: "#fee2e2" },
+  warm: { fg: "#b45309", bg: "#fef3c7" },
+  cold: { fg: "#1d4ed8", bg: "#dbeafe" },
+  "not-qualified": { fg: "#4b5563", bg: "#f3f4f6" },
+};
+const HEAD_CELL = {
+  bgcolor: INK,
+  color: "#fff",
+  fontSize: 14,
+  fontWeight: 600,
+  whiteSpace: "nowrap",
+  borderBottom: 0,
+  py: 1.25,
+};
+// shares of the row (fixed layout), so every column keeps its room at any width
+const COLUMNS = [
+  ["Lead", { width: "17%" }],
+  ["Contact", { width: "12%" }],
+  ["Phone", { width: "10%" }],
+  ["Temperature", { width: "9%" }],
+  ["Stage", { width: "10%" }],
+  ["Follow-up", { width: "11%" }],
+  ["Last activity", { width: "15%" }],
+  ["Owner", { width: "9%" }],
+  ["Actions", { width: 132, textAlign: "center" }],
+];
+
+function LeadTable({ rows, onOpen }) {
+  const stop = (e) => e.stopPropagation();
+  return (
+    <TableContainer sx={{ display: { xs: "none", md: "block" } }}>
+      <Table sx={{ minWidth: 1100, tableLayout: "fixed", "& td": { fontSize: 15, py: 1.5, verticalAlign: "middle" } }}>
+        <TableHead>
+          <TableRow>
+            {COLUMNS.map(([label, sx]) => (
+              <TableCell key={label} sx={{ ...HEAD_CELL, ...sx }}>
+                {label}
+              </TableCell>
+            ))}
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {rows.map((l) => {
+            const last = l.activities?.[l.activities.length - 1];
+            const due = l.nextFollowUpAt && !isClosed(l) ? dueLabel(l.nextFollowUpAt) : "";
+            const late = /overdue/i.test(due);
+            const today = /today/i.test(due);
+            const temp = TEMP_CHIP[l.temperature] || TEMP_CHIP.cold;
+            return (
+              <TableRow
+                key={l._id}
+                hover
+                tabIndex={0}
+                onClick={() => onOpen(l)}
+                onKeyDown={(e) => e.key === "Enter" && onOpen(l)}
+                sx={{
+                  cursor: "pointer",
+                  "&:nth-of-type(even)": { bgcolor: "#fafafa" },
+                  "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
+                }}
+              >
+                <TableCell>
+                  <Typography sx={{ fontWeight: 600, fontSize: 15 }} noWrap title={l.businessName}>
+                    {l.businessName}
+                  </Typography>
+                </TableCell>
+                <TableCell>
+                  <Typography sx={{ fontSize: 15 }} noWrap>
+                    {l.contactPerson || <Box component="span" sx={{ color: "text.disabled" }}>—</Box>}
+                  </Typography>
+                  <Typography variant="caption" sx={{ fontSize: 13 }} color="text.secondary" noWrap component="div">
+                    {l.industry || " "}
+                  </Typography>
+                </TableCell>
+                <TableCell>
+                  {l.phone ? (
+                    <Typography sx={{ fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" }}>{prettyPhone(l.phone)}</Typography>
+                  ) : (
+                    <Typography sx={{ fontSize: 15 }} color="text.disabled">
+                      No phone
+                    </Typography>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <Box
+                    component="span"
+                    sx={{ px: 1, py: 0.25, borderRadius: 1, fontSize: 13, fontWeight: 700, color: temp.fg, bgcolor: temp.bg, whiteSpace: "nowrap" }}
+                  >
+                    {TEMPERATURES[l.temperature]}
+                  </Box>
+                </TableCell>
+                <TableCell sx={{ whiteSpace: "nowrap" }}>{STAGES[l.stage]}</TableCell>
+                <TableCell>
+                  {due ? (
+                    <>
+                      <Typography sx={{ fontSize: 15 }}>{fmtDate(l.nextFollowUpAt)}</Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{ fontSize: 13, fontWeight: late || today ? 700 : 400, color: late ? "error.main" : today ? "#b45309" : "text.secondary" }}
+                      >
+                        {due}
+                      </Typography>
+                    </>
+                  ) : (
+                    <Typography sx={{ fontSize: 15 }} color="text.disabled">
+                      {isClosed(l) ? "Closed" : "Not set"}
+                    </Typography>
+                  )}
+                </TableCell>
+                <TableCell>
+                  {last ? (
+                    <>
+                      <Typography sx={{ fontSize: 15 }} noWrap title={last.note || ACTIVITY_TYPES[last.type]}>
+                        {last.note || ACTIVITY_TYPES[last.type]}
+                      </Typography>
+                      <Typography variant="caption" sx={{ fontSize: 13 }} color="text.secondary" noWrap component="div">
+                        {ago(last.at)}
+                        {last.byName ? ` by ${last.byName}` : ""}
+                      </Typography>
+                    </>
+                  ) : (
+                    <Typography sx={{ fontSize: 15 }} color="text.disabled">
+                      Not contacted yet
+                    </Typography>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <Typography sx={{ fontSize: 15 }} noWrap>
+                    {l.owner?.username || "—"}
+                  </Typography>
+                </TableCell>
+                {/* Call, WhatsApp and open, together; calling is off for do-not-contact leads */}
+                <TableCell align="center" onClick={stop}>
+                  <Stack direction="row" spacing={0.5} sx={{ justifyContent: "center" }}>
+                    <Tooltip title={l.doNotContact ? "Do not contact" : l.phone ? "Call" : "No phone number"}>
+                      <span>
+                        <IconButton
+                          size="small"
+                          color="primary"
+                          href={l.phone && !l.doNotContact ? `tel:${digits(l.phone)}` : undefined}
+                          disabled={!l.phone || l.doNotContact}
+                          aria-label={`Call ${l.businessName}`}
+                        >
+                          <Phone size={15} />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                    <Tooltip title={l.doNotContact ? "Do not contact" : l.phone ? "WhatsApp" : "No phone number"}>
+                      <span>
+                        <IconButton
+                          size="small"
+                          color="success"
+                          href={l.phone && !l.doNotContact ? whatsappLink(l.phone) : undefined}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          disabled={!l.phone || l.doNotContact}
+                          aria-label={`WhatsApp ${l.businessName}`}
+                        >
+                          <MessageCircle size={15} />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                    <Tooltip title="Open lead">
+                      <IconButton size="small" color="info" onClick={() => onOpen(l)} aria-label={`Open ${l.businessName}`}>
+                        <ArrowUpRight size={15} />
+                      </IconButton>
+                    </Tooltip>
+                  </Stack>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+}
+
+// Phones: one card per lead
 function LeadRow({ lead, onOpen }) {
   const last = lead.activities?.[lead.activities.length - 1];
   const due = lead.nextFollowUpAt ? dueLabel(lead.nextFollowUpAt) : "";
@@ -214,7 +407,7 @@ function LeadRow({ lead, onOpen }) {
           <Typography variant="body2" color="text.secondary" noWrap>
             {[lead.contactPerson, lead.industry, lead.owner?.username && `owned by ${lead.owner.username}`]
               .filter(Boolean)
-              .join(", ") || lead.leadId}
+              .join(", ")}
           </Typography>
         </Box>
       </Stack>
@@ -324,6 +517,7 @@ export default function Leads() {
   // Prefilled lead from "Convert to lead" on the Enquiries page
   const [creating, setCreating] = useState(location.state?.prefill || null);
   const [importing, setImporting] = useState(false);
+  const [csvMenu, setCsvMenu] = useState(null);
   const leadOptions = useLeadOptions();
   const isManager = me?.role === "super" || me?.role === "admin";
 
@@ -380,7 +574,6 @@ export default function Leads() {
   }, [filtered]);
   const current = tabs.find((t) => t.key === tab);
   const queue = tabs[0].rows;
-  const overdue = queue.filter((l) => /overdue/i.test(dueLabel(l.nextFollowUpAt))).length;
 
   const setFilter = (k) => (v) => {
     setFilters((f) => ({ ...f, [k]: v }));
@@ -390,110 +583,149 @@ export default function Leads() {
 
   return (
     <Box sx={{ maxWidth: 1280 }}>
-      {/* Header: the day's job in one line, and the button that starts it */}
-      <Stack
-        direction={{ xs: "column", md: "row" }}
-        sx={{ justifyContent: "space-between", alignItems: { md: "flex-end" }, gap: 2, mb: 3 }}
-      >
-        <Box>
-          <Typography variant="h4" sx={{ fontSize: { xs: 26, md: 32 } }}>
-            Leads
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            {loading
-              ? "Loading your calls..."
-              : queue.length
-                ? `${queue.length} to call today${overdue ? `, ${overdue} overdue` : ""}. ${isManager ? "Everyone's leads." : "Your leads."}`
-                : `No calls due today. ${isManager ? "Everyone's leads." : "Your leads."}`}
-          </Typography>
-        </Box>
-        <Stack direction="row" sx={{ flexShrink: 0, flexWrap: "wrap", gap: 1 }}>
-          <Tooltip title="Reload">
-            <IconButton aria-label="Reload leads" onClick={load} disabled={loading}>
-              <RefreshCw size={18} />
-            </IconButton>
-          </Tooltip>
-          {/* exports what the list shows now: tab, filters and search applied */}
-          <Tooltip title="Download these leads as a CSV file">
-            <span>
-              <Button
-                variant="outlined"
-                startIcon={<Download size={16} />}
-                onClick={() => exportLeads(current.rows, leadOptions)}
-                disabled={loading || !current.rows.length}
-              >
-                Export
-              </Button>
-            </span>
-          </Tooltip>
-          <Button variant="outlined" startIcon={<Upload size={16} />} onClick={() => setImporting(true)}>
-            Import
-          </Button>
-          <Button variant="outlined" startIcon={<Plus size={16} />} onClick={() => setCreating({})}>
-            New lead
-          </Button>
-          <Button
-            variant="contained"
-            size="large"
-            startIcon={<PhoneCall size={18} />}
-            disabled={!queue.length}
-            onClick={() => open(queue[0])}
-          >
-            Start calling
-          </Button>
-        </Stack>
-      </Stack>
-
       <Paper sx={{ overflow: "hidden" }}>
-        {/* Tabs with counts */}
-        <Box role="tablist" aria-label="Lead views" sx={{ display: "flex", borderBottom: 1, borderColor: "divider", overflowX: "auto", px: 1 }}>
-          {tabs.map((t) => {
-            const active = t.key === tab;
-            const Icon = t.icon;
-            return (
-              <ButtonBase
-                key={t.key}
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  setTab(t.key);
-                  setShown(PAGE);
-                }}
-                sx={{
-                  px: 2,
-                  py: 1.75,
-                  gap: 1,
-                  fontSize: 15,
-                  fontWeight: active ? 700 : 500,
-                  color: active ? INK : "text.secondary",
-                  whiteSpace: "nowrap",
-                  boxShadow: active ? `inset 0 -3px 0 ${t.tone.accent}` : "none",
-                  "&:hover": { color: INK, bgcolor: "#fafafa" },
-                  "&.Mui-focusVisible": { outline: "2px solid", outlineColor: t.tone.accent, outlineOffset: -2 },
-                }}
-              >
-                <Icon size={17} color={t.tone.accent} />
-                {t.label}
-                <Box
-                  component="span"
+        {/* One bar: the views on the left, what you can do with them on the right */}
+        <Box
+          sx={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            columnGap: 2,
+            rowGap: 1,
+            borderBottom: 1,
+            borderColor: "divider",
+            pl: 1,
+            pr: { xs: 1, md: 2 },
+            pb: { xs: 1, lg: 0 },
+          }}
+        >
+          <Box role="tablist" aria-label="Lead views" sx={{ display: "flex", overflowX: "auto", minWidth: 0, maxWidth: "100%" }}>
+            {tabs.map((t) => {
+              const active = t.key === tab;
+              const Icon = t.icon;
+              return (
+                <ButtonBase
+                  key={t.key}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setTab(t.key);
+                    setShown(PAGE);
+                  }}
                   sx={{
-                    minWidth: 22,
-                    px: 0.75,
-                    borderRadius: 1,
-                    fontSize: 12,
-                    fontWeight: 700,
-                    lineHeight: "20px",
-                    textAlign: "center",
-                    bgcolor: t.tone.bg,
-                    color: t.tone.fg,
-                    opacity: t.rows.length ? 1 : 0.6,
+                    px: 2,
+                    py: 1.75,
+                    gap: 1,
+                    fontSize: 15,
+                    fontWeight: active ? 700 : 500,
+                    color: active ? INK : "text.secondary",
+                    whiteSpace: "nowrap",
+                    boxShadow: active ? `inset 0 -3px 0 ${t.tone.accent}` : "none",
+                    "&:hover": { color: INK, bgcolor: "#fafafa" },
+                    "&.Mui-focusVisible": { outline: "2px solid", outlineColor: t.tone.accent, outlineOffset: -2 },
                   }}
                 >
-                  {t.rows.length}
-                </Box>
-              </ButtonBase>
-            );
-          })}
+                  <Icon size={17} color={t.tone.accent} />
+                  {t.label}
+                  <Box
+                    component="span"
+                    sx={{
+                      minWidth: 22,
+                      px: 0.75,
+                      borderRadius: 1,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      lineHeight: "20px",
+                      textAlign: "center",
+                      bgcolor: t.tone.bg,
+                      color: t.tone.fg,
+                      opacity: t.rows.length ? 1 : 0.6,
+                    }}
+                  >
+                    {t.rows.length}
+                  </Box>
+                </ButtonBase>
+              );
+            })}
+          </Box>
+
+          <Stack
+            direction="row"
+            sx={{
+              alignItems: "center",
+              gap: 1,
+              flexWrap: "wrap",
+              ml: { xs: 1, lg: 0 },
+              // narrow screens: the actions get their own line and share it evenly
+              width: { xs: "calc(100% - 8px)", lg: "auto" },
+              "& > .MuiButton-root": { flex: { xs: "1 1 auto", lg: "0 0 auto" } },
+            }}
+          >
+            <Tooltip title="Reload">
+              <span>
+                <IconButton aria-label="Reload leads" onClick={load} disabled={loading}>
+                  <RefreshCw size={18} />
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Button
+              variant="outlined"
+              startIcon={<FileSpreadsheet size={16} />}
+              endIcon={<ChevronDown size={16} />}
+              onClick={(e) => setCsvMenu(e.currentTarget)}
+              aria-haspopup="menu"
+              aria-expanded={Boolean(csvMenu)}
+            >
+              Import / Export
+            </Button>
+            <Menu
+              anchorEl={csvMenu}
+              open={Boolean(csvMenu)}
+              onClose={() => setCsvMenu(null)}
+              anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+              transformOrigin={{ vertical: "top", horizontal: "right" }}
+            >
+              {/* exports what the list shows now: tab, filters and search applied */}
+              <MenuItem
+                disabled={loading || !current.rows.length}
+                onClick={() => {
+                  setCsvMenu(null);
+                  exportLeads(current.rows, leadOptions);
+                }}
+              >
+                <ListItemIcon>
+                  <Download size={18} />
+                </ListItemIcon>
+                <ListItemText
+                  primary={`Export ${current.rows.length} lead${current.rows.length === 1 ? "" : "s"}`}
+                  secondary={`${current.label}, as a CSV file`}
+                />
+              </MenuItem>
+              <MenuItem
+                onClick={() => {
+                  setCsvMenu(null);
+                  setImporting(true);
+                }}
+              >
+                <ListItemIcon>
+                  <Upload size={18} />
+                </ListItemIcon>
+                <ListItemText primary="Import leads" secondary="From a CSV file" />
+              </MenuItem>
+            </Menu>
+            <Button variant="outlined" startIcon={<Plus size={16} />} onClick={() => setCreating({})}>
+              New lead
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<PhoneCall size={18} />}
+              disabled={!queue.length}
+              onClick={() => open(queue[0])}
+            >
+              Start calling
+            </Button>
+          </Stack>
         </Box>
 
         {/* Find and narrow down */}
@@ -531,27 +763,8 @@ export default function Leads() {
           </Stack>
         ) : (
           <>
-            {/* Column names on wide screens only */}
-            <Box
-              aria-hidden="true"
-              sx={{
-                display: { xs: "none", md: "grid" },
-                gridTemplateColumns: "minmax(0, 2.2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.8fr)",
-                gap: 2.5,
-                px: 2.5,
-                py: 1,
-                bgcolor: "#fafafa",
-                borderBottom: 1,
-                borderColor: "divider",
-                "& > *": { fontSize: 13, color: "text.secondary", fontWeight: 600 },
-              }}
-            >
-              <Typography>Lead</Typography>
-              <Typography>Phone</Typography>
-              <Typography>Stage and follow-up</Typography>
-              <Typography>Last activity</Typography>
-            </Box>
-            <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
+            <LeadTable rows={current.rows.slice(0, shown)} onOpen={open} />
+            <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: { md: "none" } }}>
               {current.rows.slice(0, shown).map((l) => (
                 <LeadRow key={l._id} lead={l} onOpen={() => open(l)} />
               ))}

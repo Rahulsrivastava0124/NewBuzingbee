@@ -17,7 +17,22 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import {
   ArrowLeft,
+  Building2,
   CalendarCheck,
+  CalendarDays,
+  CircleAlert,
+  Factory,
+  FileText,
+  Gauge,
+  History as HistoryIcon,
+  ListChecks,
+  Megaphone,
+  PhoneCall,
+  Sparkles,
+  Tag,
+  UserCheck,
+  UserRound,
+  Wallet,
   Check,
   ChevronRight,
   ClipboardCopy,
@@ -61,15 +76,30 @@ const DESK_DISABLED = {
 
 // What a caller picks after a call. Each one logs an activity (and, for some,
 // moves the lead) so the log reads the same whoever made the call.
+// Colour pairs (text/icon, tint) used across the page
+const TONE = {
+  rose: { fg: "#be123c", bg: "#ffe4e6" },
+  orange: { fg: "#c2410c", bg: "#ffedd5" },
+  blue: { fg: "#1d4ed8", bg: "#dbeafe" },
+  green: { fg: "#047857", bg: "#d1fae5" },
+  red: { fg: "#b91c1c", bg: "#fee2e2" },
+  violet: { fg: "#6d28d9", bg: "#ede9fe" },
+  whatsapp: { fg: "#15803d", bg: "#dcfce7" },
+  slate: { fg: "#475569", bg: "#e2e8f0" },
+  honey: { fg: "#b45309", bg: "#fef3c7" },
+  sky: { fg: "#0369a1", bg: "#e0f2fe" },
+  teal: { fg: "#0f766e", bg: "#ccfbf1" },
+};
+
 const OUTCOMES = [
-  { key: "no-answer", label: "No answer", icon: PhoneMissed, type: "call", text: "No answer" },
-  { key: "busy", label: "Busy / cut the call", icon: PhoneOff, type: "call", text: "Busy, call cut" },
-  { key: "callback", label: "Call back later", icon: Undo2, type: "conversation", text: "Asked to call back", needsFollowUp: true },
-  { key: "interested", label: "Interested", icon: ThumbsUp, type: "conversation", text: "Interested" },
-  { key: "not-interested", label: "Not interested", icon: ThumbsDown, type: "conversation", text: "Not interested" },
-  { key: "meeting", label: "Meeting booked", icon: CalendarCheck, type: "conversation", text: "Meeting booked", needsMeeting: true },
-  { key: "whatsapp", label: "WhatsApp sent", icon: MessageCircle, type: "message", text: "WhatsApp sent" },
-  { key: "note", label: "Just a note", icon: StickyNote, type: "note", text: "" },
+  { key: "no-answer", label: "No answer", icon: PhoneMissed, tone: TONE.rose, type: "call", text: "No answer" },
+  { key: "busy", label: "Busy / cut the call", icon: PhoneOff, tone: TONE.orange, type: "call", text: "Busy, call cut" },
+  { key: "callback", label: "Call back later", icon: Undo2, tone: TONE.blue, type: "conversation", text: "Asked to call back", needsFollowUp: true },
+  { key: "interested", label: "Interested", icon: ThumbsUp, tone: TONE.green, type: "conversation", text: "Interested" },
+  { key: "not-interested", label: "Not interested", icon: ThumbsDown, tone: TONE.red, type: "conversation", text: "Not interested" },
+  { key: "meeting", label: "Meeting booked", icon: CalendarCheck, tone: TONE.violet, type: "conversation", text: "Meeting booked", needsMeeting: true },
+  { key: "whatsapp", label: "WhatsApp sent", icon: MessageCircle, tone: TONE.whatsapp, type: "message", text: "WhatsApp sent" },
+  { key: "note", label: "Just a note", icon: StickyNote, tone: TONE.slate, type: "note", text: "" },
 ];
 
 const ACTIVITY_ICONS = {
@@ -80,15 +110,74 @@ const ACTIVITY_ICONS = {
   meeting: CalendarCheck,
   note: StickyNote,
 };
+const ACTIVITY_TONES = {
+  call: TONE.blue,
+  message: TONE.whatsapp,
+  email: TONE.sky,
+  conversation: TONE.teal,
+  meeting: TONE.violet,
+  note: TONE.slate,
+};
+// History entries logged from an outcome button keep that outcome's colour
+const toneForActivity = (a) =>
+  OUTCOMES.find((o) => o.text && a.note?.startsWith(o.text))?.tone || ACTIVITY_TONES[a.type] || TONE.slate;
 
 const PIPELINE = ["new", "contacted", "qualified", "meeting-booked", "proposal-sent", "negotiation", "won"];
 
 const TEMP_TONES = {
-  hot: { fg: "#b91c1c", bg: "#fef2f2" },
-  warm: { fg: "#b45309", bg: "#fffbeb" },
-  cold: { fg: "#1d4ed8", bg: "#eff6ff" },
-  "not-qualified": { fg: "#4b5563", bg: "#f4f4f5" },
+  hot: { fg: "#b91c1c", bg: "#fee2e2", dot: "#dc2626" },
+  warm: { fg: "#b45309", bg: "#fef3c7", dot: "#f59e0b" },
+  cold: { fg: "#1d4ed8", bg: "#dbeafe", dot: "#3b82f6" },
+  "not-qualified": { fg: "#4b5563", bg: "#e5e7eb", dot: "#9ca3af" },
 };
+
+// Small coloured tag (title row, facts)
+function Tag_({ tone, icon: Icon, children }) {
+  return (
+    <Box
+      component="span"
+      sx={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 0.75,
+        px: 1.25,
+        py: 0.5,
+        borderRadius: 1,
+        fontSize: 13,
+        fontWeight: 600,
+        color: tone.fg,
+        bgcolor: tone.bg,
+        whiteSpace: "nowrap",
+      }}
+    >
+      {Icon && <Icon size={14} />}
+      {children}
+    </Box>
+  );
+}
+
+// Card heading with a coloured icon badge
+function SectionTitle({ icon, tone, title, subtitle, action }) {
+  const Icon = icon;
+  return (
+    <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: subtitle ? 2 : 1.5 }}>
+      <Box sx={{ width: 36, height: 36, borderRadius: 1, display: "grid", placeItems: "center", bgcolor: tone.bg, color: tone.fg, flexShrink: 0 }}>
+        <Icon size={18} />
+      </Box>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography variant="h6" sx={{ lineHeight: 1.3 }}>
+          {title}
+        </Typography>
+        {subtitle && (
+          <Typography variant="body2" color="text.secondary">
+            {subtitle}
+          </Typography>
+        )}
+      </Box>
+      {action}
+    </Stack>
+  );
+}
 
 const digits = (phone = "") => phone.replace(/\D/g, "");
 // Indian numbers read best as 5 + 5 digits
@@ -111,12 +200,15 @@ const ago = (date) => {
   return days === 1 ? "yesterday" : days < 30 ? `${days} days ago` : fmtDate(date);
 };
 
-function Fact({ label, children }) {
+function Fact({ label, icon: Icon, tone, children }) {
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: 1.5, py: 1 }}>
-      <Typography variant="body2" color="text.secondary">
-        {label}
-      </Typography>
+    <Box sx={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 1.5, py: 1.25, alignItems: "center" }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", color: "text.secondary" }}>
+        {Icon && <Icon size={16} color={tone?.fg} />}
+        <Typography variant="body2" color="text.secondary">
+          {label}
+        </Typography>
+      </Stack>
       <Typography variant="body2" component="div" sx={{ fontWeight: 500, wordBreak: "break-word" }}>
         {children || <Box component="span" sx={{ color: "text.disabled", fontWeight: 400 }}>Not added</Box>}
       </Typography>
@@ -343,9 +435,23 @@ export default function LeadDetail() {
           <Typography variant="h4" sx={{ fontSize: { xs: 26, md: 32 } }}>
             {lead.businessName}
           </Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            {lead.leadId}, owned by {lead.owner?.username || "nobody yet"}, from {leadOptions.sources[lead.source] || lead.source || "other"}
-          </Typography>
+          <Stack direction="row" sx={{ mt: 1, gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+            <Tag_ tone={TEMP_TONES[lead.temperature] || TEMP_TONES.cold} icon={Gauge}>
+              {TEMPERATURES[lead.temperature]}
+            </Tag_>
+            <Tag_ tone={lead.stage === "won" ? TONE.green : lead.stage === "lost" ? TONE.red : TONE.honey} icon={ListChecks}>
+              {STAGES[lead.stage]}
+            </Tag_>
+            <Tag_ tone={TONE.sky} icon={Tag}>
+              From {leadOptions.sources[lead.source] || lead.source || "other"}
+            </Tag_>
+            <Tag_ tone={TONE.violet} icon={UserRound}>
+              {lead.owner?.username || "No owner yet"}
+            </Tag_>
+            <Typography variant="body2" color="text.disabled" sx={{ ml: 0.5 }}>
+              {lead.leadId}
+            </Typography>
+          </Stack>
         </Box>
         <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
           <Button variant="outlined" startIcon={<Pencil size={16} />} onClick={() => setEditing(true)}>
@@ -372,7 +478,8 @@ export default function LeadDetail() {
           borderRadius: 1,
           p: { xs: 2.5, md: 3 },
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "1fr auto" },
+          // one line on wide screens: who and the number | reach them | when they're due
+          gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) auto auto" },
           gap: { xs: 2.5, md: 4 },
           alignItems: "center",
         }}
@@ -386,44 +493,45 @@ export default function LeadDetail() {
           >
             {lead.phone ? prettyPhone(lead.phone) : "No phone number"}
           </Typography>
-          <Stack direction="row" sx={{ gap: 1, mt: 2, flexWrap: "wrap" }}>
-            <Button
-              variant="contained"
-              size="large"
-              startIcon={<Phone size={18} />}
-              href={lead.phone ? `tel:${digits(lead.phone)}` : undefined}
-              disabled={!lead.phone || lead.doNotContact}
-              sx={DESK_DISABLED}
-            >
-              Call
-            </Button>
-            <Button
-              size="large"
-              startIcon={<MessageCircle size={18} />}
-              href={lead.phone ? whatsappLink(lead.phone) : undefined}
-              target="_blank"
-              rel="noopener noreferrer"
-              disabled={!lead.phone || lead.doNotContact}
-              sx={{ bgcolor: "#25d366", color: "#062e16", "&:hover": { bgcolor: "#1ebe5a" }, ...DESK_DISABLED }}
-            >
-              WhatsApp
-            </Button>
-            <Button
-              size="large"
-              startIcon={<Mail size={18} />}
-              href={lead.email ? `mailto:${lead.email}` : undefined}
-              disabled={!lead.email || lead.doNotContact}
-              sx={{
-                color: "#fff",
-                border: "1px solid rgba(255,255,255,0.25)",
-                "&:hover": { bgcolor: "rgba(255,255,255,0.08)" },
-                "&.Mui-disabled": { color: "rgba(255,255,255,0.35)", borderColor: "rgba(255,255,255,0.12)" },
-              }}
-            >
-              Email
-            </Button>
-          </Stack>
         </Box>
+
+        <Stack direction="row" sx={{ gap: 1, flexWrap: "wrap", justifyContent: { md: "flex-end" } }}>
+          <Button
+            variant="contained"
+            size="large"
+            startIcon={<Phone size={18} />}
+            href={lead.phone ? `tel:${digits(lead.phone)}` : undefined}
+            disabled={!lead.phone || lead.doNotContact}
+            sx={DESK_DISABLED}
+          >
+            Call
+          </Button>
+          <Button
+            size="large"
+            startIcon={<MessageCircle size={18} />}
+            href={lead.phone ? whatsappLink(lead.phone) : undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            disabled={!lead.phone || lead.doNotContact}
+            sx={{ bgcolor: "#25d366", color: "#062e16", "&:hover": { bgcolor: "#1ebe5a" }, ...DESK_DISABLED }}
+          >
+            WhatsApp
+          </Button>
+          <Button
+            size="large"
+            startIcon={<Mail size={18} />}
+            href={lead.email ? `mailto:${lead.email}` : undefined}
+            disabled={!lead.email || lead.doNotContact}
+            sx={{
+              color: "#fff",
+              border: "1px solid rgba(255,255,255,0.25)",
+              "&:hover": { bgcolor: "rgba(255,255,255,0.08)" },
+              "&.Mui-disabled": { color: "rgba(255,255,255,0.35)", borderColor: "rgba(255,255,255,0.12)" },
+            }}
+          >
+            Email
+          </Button>
+        </Stack>
 
         <Box
           sx={{
@@ -490,9 +598,18 @@ export default function LeadDetail() {
                 whiteSpace: "nowrap",
                 borderLeft: i ? 1 : 0,
                 borderColor: "divider",
-                color: current ? (isLost ? "#fff" : INK) : passed ? INK : "text.secondary",
-                bgcolor: current ? (isLost ? "error.main" : stage === "won" ? "success.light" : "primary.main") : passed ? "#fff7e6" : "transparent",
-                "&:hover": { bgcolor: current ? undefined : "action.hover" },
+                // done steps green with a tick, the current one honey; Won green, Lost red
+                color: current ? (isLost || stage === "won" ? "#fff" : INK) : passed ? TONE.green.fg : isLost ? TONE.red.fg : "text.secondary",
+                bgcolor: current
+                  ? isLost
+                    ? "error.main"
+                    : stage === "won"
+                      ? "success.main"
+                      : "primary.main"
+                  : passed
+                    ? TONE.green.bg
+                    : "transparent",
+                "&:hover": { bgcolor: current ? undefined : isLost ? TONE.red.bg : stage === "won" ? TONE.green.bg : "action.hover" },
                 "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
               }}
             >
@@ -506,10 +623,12 @@ export default function LeadDetail() {
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 3fr) minmax(0, 2fr)" }, gap: 3, alignItems: "start" }}>
         {/* Log the call, then the history */}
         <Paper sx={{ p: { xs: 2, md: 3 } }}>
-          <Typography variant="h6">How did it go?</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Pick what happened. The next follow-up follows the call schedule unless you choose a date.
-          </Typography>
+          <SectionTitle
+            icon={PhoneCall}
+            tone={TONE.honey}
+            title="How did it go?"
+            subtitle="Pick what happened. The next follow-up follows the call schedule unless you choose a date."
+          />
 
           <Box component="form" onSubmit={saveLog}>
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" }, gap: 1 }}>
@@ -526,21 +645,34 @@ export default function LeadDetail() {
                       alignItems: "flex-start",
                       gap: 1,
                       p: 1.5,
-                      minHeight: 76,
+                      minHeight: 92,
                       textAlign: "left",
                       border: "1px solid",
-                      borderColor: selected ? "primary.main" : "divider",
-                      bgcolor: selected ? "#fff7e6" : "background.paper",
+                      borderColor: selected ? o.tone.fg : "divider",
+                      bgcolor: selected ? o.tone.bg : "background.paper",
                       borderRadius: 1,
                       fontSize: 14,
                       fontWeight: 600,
-                      color: INK,
-                      boxShadow: selected ? "inset 0 0 0 1px var(--mui-palette-primary-main)" : "none",
-                      "&:hover": { borderColor: selected ? "primary.main" : "#d4d4d8" },
-                      "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 },
+                      color: selected ? o.tone.fg : INK,
+                      boxShadow: selected ? `inset 0 0 0 1px ${o.tone.fg}` : "none",
+                      transition: "border-color .15s, background-color .15s",
+                      "&:hover": { borderColor: o.tone.fg },
+                      "&.Mui-focusVisible": { outline: "2px solid", outlineColor: o.tone.fg, outlineOffset: 2 },
                     }}
                   >
-                    <Icon size={18} color={selected ? "#b45309" : "#6b7280"} />
+                    <Box
+                      sx={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: 1,
+                        display: "grid",
+                        placeItems: "center",
+                        bgcolor: selected ? "#fff" : o.tone.bg,
+                        color: o.tone.fg,
+                      }}
+                    >
+                      <Icon size={17} />
+                    </Box>
                     {o.label}
                   </ButtonBase>
                 );
@@ -590,9 +722,20 @@ export default function LeadDetail() {
             )}
           </Box>
 
-          <Typography variant="h6" sx={{ mt: 4, mb: 1.5 }}>
-            History
-          </Typography>
+          <Box sx={{ mt: 4 }}>
+            <SectionTitle
+              icon={HistoryIcon}
+              tone={TONE.slate}
+              title="History"
+              action={
+                activities.length > 0 && (
+                  <Typography variant="body2" color="text.secondary">
+                    {activities.length} entr{activities.length === 1 ? "y" : "ies"}
+                  </Typography>
+                )
+              }
+            />
+          </Box>
           {activities.length === 0 ? (
             <Typography variant="body2" color="text.secondary">
               No calls yet. Make the first call and pick how it went above.
@@ -601,6 +744,7 @@ export default function LeadDetail() {
             <Box component="ol" sx={{ listStyle: "none", m: 0, p: 0 }}>
               {activities.map((a, i) => {
                 const Icon = ACTIVITY_ICONS[a.type] || StickyNote;
+                const tone = toneForActivity(a);
                 return (
                   <Box component="li" key={a._id} sx={{ display: "grid", gridTemplateColumns: "32px 1fr auto", gap: 1.5 }}>
                     {/* icon on a line joining the entries */}
@@ -612,8 +756,8 @@ export default function LeadDetail() {
                           borderRadius: "50%",
                           display: "grid",
                           placeItems: "center",
-                          bgcolor: "#f4f4f5",
-                          color: "#4b5563",
+                          bgcolor: tone.bg,
+                          color: tone.fg,
                         }}
                       >
                         <Icon size={16} />
@@ -648,9 +792,7 @@ export default function LeadDetail() {
         {/* What we know about them */}
         <Stack spacing={3}>
           <Paper sx={{ p: { xs: 2, md: 3 } }}>
-            <Typography variant="h6" sx={{ mb: 1.5 }}>
-              Lead
-            </Typography>
+            <SectionTitle icon={Building2} tone={TONE.blue} title="Lead" />
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               How warm are they?
             </Typography>
@@ -669,9 +811,11 @@ export default function LeadDetail() {
                   sx={{
                     fontWeight: 600,
                     textTransform: "none",
+                    gap: 0.75,
                     "&.Mui-selected, &.Mui-selected:hover": { color: TEMP_TONES[v].fg, bgcolor: TEMP_TONES[v].bg },
                   }}
                 >
+                  <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: TEMP_TONES[v].dot, flexShrink: 0 }} />
                   {l}
                 </ToggleButton>
               ))}
@@ -687,8 +831,8 @@ export default function LeadDetail() {
               </Alert>
             )}
             <Box sx={{ "& > div + div": { borderTop: 1, borderColor: "divider" } }}>
-              <Fact label="Industry">{lead.industry}</Fact>
-              <Fact label="Needs">
+              <Fact label="Industry" icon={Factory} tone={TONE.blue}>{lead.industry}</Fact>
+              <Fact label="Needs" icon={Sparkles} tone={TONE.blue}>
                 {(lead.services || []).length > 0 && (
                   <Stack direction="row" sx={{ gap: 0.5, flexWrap: "wrap" }}>
                     {lead.services.map((s) => (
@@ -697,32 +841,36 @@ export default function LeadDetail() {
                   </Stack>
                 )}
               </Fact>
-              <Fact label="Budget">
+              <Fact label="Budget" icon={Wallet} tone={TONE.blue}>
                 {lead.budget?.amount != null
                   ? `${money(lead.budget.amount)} (${(BUDGET_TYPES[lead.budget.type] || "").toLowerCase()})`
                   : lead.budget?.type && lead.budget.type !== "unknown"
                     ? BUDGET_TYPES[lead.budget.type]
                     : null}
               </Fact>
-              <Fact label="Proposal">{lead.proposalValue != null && money(lead.proposalValue)}</Fact>
-              <Fact label="Meeting">{lead.meetingAt && fmtDateTime(lead.meetingAt)}</Fact>
-              <Fact label="Next action">{lead.nextAction}</Fact>
-              <Fact label="Email">{lead.email}</Fact>
+              <Fact label="Proposal" icon={FileText} tone={TONE.blue}>{lead.proposalValue != null && money(lead.proposalValue)}</Fact>
+              <Fact label="Meeting" icon={CalendarDays} tone={TONE.blue}>{lead.meetingAt && fmtDateTime(lead.meetingAt)}</Fact>
+              <Fact label="Next action" icon={ListChecks} tone={TONE.blue}>{lead.nextAction}</Fact>
+              <Fact label="Email" icon={Mail} tone={TONE.blue}>{lead.email}</Fact>
             </Box>
           </Paper>
 
           <Paper sx={{ p: { xs: 2, md: 3 } }}>
-            <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mb: 1 }}>
-              <Typography variant="h6">For Ritik</Typography>
-              <Button size="small" variant="text" startIcon={<Pencil size={14} />} onClick={() => setEditing(true)}>
-                Fill in
-              </Button>
-            </Stack>
+            <SectionTitle
+              icon={Send}
+              tone={TONE.violet}
+              title="For Ritik"
+              action={
+                <Button size="small" variant="text" startIcon={<Pencil size={14} />} onClick={() => setEditing(true)}>
+                  Fill in
+                </Button>
+              }
+            />
             <Box sx={{ "& > div + div": { borderTop: 1, borderColor: "divider" } }}>
-              <Fact label="Decision maker">{lead.decisionMaker}</Fact>
-              <Fact label="Interest">{INTEREST_LEVELS[lead.interest]}</Fact>
-              <Fact label="Marketing now">{lead.currentMarketing}</Fact>
-              <Fact label="Main problem">{lead.mainProblem}</Fact>
+              <Fact label="Decision maker" icon={UserCheck} tone={TONE.violet}>{lead.decisionMaker}</Fact>
+              <Fact label="Interest" icon={Gauge} tone={TONE.violet}>{INTEREST_LEVELS[lead.interest]}</Fact>
+              <Fact label="Marketing now" icon={Megaphone} tone={TONE.violet}>{lead.currentMarketing}</Fact>
+              <Fact label="Main problem" icon={CircleAlert} tone={TONE.violet}>{lead.mainProblem}</Fact>
             </Box>
           </Paper>
         </Stack>
