@@ -1,9 +1,17 @@
 const Settings = require("../models/Settings");
 const Lead = require("../models/Lead");
 
-// Admin-managed master lists for the lead dropdowns: lead source, industry, lost reason.
-// Each option is { value, label }: leads store the value, so renaming a label updates
-// every lead that uses it; the value never changes once created.
+// Admin-managed lists behind the CRM (Settings → CRM): lead sources, industries,
+// stages, lost reasons, call outcomes, products and custom lead fields.
+// Each option is { value, label, ...extra }: leads store the value, so renaming a
+// label updates every lead that uses it; the value never changes once created.
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const MILESTONES = ["qualified", "meeting", "proposal"]; // weekly targets count these
+const OUTCOME_GROUPS = ["connected", "not-connected"];
+const OUTCOME_ACTIONS = ["", "follow-up", "meeting"]; // what the call desk asks for next
+const FIELD_TYPES = ["text", "number", "date", "dropdown", "email", "phone", "url"];
+
 const LISTS = {
   sources: {
     field: "source",
@@ -16,7 +24,25 @@ const LISTS = {
     // website: leads created from website enquiries; other: fallback for imports
     locked: ["website", "other"],
   },
-  industries: { field: "industry", defaults: [], locked: [] },
+  industries: { field: "industry", defaults: [], locked: [], valueIsLabel: true },
+  // new: where leads start; contacted: set on the first contact; won/lost close the deal.
+  // The rest are the active pipeline, in order; `milestone` marks the stage a weekly
+  // target counts (qualified leads, meetings booked, proposals sent).
+  stages: {
+    field: "stage",
+    defaults: [
+      { value: "new", label: "New" },
+      { value: "contacted", label: "Contacted" },
+      { value: "qualified", label: "Qualified", milestone: "qualified" },
+      { value: "meeting-booked", label: "Meeting booked", milestone: "meeting" },
+      { value: "proposal-sent", label: "Proposal sent", milestone: "proposal" },
+      { value: "negotiation", label: "Negotiation" },
+      { value: "won", label: "Won" },
+      { value: "lost", label: "Lost" },
+    ],
+    locked: ["new", "contacted", "won", "lost"],
+    extra: (item) => ({ milestone: MILESTONES.includes(item?.milestone) ? item.milestone : "" }),
+  },
   lostReasons: {
     field: "lostReason",
     defaults: [
@@ -27,20 +53,78 @@ const LISTS = {
     ],
     locked: ["other"],
   },
+  // What a caller picks after a call. Connected ones log a conversation, the rest a
+  // call attempt. Archived outcomes leave the call desk but stay in the list.
+  callOutcomes: {
+    field: null,
+    defaults: [
+      { value: "interested", label: "Interested", group: "connected", color: "#10b981", action: "" },
+      { value: "callback", label: "Call back later", group: "connected", color: "#3b82f6", action: "follow-up" },
+      { value: "not-interested", label: "Not interested", group: "connected", color: "#ef4444", action: "" },
+      { value: "meeting", label: "Meeting booked", group: "connected", color: "#8b5cf6", action: "meeting" },
+      { value: "no-answer", label: "No answer", group: "not-connected", color: "#f43f5e", action: "" },
+      { value: "busy", label: "Busy / cut the call", group: "not-connected", color: "#f97316", action: "" },
+    ].map((o) => ({ ...o, archived: false })),
+    locked: [],
+    extra: (item) => ({
+      group: OUTCOME_GROUPS.includes(item?.group) ? item.group : "connected",
+      color: HEX.test(item?.color) ? item.color : "#64748b",
+      action: OUTCOME_ACTIONS.includes(item?.action) ? item.action : "",
+      archived: Boolean(item?.archived),
+    }),
+  },
+  // What we sell; a lead's "services" are picked from here. Retired products stay on
+  // the leads that have them but can't be picked again.
+  products: {
+    field: "services",
+    defaults: [
+      ["web-development", "Web Development"],
+      ["mobile-app", "Mobile App"],
+      ["ai-ml", "AI & ML"],
+      ["seo", "SEO"],
+      ["social-media", "Social Media"],
+      ["ppc", "Google & Meta Ads"],
+      ["email-marketing", "Email Marketing"],
+      ["branding", "Branding"],
+      ["ecommerce", "E-Commerce"],
+      ["other", "Other"],
+    ].map(([value, label]) => ({ value, label, archived: false })),
+    locked: ["other"], // fallback for imports
+    extra: (item) => ({ archived: Boolean(item?.archived) }),
+  },
+  // Extra fields on every lead, stored in lead.custom[value]. The type is fixed once
+  // the field exists, so saved values keep their meaning.
+  fields: {
+    field: (value) => `custom.${value}`,
+    defaults: [],
+    locked: [],
+    key: "_",
+    extra: (item, prev) => {
+      const type = prev?.type || (FIELD_TYPES.includes(item?.type) ? item.type : "text");
+      const choices =
+        type === "dropdown"
+          ? [...new Set((Array.isArray(item?.options) ? item.options : []).map((o) => String(o).trim().slice(0, 60)).filter(Boolean))].slice(0, 50)
+          : [];
+      return { type, options: choices, archived: Boolean(item?.archived) };
+    },
+  },
 };
 const MAX_OPTIONS = 100;
+const NAMES = Object.keys(LISTS);
 
-const slug = (label) =>
+const slug = (label, sep = "-") =>
   String(label)
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "") || "option";
+    .replace(/[^a-z0-9]+/g, sep)
+    .replace(new RegExp(`^\\${sep}|\\${sep}$`, "g"), "") || "option";
+
+const withExtra = (name, list) => (LISTS[name].extra ? list.map((o) => ({ ...o, ...LISTS[name].extra(o, o) })) : list);
 
 const getLeadOptions = async () => {
   const doc = await Settings.findOne({ key: "main" }).select("leadOptions").lean();
   const saved = doc?.leadOptions || {};
   const options = {};
-  for (const [name, { defaults }] of Object.entries(LISTS)) options[name] = saved[name] || defaults;
+  for (const [name, { defaults }] of Object.entries(LISTS)) options[name] = withExtra(name, saved[name] || defaults);
   // Industry was free text before the list existed: until the list is first saved,
   // offer the industries already typed on leads
   if (!saved.industries) {
@@ -53,13 +137,23 @@ const getLeadOptions = async () => {
 
 class OptionsError extends Error {}
 
-// Replaces the lists. Labels are trimmed and de-duplicated; new options get a value
-// from their label (industries store the label itself, as before); locked options
-// stay; an option can only be removed once no lead uses it.
+// Stages always run new, the active ones in the order given, then won, lost
+const orderStages = (list) => {
+  const fixed = (v) => list.find((o) => o.value === v);
+  const active = list.filter((o) => !["new", "won", "lost"].includes(o.value));
+  return [fixed("new"), ...active, fixed("won"), fixed("lost")].map((o) =>
+    ["new", "won", "lost"].includes(o.value) ? { ...o, milestone: "" } : o,
+  );
+};
+
+// Replaces the lists that are given. Labels are trimmed and de-duplicated; new
+// options get a value from their label; locked options stay; an option can only be
+// removed once no lead uses it.
 const saveLeadOptions = async (input = {}) => {
   const current = await getLeadOptions();
   const next = {};
-  for (const [name, { field, locked }] of Object.entries(LISTS)) {
+  for (const name of NAMES) {
+    const { field, locked, extra, valueIsLabel, defaults } = LISTS[name];
     if (!Array.isArray(input[name])) {
       next[name] = current[name];
       continue;
@@ -72,37 +166,102 @@ const saveLeadOptions = async (input = {}) => {
       const label = String(item?.label ?? "").trim().slice(0, 60);
       if (!label || labels.has(label.toLowerCase())) continue;
       labels.add(label.toLowerCase());
+      const prev = byValue.get(item?.value);
       // known value: keep it (a rename); otherwise a new option
-      let value = byValue.has(item?.value) ? item.value : name === "industries" ? label : slug(label);
-      if (!byValue.has(item?.value)) {
+      let value = prev ? item.value : valueIsLabel ? label : slug(label, LISTS[name].key || "-");
+      if (!prev) {
         const base = value;
-        for (let n = 2; list.some((o) => o.value === value) || byValue.has(value); n += 1) value = `${base}-${n}`;
+        for (let n = 2; list.some((o) => o.value === value) || byValue.has(value); n += 1) value = `${base}${LISTS[name].key || "-"}${n}`;
       }
-      list.push({ value, label });
+      list.push({ value, label, ...(extra ? extra(item, prev) : {}) });
     }
     const kept = new Set(list.map((o) => o.value));
     for (const value of locked) {
-      if (!kept.has(value)) list.push(byValue.get(value) || LISTS[name].defaults.find((o) => o.value === value));
+      if (!kept.has(value)) list.push(byValue.get(value) || defaults.find((o) => o.value === value));
     }
-    for (const removed of current[name].filter((o) => !kept.has(o.value) && !locked.includes(o.value))) {
-      const used = await Lead.countDocuments({ [field]: removed.value });
-      if (used) {
-        throw new OptionsError(`"${removed.label}" is used by ${used} lead${used === 1 ? "" : "s"}; change those leads first`);
+    if (field) {
+      for (const removed of current[name].filter((o) => !kept.has(o.value) && !locked.includes(o.value))) {
+        const path = typeof field === "function" ? field(removed.value) : field;
+        const used = await Lead.countDocuments({ [path]: typeof field === "function" ? { $exists: true } : removed.value });
+        if (used) {
+          throw new OptionsError(`"${removed.label}" is used by ${used} lead${used === 1 ? "" : "s"}; change those leads first`);
+        }
       }
     }
     next[name] = list;
   }
+
+  next.stages = orderStages(next.stages);
+  const marked = next.stages.filter((s) => s.milestone).map((s) => s.milestone);
+  if (new Set(marked).size !== marked.length) throw new OptionsError("Each weekly target can count only one stage");
+  if (!next.callOutcomes.some((o) => !o.archived)) throw new OptionsError("Keep at least one call outcome");
+
   await Settings.updateOne({ key: "main" }, { $set: { leadOptions: next } }, { upsert: true });
+  stageCache = null;
   return next;
 };
 
-// Message for a lead whose source or lost reason is not in the lists, or null
+// The stage list for the lead rules (order, milestones), cached briefly because every
+// lead save reads it
+let stageCache = null;
+const STAGE_TTL = 30000;
+const getStages = async () => {
+  if (stageCache && Date.now() - stageCache.at < STAGE_TTL) return stageCache.stages;
+  const doc = await Settings.findOne({ key: "main" }).select("leadOptions.stages").lean();
+  const stages = withExtra("stages", doc?.leadOptions?.stages || LISTS.stages.defaults);
+  stageCache = { at: Date.now(), stages };
+  return stages;
+};
+
+// Message for a lead whose list values are not in the lists, or null
 const checkLeadOptions = (lead, options) => {
   if (!options.sources.some((o) => o.value === lead.source)) return "Choose a lead source from the list";
   if (lead.lostReason && !options.lostReasons.some((o) => o.value === lead.lostReason)) {
     return "Choose a lost reason from the list";
   }
+  const products = new Set(options.products.map((o) => o.value));
+  if ((lead.services || []).some((s) => !products.has(s))) return "Choose services from the products list";
   return null;
 };
 
-module.exports = { LISTS, getLeadOptions, saveLeadOptions, checkLeadOptions, OptionsError };
+// Body custom values -> clean { key: value } for the defined fields (unknown keys
+// dropped, empty values removed). Throws OptionsError with a readable message.
+const cleanCustom = (input, fields, current = {}) => {
+  const out = { ...(current || {}) };
+  for (const f of fields) {
+    if (!input || !(f.value in input)) continue;
+    let v = input[f.value];
+    if (v === null || v === undefined || String(v).trim() === "") {
+      delete out[f.value];
+      continue;
+    }
+    v = String(v).trim().slice(0, 500);
+    if (f.type === "number") {
+      const n = Number(v.replace(/[₹,\s]/g, ""));
+      if (!Number.isFinite(n)) throw new OptionsError(`${f.label} must be a number`);
+      out[f.value] = n;
+    } else if (f.type === "date") {
+      const d = new Date(v);
+      if (Number.isNaN(d.getTime())) throw new OptionsError(`${f.label} must be a date`);
+      out[f.value] = d.toISOString();
+    } else if (f.type === "dropdown") {
+      const choice = f.options.find((o) => o.toLowerCase() === v.toLowerCase());
+      if (!choice) throw new OptionsError(`Choose ${f.label} from its list`);
+      out[f.value] = choice;
+    } else if (f.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+      throw new OptionsError(`${f.label} must be an email address`);
+    } else out[f.value] = v;
+  }
+  return out;
+};
+
+module.exports = {
+  LISTS,
+  MILESTONES,
+  getLeadOptions,
+  saveLeadOptions,
+  checkLeadOptions,
+  cleanCustom,
+  getStages,
+  OptionsError,
+};

@@ -3,9 +3,11 @@ const Lead = require("../models/Lead");
 const Admin = require("../models/Admin");
 const Enquiry = require("../models/Enquiry");
 const { nextSequence } = require("../models/Counter");
-const { LISTS, getLeadOptions, saveLeadOptions, checkLeadOptions, OptionsError } = require("../services/leadOptions");
+const { LISTS, getLeadOptions, saveLeadOptions, checkLeadOptions, cleanCustom, OptionsError } = require("../services/leadOptions");
 
 const fail = (res, message, error) => {
+  // a custom field value that doesn't fit its field
+  if (error?.name === "OptionsError" || error instanceof OptionsError) return res.status(400).json({ success: false, message: error.message });
   // Schema checks (enum, required, custom reasons) are the caller's mistake
   if (error?.name === "ValidationError" || error?.name === "CastError") {
     const first = Object.values(error.errors || {})[0];
@@ -39,7 +41,11 @@ const TEXT_FIELDS = [
 ];
 const DATE_FIELDS = ["lastContactAt", "nextFollowUpAt", "meetingAt"];
 
-const applyFields = (lead, body) => {
+const applyFields = (lead, body, options) => {
+  if (body.custom !== undefined && options) {
+    lead.custom = cleanCustom(body.custom, options.fields, lead.custom);
+    lead.markModified("custom");
+  }
   TEXT_FIELDS.forEach((k) => {
     if (body[k] !== undefined) lead[k] = body[k] == null ? "" : String(body[k]);
   });
@@ -126,8 +132,9 @@ const createLead = async (req, res) => {
     }
 
     const lead = new Lead({ owner, enquiry, createdBy: req.admin.id });
-    applyFields(lead, body);
-    const wrong = checkLeadOptions(lead, await getLeadOptions());
+    const options = await getLeadOptions();
+    applyFields(lead, body, options);
+    const wrong = checkLeadOptions(lead, options);
     if (wrong) return bad(res, wrong);
     await lead.validate(); // reject before using up a lead number
     lead.leadId = `BB${String(await nextSequence("lead")).padStart(3, "0")}`;
@@ -152,9 +159,10 @@ const updateLead = async (req, res) => {
       if (!owner) return bad(res, "Choose a sales owner who has CRM access");
       lead.owner = owner;
     }
-    applyFields(lead, body);
-    if (lead.isModified("source") || lead.isModified("lostReason")) {
-      const wrong = checkLeadOptions(lead, await getLeadOptions());
+    const options = await getLeadOptions();
+    applyFields(lead, body, options);
+    if (lead.isModified("source") || lead.isModified("lostReason") || lead.isModified("services")) {
+      const wrong = checkLeadOptions(lead, options);
       if (wrong) return bad(res, wrong);
     }
     await lead.save();
@@ -171,6 +179,51 @@ const deleteLead = async (req, res) => {
     return res.json({ success: true, message: "Lead deleted" });
   } catch (error) {
     return fail(res, "Failed to delete lead", error);
+  }
+};
+
+// Several leads at once: { ids, action: "assign" | "stage" | "delete", owner, stage, lostReason }.
+// Each lead is saved on its own so the stage rules (deal status, milestones) still run.
+const BULK_LIMIT = 500;
+const bulkUpdate = async (req, res) => {
+  try {
+    const { ids, action, owner, stage, lostReason } = req.body || {};
+    const list = Array.isArray(ids) ? [...new Set(ids.map(String))].filter((id) => mongoose.isValidObjectId(id)) : [];
+    if (!list.length) return bad(res, "Select at least one lead");
+    if (list.length > BULK_LIMIT) return bad(res, `Select at most ${BULK_LIMIT} leads at a time`);
+    if (!["assign", "stage", "delete"].includes(action)) return bad(res, "Unknown action");
+    if (action !== "stage" && !isManager(req)) {
+      return res.status(403).json({ success: false, message: "Only admins can assign or delete leads" });
+    }
+    const filter = { _id: { $in: list }, ...scope(req) };
+
+    if (action === "delete") {
+      const { deletedCount } = await Lead.deleteMany(filter);
+      return res.json({ success: true, count: deletedCount });
+    }
+
+    let changes;
+    if (action === "assign") {
+      const newOwner = await resolveOwner(req, owner);
+      if (!owner || !newOwner) return bad(res, "Choose a sales owner who has CRM access");
+      changes = { owner: newOwner };
+    } else {
+      const { stages, lostReasons } = await getLeadOptions();
+      if (!stages.some((s) => s.value === stage)) return bad(res, "Choose a stage");
+      if (stage === "lost") {
+        if (!lostReasons.some((o) => o.value === lostReason)) return bad(res, "Choose why the deals were lost");
+      }
+      changes = { stage, ...(stage === "lost" ? { lostReason } : {}) };
+    }
+
+    const leads = await Lead.find(filter);
+    for (const lead of leads) {
+      lead.set(changes);
+      await lead.save();
+    }
+    return res.json({ success: true, count: leads.length });
+  } catch (error) {
+    return fail(res, "Failed to update the leads", error);
   }
 };
 
@@ -258,18 +311,22 @@ const pickOption = (list, value) => list.find((o) => key(o.value) === key(value)
 const rowToLead = (row, owners, canAssign, options) => {
   const data = {};
   const extra = [];
+  const custom = {};
   for (const [header, raw] of Object.entries(row || {})) {
     const value = String(raw ?? "").trim();
     if (!value) continue;
     const field = COLUMN_FIELD[key(header)];
     if (field === "ignore") continue;
-    if (!field) extra.push(`${String(header).trim()}: ${value}`);
+    // a column named like one of the admin's lead fields fills that field
+    const own = !field && options.fields.find((f) => key(f.label) === key(header) || key(f.value) === key(header));
+    if (own) custom[own.value] = value;
+    else if (!field) extra.push(`${String(header).trim()}: ${value}`);
     else if (field === "note") extra.unshift(value);
     else data[field] = value;
   }
   if (!data.businessName) return { error: "Business name is empty" };
 
-  const lead = { ...data, services: [], extra };
+  const lead = { ...data, services: [], extra, custom };
   lead.source = pickOption(options.sources, data.source)?.value || "other";
   if (data.industry) lead.industry = pickOption(options.industries, data.industry)?.label || data.industry;
   if (data.lostReason !== undefined) {
@@ -281,12 +338,15 @@ const rowToLead = (row, owners, canAssign, options) => {
       (data.services || "")
         .split(/[,;|]/)
         .filter((s) => s.trim())
-        .map((s) => pick(Admin.SERVICES, s) || "other"),
+        .map((s) => pickOption(options.products, s)?.value || "other"),
     ),
   ];
+  if (data.stage !== undefined) {
+    lead.stage = pickOption(options.stages, data.stage)?.value;
+    if (!lead.stage) return { error: `Unknown stage "${data.stage}"` };
+  }
   for (const [field, list] of [
     ["temperature", Lead.TEMPERATURES],
-    ["stage", Lead.STAGES],
     ["interest", Lead.INTEREST_LEVELS],
   ]) {
     if (data[field] === undefined) continue;
@@ -355,7 +415,7 @@ const importLeads = async (req, res) => {
       }
       try {
         const lead = new Lead({ owner: fields.owner || req.admin.id, createdBy: req.admin.id });
-        applyFields(lead, fields);
+        applyFields(lead, fields, options);
         if (fields.extra.length) {
           lead.activities.push({ type: "note", note: fields.extra.join("\n"), by: req.admin.id, byName: req.admin.username });
         }
@@ -461,6 +521,7 @@ module.exports = {
   createLead,
   updateLead,
   deleteLead,
+  bulkUpdate,
   addActivity,
   deleteActivity,
   importLeads,

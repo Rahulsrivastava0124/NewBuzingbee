@@ -17,7 +17,6 @@ import { setLeadOptions } from "../crm/useLeadOptions";
 const LISTS = [
   ["sources", "Lead sources", "Where the lead came from."],
   ["industries", "Industries", "The lead's business type."],
-  ["lostReasons", "Lost reasons", "Why a deal was lost."],
 ];
 
 // One editable list: rename in place, remove, add new
@@ -118,7 +117,7 @@ export default function CrmListsTab() {
     setSaving(true);
     setError("");
     try {
-      const res = await leadAPI.saveOptions(lists);
+      const res = await leadAPI.saveOptions({ sources: lists.sources, industries: lists.industries });
       setLists(res.options);
       setLeadOptions(res.options);
       notify("CRM lists saved", "success");
@@ -137,7 +136,7 @@ export default function CrmListsTab() {
         These lists fill the dropdowns on every lead. Renaming an option updates the leads that use it. An option can only
         be removed once no lead uses it.
       </Typography>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" }, gap: 2, alignItems: "start" }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2, 1fr)" }, gap: 2, alignItems: "start" }}>
         {LISTS.map(([name, title, help]) => (
           <OptionList
             key={name}

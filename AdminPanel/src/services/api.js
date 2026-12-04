@@ -818,6 +818,7 @@ export const leadAPI = {
   weekly: (params) => leadRequest("/stats/weekly", { params }),
   // rows: CSV rows as { "<column header>": "<cell>" }
   import: (rows) => leadRequest("/import", { method: "POST", body: { rows } }),
+  bulk: (body) => leadRequest("/bulk", { method: "POST", body }),
   // master lists for the lead dropdowns: { sources, industries, lostReasons }, each [{ value, label }]
   options: () => leadRequest("/options"),
   saveOptions: (body) => leadRequest("/options", { method: "PUT", body }),

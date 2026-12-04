@@ -1,4 +1,3 @@
-import { SERVICE_LABELS } from "../../services/api";
 import { money } from "../finance/format";
 
 export const TEMPERATURES = { hot: "Hot", warm: "Warm", cold: "Cold", "not-qualified": "Not qualified" };
@@ -13,6 +12,28 @@ export const STAGES = {
   won: "Won",
   lost: "Lost",
 };
+// Pill colours per stage (text, tint), used in the lead list and side panel
+export const STAGE_TONES = {
+  new: { fg: "#1d4ed8", bg: "#dbeafe" },
+  contacted: { fg: "#7c3aed", bg: "#ede9fe" },
+  qualified: { fg: "#0f766e", bg: "#ccfbf1" },
+  "meeting-booked": { fg: "#a21caf", bg: "#fae8ff" },
+  "proposal-sent": { fg: "#b45309", bg: "#fef3c7" },
+  negotiation: { fg: "#c2410c", bg: "#ffedd5" },
+  won: { fg: "#15803d", bg: "#dcfce7" },
+  lost: { fg: "#b91c1c", bg: "#fee2e2" },
+};
+// Stages admins add get a colour from this set, by position
+const STAGE_PALETTE = [
+  { fg: "#0369a1", bg: "#e0f2fe" },
+  { fg: "#4d7c0f", bg: "#ecfccb" },
+  { fg: "#be185d", bg: "#fce7f3" },
+  { fg: "#4338ca", bg: "#e0e7ff" },
+  { fg: "#a16207", bg: "#fef9c3" },
+  { fg: "#0f766e", bg: "#ccfbf1" },
+];
+export const stageTone = (value, stageList = []) =>
+  STAGE_TONES[value] || STAGE_PALETTE[Math.max(0, stageList.findIndex((s) => s.value === value)) % STAGE_PALETTE.length];
 export const DEAL_STATUSES = { open: "Open", won: "Won", lost: "Lost" };
 export const DEAL_COLORS = { open: "default", won: "success", lost: "error" };
 export const BUDGET_TYPES = { disclosed: "Disclosed", estimated: "Estimated", unknown: "Unknown" };
@@ -44,7 +65,7 @@ const budgetText = (b) => {
 };
 
 // The summary Anshu sends Ritik once a lead is ready for a discovery call
-export const handoverText = (l, { sources }) =>
+export const handoverText = (l, { sources, products }) =>
   [
     "LEAD HANDOVER – BUZINGBEE",
     "",
@@ -52,7 +73,7 @@ export const handoverText = (l, { sources }) =>
     `Contact Person: ${[l.contactPerson, l.phone, l.email].filter(Boolean).join(" · ") || "—"}`,
     `Industry: ${l.industry || "—"}`,
     `Lead Source: ${sources[l.source] || l.source}`,
-    `Required Service: ${(l.services || []).map((s) => SERVICE_LABELS[s] || s).join(", ") || "—"}`,
+    `Required Service: ${(l.services || []).map((s) => products[s] || s).join(", ") || "—"}`,
     `Current Marketing: ${l.currentMarketing || "—"}`,
     `Main Problem: ${l.mainProblem || "—"}`,
     `Budget: ${budgetText(l.budget)}`,

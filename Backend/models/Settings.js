@@ -1,7 +1,18 @@
 const mongoose = require("mongoose");
 
 const optionSchema = new mongoose.Schema(
-  { value: { type: String, required: true }, label: { type: String, required: true, trim: true } },
+  {
+    value: { type: String, required: true },
+    label: { type: String, required: true, trim: true },
+    // per-list extras (see services/leadOptions.js)
+    milestone: String, // stages
+    group: String, // call outcomes: connected / not-connected
+    color: String,
+    action: String,
+    archived: Boolean, // call outcomes, products, fields
+    type: String, // fields
+    options: { type: [String], default: undefined },
+  },
   { _id: false },
 );
 
@@ -46,6 +57,10 @@ const settingsSchema = new mongoose.Schema(
       sources: { type: [optionSchema], default: undefined },
       industries: { type: [optionSchema], default: undefined },
       lostReasons: { type: [optionSchema], default: undefined },
+      stages: { type: [optionSchema], default: undefined },
+      callOutcomes: { type: [optionSchema], default: undefined },
+      products: { type: [optionSchema], default: undefined },
+      fields: { type: [optionSchema], default: undefined },
     },
   },
   { timestamps: true },

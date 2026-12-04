@@ -36,8 +36,9 @@ import {
   canUseCrm,
   portalHost,
 } from "../services/api";
-import { BookOpen, HandCoins, Wallet, ChevronDown, Briefcase, Contact, FileText, Inbox, LayoutDashboard, LogOut, Menu, ReceiptText, Search, Settings, ShieldCheck, Target, TrendingUp, UserRound } from "lucide-react";
+import { Archive, ArrowLeft, CalendarClock, ChevronRight, Home, ListChecks, PhoneCall, Users, BookOpen, HandCoins, Wallet, ChevronDown, Briefcase, Contact, FileText, Inbox, LayoutDashboard, LogOut, Menu, ReceiptText, Search, Settings, ShieldCheck, Target, TrendingUp, UserRound } from "lucide-react";
 import BrandMark from "../components/Brand";
+import CrmRail, { RAIL_WIDTH } from "../components/CrmRail";
 import SiteSwitcher from "../components/SiteSwitcher";
 import { getBlogSite, setBlogSite } from "../services/api";
 import { useFeedback } from "../components/Feedback";
@@ -98,6 +99,9 @@ function Dashboard() {
 
   const path = location.pathname;
   const statusFromQuery = new URLSearchParams(location.search).get("status");
+  const statusTab = new URLSearchParams(location.search).get("tab");
+  // Settings pages that shape the CRM (the rail's "Customize" item)
+  const CRM_TABS = ["fields", "stages", "outcomes", "products", "crm"];
 
   useEffect(() => {
     let cancelled = false;
@@ -358,7 +362,11 @@ function Dashboard() {
       };
       return ["Finance", subs[path.split("/")[3]] || "Finance"];
     }
-    if (path.startsWith("/dashboard/crm")) return ["Sales", "Leads"];
+    if (path.startsWith("/dashboard/crm/leads/")) return ["Sales", "Lead"];
+    if (path.startsWith("/dashboard/crm")) {
+      const views = { today: "Follow-ups", open: "All Leads", upcoming: "Upcoming", closed: "Closed" };
+      return ["Sales", (IS_CRM_PORTAL && views[new URLSearchParams(location.search).get("view") || "today"]) || "Leads"];
+    }
     if (path.startsWith("/dashboard/enquiries")) return ["Manage", "Enquiries"];
     if (path.startsWith("/dashboard/traffic")) return ["Analytics", "Traffic & Leads"];
     if (path.startsWith("/dashboard/users")) return ["Manage", "Users"];
@@ -367,11 +375,35 @@ function Dashboard() {
   };
 
   const [crumbMain, crumbSub] = getBreadcrumb();
+  // React Router counts in-app history entries; with none (opened from a link or a
+  // new tab) there is nothing to go back to, so the back arrow is hidden
+  const canGoBack = (window.history.state?.idx ?? 0) > 0;
+
+  // CRM portal: the lead views and settings, as icons in a narrow rail (CrmRail).
+  // The views are the Leads page's tabs, opened by ?view=
+  const view = new URLSearchParams(location.search).get("view") || "today";
+  const onLeads = path === "/dashboard/crm/leads";
+  const isManager = admin?.role === "super" || admin?.role === "admin";
+  const crmItems = [
+    { to: "/dashboard/crm/leads?view=today", label: "Follow-ups", icon: <PhoneCall />, selected: onLeads && view === "today" },
+    { to: "/dashboard/crm/leads?view=open", label: "All Leads", icon: <Users />, selected: (onLeads && view === "open") || path.startsWith("/dashboard/crm/leads/") },
+    { to: "/dashboard/crm/leads?view=upcoming", label: "Upcoming", icon: <CalendarClock />, selected: onLeads && view === "upcoming" },
+    { to: "/dashboard/crm/leads?view=closed", label: "Closed", icon: <Archive />, selected: onLeads && view === "closed" },
+    ...(isManager
+      ? [{ to: "/dashboard/settings?tab=fields", label: "Customize", icon: <ListChecks />, selected: path.startsWith("/dashboard/settings") && CRM_TABS.includes(statusTab) }]
+      : []),
+    { ...settingsItem, selected: path.startsWith("/dashboard/settings") && !(isManager && CRM_TABS.includes(statusTab)) },
+  ];
+  // "Add Lead" opens the quick add panel (single) or the CSV import (bulk) on the Leads page
+  const addLead = (kind = "single") => {
+    navigate("/dashboard/crm/leads?view=open", { state: kind === "bulk" ? { importing: true } : { prefill: {} } });
+    setMobileOpen(false);
+  };
 
   // Finance, case studies and company settings only hold BuzingBee data
   const hiddenForSite = { hustlershive: ["Finance", "Case Studies", "Settings"] }[site] || [];
   const visibleSections = IS_CRM_PORTAL
-    ? [salesSection, { label: "Account", items: [settingsItem] }]
+    ? [{ label: "CRM", items: crmItems }]
     : sections
         .filter((s) => !hiddenForSite.includes(s.label))
         .map((s) => ({ ...s, items: s.items.filter((i) => !hiddenForSite.includes(i.label)) }))
@@ -491,9 +523,20 @@ function Dashboard() {
 
       <Box
         className="app-sidebar"
-        sx={{ width: { md: DRAWER_WIDTH }, flexShrink: { md: 0 } }}
+        sx={{ width: { md: IS_CRM_PORTAL ? RAIL_WIDTH : DRAWER_WIDTH }, flexShrink: { md: 0 } }}
       >
-        {isDesktop ? (
+        {isDesktop && IS_CRM_PORTAL ? (
+          <Box sx={{ width: RAIL_WIDTH, height: "100%", borderRight: 1, borderColor: "divider", overflow: "hidden" }}>
+            <CrmRail
+              items={crmItems}
+              onNavigate={go}
+              onAddLead={addLead}
+              initial={initial}
+              onAccount={(e) => setMenuAnchor(e.currentTarget)}
+              onHome={() => go("/dashboard/crm/leads")}
+            />
+          </Box>
+        ) : isDesktop ? (
           <Box
             sx={{
               width: DRAWER_WIDTH,
@@ -566,14 +609,30 @@ function Dashboard() {
                   )}
                 </Stack>
               ) : (
-                <Breadcrumbs separator="/" sx={{ minWidth: 0, "& .MuiBreadcrumbs-ol": { flexWrap: "nowrap" } }}>
-                  <Typography noWrap color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
-                    {crumbMain}
-                  </Typography>
+                <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
+                {canGoBack && (
+                  <IconButton aria-label="Go back" size="small" onClick={() => navigate(-1)} sx={{ ml: -0.5 }}>
+                    <ArrowLeft size={18} />
+                  </IconButton>
+                )}
+                <Breadcrumbs
+                  separator={IS_CRM_PORTAL ? <ChevronRight size={14} /> : "/"}
+                  sx={{ minWidth: 0, "& .MuiBreadcrumbs-ol": { flexWrap: "nowrap" } }}
+                >
+                  {IS_CRM_PORTAL ? (
+                    <IconButton size="small" aria-label="Home" onClick={() => go("/dashboard/crm/leads")} sx={{ color: "text.secondary" }}>
+                      <Home size={17} />
+                    </IconButton>
+                  ) : (
+                    <Typography noWrap color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
+                      {crumbMain}
+                    </Typography>
+                  )}
                   <Typography noWrap sx={{ fontWeight: 500 }}>
                     {crumbSub}
                   </Typography>
                 </Breadcrumbs>
+                </Stack>
               )}
             </Stack>
 
@@ -626,6 +685,8 @@ function Dashboard() {
                 aria-haspopup="menu"
                 aria-expanded={Boolean(menuAnchor)}
                 sx={{
+                  // the CRM rail has the avatar on desktop
+                  display: IS_CRM_PORTAL && isDesktop ? "none" : "inline-flex",
                   borderRadius: 1,
                   p: 0.5,
                   pr: { xs: 0.5, md: 1 },
