@@ -16,7 +16,12 @@ import EmailTab from "./settings/EmailTab";
 import ActivityTab from "./settings/ActivityTab";
 import PaymentTab from "./settings/PaymentTab";
 import CrmListsTab from "./settings/CrmListsTab";
-import { Building2, KeyRound, Landmark, ListChecks, Mail, MessageCircle, Save, ScrollText, User } from "lucide-react";
+import LeadFieldsTab from "./settings/LeadFieldsTab";
+import LeadStagesTab from "./settings/LeadStagesTab";
+import CallOutcomesTab from "./settings/CallOutcomesTab";
+import ProductsTab from "./settings/ProductsTab";
+import ButtonBase from "@mui/material/ButtonBase";
+import { Building2, Database, GitBranch, KeyRound, Landmark, ListChecks, ListTodo, Mail, MessageCircle, Package, Save, ScrollText, User } from "lucide-react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 
 function SectionTitle({ icon, title, subtitle }) {
@@ -191,15 +196,20 @@ function ProfileSettings() {
 }
 
 const TABS = [
-  { key: "profile", label: "Profile", icon: <User size={18} /> },
+  { key: "profile", label: "Profile", icon: <User size={18} />, group: "Account" },
   // Super admin's payment details live on the Company tab
-  { key: "payment", label: "Payment details", icon: <Landmark size={18} />, notSuper: true },
-  { key: "company", label: "Company", icon: <Building2 size={18} />, superOnly: true },
-  { key: "email", label: "Email (SMTP)", icon: <Mail size={18} />, superOnly: true },
-  // master lists for the CRM lead dropdowns
-  { key: "crm", label: "CRM lists", icon: <ListChecks size={18} />, managers: true },
-  { key: "activity", label: "Activity log", icon: <ScrollText size={18} />, superOnly: true },
+  { key: "payment", label: "Payment details", icon: <Landmark size={18} />, notSuper: true, group: "Account" },
+  { key: "company", label: "Company", icon: <Building2 size={18} />, superOnly: true, group: "Workspace" },
+  { key: "email", label: "Email (SMTP)", icon: <Mail size={18} />, superOnly: true, group: "Workspace" },
+  { key: "activity", label: "Activity log", icon: <ScrollText size={18} />, superOnly: true, group: "Workspace" },
+  // what the CRM offers on every lead (services/leadOptions.js on the backend)
+  { key: "fields", label: "Lead fields", icon: <Database size={18} />, managers: true, group: "CRM customization" },
+  { key: "stages", label: "Lead stages", icon: <GitBranch size={18} />, managers: true, group: "CRM customization" },
+  { key: "outcomes", label: "Call outcomes", icon: <ListTodo size={18} />, managers: true, group: "CRM customization" },
+  { key: "products", label: "Products", icon: <Package size={18} />, managers: true, group: "CRM customization" },
+  { key: "crm", label: "Sources & industries", icon: <ListChecks size={18} />, managers: true, group: "CRM customization" },
 ];
+const GROUPS = ["Account", "Workspace", "CRM customization"];
 
 export default function SettingsPage() {
   const [params, setParams] = useSearchParams();
@@ -216,12 +226,13 @@ export default function SettingsPage() {
       <PageHeader
         title="Settings"
       />
+      {/* Phones: tabs. Wider screens: a grouped menu on the left */}
       <Tabs
         value={current}
         onChange={(_, value) => setParams({ tab: value }, { replace: true })}
         variant="scrollable"
         scrollButtons="auto"
-        sx={{ mb: 3, borderBottom: 1, borderColor: "divider" }}
+        sx={{ mb: 3, borderBottom: 1, borderColor: "divider", display: { md: "none" } }}
       >
         {tabs.map((t) => (
           <Tab
@@ -235,12 +246,59 @@ export default function SettingsPage() {
         ))}
       </Tabs>
 
-      {current === "profile" && <ProfileSettings />}
-      {current === "payment" && <PaymentTab />}
-      {current === "company" && <CompanyTab />}
-      {current === "email" && <EmailTab />}
-      {current === "crm" && <CrmListsTab />}
-      {current === "activity" && <ActivityTab />}
+      <Box sx={{ display: { md: "grid" }, gridTemplateColumns: "220px minmax(0, 1fr)", gap: 4, alignItems: "start" }}>
+        <Box component="nav" aria-label="Settings" sx={{ display: { xs: "none", md: "block" }, position: "sticky", top: 16 }}>
+          {GROUPS.map((group) => {
+            const items = tabs.filter((t) => t.group === group);
+            if (!items.length) return null;
+            return (
+              <Box key={group} sx={{ mb: 2.5 }}>
+                <Typography variant="caption" sx={{ display: "block", px: 1.5, mb: 0.75, fontWeight: 600, letterSpacing: 0.6, color: "text.secondary", textTransform: "uppercase" }}>
+                  {group}
+                </Typography>
+                {items.map((t) => {
+                  const on = t.key === current;
+                  return (
+                    <ButtonBase
+                      key={t.key}
+                      onClick={() => setParams({ tab: t.key }, { replace: true })}
+                      aria-current={on ? "page" : undefined}
+                      sx={{
+                        width: "100%",
+                        justifyContent: "flex-start",
+                        gap: 1.25,
+                        px: 1.5,
+                        py: 1,
+                        borderRadius: 1.5,
+                        fontSize: 15,
+                        color: on ? "primary.dark" : "text.primary",
+                        fontWeight: on ? 600 : 400,
+                        bgcolor: on ? "action.selected" : "transparent",
+                        "&:hover": { bgcolor: on ? "action.selected" : "action.hover" },
+                      }}
+                    >
+                      {t.icon}
+                      {t.label}
+                    </ButtonBase>
+                  );
+                })}
+              </Box>
+            );
+          })}
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          {current === "profile" && <ProfileSettings />}
+          {current === "payment" && <PaymentTab />}
+          {current === "company" && <CompanyTab />}
+          {current === "email" && <EmailTab />}
+          {current === "activity" && <ActivityTab />}
+          {current === "fields" && <LeadFieldsTab />}
+          {current === "stages" && <LeadStagesTab />}
+          {current === "outcomes" && <CallOutcomesTab />}
+          {current === "products" && <ProductsTab />}
+          {current === "crm" && <CrmListsTab />}
+        </Box>
+      </Box>
     </Box>
   );
 }

@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
+import Checkbox from "@mui/material/Checkbox";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
 import LinearProgress from "@mui/material/LinearProgress";
 import ListItemIcon from "@mui/material/ListItemIcon";
@@ -11,20 +16,16 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import {
   Archive,
-  ArrowUpRight,
   CalendarClock,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Columns3,
   Download,
   FileSpreadsheet,
   Layers,
@@ -34,20 +35,44 @@ import {
   Plus,
   RefreshCw,
   Target,
+  Trash2,
   Upload,
+  UserCheck,
+  X,
 } from "lucide-react";
 import { adminAPI, canUseCrm, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState, SearchField } from "../../components/common";
 import { dueLabel, fmtDate } from "../finance/format";
 import LeadForm from "./LeadForm";
+import LeadPanel from "./LeadPanel";
+import QuickLead from "./QuickLead";
+import LeadTable, { DEFAULT_COLUMNS, NAME_SORT, columnsFor } from "./LeadTable";
+import StagePill from "./StagePill";
 import ImportLeadsDialog from "./LeadImport";
 import { exportLeads } from "./leadCsv";
-import { ACTIVITY_TYPES, STAGES, TEMPERATURES } from "./labels";
+import { ACTIVITY_TYPES, TEMPERATURES } from "./labels";
 import { useLeadOptions } from "./useLeadOptions";
 
 const INK = "#111827";
-const PAGE = 50;
+const PER_PAGE = [25, 50, 100];
+const COLUMNS_KEY = "crm.leadColumns";
+const PER_PAGE_KEY = "crm.leadsPerPage";
+const stored = (key, fallback, ok) => {
+  try {
+    const v = JSON.parse(localStorage.getItem(key));
+    return ok(v) ? v : fallback;
+  } catch {
+    return fallback;
+  }
+};
+const store = (key, v) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(v));
+  } catch {
+    // private mode: the choice just isn't remembered
+  }
+};
 
 const TEMP_DOT = { hot: "#dc2626", warm: "#f59e0b", cold: "#3b82f6", "not-qualified": "#9ca3af" };
 const TEMP_RANK = { hot: 0, warm: 1, cold: 2, "not-qualified": 3 };
@@ -183,187 +208,43 @@ function WeeklyTargets({ owner }) {
   );
 }
 
-// Wide screens: one column per fact, under a solid header
-const TEMP_CHIP = {
-  hot: { fg: "#b91c1c", bg: "#fee2e2" },
-  warm: { fg: "#b45309", bg: "#fef3c7" },
-  cold: { fg: "#1d4ed8", bg: "#dbeafe" },
-  "not-qualified": { fg: "#4b5563", bg: "#f3f4f6" },
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 };
-const HEAD_CELL = {
-  bgcolor: INK,
-  color: "#fff",
-  fontSize: 14,
-  fontWeight: 600,
-  whiteSpace: "nowrap",
-  borderBottom: 0,
-  py: 1.25,
-};
-// shares of the row (fixed layout), so every column keeps its room at any width
-const COLUMNS = [
-  ["Lead", { width: "17%" }],
-  ["Contact", { width: "12%" }],
-  ["Phone", { width: "10%" }],
-  ["Temperature", { width: "9%" }],
-  ["Stage", { width: "10%" }],
-  ["Follow-up", { width: "11%" }],
-  ["Last activity", { width: "15%" }],
-  ["Owner", { width: "9%" }],
-  ["Actions", { width: 132, textAlign: "center" }],
-];
 
-function LeadTable({ rows, onOpen }) {
-  const stop = (e) => e.stopPropagation();
+// Page title with a short greeting, over a hairline
+function PageGreeting({ name }) {
   return (
-    <TableContainer sx={{ display: { xs: "none", md: "block" } }}>
-      <Table sx={{ minWidth: 1100, tableLayout: "fixed", "& td": { fontSize: 15, py: 1.5, verticalAlign: "middle" } }}>
-        <TableHead>
-          <TableRow>
-            {COLUMNS.map(([label, sx]) => (
-              <TableCell key={label} sx={{ ...HEAD_CELL, ...sx }}>
-                {label}
-              </TableCell>
-            ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((l) => {
-            const last = l.activities?.[l.activities.length - 1];
-            const due = l.nextFollowUpAt && !isClosed(l) ? dueLabel(l.nextFollowUpAt) : "";
-            const late = /overdue/i.test(due);
-            const today = /today/i.test(due);
-            const temp = TEMP_CHIP[l.temperature] || TEMP_CHIP.cold;
-            return (
-              <TableRow
-                key={l._id}
-                hover
-                tabIndex={0}
-                onClick={() => onOpen(l)}
-                onKeyDown={(e) => e.key === "Enter" && onOpen(l)}
-                sx={{
-                  cursor: "pointer",
-                  "&:nth-of-type(even)": { bgcolor: "#fafafa" },
-                  "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
-                }}
-              >
-                <TableCell>
-                  <Typography sx={{ fontWeight: 600, fontSize: 15 }} noWrap title={l.businessName}>
-                    {l.businessName}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  <Typography sx={{ fontSize: 15 }} noWrap>
-                    {l.contactPerson || <Box component="span" sx={{ color: "text.disabled" }}>—</Box>}
-                  </Typography>
-                  <Typography variant="caption" sx={{ fontSize: 13 }} color="text.secondary" noWrap component="div">
-                    {l.industry || " "}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  {l.phone ? (
-                    <Typography sx={{ fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" }}>{prettyPhone(l.phone)}</Typography>
-                  ) : (
-                    <Typography sx={{ fontSize: 15 }} color="text.disabled">
-                      No phone
-                    </Typography>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Box
-                    component="span"
-                    sx={{ px: 1, py: 0.25, borderRadius: 1, fontSize: 13, fontWeight: 700, color: temp.fg, bgcolor: temp.bg, whiteSpace: "nowrap" }}
-                  >
-                    {TEMPERATURES[l.temperature]}
-                  </Box>
-                </TableCell>
-                <TableCell sx={{ whiteSpace: "nowrap" }}>{STAGES[l.stage]}</TableCell>
-                <TableCell>
-                  {due ? (
-                    <>
-                      <Typography sx={{ fontSize: 15 }}>{fmtDate(l.nextFollowUpAt)}</Typography>
-                      <Typography
-                        variant="caption"
-                        sx={{ fontSize: 13, fontWeight: late || today ? 700 : 400, color: late ? "error.main" : today ? "#b45309" : "text.secondary" }}
-                      >
-                        {due}
-                      </Typography>
-                    </>
-                  ) : (
-                    <Typography sx={{ fontSize: 15 }} color="text.disabled">
-                      {isClosed(l) ? "Closed" : "Not set"}
-                    </Typography>
-                  )}
-                </TableCell>
-                <TableCell>
-                  {last ? (
-                    <>
-                      <Typography sx={{ fontSize: 15 }} noWrap title={last.note || ACTIVITY_TYPES[last.type]}>
-                        {last.note || ACTIVITY_TYPES[last.type]}
-                      </Typography>
-                      <Typography variant="caption" sx={{ fontSize: 13 }} color="text.secondary" noWrap component="div">
-                        {ago(last.at)}
-                        {last.byName ? ` by ${last.byName}` : ""}
-                      </Typography>
-                    </>
-                  ) : (
-                    <Typography sx={{ fontSize: 15 }} color="text.disabled">
-                      Not contacted yet
-                    </Typography>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Typography sx={{ fontSize: 15 }} noWrap>
-                    {l.owner?.username || "—"}
-                  </Typography>
-                </TableCell>
-                {/* Call, WhatsApp and open, together; calling is off for do-not-contact leads */}
-                <TableCell align="center" onClick={stop}>
-                  <Stack direction="row" spacing={0.5} sx={{ justifyContent: "center" }}>
-                    <Tooltip title={l.doNotContact ? "Do not contact" : l.phone ? "Call" : "No phone number"}>
-                      <span>
-                        <IconButton
-                          size="small"
-                          color="primary"
-                          href={l.phone && !l.doNotContact ? `tel:${digits(l.phone)}` : undefined}
-                          disabled={!l.phone || l.doNotContact}
-                          aria-label={`Call ${l.businessName}`}
-                        >
-                          <Phone size={15} />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
-                    <Tooltip title={l.doNotContact ? "Do not contact" : l.phone ? "WhatsApp" : "No phone number"}>
-                      <span>
-                        <IconButton
-                          size="small"
-                          color="success"
-                          href={l.phone && !l.doNotContact ? whatsappLink(l.phone) : undefined}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          disabled={!l.phone || l.doNotContact}
-                          aria-label={`WhatsApp ${l.businessName}`}
-                        >
-                          <MessageCircle size={15} />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
-                    <Tooltip title="Open lead">
-                      <IconButton size="small" color="info" onClick={() => onOpen(l)} aria-label={`Open ${l.businessName}`}>
-                        <ArrowUpRight size={15} />
-                      </IconButton>
-                    </Tooltip>
-                  </Stack>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </TableContainer>
+    <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", pb: 2, mb: 2.5, borderBottom: 1, borderColor: "divider" }}>
+      <Box
+        sx={{
+          width: 40,
+          height: 40,
+          flexShrink: 0,
+          borderRadius: 1.5,
+          display: "grid",
+          placeItems: "center",
+          bgcolor: "#fef3c7",
+          color: "#b45309",
+        }}
+      >
+        <Target size={20} />
+      </Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography variant="h5" component="h1" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
+          Leads
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {greeting()}
+          {name ? `, ${name}` : ""}. Your calls and follow-ups at a glance.
+        </Typography>
+      </Box>
+    </Stack>
   );
 }
 
-// Phones: one card per lead
+// Phones and tablets (below lg): one card per lead
 function LeadRow({ lead, onOpen }) {
   const last = lead.activities?.[lead.activities.length - 1];
   const due = lead.nextFollowUpAt ? dueLabel(lead.nextFollowUpAt) : "";
@@ -448,7 +329,7 @@ function LeadRow({ lead, onOpen }) {
       {/* Where they are, and when to call */}
       <Box sx={{ minWidth: 0, display: { xs: "flex", md: "block" }, gap: 1, gridColumn: { xs: "1 / -1", md: "auto" } }}>
         <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>
-          {STAGES[lead.stage]}
+          <StagePill stage={lead.stage} />
         </Typography>
         {due && !isClosed(lead) && (
           <Typography
@@ -505,18 +386,42 @@ const filterSelect = (label, value, onChange, labels) => (
 export default function Leads() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { notify } = useFeedback();
+  const { notify, confirm } = useFeedback();
   const [me, setMe] = useState(null);
   const [owners, setOwners] = useState([]);
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [tab, setTab] = useState("today");
-  const [shown, setShown] = useState(PAGE);
+  // the view lives in the URL (?view=), so the CRM sidebar can open each one
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some((t) => t.key === params.get("view")) ? params.get("view") : "today";
+  const setTab = (key) => setParams((p) => ({ ...Object.fromEntries(p), view: key }), { replace: true });
+  const { admin } = useOutletContext() || {};
+  const [page, setPage] = useState(0);
+  const [perPage, setPerPage] = useState(() => stored(PER_PAGE_KEY, 25, (v) => PER_PAGE.includes(v)));
+  const [columns, setColumns] = useState(() =>
+    stored(COLUMNS_KEY, DEFAULT_COLUMNS, (v) => Array.isArray(v) && v.every((k) => typeof k === "string")),
+  );
+  const [columnsMenu, setColumnsMenu] = useState(null);
+  // null: the tab's own order; else { key, dir } from a column header
+  const [sort, setSort] = useState(null);
+  const [selected, setSelected] = useState(() => new Set());
+  const [bulkMenu, setBulkMenu] = useState(null); // { kind: "stage" | "owner", anchor }
+  const [bulkLost, setBulkLost] = useState(null); // lost reason being picked for a bulk move
+  const [bulkBusy, setBulkBusy] = useState(false);
+  // the open lead lives in the URL (?lead=), so Back closes the panel
+  const panelId = params.get("lead");
   const [filters, setFilters] = useState({ temperature: "", stage: "", owner: "" });
   // Prefilled lead from "Convert to lead" on the Enquiries page
-  const [creating, setCreating] = useState(location.state?.prefill || null);
-  const [importing, setImporting] = useState(false);
+  // { lead, full }: a prefilled lead (enquiry) opens the full form, a blank one the quick panel
+  const toCreate = (prefill) => (prefill ? { lead: prefill, full: Object.keys(prefill).length > 0 } : null);
+  const [creating, setCreating] = useState(() => toCreate(location.state?.prefill));
+  // "Add Lead" in the sidebar (or "Convert to lead") while already on this page
+  useEffect(() => {
+    if (location.state?.prefill) setCreating(toCreate(location.state.prefill));
+    if (location.state?.importing) setImporting(true);
+  }, [location.state]);
+  const [importing, setImporting] = useState(Boolean(location.state?.importing));
   const [csvMenu, setCsvMenu] = useState(null);
   const leadOptions = useLeadOptions();
   const isManager = me?.role === "super" || me?.role === "admin";
@@ -534,8 +439,8 @@ export default function Leads() {
   }, []);
 
   // ponytail: loads every lead in scope and filters in the browser; page it on the server past a few thousand
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async ({ quiet } = {}) => {
+    if (!quiet) setLoading(true);
     try {
       const res = await leadAPI.getAll();
       setLeads(res.leads || []);
@@ -573,16 +478,106 @@ export default function Leads() {
     });
   }, [filtered]);
   const current = tabs.find((t) => t.key === tab);
+  // A clicked column header beats the tab's order
+  const sorted = useMemo(() => {
+    if (!sort) return current.rows;
+    const get = sort.key === "name" ? NAME_SORT : columnsFor(leadOptions).find((c) => c.key === sort.key)?.sort;
+    if (!get) return current.rows;
+    const dir = sort.dir === "asc" ? 1 : -1;
+    return [...current.rows].sort((a, b) => {
+      const x = get(a, leadOptions);
+      const y = get(b, leadOptions);
+      return (x > y ? 1 : x < y ? -1 : 0) * dir;
+    });
+  }, [current, sort, leadOptions]);
+  const pages = Math.max(1, Math.ceil(sorted.length / perPage));
+  const pageNo = Math.min(page, pages - 1);
+  const pageRows = sorted.slice(pageNo * perPage, (pageNo + 1) * perPage);
+  const chosen = sorted.filter((l) => selected.has(l._id));
   const queue = tabs[0].rows;
 
   const setFilter = (k) => (v) => {
     setFilters((f) => ({ ...f, [k]: v }));
-    setShown(PAGE);
+    setPage(0);
   };
-  const open = (l) => navigate(`/dashboard/crm/leads/${l._id}`);
+  const setLeadParam = (id, replace) =>
+    setParams(
+      (p) => {
+        const next = Object.fromEntries(p);
+        if (id) next.lead = id;
+        else delete next.lead;
+        return next;
+      },
+      { replace },
+    );
+  // the first open adds a history entry (Back closes); Prev/Next replace it
+  const openId = useCallback((id) => setLeadParam(id, Boolean(panelId)), [panelId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const open = (l) => openId(l._id);
+  const closePanel = () => setLeadParam(null, true);
+
+  const toggleColumn = (key) =>
+    setColumns((cur) => {
+      const next = cur.includes(key)
+        ? cur.filter((k) => k !== key)
+        : columnsFor(leadOptions)
+            .map((c) => c.key)
+            .filter((k) => k === key || cur.includes(k));
+      store(COLUMNS_KEY, next);
+      return next;
+    });
+  const sortBy = (key) => {
+    // asc, then desc, then back to the tab's order
+    setSort((s) => (s?.key !== key ? { key, dir: "asc" } : s.dir === "asc" ? { key, dir: "desc" } : null));
+    setPage(0);
+  };
+  const toggle = (id) =>
+    setSelected((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleAll = (on) =>
+    setSelected((cur) => {
+      const next = new Set(cur);
+      pageRows.forEach((l) => (on ? next.add(l._id) : next.delete(l._id)));
+      return next;
+    });
+
+  const runBulk = async (body, done) => {
+    setBulkBusy(true);
+    try {
+      const res = await leadAPI.bulk({ ids: chosen.map((l) => l._id), ...body });
+      notify(done(res.count), "success");
+      setSelected(new Set());
+      setBulkMenu(null);
+      setBulkLost(null);
+      load({ quiet: true });
+    } catch (err) {
+      notify(err.message || "Could not update the leads", "error");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+  const plural = (n) => `${n} lead${n === 1 ? "" : "s"}`;
+  const bulkStage = (stage) => {
+    if (stage === "lost") {
+      setBulkMenu(null);
+      setBulkLost("");
+    } else runBulk({ action: "stage", stage }, (n) => `${plural(n)} moved to ${leadOptions.stages[stage] || stage}`);
+  };
+  const bulkDelete = async () => {
+    const ok = await confirm({
+      title: "Delete leads",
+      message: `Delete ${plural(chosen.length)} and their history? This cannot be undone.`,
+      confirmLabel: "Delete",
+    });
+    if (ok) runBulk({ action: "delete" }, (n) => `${plural(n)} deleted`);
+  };
 
   return (
-    <Box sx={{ maxWidth: 1280 }}>
+    <Box>
+      <PageGreeting name={admin?.username} />
       <Paper sx={{ overflow: "hidden" }}>
         {/* One bar: the views on the left, what you can do with them on the right */}
         <Box
@@ -611,7 +606,8 @@ export default function Leads() {
                   aria-selected={active}
                   onClick={() => {
                     setTab(t.key);
-                    setShown(PAGE);
+                    setPage(0);
+                    setSelected(new Set());
                   }}
                   sx={{
                     px: 2,
@@ -714,14 +710,14 @@ export default function Leads() {
                 <ListItemText primary="Import leads" secondary="From a CSV file" />
               </MenuItem>
             </Menu>
-            <Button variant="outlined" startIcon={<Plus size={16} />} onClick={() => setCreating({})}>
+            <Button variant="outlined" startIcon={<Plus size={16} />} onClick={() => setCreating({ lead: {}, full: false })}>
               New lead
             </Button>
             <Button
               variant="contained"
               startIcon={<PhoneCall size={18} />}
               disabled={!queue.length}
-              onClick={() => open(queue[0])}
+              onClick={() => navigate(`/dashboard/crm/leads/${queue[0]._id}`)}
             >
               Start calling
             </Button>
@@ -734,16 +730,106 @@ export default function Leads() {
             value={search}
             onChange={(v) => {
               setSearch(v);
-              setShown(PAGE);
+              setPage(0);
             }}
-            placeholder="Search by name or number"
-            sx={{ flex: { xs: "1 1 100%", sm: "1 1 220px" }, maxWidth: { sm: 320 } }}
+            placeholder="Search name, email, company, phone or lead ID"
+            sx={{ flex: { xs: "1 1 100%", sm: "1 1 260px" }, maxWidth: { sm: 380 } }}
           />
           {filterSelect("Temperature", filters.temperature, setFilter("temperature"), TEMPERATURES)}
-          {filterSelect("Stage", filters.stage, setFilter("stage"), STAGES)}
+          {filterSelect("Stage", filters.stage, setFilter("stage"), leadOptions.stages)}
           {isManager &&
             filterSelect("Owner", filters.owner, setFilter("owner"), Object.fromEntries(owners.map((u) => [u._id, u.username])))}
+          <Button
+            variant="outlined"
+            color="inherit"
+            startIcon={<Columns3 size={16} />}
+            onClick={(e) => setColumnsMenu(e.currentTarget)}
+            aria-haspopup="menu"
+            sx={{ ml: "auto", display: { xs: "none", lg: "inline-flex" }, borderColor: "divider" }}
+          >
+            Columns
+            <Box component="span" sx={{ ml: 1, px: 0.75, borderRadius: 1, fontSize: 12, bgcolor: "action.hover" }}>
+              {columns.length}
+            </Box>
+          </Button>
+          <Menu anchorEl={columnsMenu} open={Boolean(columnsMenu)} onClose={() => setColumnsMenu(null)}>
+            <MenuItem disabled dense>
+              <ListItemText primary="Name is always shown" />
+            </MenuItem>
+            {columnsFor(leadOptions).map((c) => (
+              <MenuItem key={c.key} dense onClick={() => toggleColumn(c.key)}>
+                <Checkbox size="small" checked={columns.includes(c.key)} sx={{ p: 0, mr: 1.5 }} tabIndex={-1} />
+                <ListItemText primary={c.label} />
+              </MenuItem>
+            ))}
+            <MenuItem
+              dense
+              onClick={() => {
+                setColumns(DEFAULT_COLUMNS);
+                store(COLUMNS_KEY, DEFAULT_COLUMNS);
+              }}
+            >
+              <ListItemText primary="Reset to default" slotProps={{ primary: { color: "primary" } }} />
+            </MenuItem>
+          </Menu>
         </Box>
+
+        {/* What to do with the ticked leads */}
+        {chosen.length > 0 && (
+          <Stack
+            direction="row"
+            spacing={1}
+            useFlexGap
+            sx={{ alignItems: "center", flexWrap: "wrap", px: 2.5, py: 1.25, bgcolor: "#eff6ff", borderBottom: 1, borderColor: "divider" }}
+          >
+            <Typography sx={{ fontWeight: 600, mr: 1 }}>{chosen.length} selected</Typography>
+            <Button
+              size="small"
+              variant="outlined"
+              endIcon={<ChevronDown size={15} />}
+              disabled={bulkBusy}
+              onClick={(e) => setBulkMenu({ kind: "stage", anchor: e.currentTarget })}
+            >
+              Change stage
+            </Button>
+            {isManager && (
+              <>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<UserCheck size={15} />}
+                  endIcon={<ChevronDown size={15} />}
+                  disabled={bulkBusy}
+                  onClick={(e) => setBulkMenu({ kind: "owner", anchor: e.currentTarget })}
+                >
+                  Assign
+                </Button>
+                <Button size="small" variant="outlined" color="error" startIcon={<Trash2 size={15} />} disabled={bulkBusy} onClick={bulkDelete}>
+                  Delete
+                </Button>
+              </>
+            )}
+            <Button size="small" color="inherit" startIcon={<X size={15} />} onClick={() => setSelected(new Set())} sx={{ ml: "auto" }}>
+              Clear
+            </Button>
+            <Menu anchorEl={bulkMenu?.anchor} open={Boolean(bulkMenu)} onClose={() => setBulkMenu(null)}>
+              {bulkMenu?.kind === "stage"
+                ? Object.keys(leadOptions.stages).map((st) => (
+                    <MenuItem key={st} onClick={() => bulkStage(st)}>
+                      <StagePill stage={st} />
+                    </MenuItem>
+                  ))
+                : owners.map((o) => (
+                    <MenuItem
+                      key={o._id}
+                      onClick={() => runBulk({ action: "assign", owner: o._id }, (n) => `${plural(n)} assigned to ${o.username}`)}
+                    >
+                      {o.username}
+                    </MenuItem>
+                  ))}
+            </Menu>
+          </Stack>
+        )}
 
         {loading ? (
           <LoadingState text="Loading leads..." />
@@ -763,35 +849,158 @@ export default function Leads() {
           </Stack>
         ) : (
           <>
-            <LeadTable rows={current.rows.slice(0, shown)} onOpen={open} />
-            <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: { md: "none" } }}>
-              {current.rows.slice(0, shown).map((l) => (
+            <LeadTable
+              rows={pageRows}
+              columns={columns}
+              options={leadOptions}
+              sort={sort}
+              onSort={sortBy}
+              selected={selected}
+              onToggle={toggle}
+              onToggleAll={toggleAll}
+              onOpen={open}
+              openId={panelId}
+            />
+            <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: { lg: "none" } }}>
+              {pageRows.map((l) => (
                 <LeadRow key={l._id} lead={l} onOpen={() => open(l)} />
               ))}
             </Box>
-            {current.rows.length > shown && (
-              <Box sx={{ p: 2, textAlign: "center", borderTop: 1, borderColor: "divider" }}>
-                <Button onClick={() => setShown((n) => n + PAGE)}>
-                  Show {Math.min(PAGE, current.rows.length - shown)} more
+            {/* Pages */}
+            <Stack
+              direction="row"
+              useFlexGap
+              sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5, px: 2.5, py: 1.5, borderTop: 1, borderColor: "divider" }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                Showing{" "}
+                <Box component="strong" sx={{ color: "text.primary" }}>
+                  {pageNo * perPage + 1}–{pageNo * perPage + pageRows.length}
+                </Box>{" "}
+                of{" "}
+                <Box component="strong" sx={{ color: "text.primary" }}>
+                  {sorted.length}
+                </Box>{" "}
+                leads
+              </Typography>
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                <Button size="small" variant="outlined" color="inherit" startIcon={<ChevronLeft size={15} />} disabled={pageNo === 0} onClick={() => setPage(pageNo - 1)} sx={{ borderColor: "divider" }}>
+                  Prev
                 </Button>
-              </Box>
-            )}
+                <Typography variant="body2" sx={{ whiteSpace: "nowrap" }}>
+                  Page {pageNo + 1} of {pages}
+                </Typography>
+                <Button size="small" variant="contained" endIcon={<ChevronRight size={15} />} disabled={pageNo >= pages - 1} onClick={() => setPage(pageNo + 1)}>
+                  Next
+                </Button>
+              </Stack>
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                <Typography variant="body2" color="text.secondary">
+                  Rows per page
+                </Typography>
+                <TextField
+                  select
+                  size="small"
+                  value={perPage}
+                  onChange={(e) => {
+                    setPerPage(e.target.value);
+                    store(PER_PAGE_KEY, e.target.value);
+                    setPage(0);
+                  }}
+                  slotProps={{ htmlInput: { "aria-label": "Rows per page" } }}
+                >
+                  {PER_PAGE.map((n) => (
+                    <MenuItem key={n} value={n}>
+                      {n}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Stack>
+            </Stack>
           </>
         )}
       </Paper>
 
       <WeeklyTargets owner={filters.owner} />
 
-      {importing && <ImportLeadsDialog onClose={() => setImporting(false)} onImported={load} />}
+      {panelId && (
+        <LeadPanel
+          id={panelId}
+          ids={sorted.map((l) => l._id)}
+          onOpen={openId}
+          onClose={closePanel}
+          onChanged={() => load({ quiet: true })}
+          onDeleted={() => {
+            closePanel();
+            load({ quiet: true });
+          }}
+          owners={owners}
+          isManager={isManager}
+          me={me}
+        />
+      )}
 
-      {creating && (
-        <LeadForm
-          lead={creating}
+      {/* Moving several leads to Lost needs one reason for all of them */}
+      <Dialog open={bulkLost !== null} onClose={() => setBulkLost(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Why were these deals lost?</DialogTitle>
+        <DialogContent sx={{ pt: "8px !important" }}>
+          <TextField select fullWidth label="Lost reason" value={bulkLost || ""} onChange={(e) => setBulkLost(e.target.value)}>
+            {Object.entries(leadOptions.lostReasons).map(([v, l]) => (
+              <MenuItem key={v} value={v}>
+                {l}
+              </MenuItem>
+            ))}
+          </TextField>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setBulkLost(null)}>Cancel</Button>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={bulkBusy || !bulkLost}
+            onClick={() => runBulk({ action: "stage", stage: "lost", lostReason: bulkLost }, (n) => `${plural(n)} marked as lost`)}
+          >
+            Mark {plural(chosen.length)} lost
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {importing && (
+        <ImportLeadsDialog
+          onClose={() => {
+            setImporting(false);
+            if (location.state?.importing) navigate(location.pathname + location.search, { replace: true, state: null });
+          }}
+          onImported={load}
+        />
+      )}
+
+      {creating && !creating.full && (
+        <QuickLead
           owners={owners}
           canAssign={isManager}
           onClose={() => {
             setCreating(null);
-            navigate(location.pathname, { replace: true, state: null });
+            navigate(location.pathname + location.search, { replace: true, state: null });
+          }}
+          onMore={(values) => setCreating({ lead: values, full: true })}
+          onSaved={(lead) => {
+            notify(`Lead ${lead.leadId} added`, "success");
+            setCreating(null);
+            load({ quiet: true });
+            setParams((p) => ({ ...Object.fromEntries(p), lead: lead._id }), { replace: true, state: null });
+          }}
+        />
+      )}
+
+      {creating?.full && (
+        <LeadForm
+          lead={creating.lead}
+          owners={owners}
+          canAssign={isManager}
+          onClose={() => {
+            setCreating(null);
+            navigate(location.pathname + location.search, { replace: true, state: null });
           }}
           onSaved={(lead) => {
             notify(`Lead ${lead.leadId} created`, "success");

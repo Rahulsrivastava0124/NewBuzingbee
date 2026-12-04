@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -50,7 +50,7 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { SERVICE_LABELS, adminAPI, canUseCrm, leadAPI } from "../../services/api";
+import { adminAPI, canUseCrm, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState } from "../../components/common";
 import { Modal } from "../finance/shared";
@@ -61,12 +61,12 @@ import {
   ACTIVITY_TYPES,
   BUDGET_TYPES,
   INTEREST_LEVELS,
-  STAGES,
   TEMPERATURES,
   fmtDateTime,
   handoverText,
 } from "./labels";
 import DateField from "../../components/DateField";
+import { customText } from "./LeadTable";
 
 const INK = "#111827";
 // Disabled buttons on the dark call desk: faint outline, not their bright colour
@@ -91,15 +91,35 @@ const TONE = {
   teal: { fg: "#0f766e", bg: "#ccfbf1" },
 };
 
-const OUTCOMES = [
-  { key: "no-answer", label: "No answer", icon: PhoneMissed, tone: TONE.rose, type: "call", text: "No answer" },
-  { key: "busy", label: "Busy / cut the call", icon: PhoneOff, tone: TONE.orange, type: "call", text: "Busy, call cut" },
-  { key: "callback", label: "Call back later", icon: Undo2, tone: TONE.blue, type: "conversation", text: "Asked to call back", needsFollowUp: true },
-  { key: "interested", label: "Interested", icon: ThumbsUp, tone: TONE.green, type: "conversation", text: "Interested" },
-  { key: "not-interested", label: "Not interested", icon: ThumbsDown, tone: TONE.red, type: "conversation", text: "Not interested" },
-  { key: "meeting", label: "Meeting booked", icon: CalendarCheck, tone: TONE.violet, type: "conversation", text: "Meeting booked", needsMeeting: true },
+// Call outcomes come from Settings → Call outcomes: connected ones log a conversation,
+// the rest a call attempt; "follow-up" asks for a call-back date, "meeting" books one.
+// Known defaults keep their icons. WhatsApp and a plain note are always there.
+const OUTCOME_ICONS = {
+  interested: ThumbsUp,
+  callback: Undo2,
+  "not-interested": ThumbsDown,
+  meeting: CalendarCheck,
+  "no-answer": PhoneMissed,
+  busy: PhoneOff,
+};
+const FIXED_OUTCOMES = [
   { key: "whatsapp", label: "WhatsApp sent", icon: MessageCircle, tone: TONE.whatsapp, type: "message", text: "WhatsApp sent" },
   { key: "note", label: "Just a note", icon: StickyNote, tone: TONE.slate, type: "note", text: "" },
+];
+const buildOutcomes = (configured) => [
+  ...configured
+    .filter((o) => !o.archived)
+    .map((o) => ({
+      key: o.value,
+      label: o.label,
+      icon: OUTCOME_ICONS[o.value] || (o.action === "meeting" ? CalendarCheck : o.action === "follow-up" ? Undo2 : o.group === "connected" ? MessagesSquare : PhoneMissed),
+      tone: { fg: o.color, bg: `${o.color}1f` },
+      type: o.group === "connected" ? "conversation" : "call",
+      text: o.label,
+      needsFollowUp: o.action === "follow-up",
+      needsMeeting: o.action === "meeting",
+    })),
+  ...FIXED_OUTCOMES,
 ];
 
 const ACTIVITY_ICONS = {
@@ -119,10 +139,8 @@ const ACTIVITY_TONES = {
   note: TONE.slate,
 };
 // History entries logged from an outcome button keep that outcome's colour
-const toneForActivity = (a) =>
-  OUTCOMES.find((o) => o.text && a.note?.startsWith(o.text))?.tone || ACTIVITY_TONES[a.type] || TONE.slate;
-
-const PIPELINE = ["new", "contacted", "qualified", "meeting-booked", "proposal-sent", "negotiation", "won"];
+const toneForActivity = (a, outcomes) =>
+  outcomes.find((o) => o.text && a.note?.startsWith(o.text))?.tone || ACTIVITY_TONES[a.type] || TONE.slate;
 
 const TEMP_TONES = {
   hot: { fg: "#b91c1c", bg: "#fee2e2", dot: "#dc2626" },
@@ -229,6 +247,10 @@ export default function LeadDetail() {
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const leadOptions = useLeadOptions();
+  const OUTCOMES = useMemo(() => buildOutcomes(leadOptions.lists.callOutcomes), [leadOptions]);
+  // the pipeline bar: new, the active stages, won (lost is shown apart)
+  const PIPELINE = leadOptions.lists.stages.map((st) => st.value).filter((v) => v !== "lost");
+  const meetingStage = leadOptions.lists.stages.find((st) => st.milestone === "meeting")?.value;
   const [handover, setHandover] = useState(false);
   const [log, setLog] = useState(emptyLog);
   const [saving, setSaving] = useState(false);
@@ -295,7 +317,7 @@ export default function LeadDetail() {
   const moveStage = (stage) => {
     if (stage === lead.stage) return;
     if (stage === "lost") setAsking({ field: "stage", value: "lost", reason: "" });
-    else update({ stage }, `Moved to ${STAGES[stage]}`);
+    else update({ stage }, `Moved to ${leadOptions.stages[stage] || stage}`);
   };
 
   const setTemperature = (temperature) => {
@@ -339,7 +361,7 @@ export default function LeadDetail() {
       if (log.followUp) changes.nextFollowUpAt = dateToApi(log.followUp);
       if (outcome.needsMeeting) {
         changes.meetingAt = new Date(log.meetingAt).toISOString();
-        if (PIPELINE.indexOf(lead.stage) < PIPELINE.indexOf("meeting-booked")) changes.stage = "meeting-booked";
+        if (meetingStage && PIPELINE.indexOf(lead.stage) < PIPELINE.indexOf(meetingStage)) changes.stage = meetingStage;
       }
       if (Object.keys(changes).length) res = await leadAPI.update(id, changes);
       setLead((cur) => ({ ...res.lead, owner: res.lead.owner?.username ? res.lead.owner : cur.owner }));
@@ -440,7 +462,7 @@ export default function LeadDetail() {
               {TEMPERATURES[lead.temperature]}
             </Tag_>
             <Tag_ tone={lead.stage === "won" ? TONE.green : lead.stage === "lost" ? TONE.red : TONE.honey} icon={ListChecks}>
-              {STAGES[lead.stage]}
+              {leadOptions.stages[lead.stage] || lead.stage}
             </Tag_>
             <Tag_ tone={TONE.sky} icon={Tag}>
               From {leadOptions.sources[lead.source] || lead.source || "other"}
@@ -614,7 +636,7 @@ export default function LeadDetail() {
               }}
             >
               {passed && <Check size={14} />}
-              {STAGES[stage]}
+              {leadOptions.stages[stage]}
             </ButtonBase>
           );
         })}
@@ -744,7 +766,7 @@ export default function LeadDetail() {
             <Box component="ol" sx={{ listStyle: "none", m: 0, p: 0 }}>
               {activities.map((a, i) => {
                 const Icon = ACTIVITY_ICONS[a.type] || StickyNote;
-                const tone = toneForActivity(a);
+                const tone = toneForActivity(a, OUTCOMES);
                 return (
                   <Box component="li" key={a._id} sx={{ display: "grid", gridTemplateColumns: "32px 1fr auto", gap: 1.5 }}>
                     {/* icon on a line joining the entries */}
@@ -836,7 +858,7 @@ export default function LeadDetail() {
                 {(lead.services || []).length > 0 && (
                   <Stack direction="row" sx={{ gap: 0.5, flexWrap: "wrap" }}>
                     {lead.services.map((s) => (
-                      <Chip key={s} size="small" label={SERVICE_LABELS[s] || s} />
+                      <Chip key={s} size="small" label={leadOptions.products[s] || s} />
                     ))}
                   </Stack>
                 )}
@@ -852,6 +874,13 @@ export default function LeadDetail() {
               <Fact label="Meeting" icon={CalendarDays} tone={TONE.blue}>{lead.meetingAt && fmtDateTime(lead.meetingAt)}</Fact>
               <Fact label="Next action" icon={ListChecks} tone={TONE.blue}>{lead.nextAction}</Fact>
               <Fact label="Email" icon={Mail} tone={TONE.blue}>{lead.email}</Fact>
+              {leadOptions.lists.fields
+                .filter((f) => !f.archived || customText(f, lead.custom?.[f.value]))
+                .map((f) => (
+                  <Fact key={f.value} label={f.label} icon={ListChecks} tone={TONE.blue}>
+                    {customText(f, lead.custom?.[f.value])}
+                  </Fact>
+                ))}
             </Box>
           </Paper>
 

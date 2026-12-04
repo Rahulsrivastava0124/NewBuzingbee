@@ -229,6 +229,89 @@ Lead.findOne = (q) => {
   assert.strictEqual(saved[0].industry, "Real Estate");
   Lead.find = realFind;
 
+  // Bulk: team members may only move stages, and only on their own leads
+  const bulkLeads = [new Lead({ businessName: "B1", owner: ownerId }), new Lead({ businessName: "B2", owner: ownerId })];
+  let bulkFilter;
+  Lead.find = async (q) => ((bulkFilter = q), bulkLeads);
+  res = await call(ctrl.bulkUpdate, { ...team, body: { ids: [String(bulkLeads[0]._id)], action: "delete" } });
+  assert.strictEqual(res.statusCode, 403, "team cannot bulk delete");
+  res = await call(ctrl.bulkUpdate, { ...team, body: { ids: ["nope"], action: "stage", stage: "qualified" } });
+  assert.strictEqual(res.statusCode, 400, "needs valid ids");
+  const ids = bulkLeads.map((l) => String(l._id));
+  res = await call(ctrl.bulkUpdate, { ...team, body: { ids, action: "stage", stage: "qualified" } });
+  assert.strictEqual(res.body.count, 2);
+  assert.strictEqual(bulkFilter.owner, ownerId, "scoped to the caller's leads");
+  assert.ok(bulkLeads.every((l) => l.stage === "qualified"));
+  res = await call(ctrl.bulkUpdate, { ...team, body: { ids, action: "stage", stage: "lost" } });
+  assert.strictEqual(res.statusCode, 400, "lost needs a reason");
+  res = await call(ctrl.bulkUpdate, { ...team, body: { ids, action: "stage", stage: "lost", lostReason: "budget" } });
+  assert.ok(bulkLeads.every((l) => l.dealStatus === "lost"), "stage rules still run");
+  res = await call(ctrl.bulkUpdate, { ...boss, body: { ids, action: "assign", owner: noCrmId } });
+  assert.strictEqual(res.statusCode, 400, "owner needs CRM access");
+  res = await call(ctrl.bulkUpdate, { ...boss, body: { ids, action: "assign", owner: otherId } });
+  assert.ok(bulkLeads.every((l) => String(l.owner) === otherId));
+  Lead.deleteMany = async (q) => ((bulkFilter = q), { deletedCount: q._id.$in.length });
+  res = await call(ctrl.bulkUpdate, { ...boss, body: { ids, action: "delete" } });
+  assert.strictEqual(res.body.count, 2);
+  assert.strictEqual(bulkFilter.owner, undefined, "managers act on any lead");
+  Lead.find = realFind;
+
+  // Stages: admins add, rename and reorder; new/contacted/won/lost always stay, in place
+  res = await call(ctrl.updateOptions, {
+    ...boss,
+    body: {
+      stages: [
+        { value: "won", label: "Closed won" },
+        { label: "Demo done", milestone: "meeting" },
+        { value: "qualified", label: "Qualified", milestone: "qualified" },
+        { value: "proposal-sent", label: "Proposal sent", milestone: "proposal" },
+      ],
+    },
+  });
+  assert.strictEqual(res.statusCode, 200, res.body.message);
+  assert.deepStrictEqual(
+    res.body.options.stages.map((st) => `${st.value}=${st.label}:${st.milestone}`),
+    ["new=New:", "demo-done=Demo done:meeting", "qualified=Qualified:qualified", "proposal-sent=Proposal sent:proposal", "contacted=Contacted:", "won=Closed won:", "lost=Lost:"],
+  );
+  const order = res.body.options.stages.map((st) => st.value);
+  assert.strictEqual(order[0], "new");
+  assert.deepStrictEqual(order.slice(-2), ["won", "lost"]);
+  assert.ok(order.includes("contacted"), "locked stage kept");
+  assert.ok(!order.includes("meeting-booked") && !order.includes("negotiation"), "unused stages removed");
+  res = await call(ctrl.updateOptions, {
+    ...boss,
+    body: { stages: [{ value: "qualified", label: "Q", milestone: "meeting" }, { value: "demo-done", label: "Demo", milestone: "meeting" }] },
+  });
+  assert.strictEqual(res.statusCode, 400, "a milestone marks one stage only");
+  // Milestones follow the configured order: reaching "Demo done" books the meeting
+  const staged = new Lead({ businessName: "S", owner: ownerId, stage: "demo-done" });
+  await staged.validate();
+  assert.ok(staged.meetingBookedAt && !staged.qualifiedAt, "qualified comes after demo-done now");
+  const unknown = new Lead({ businessName: "S2", owner: ownerId, stage: "negotiation" });
+  await assert.rejects(unknown.validate(), /Choose a stage/);
+
+  // Custom lead fields: typed values, unknown keys dropped, empty values removed
+  res = await call(ctrl.updateOptions, {
+    ...boss,
+    body: { fields: [{ label: "Team size", type: "number" }, { label: "Plan", type: "dropdown", options: ["Basic", "Pro"] }] },
+  });
+  assert.deepStrictEqual(res.body.options.fields.map((f) => `${f.value}:${f.type}`), ["team_size:number", "plan:dropdown"]);
+  res = await call(ctrl.createLead, { ...team, body: { businessName: "C1", custom: { team_size: "12", plan: "pro", junk: "x" } } });
+  assert.strictEqual(res.statusCode, 201, res.body.message);
+  assert.deepStrictEqual(res.body.lead.custom, { team_size: 12, plan: "Pro" });
+  res = await call(ctrl.createLead, { ...team, body: { businessName: "C2", custom: { plan: "Gold" } } });
+  assert.strictEqual(res.statusCode, 400);
+  assert.match(res.body.message, /Plan/);
+  // a field's type can't change once it exists
+  res = await call(ctrl.updateOptions, { ...boss, body: { fields: [{ value: "team_size", label: "Headcount", type: "text" }] } });
+  assert.strictEqual(res.body.options.fields[0].type, "number");
+  // Import fills a custom field from a column with its name
+  Lead.find = () => ({ select: () => ({ lean: async () => [] }) });
+  saved.length = 0;
+  res = await call(ctrl.importLeads, { ...team, body: { rows: [{ Company: "Imp", Headcount: "40" }] } });
+  assert.strictEqual(saved[0].custom.team_size, 40);
+  Lead.find = realFind;
+
   console.log("leads: all checks passed");
 })().catch((err) => {
   console.error(err);

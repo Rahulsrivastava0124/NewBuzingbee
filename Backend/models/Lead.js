@@ -1,17 +1,6 @@
 const mongoose = require("mongoose");
-const { SERVICES } = require("./Admin");
 
 const TEMPERATURES = ["hot", "warm", "cold", "not-qualified"];
-const STAGES = [
-  "new",
-  "contacted",
-  "qualified",
-  "meeting-booked",
-  "proposal-sent",
-  "negotiation",
-  "won",
-  "lost",
-];
 const BUDGET_TYPES = ["disclosed", "estimated", "unknown"];
 const INTEREST_LEVELS = ["high", "medium", "low"];
 // "conversation" = actually spoke with them (counts toward meaningful conversations);
@@ -40,15 +29,16 @@ const leadSchema = new mongoose.Schema(
     contactPerson: { type: String, trim: true, default: "" },
     phone: { type: String, trim: true, default: "" },
     email: { type: String, trim: true, lowercase: true, default: "" },
-    // source, industry and lostReason come from the admin-managed lists in services/leadOptions.js
+    // source, industry, stage, lostReason, services (products) and the custom fields
+    // come from the admin-managed lists in services/leadOptions.js
     source: { type: String, trim: true, default: "other" },
     industry: { type: String, trim: true, default: "" },
-    services: { type: [{ type: String, enum: [...SERVICES, "other"] }], default: [] },
+    services: { type: [String], default: [] },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", index: true },
 
     temperature: { type: String, enum: TEMPERATURES, default: "cold", index: true },
     disqualifyReason: { type: String, trim: true, default: "" },
-    stage: { type: String, enum: STAGES, default: "new", index: true },
+    stage: { type: String, default: "new", index: true },
     budget: {
       type: { type: String, enum: BUDGET_TYPES, default: "unknown" },
       amount: { type: Number, min: 0, default: null },
@@ -80,13 +70,22 @@ const leadSchema = new mongoose.Schema(
     enquiry: { type: mongoose.Schema.Types.ObjectId, ref: "Enquiry", default: null },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
     activities: { type: [activitySchema], default: [] },
+    // Values of the admin-defined lead fields: { <field value>: string | number }
+    custom: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
   },
   { timestamps: true },
 );
 
-// Further along the pipeline than `stage`? (won counts as past every open stage)
-const reached = (stage, target) =>
-  stage !== "lost" && STAGES.indexOf(stage) >= STAGES.indexOf(target);
+// Has `stage` reached the stage marked with this weekly-target milestone? The stage
+// list (in order: new, active..., won, lost) is admin-managed, so it is passed in.
+// Won counts as past every open stage; lost reaches nothing.
+const reached = (stage, milestone, stages) => {
+  if (stage === "lost") return false;
+  const order = stages.map((s) => s.value).filter((v) => v !== "lost");
+  const target = stages.find((s) => s.milestone === milestone);
+  const at = order.indexOf(stage);
+  return Boolean(target) && at >= 0 && at >= order.indexOf(target.value);
+};
 
 const isClosed = (lead) =>
   lead.doNotContact ||
@@ -104,7 +103,10 @@ const suggestFollowUp = (lead, now = new Date()) => {
   return new Date(new Date(lead.lastContactAt || now).getTime() + NURTURE_DAYS * DAY_MS);
 };
 
-leadSchema.pre("validate", function () {
+leadSchema.pre("validate", async function () {
+  // required here, not at the top: the options service requires this model
+  const stages = await require("../services/leadOptions").getStages();
+  if (!stages.some((s) => s.value === this.stage)) this.invalidate("stage", "Choose a stage from the list");
   if (this.temperature === "not-qualified" && !this.disqualifyReason) {
     this.invalidate("disqualifyReason", "Give a reason for marking the lead not qualified");
   }
@@ -114,9 +116,9 @@ leadSchema.pre("validate", function () {
   this.dealStatus = this.stage === "won" || this.stage === "lost" ? this.stage : "open";
 
   const now = new Date();
-  if (!this.qualifiedAt && reached(this.stage, "qualified")) this.qualifiedAt = now;
-  if (!this.meetingBookedAt && reached(this.stage, "meeting-booked")) this.meetingBookedAt = now;
-  if (!this.proposalSentAt && reached(this.stage, "proposal-sent")) this.proposalSentAt = now;
+  if (!this.qualifiedAt && reached(this.stage, "qualified", stages)) this.qualifiedAt = now;
+  if (!this.meetingBookedAt && reached(this.stage, "meeting", stages)) this.meetingBookedAt = now;
+  if (!this.proposalSentAt && reached(this.stage, "proposal", stages)) this.proposalSentAt = now;
   // Open leads always have a next follow-up; closed ones never do
   if (isClosed(this)) this.nextFollowUpAt = null;
   else if (!this.nextFollowUpAt) this.nextFollowUpAt = suggestFollowUp(this, now);
@@ -137,7 +139,6 @@ leadSchema.methods.logActivity = function ({ type, note, at, by, byName }) {
 module.exports = mongoose.model("Lead", leadSchema);
 Object.assign(module.exports, {
   TEMPERATURES,
-  STAGES,
   BUDGET_TYPES,
   INTEREST_LEVELS,
   ACTIVITY_TYPES,

@@ -14,6 +14,7 @@ router.get("/options", lead.getOptions);
 router.put("/options", requireRole("super", "admin"), lead.updateOptions);
 router.post("/", lead.createLead);
 router.post("/import", lead.importLeads);
+router.post("/bulk", lead.bulkUpdate);
 router.get("/:id", lead.getLead);
 router.put("/:id", lead.updateLead);
 router.delete("/:id", requireRole("super", "admin"), lead.deleteLead);

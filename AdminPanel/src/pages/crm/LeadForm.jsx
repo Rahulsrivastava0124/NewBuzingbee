@@ -11,13 +11,12 @@ import MenuItem from "@mui/material/MenuItem";
 import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { SERVICE_LABELS, leadAPI } from "../../services/api";
+import { leadAPI } from "../../services/api";
 import { Modal } from "../finance/shared";
 import { dateToApi, toInputDate } from "../finance/format";
 import {
   BUDGET_TYPES,
   INTEREST_LEVELS,
-  STAGES,
   TEMPERATURES,
   toInputDateTime,
 } from "./labels";
@@ -61,7 +60,28 @@ const toForm = (l = {}) => ({
   interest: l.interest || "",
   doNotContact: Boolean(l.doNotContact),
   enquiry: l.enquiry || undefined,
+  custom: { ...(l.custom || {}) },
 });
+
+// One input per admin-defined lead field, matching its type
+function CustomInput({ field, value, onChange }) {
+  const label = field.label;
+  if (field.type === "date") return <DateField label={label} value={value ? toInputDate(value) : ""} onChange={(e) => onChange(e.target.value)} />;
+  if (field.type === "dropdown") {
+    return (
+      <TextField select label={label} value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
+        <MenuItem value="">—</MenuItem>
+        {field.options.map((o) => (
+          <MenuItem key={o} value={o}>
+            {o}
+          </MenuItem>
+        ))}
+      </TextField>
+    );
+  }
+  const type = { number: "number", email: "email", phone: "tel", url: "url" }[field.type] || "text";
+  return <TextField label={label} type={type} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
+}
 
 const options = (labels) =>
   Object.entries(labels).map(([v, l]) => (
@@ -86,7 +106,11 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const { sources, industries, lostReasons } = useLeadOptions();
+  const { sources, industries, lostReasons, stages, products, lists } = useLeadOptions();
+  // retired products can't be picked, but stay on the leads that have them
+  const productOptions = lists.products.filter((p) => !p.archived || form.services.includes(p.value));
+  const fields = lists.fields.filter((f) => !f.archived || form.custom[f.value] !== undefined);
+  const setCustom = (key) => (value) => setForm((f) => ({ ...f, custom: { ...f.custom, [key]: value } }));
   // a new lead starts on the first source in the list (Settings → CRM lists)
   useEffect(() => {
     if (!form.source) setForm((f) => (f.source ? f : { ...f, source: Object.keys(sources)[0] || "" }));
@@ -105,9 +129,12 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
       setError("Choose why the deal was lost");
       return;
     }
-    const { budgetType, budgetAmount, owner, ...rest } = form;
+    const { budgetType, budgetAmount, owner, custom, ...rest } = form;
     const body = {
       ...rest,
+      custom: Object.fromEntries(
+        lists.fields.map((f) => [f.value, f.type === "date" && custom[f.value] ? dateToApi(custom[f.value]) : (custom[f.value] ?? "")]),
+      ),
       budget: { type: budgetType, amount: budgetAmount },
       lastContactAt: dateToApi(form.lastContactAt) || null,
       nextFollowUpAt: dateToApi(form.nextFollowUpAt) || null,
@@ -154,17 +181,17 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
                 renderValue: (selected) => (
                   <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
                     {selected.map((k) => (
-                      <Chip key={k} size="small" label={SERVICE_LABELS[k] || k} />
+                      <Chip key={k} size="small" label={products[k] || k} />
                     ))}
                   </Box>
                 ),
               },
             }}
           >
-            {Object.entries(SERVICE_LABELS).map(([k, l]) => (
-              <MenuItem key={k} value={k}>
-                <Checkbox size="small" checked={form.services.includes(k)} sx={{ py: 0 }} />
-                <ListItemText primary={l} />
+            {productOptions.map((p) => (
+              <MenuItem key={p.value} value={p.value}>
+                <Checkbox size="small" checked={form.services.includes(p.value)} sx={{ py: 0 }} />
+                <ListItemText primary={p.label} />
               </MenuItem>
             ))}
           </TextField>
@@ -183,7 +210,7 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
             {options(TEMPERATURES)}
           </TextField>
           <TextField select label="Lead stage" value={form.stage} onChange={set("stage")}>
-            {options(STAGES)}
+            {options(stages)}
           </TextField>
           {form.temperature === "not-qualified" && (
             <TextField label="Why not qualified?" required value={form.disqualifyReason} onChange={set("disqualifyReason")} sx={FULL} />
@@ -225,6 +252,15 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
           />
           <DateField time label="Meeting" value={form.meetingAt} onChange={set("meetingAt")} />
           <TextField label="Next action" value={form.nextAction} onChange={set("nextAction")} />
+
+          {fields.length > 0 && (
+            <>
+              <Section>More details</Section>
+              {fields.map((f) => (
+                <CustomInput key={f.value} field={f} value={form.custom[f.value]} onChange={setCustom(f.value)} />
+              ))}
+            </>
+          )}
 
           <Section>Handover</Section>
           <TextField label="Current marketing" value={form.currentMarketing} onChange={set("currentMarketing")} />

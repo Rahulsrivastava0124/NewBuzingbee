@@ -1,5 +1,5 @@
 import { downloadCsv } from "../../services/csv";
-import { BUDGET_TYPES, INTEREST_LEVELS, STAGES, TEMPERATURES } from "./labels";
+import { BUDGET_TYPES, INTEREST_LEVELS, TEMPERATURES } from "./labels";
 
 // Export columns. The same names are read back by the import (POST /leads/import),
 // so an exported file can be edited and imported again.
@@ -12,12 +12,12 @@ const COLUMNS = [
   ["Email", (l) => l.email],
   ["Source", (l, o) => o.sources[l.source] || l.source],
   ["Industry", (l) => l.industry],
-  // service keys (seo; ppc), which import back exactly
-  ["Services", (l) => (l.services || []).join("; ")],
+  // product names (matched back by name on import)
+  ["Services", (l, o) => (l.services || []).map((v) => o.products[v] || v).join("; ")],
   ["Owner", (l) => l.owner?.username || ""],
   ["Temperature", (l) => TEMPERATURES[l.temperature] || l.temperature],
   ["Disqualify reason", (l) => l.disqualifyReason],
-  ["Stage", (l) => STAGES[l.stage] || l.stage],
+  ["Stage", (l, o) => o.stages[l.stage] || l.stage],
   ["Lost reason", (l, o) => (l.lostReason ? o.lostReasons[l.lostReason] || l.lostReason : "")],
   ["Deal", (l) => l.dealStatus],
   ["Budget type", (l) => BUDGET_TYPES[l.budget?.type] || ""],
@@ -33,12 +33,18 @@ const COLUMNS = [
   ["Created", (l) => ymd(l.createdAt)],
 ];
 
-// options: the master lists from useLeadOptions(), for source and lost-reason names
-export const exportLeads = (leads, options) =>
-  downloadCsv(`leads-${ymd(new Date())}.csv`, [COLUMNS.map(([h]) => h), ...leads.map((l) => COLUMNS.map(([, get]) => get(l, options) ?? ""))]);
+// options: the lists from useLeadOptions(), for names; custom lead fields become
+// extra columns named after the field, which the import reads back
+export const exportLeads = (leads, options) => {
+  const columns = [
+    ...COLUMNS,
+    ...options.lists.fields.map((f) => [f.label, (l) => (f.type === "date" ? ymd(l.custom?.[f.value]) : l.custom?.[f.value])]),
+  ];
+  downloadCsv(`leads-${ymd(new Date())}.csv`, [columns.map(([h]) => h), ...leads.map((l) => columns.map(([, get]) => get(l, options) ?? ""))]);
+};
 
 export const downloadTemplate = () =>
   downloadCsv("leads-import-template.csv", [
     ["Business name", "Contact person", "Phone", "Email", "Source", "Industry", "Services", "Temperature", "Stage", "Next follow-up", "Notes"],
-    ["Sharma Sweets", "Amit Sharma", "+91 98765 43210", "amit@example.com", "Referral", "Food", "seo; social-media", "Warm", "New", "", "Met at expo"],
+    ["Sharma Sweets", "Amit Sharma", "+91 98765 43210", "amit@example.com", "Referral", "Food", "SEO; Social Media", "Warm", "New", "", "Met at expo"],
   ]);
