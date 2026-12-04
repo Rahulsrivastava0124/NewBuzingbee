@@ -51,7 +51,8 @@ import LeadTable, { DEFAULT_COLUMNS, NAME_SORT, columnsFor } from "./LeadTable";
 import StagePill from "./StagePill";
 import ImportLeadsDialog from "./LeadImport";
 import { exportLeads } from "./leadCsv";
-import { ACTIVITY_TYPES, TEMPERATURES } from "./labels";
+import { ACTIVITY_TYPES, TEMPERATURES, fmtDateTime } from "./labels";
+import FollowUpPicker from "./FollowUpPicker";
 import { useLeadOptions } from "./useLeadOptions";
 
 const INK = "#111827";
@@ -476,6 +477,30 @@ export default function Leads() {
   // the first open adds a history entry (Back closes); Prev/Next replace it
   const openId = useCallback((id) => setLeadParam(id, Boolean(panelId)), [panelId]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = (l) => openId(l._id);
+
+  // Row action: reschedule a lead's follow-up without opening it
+  const [rescheduling, setRescheduling] = useState(null); // { lead, anchor }
+  const [rowBusy, setRowBusy] = useState(false);
+  const patchLead = async (lead, changes, done) => {
+    setRowBusy(true);
+    try {
+      const res = await leadAPI.update(lead._id, changes);
+      setLeads((all) => all.map((l) => (l._id === lead._id ? { ...l, ...res.lead, owner: l.owner } : l)));
+      notify(done, "success");
+      return true;
+    } catch (err) {
+      notify(err.message || "Could not update the lead", "error");
+      return false;
+    } finally {
+      setRowBusy(false);
+    }
+  };
+  const reschedule = async (when, text) => {
+    const { lead } = rescheduling;
+    if (!(await patchLead(lead, { nextFollowUpAt: when.toISOString() }, `Follow-up set for ${fmtDateTime(when)}`))) return;
+    setRescheduling(null);
+    if (text) leadAPI.addActivity(lead._id, { type: "note", note: `Follow-up: ${text}` }).catch(() => notify("Could not save the note", "error"));
+  };
   const closePanel = () => setLeadParam(null, true);
 
   const toggleColumn = (key) =>
@@ -822,6 +847,14 @@ export default function Leads() {
               onToggleAll={toggleAll}
               onOpen={open}
               openId={panelId}
+              onReschedule={(lead, anchor) => setRescheduling({ lead, anchor })}
+            />
+            <FollowUpPicker
+              key={rescheduling ? rescheduling.lead._id : "closed"}
+              anchorEl={rescheduling?.anchor || null}
+              busy={rowBusy}
+              onClose={() => setRescheduling(null)}
+              onSave={reschedule}
             />
             <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: { lg: "none" } }}>
               {pageRows.map((l) => (

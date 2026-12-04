@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
@@ -11,7 +12,7 @@ import TableRow from "@mui/material/TableRow";
 import TableSortLabel from "@mui/material/TableSortLabel";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { ArrowUpRight, MessageCircle, Phone, UserPlus } from "lucide-react";
+import { Phone, RotateCcw, UserPlus } from "lucide-react";
 import { dueLabel, fmtDate } from "../finance/format";
 import { ACTIVITY_TYPES, TEMPERATURES } from "./labels";
 import StagePill from "./StagePill";
@@ -163,38 +164,53 @@ export const DEFAULT_COLUMNS = ["owner", "phone", "stage", "temperature", "follo
  
 export const NAME_SORT = (l) => l.businessName?.toLowerCase() || "";
 
-// Last column, always shown: call, WhatsApp and open, without opening the lead first
-function Actions({ lead: l, onOpen }) {
+// WhatsApp logo (lucide has no brand icons)
+const WhatsAppIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.32l-.34-.2-3.57.94.95-3.48-.22-.36a9.4 9.4 0 0 1-1.44-5.02c0-5.2 4.24-9.43 9.44-9.43 2.52 0 4.89.99 6.67 2.77a9.36 9.36 0 0 1 2.76 6.67c0 5.2-4.24 9.43-9.44 9.43m8.03-17.46A11.3 11.3 0 0 0 12.05.72C5.79.72.7 5.8.7 12.06c0 2 .52 3.95 1.52 5.67L.6 23.3l5.7-1.5a11.3 11.3 0 0 0 5.75 1.47h.01c6.25 0 11.35-5.09 11.35-11.35 0-3.03-1.18-5.88-3.33-8.03" />
+  </svg>
+);
+
+// Last column, always shown: call, WhatsApp and reschedule the follow-up
+function Actions({ lead: l, onReschedule }) {
   const off = l.doNotContact || !l.phone;
   const why = l.doNotContact ? "Do not contact" : "No phone number";
-  const stop = (e) => e.stopPropagation();
   return (
-    <Stack direction="row" spacing={0.5} onClick={stop}>
+    <Stack direction="row" spacing={0.5} onClick={(e) => e.stopPropagation()} sx={{ alignItems: "center" }}>
       <Tooltip title={off ? why : `Call ${prettyPhone(l.phone)}`}>
         <span>
-          <IconButton size="small" color="primary" disabled={off} href={off ? undefined : `tel:${digits(l.phone)}`} aria-label={`Call ${l.businessName}`}>
-            <Phone size={15} />
-          </IconButton>
+          <Button
+            size="small"
+            variant="contained"
+            disableElevation
+            disabled={off}
+            href={off ? undefined : `tel:${digits(l.phone)}`}
+            startIcon={<Phone size={14} />}
+            aria-label={`Call ${l.businessName}`}
+            sx={{ minWidth: 0, px: 1.25, py: 0.25, fontSize: 13, borderRadius: 1.5, textTransform: "none", whiteSpace: "nowrap" }}
+          >
+            Call
+          </Button>
         </span>
       </Tooltip>
       <Tooltip title={off ? why : "WhatsApp"}>
         <span>
           <IconButton
             size="small"
-            color="success"
             disabled={off}
             href={off ? undefined : whatsappLink(l.phone)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`WhatsApp ${l.businessName}`}
+            sx={{ color: "#25d366" }}
           >
-            <MessageCircle size={15} />
+            <WhatsAppIcon />
           </IconButton>
         </span>
       </Tooltip>
-      <Tooltip title="Open lead">
-        <IconButton size="small" color="info" onClick={() => onOpen(l)} aria-label={`Open ${l.businessName}`}>
-          <ArrowUpRight size={15} />
+      <Tooltip title={l.nextFollowUpAt ? "Reschedule follow-up" : "Set follow-up"}>
+        <IconButton size="small" onClick={(e) => onReschedule(l, e.currentTarget)} aria-label={`Reschedule follow-up for ${l.businessName}`} sx={{ color: "text.secondary" }}>
+          <RotateCcw size={16} />
         </IconButton>
       </Tooltip>
     </Stack>
@@ -214,7 +230,7 @@ const PINNED = {
 const HEAD = { fontSize: 13, fontWeight: 600, color: "text.secondary", whiteSpace: "nowrap", bgcolor: "#fafafa", py: 1.25 };
 
 // Wide screens (lg and up): checkbox, lead name, then the columns the person picked
-export default function LeadTable({ rows, columns, options, sort, onSort, selected, onToggle, onToggleAll, onOpen, openId }) {
+export default function LeadTable({ rows, columns, options, sort, onSort, selected, onToggle, onToggleAll, onOpen, openId, onReschedule }) {
   const shown = columnsFor(options).filter((c) => columns.includes(c.key));
   const allOn = rows.length > 0 && rows.every((l) => selected.has(l._id));
   const someOn = rows.some((l) => selected.has(l._id));
@@ -281,7 +297,7 @@ export default function LeadTable({ rows, columns, options, sort, onSort, select
                   <TableCell key={c.key}>{c.render(l, options)}</TableCell>
                 ))}
                 <TableCell sx={PINNED}>
-                  <Actions lead={l} onOpen={onOpen} />
+                  <Actions lead={l} onReschedule={onReschedule} />
                 </TableCell>
               </TableRow>
             );
