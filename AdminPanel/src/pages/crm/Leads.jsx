@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -208,42 +208,6 @@ function WeeklyTargets({ owner }) {
   );
 }
 
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-};
-
-// Page title with a short greeting, over a hairline
-function PageGreeting({ name }) {
-  return (
-    <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", pb: 2, mb: 2.5, borderBottom: 1, borderColor: "divider" }}>
-      <Box
-        sx={{
-          width: 40,
-          height: 40,
-          flexShrink: 0,
-          borderRadius: 1.5,
-          display: "grid",
-          placeItems: "center",
-          bgcolor: "#fef3c7",
-          color: "#b45309",
-        }}
-      >
-        <Target size={20} />
-      </Box>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="h5" component="h1" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
-          Leads
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {greeting()}
-          {name ? `, ${name}` : ""}. Your calls and follow-ups at a glance.
-        </Typography>
-      </Box>
-    </Stack>
-  );
-}
-
 // Phones and tablets (below lg): one card per lead
 function LeadRow({ lead, onOpen }) {
   const last = lead.activities?.[lead.activities.length - 1];
@@ -396,7 +360,6 @@ export default function Leads() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.some((t) => t.key === params.get("view")) ? params.get("view") : "today";
   const setTab = (key) => setParams((p) => ({ ...Object.fromEntries(p), view: key }), { replace: true });
-  const { admin } = useOutletContext() || {};
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(() => stored(PER_PAGE_KEY, 25, (v) => PER_PAGE.includes(v)));
   const [columns, setColumns] = useState(() =>
@@ -577,7 +540,6 @@ export default function Leads() {
 
   return (
     <Box>
-      <PageGreeting name={admin?.username} />
       <Paper sx={{ overflow: "hidden" }}>
         {/* One bar: the views on the left, what you can do with them on the right */}
         <Box
@@ -894,14 +856,15 @@ export default function Leads() {
                   Next
                 </Button>
               </Stack>
-              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                <Typography variant="body2" color="text.secondary">
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexShrink: 0 }}>
+                <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
                   Rows per page
                 </Typography>
                 <TextField
                   select
                   size="small"
                   value={perPage}
+                  sx={{ "& .MuiSelect-select": { py: 0.5, fontSize: 14 } }}
                   onChange={(e) => {
                     setPerPage(e.target.value);
                     store(PER_PAGE_KEY, e.target.value);

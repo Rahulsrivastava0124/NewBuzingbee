@@ -11,7 +11,7 @@ import TableRow from "@mui/material/TableRow";
 import TableSortLabel from "@mui/material/TableSortLabel";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { MessageCircle, Phone, UserPlus } from "lucide-react";
+import { ArrowUpRight, MessageCircle, Phone, UserPlus } from "lucide-react";
 import { dueLabel, fmtDate } from "../finance/format";
 import { ACTIVITY_TYPES, TEMPERATURES } from "./labels";
 import StagePill from "./StagePill";
@@ -61,41 +61,7 @@ export const COLUMNS = [
   {
     key: "phone",
     label: "Phone",
-    render: (l) => {
-      if (!l.phone) return muted("No phone");
-      const off = l.doNotContact;
-      const stop = (e) => e.stopPropagation();
-      return (
-        <Stack direction="row" spacing={0.25} sx={{ alignItems: "center" }}>
-          <Box component="span" sx={{ fontWeight: 500, mr: 0.5 }}>
-            {prettyPhone(l.phone)}
-          </Box>
-          <Tooltip title={off ? "Do not contact" : "Call"}>
-            <span>
-              <IconButton size="small" color="primary" disabled={off} href={off ? undefined : `tel:${digits(l.phone)}`} onClick={stop} aria-label={`Call ${l.businessName}`}>
-                <Phone size={14} />
-              </IconButton>
-            </span>
-          </Tooltip>
-          <Tooltip title={off ? "Do not contact" : "WhatsApp"}>
-            <span>
-              <IconButton
-                size="small"
-                color="success"
-                disabled={off}
-                href={off ? undefined : whatsappLink(l.phone)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={stop}
-                aria-label={`WhatsApp ${l.businessName}`}
-              >
-                <MessageCircle size={14} />
-              </IconButton>
-            </span>
-          </Tooltip>
-        </Stack>
-      );
-    },
+    render: (l) => (l.phone ? <Box component="span" sx={{ fontWeight: 500 }}>{prettyPhone(l.phone)}</Box> : muted("No phone")),
   },
   { key: "email", label: "Email", sort: (l) => l.email?.toLowerCase() || "~", render: (l) => l.email || muted("—") },
   { key: "contact", label: "Contact person", sort: (l) => l.contactPerson?.toLowerCase() || "~", render: (l) => l.contactPerson || muted("—") },
@@ -197,6 +163,54 @@ export const DEFAULT_COLUMNS = ["owner", "phone", "stage", "temperature", "follo
  
 export const NAME_SORT = (l) => l.businessName?.toLowerCase() || "";
 
+// Last column, always shown: call, WhatsApp and open, without opening the lead first
+function Actions({ lead: l, onOpen }) {
+  const off = l.doNotContact || !l.phone;
+  const why = l.doNotContact ? "Do not contact" : "No phone number";
+  const stop = (e) => e.stopPropagation();
+  return (
+    <Stack direction="row" spacing={0.5} onClick={stop}>
+      <Tooltip title={off ? why : `Call ${prettyPhone(l.phone)}`}>
+        <span>
+          <IconButton size="small" color="primary" disabled={off} href={off ? undefined : `tel:${digits(l.phone)}`} aria-label={`Call ${l.businessName}`}>
+            <Phone size={15} />
+          </IconButton>
+        </span>
+      </Tooltip>
+      <Tooltip title={off ? why : "WhatsApp"}>
+        <span>
+          <IconButton
+            size="small"
+            color="success"
+            disabled={off}
+            href={off ? undefined : whatsappLink(l.phone)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`WhatsApp ${l.businessName}`}
+          >
+            <MessageCircle size={15} />
+          </IconButton>
+        </span>
+      </Tooltip>
+      <Tooltip title="Open lead">
+        <IconButton size="small" color="info" onClick={() => onOpen(l)} aria-label={`Open ${l.businessName}`}>
+          <ArrowUpRight size={15} />
+        </IconButton>
+      </Tooltip>
+    </Stack>
+  );
+}
+
+// Actions stay in view at the right edge when the columns are wider than the screen
+const PINNED = {
+  position: "sticky",
+  right: 0,
+  zIndex: 1,
+  bgcolor: "background.paper",
+  boxShadow: "-1px 0 0 rgba(0,0,0,0.08)",
+  "tr:hover > &": { bgcolor: "#f5f5f5" },
+  ".Mui-selected > &": { bgcolor: "#fff7e6" },
+};
 const HEAD = { fontSize: 13, fontWeight: 600, color: "text.secondary", whiteSpace: "nowrap", bgcolor: "#fafafa", py: 1.25 };
 
 // Wide screens (lg and up): checkbox, lead name, then the columns the person picked
@@ -236,6 +250,7 @@ export default function LeadTable({ rows, columns, options, sort, onSort, select
                 {c.sort ? sortLabel(c.key, c.label) : c.label}
               </TableCell>
             ))}
+            <TableCell sx={{ ...HEAD, ...PINNED, width: 1, bgcolor: "#fafafa" }}>Actions</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -265,6 +280,9 @@ export default function LeadTable({ rows, columns, options, sort, onSort, select
                 {shown.map((c) => (
                   <TableCell key={c.key}>{c.render(l, options)}</TableCell>
                 ))}
+                <TableCell sx={PINNED}>
+                  <Actions lead={l} onOpen={onOpen} />
+                </TableCell>
               </TableRow>
             );
           })}
