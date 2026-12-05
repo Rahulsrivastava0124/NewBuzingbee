@@ -1,7 +1,11 @@
+import { useState } from "react";
 import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import IconButton from "@mui/material/IconButton";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -12,8 +16,8 @@ import TableRow from "@mui/material/TableRow";
 import TableSortLabel from "@mui/material/TableSortLabel";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { Phone, RotateCcw, UserPlus } from "lucide-react";
-import { dueLabel, fmtDate } from "../finance/format";
+import { ChevronDown, Phone, RotateCcw, UserPlus } from "lucide-react";
+import { fmtDate } from "../finance/format";
 import { ACTIVITY_TYPES, TEMPERATURES } from "./labels";
 import StagePill from "./StagePill";
 
@@ -27,6 +31,11 @@ const whatsappLink = (phone = "") => {
   return `https://wa.me/${d.length === 10 ? `91${d}` : d}`;
 };
 const time = (d) => new Date(d).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+// Whole days from today to a date: 0 today, negative when past
+const daysFromToday = (date) => {
+  const day = (d) => new Date(d).setHours(0, 0, 0, 0);
+  return Math.round((day(date) - day(new Date())) / 86400000);
+};
 const isClosed = (l) => l.stage === "won" || l.stage === "lost" || l.temperature === "not-qualified" || l.doNotContact;
 const TEMP_ORDER = ["hot", "warm", "cold", "not-qualified"];
 const TEMP_DOT = { hot: "#dc2626", warm: "#f59e0b", cold: "#3b82f6", "not-qualified": "#9ca3af" };
@@ -36,28 +45,72 @@ const muted = (text) => (
   </Box>
 );
 
+// Who works the lead. Managers pick a person right in the cell; others just see the name.
+function AssignCell({ lead: l, owners = [], onAssign, canAssign }) {
+  const [anchor, setAnchor] = useState(null);
+  const name = l.owner?.username;
+  const who = name ? (
+    <>
+      <Box sx={{ width: 22, height: 22, borderRadius: "50%", bgcolor: "primary.main", color: "primary.contrastText", fontSize: 11, fontWeight: 700, display: "grid", placeItems: "center", flexShrink: 0 }}>
+        {name[0].toUpperCase()}
+      </Box>
+      <span>{name}</span>
+    </>
+  ) : (
+    <>
+      <UserPlus size={15} />
+      <span>{canAssign ? "Assign" : "Unassigned"}</span>
+    </>
+  );
+  if (!canAssign || !onAssign) {
+    return (
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", color: name ? "inherit" : "text.disabled" }}>
+        {who}
+      </Stack>
+    );
+  }
+  const current = String(l.owner?._id || l.owner || "");
+  return (
+    <Box onClick={(e) => e.stopPropagation()}>
+      <ButtonBase
+        onClick={(e) => setAnchor(e.currentTarget)}
+        aria-label={`Assign ${l.businessName}${name ? `, now ${name}` : ""}`}
+        sx={{ gap: 1, px: 0.75, py: 0.25, ml: -0.75, borderRadius: 1.5, fontSize: 14, color: name ? "text.primary" : "text.disabled", "&:hover": { bgcolor: "action.hover" } }}
+      >
+        {who}
+        <ChevronDown size={14} />
+      </ButtonBase>
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+        {owners.map((u) => (
+          <MenuItem
+            key={u._id}
+            dense
+            selected={u._id === current}
+            onClick={() => {
+              setAnchor(null);
+              if (u._id !== current) onAssign(l, u);
+            }}
+          >
+            {u.username}
+          </MenuItem>
+        ))}
+        {!owners.length && <MenuItem disabled>No one to assign</MenuItem>}
+      </Menu>
+    </Box>
+  );
+}
+
 // Every column a person can show. `sort` gives the value to sort by; `render` the cell.
 // `options` are the lead master lists (source labels, ...).
 // eslint-disable-next-line react-refresh/only-export-components
 export const COLUMNS = [
+  { key: "contact", label: "Contact person", sort: (l) => l.contactPerson?.toLowerCase() || "~", render: (l) => l.contactPerson || muted("—") },
+  { key: "leadId", label: "Lead ID", sort: (l) => l.leadId || "~", render: (l) => l.leadId || muted("—") },
   {
-    key: "owner",
-    label: "Lead owner",
+    key: "assigned",
+    label: "Assigned to",
     sort: (l) => l.owner?.username?.toLowerCase() || "~",
-    render: (l) =>
-      l.owner?.username ? (
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-          <Box sx={{ width: 22, height: 22, borderRadius: "50%", bgcolor: "primary.main", color: "primary.contrastText", fontSize: 11, fontWeight: 700, display: "grid", placeItems: "center", flexShrink: 0 }}>
-            {l.owner.username[0].toUpperCase()}
-          </Box>
-          <span>{l.owner.username}</span>
-        </Stack>
-      ) : (
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center", color: "text.disabled" }}>
-          <UserPlus size={15} />
-          <span>Unassigned</span>
-        </Stack>
-      ),
+    render: (l, o, ctx) => <AssignCell lead={l} {...ctx} />,
   },
   {
     key: "phone",
@@ -65,7 +118,6 @@ export const COLUMNS = [
     render: (l) => (l.phone ? <Box component="span" sx={{ fontWeight: 500 }}>{prettyPhone(l.phone)}</Box> : muted("No phone")),
   },
   { key: "email", label: "Email", sort: (l) => l.email?.toLowerCase() || "~", render: (l) => l.email || muted("—") },
-  { key: "contact", label: "Contact person", sort: (l) => l.contactPerson?.toLowerCase() || "~", render: (l) => l.contactPerson || muted("—") },
   { key: "stage", label: "Stage", sort: (l, o) => o.lists.stages.findIndex((st) => st.value === l.stage), render: (l) => <StagePill stage={l.stage} /> },
   {
     key: "temperature",
@@ -85,16 +137,13 @@ export const COLUMNS = [
     render: (l) => {
       if (isClosed(l)) return muted("Closed");
       if (!l.nextFollowUpAt) return muted("Not set");
-      const due = dueLabel(l.nextFollowUpAt);
-      const late = /overdue/i.test(due);
-      const today = /today/i.test(due);
+      const days = daysFromToday(l.nextFollowUpAt);
+      const due = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days > 1 ? `In ${days}d` : `${-days}d overdue`;
       return (
-        <span>
-          {fmtDate(l.nextFollowUpAt)}
-          <Box component="span" sx={{ ml: 0.75, fontSize: 13, fontWeight: late || today ? 600 : 400, color: late ? "error.main" : today ? "#b45309" : "text.secondary" }}>
-            {due}
-          </Box>
-        </span>
+        <Box sx={{ lineHeight: 1.3, whiteSpace: "nowrap" }}>
+          <div>{fmtDate(l.nextFollowUpAt)}</div>
+          <Box sx={{ fontSize: 12, fontWeight: days <= 0 ? 600 : 400, color: days < 0 ? "error.main" : days === 0 ? "#b45309" : "text.secondary" }}>{due}</Box>
+        </Box>
       );
     },
   },
@@ -160,7 +209,7 @@ export const columnsFor = (options) => [
     })),
 ];
 // eslint-disable-next-line react-refresh/only-export-components
-export const DEFAULT_COLUMNS = ["owner", "phone", "stage", "temperature", "followUp", "lastActivity", "created"];
+export const DEFAULT_COLUMNS = ["contact", "assigned", "phone", "stage", "temperature", "followUp", "lastActivity", "created"];
  
 export const NAME_SORT = (l) => l.businessName?.toLowerCase() || "";
 
@@ -230,7 +279,7 @@ const PINNED = {
 const HEAD = { fontSize: 13, fontWeight: 600, color: "text.secondary", whiteSpace: "nowrap", bgcolor: "#fafafa", py: 1.25 };
 
 // Wide screens (lg and up): checkbox, lead name, then the columns the person picked
-export default function LeadTable({ rows, columns, options, sort, onSort, selected, onToggle, onToggleAll, onOpen, openId, onReschedule }) {
+export default function LeadTable({ rows, columns, options, sort, onSort, selected, onToggle, onToggleAll, onOpen, openId, onReschedule, assign }) {
   const shown = columnsFor(options).filter((c) => columns.includes(c.key));
   const allOn = rows.length > 0 && rows.every((l) => selected.has(l._id));
   const someOn = rows.some((l) => selected.has(l._id));
@@ -289,12 +338,9 @@ export default function LeadTable({ rows, columns, options, sort, onSort, select
                   <Typography noWrap sx={{ fontWeight: 600, fontSize: 14.5 }} title={l.businessName}>
                     {l.businessName}
                   </Typography>
-                  <Typography noWrap variant="caption" color="text.secondary" component="div">
-                    {[l.leadId, l.contactPerson].filter(Boolean).join(" · ")}
-                  </Typography>
                 </TableCell>
                 {shown.map((c) => (
-                  <TableCell key={c.key}>{c.render(l, options)}</TableCell>
+                  <TableCell key={c.key}>{c.render(l, options, assign)}</TableCell>
                 ))}
                 <TableCell sx={PINNED}>
                   <Actions lead={l} onReschedule={onReschedule} />

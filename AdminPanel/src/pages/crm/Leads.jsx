@@ -57,7 +57,7 @@ import { useLeadOptions } from "./useLeadOptions";
 
 const INK = "#111827";
 const PER_PAGE = [25, 50, 100];
-const COLUMNS_KEY = "crm.leadColumns";
+const COLUMNS_KEY = "crm.leadColumns.v3"; // v3: Contact person column, Assigned to replaced Lead owner
 const PER_PAGE_KEY = "crm.leadsPerPage";
 const stored = (key, fallback, ok) => {
   try {
@@ -848,6 +848,14 @@ export default function Leads() {
               onOpen={open}
               openId={panelId}
               onReschedule={(lead, anchor) => setRescheduling({ lead, anchor })}
+              assign={{
+                owners,
+                canAssign: isManager,
+                onAssign: (lead, u) =>
+                  patchLead(lead, { owner: u._id }, `${lead.businessName} assigned to ${u.username}`).then(
+                    (ok) => ok && setLeads((all) => all.map((l) => (l._id === lead._id ? { ...l, owner: { _id: u._id, username: u.username } } : l))),
+                  ),
+              }}
             />
             <FollowUpPicker
               key={rescheduling ? rescheduling.lead._id : "closed"}
