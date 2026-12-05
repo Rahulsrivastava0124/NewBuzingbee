@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage, { legalMetadata, type LegalSection } from "@/components/LegalPage";
+import PaymentDisclosure from "@/components/PaymentDisclosure";
 import { SITE_CONFIG } from "@/lib/constants";
 
 const PATH = "/terms-and-conditions";
@@ -21,8 +22,9 @@ const sections: LegalSection[] = [
         engaging {SITE_CONFIG.name} (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;) for any service, you
         agree to these Terms &amp; Conditions, our{" "}
         <Link href="/privacy-policy">Privacy Policy</Link>, our{" "}
-        <Link href="/refund-policy">Refund Policy</Link>, and our{" "}
-        <Link href="/cookie-policy">Cookie Policy</Link>. If you do not agree,
+        <Link href="/refund-policy">Refund &amp; Cancellation Policy</Link>,
+        our <Link href="/shipping-policy">Shipping &amp; Delivery Policy</Link>,
+        and our <Link href="/cookie-policy">Cookie Policy</Link>. If you do not agree,
         please do not use the Website or our services.
       </p>
     ),
@@ -51,6 +53,40 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    id: "scope-deliverables",
+    title: "Project scope and deliverables",
+    body: (
+      <>
+        <p>
+          The Project Agreement lists what we will deliver (for example
+          designs, pages, a live website or store, campaign setups, automation
+          workflows, reports, or source files), the milestones, and the
+          expected dates. Anything not listed there is outside the scope.
+        </p>
+        <p>
+          All our deliverables are digital. We deliver them by email, shared
+          drive links, access to your accounts, or by publishing them to your
+          website, store, or platform, as explained in our{" "}
+          <Link href="/shipping-policy">Shipping &amp; Delivery Policy</Link>.
+          A deliverable counts as accepted when you approve it in writing, or
+          if you raise no specific issues within 7 days of delivery.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "our-responsibilities",
+    title: "Our responsibilities",
+    body: (
+      <ul>
+        <li>Carry out the agreed work with reasonable skill and care, using qualified people.</li>
+        <li>Keep you updated on progress and tell you early about anything that may affect the timeline.</li>
+        <li>Fix defects in our own work that you report within the support period stated in the Project Agreement.</li>
+        <li>Treat your data and account access as described in our <Link href="/privacy-policy">Privacy Policy</Link>.</li>
+      </ul>
+    ),
+  },
+  {
     id: "client-responsibilities",
     title: "Your responsibilities",
     body: (
@@ -74,6 +110,11 @@ const sections: LegalSection[] = [
         <li>Third-party costs, such as domains, hosting, paid plugins, stock media, and advertising spend on Google, Meta, or other platforms, are separate from our fees and are paid by you unless the Project Agreement includes them.</li>
       </ul>
     ),
+  },
+  {
+    id: "payment-collection",
+    title: "How payments are collected",
+    body: <PaymentDisclosure />,
   },
   {
     id: "revisions",
@@ -173,7 +214,7 @@ const sections: LegalSection[] = [
         immediately if the other party seriously breaches these terms and does
         not fix the breach within 7 days of being told. You will pay for all
         work done up to the end date. Refunds, if any, follow our{" "}
-        <Link href="/refund-policy">Refund Policy</Link>.
+        <Link href="/refund-policy">Refund &amp; Cancellation Policy</Link>.
       </p>
     ),
   },
@@ -194,7 +235,9 @@ const sections: LegalSection[] = [
     body: (
       <p>
         These terms are governed by the laws of India. We will first try to
-        resolve any dispute through good-faith discussion. If that fails, the
+        resolve any dispute through good-faith discussion, as described in
+        our <Link href="/grievance-policy">Contact &amp; Grievance Policy</Link>.
+        If that fails, the
         courts at Kolkata, West Bengal will have exclusive jurisdiction.
       </p>
     ),
@@ -216,7 +259,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms & Conditions"
-      lastUpdated="25 November 2026"
+      lastUpdated="5 December 2026"
       currentHref={PATH}
       intro={
         <p>

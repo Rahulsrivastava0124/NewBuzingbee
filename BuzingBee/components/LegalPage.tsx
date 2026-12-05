@@ -9,9 +9,11 @@ export type LegalSection = {
 };
 
 export const LEGAL_LINKS = [
-  { label: "Terms & Conditions", href: "/terms-and-conditions" },
   { label: "Privacy Policy", href: "/privacy-policy" },
-  { label: "Refund Policy", href: "/refund-policy" },
+  { label: "Terms & Conditions", href: "/terms-and-conditions" },
+  { label: "Refund & Cancellation Policy", href: "/refund-policy" },
+  { label: "Shipping & Delivery Policy", href: "/shipping-policy" },
+  { label: "Contact & Grievance Policy", href: "/grievance-policy" },
   { label: "Cookie Policy", href: "/cookie-policy" },
 ];
 

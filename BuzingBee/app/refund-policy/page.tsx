@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage, { legalMetadata, type LegalSection } from "@/components/LegalPage";
+import PaymentDisclosure from "@/components/PaymentDisclosure";
 import { SITE_CONFIG } from "@/lib/constants";
 
 const PATH = "/refund-policy";
@@ -24,6 +25,31 @@ const sections: LegalSection[] = [
         Project Agreement you sign with us. If your Project Agreement has
         different refund terms, those apply.
       </p>
+    ),
+  },
+  {
+    id: "payments",
+    title: "How payments are collected",
+    body: <PaymentDisclosure />,
+  },
+  {
+    id: "milestones",
+    title: "Advance and milestone payments",
+    body: (
+      <>
+        <p>
+          Most projects start with an advance payment, and the balance is
+          split into milestone payments tied to stages such as design
+          approval, development, and go-live. The amounts and milestones are
+          set out in your Project Agreement or invoice.
+        </p>
+        <p>
+          Each milestone payment covers the work for that stage. Once a
+          milestone is delivered and approved, the payment for it is not
+          refundable. Payments for milestones that have not started yet are
+          refundable if you cancel, as explained below.
+        </p>
+      </>
     ),
   },
   {
@@ -114,7 +140,7 @@ export default function RefundPolicyPage() {
   return (
     <LegalPage
       title="Refund & Cancellation Policy"
-      lastUpdated="25 November 2026"
+      lastUpdated="5 December 2026"
       currentHref={PATH}
       intro={
         <p>

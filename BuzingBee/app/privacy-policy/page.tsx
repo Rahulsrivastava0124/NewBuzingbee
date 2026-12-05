@@ -7,7 +7,7 @@ const PATH = "/privacy-policy";
 
 export const metadata: Metadata = legalMetadata(
   "Privacy Policy",
-  "How BuzingBee collects, uses, stores, and protects personal information shared through our website, forms, chat assistant, and services.",
+  "How BuzingBee collects, uses, stores, and protects personal information shared through our website, forms, chat assistant, payments, and services.",
   PATH,
 );
 
@@ -86,7 +86,7 @@ const sections: LegalSection[] = [
         <p>We do not sell or rent your personal information. We share it only with:</p>
         <ul>
           <li><strong>Service providers</strong> that help us run the business: cloud hosting and database providers, email delivery services, WhatsApp/SMS messaging providers for OTPs, Cloudflare for bot protection, and the automation and AI services that power our chat assistant.</li>
-          <li><strong>Payment providers</strong> and banks, when you pay an invoice.</li>
+          <li><strong>Payment providers</strong> such as PhonePe or other authorised payment gateways, and banks, when you pay an invoice. They process your payment details under their own security standards; we never see or store your card number, CVV, UPI PIN, or net-banking password.</li>
           <li><strong>Authorities</strong>, when required by law or to protect our rights or the safety of others.</li>
         </ul>
         <p>
@@ -98,12 +98,32 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    id: "payments",
+    title: "Payments and payment data",
+    body: (
+      <>
+        <p>
+          Online payments on {SITE_CONFIG.name} are processed by PhonePe and
+          other RBI-authorised payment gateways. When you pay an invoice, you
+          enter your card, UPI, or net-banking details directly on the payment
+          gateway&apos;s secure, PCI-DSS compliant systems.
+        </p>
+        <ul>
+          <li>We <strong>never see, collect, or store</strong> your card number, CVV, card expiry, UPI PIN, or net-banking password. These are handled only by the payment gateway and your bank.</li>
+          <li>We store only what we need for accounting and support: your billing name and address, GST number (if any), the invoice number, the payment amount, the transaction reference or order ID returned by the gateway, and whether the payment succeeded or failed.</li>
+          <li>The payment gateway processes your payment information under its own privacy policy and terms, and shares with us only the transaction result and reference, not your full payment credentials.</li>
+          <li>Refunds and cancellations are handled under our <Link href="/refund-policy">Refund &amp; Cancellation Policy</Link>; refunds are returned to the original payment method through the same gateway.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
     id: "retention",
     title: "How long we keep it",
     body: (
       <ul>
         <li>Enquiries and lead records: up to 24 months after our last contact, unless you become a client.</li>
-        <li>Client and billing records: as long as required by Indian tax and accounting law (usually 8 years).</li>
+        <li>Client, billing, and payment transaction records (invoice number, amount, gateway reference): as long as required by Indian tax and accounting law (usually 8 years).</li>
         <li>OTP codes: deleted automatically after they expire.</li>
         <li>Page-view statistics: kept in aggregated form.</li>
       </ul>
@@ -173,7 +193,9 @@ const sections: LegalSection[] = [
         For any privacy concern or complaint, contact our Grievance Officer at{" "}
         <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a> or{" "}
         <a href={`tel:${SITE_CONFIG.phone}`}>{SITE_CONFIG.phone}</a>,{" "}
-        {SITE_CONFIG.workingHours}.
+        {SITE_CONFIG.workingHours}. Our{" "}
+        <Link href="/grievance-policy">Contact &amp; Grievance Policy</Link>{" "}
+        explains how complaints are handled and how long we take to resolve them.
       </p>
     ),
   },
@@ -194,7 +216,7 @@ export default function PrivacyPolicyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      lastUpdated="25 November 2026"
+      lastUpdated="5 December 2026"
       currentHref={PATH}
       intro={
         <p>

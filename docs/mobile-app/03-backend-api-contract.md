@@ -1,0 +1,113 @@
+# BuzingBee Field App — Backend API Contract
+
+New endpoints on your existing Express/Mongoose backend. Reuse conventions: `{ success,
+message, ... }`, `protectAdmin` + `requireCrm`, `storageService` (R2), `Counter`,
+`utils/validate`. Calls are **device SIM** calls; the app captures call-log rows + recording
+files and syncs them. Mount under **`/api/mobile`**.
+
+**Headers**
+```
+Authorization: Bearer <jwt>
+X-BB-Device-Id: <deviceId>
+X-BB-Client: android
+```
+**Envelope:** ok → `{ success:true, ... }`; error → `{ success:false, message, fields? }`
+(`utils/respond.js` sketch). Auth fail → 401 (`authMiddleware`).
+
+---
+
+## 0. Auth
+### `POST /api/admin/login` *(exists)* → JWT.
+### `POST /api/mobile/session/refresh` *(NEW, optional)* — fresh JWT; verify signature +
+`passwordChangedAt` (like `adminForToken`); single-flight on client. Res `{ success, token }`.
+
+## 1. Device
+### `POST /api/mobile/devices/register`
+`{ deviceId, model, osVersion, appVersion, fcmToken, mdmEnrolled }` → upsert `Device` for
+`req.admin.id`. Res `{ success, device:{ id, revoked } }`. Revoked → 403.
+### `POST /api/mobile/devices/consent`
+`{ accepted:true }` → `Device.consentRecordingAt = now`. Recording upload rejected without it.
+
+## 2. Leads *(reuse + paging)*
+### `GET /api/mobile/leads?cursor=&limit=&followUp=due` — scope/filters as web `getLeads`,
+cursor-paged. Res `{ success, leads, nextCursor }`.
+### `GET /api/mobile/leads/:id` *(reuse `getLead`)* — detail + `activities`.
+### `POST /api/mobile/leads/:id/outcome`
+`{ outcome, note?, stage?, nextFollowUpAt?, callRecordId? }` → append `call` activity + patch
+fields; link `CallRecord` if given. Res `{ success, lead }`.
+
+## 3. Call-log sync  ⭐
+### `POST /api/mobile/call-logs`
+Bulk-push newly discovered SIM call-log rows. **Idempotent** (unique `{device,sourceCallId}`).
+- **Req:**
+```json
+{ "rows": [
+  { "sourceCallId":"4412", "phone":"+9199...", "direction":"outbound",
+    "startedAt":"2026-12-05T10:15:00Z", "durationSec":92, "simId":"sim1" } ] }
+```
+  Cap length (e.g. 200), like `importLeads`.
+- **Server:** per row → `phoneLast10` → match `Lead` (last-10, scoped) → upsert `CallRecord`
+  (skip if `{device,sourceCallId}` exists) → if matched, append `call` activity to the lead.
+- **Res (ledger-style, mirrors `importLeads`):**
+```json
+{ "success":true, "created":7, "duplicates":3, "matched":5, "unmatched":2,
+  "results":[ { "sourceCallId":"4412", "callRecordId":"...", "leadId":"BB013", "matched":true } ] }
+```
+
+## 4. Recording upload (presigned → R2)
+### `POST /api/mobile/recordings/presign`
+- **Req:** `{ callRecordId, contentType, bytes }` (e.g. `audio/mpeg`, `audio/aac`, `audio/mp4`)
+- **Guards:** device consent set; `callRecordId` belongs to this device/admin; `bytes` under
+  cap (e.g. 50 MB); contentType in audio allow-list.
+- **Server:** `getSignedUrl(PutObjectCommand)`, key `recordings/<admin>/<callRecordId>.<ext>`.
+- **Res:** `{ success, key, url, expiresIn:300 }`
+### Client `PUT`s the audio file straight to `url` (R2), no auth header.
+### `POST /api/mobile/recordings/confirm`
+- **Req:** `{ callRecordId, key }`
+- **Server:** `HeadObject` (exists + size), create `Recording`, set `CallRecord.recording`.
+  Reject if consent unset → 403.
+- **Res:** `{ success, recordingId }`
+### `GET /api/mobile/recordings/:id/url` — signed R2 GET for playback (scope-checked).
+Res `{ success, url, expiresIn }`.
+
+## 5. Recent calls + convert
+### `GET /api/mobile/calls?cursor=&limit=&unmatched=1`
+The **number list**. Res:
+```json
+{ "success":true, "nextCursor":"...",
+  "calls":[ { "id":"...", "direction":"inbound", "phone":"+9199...", "startedAt":"...",
+     "durationSec":64, "lead":{ "id":"...","leadId":"BB013","businessName":"Acme" }|null,
+     "recording":{ "id":"...","ready":true }|null } ] }
+```
+`unmatched=1` → only `lead:null` rows (drives the **Convert to lead** button).
+### `POST /api/mobile/leads/from-call`
+- **Req:** `{ phone, callRecordId?, businessName?, contactPerson? }`
+- **Server:** create `Lead` (`leadId = BB### via nextSequence`, owner = `req.admin.id`); if
+  `callRecordId`, set `CallRecord.lead` + mirror its `call` activity onto the new lead.
+- **Res:** `{ success, lead }` → the call row flips from "Unknown" to this lead.
+
+## 6. Push (optional)
+Assigned-lead / follow-up-due → FCM to `Device.fcmToken`. `POST /api/mobile/calls/:id/ack`
+`{ status }` for pushed call tasks (phase 3).
+
+## 7. Indexes
+```
+Device:     { admin:1, deviceId:1 } unique
+CallRecord: { device:1, sourceCallId:1 } unique   // idempotency
+CallRecord: { admin:1, startedAt:-1 }             // recent-calls list
+CallRecord: { phoneLast10:1 }                     // lead matching
+CallRecord: { lead:1 }                            // unmatched filter: { lead:null }
+Recording:  { call:1 } unique
+```
+
+## 8. Files to add (your repo naming)
+```
+routes/mobileRoutes.js
+controllers/mobileController.js  (or deviceController / callController / recordingController)
+models/Device.js  models/CallRecord.js  models/Recording.js
+services/storageService.js       # + presignUpload / confirmUpload / getObject signed-url (sketch #1)
+utils/respond.js  utils/paginate.js
+controllers/*.check.js            # add to `npm test`, your existing style
+```
+Config/env: business constants only; no telephony keys needed for SIM calls. Recording
+retention + R2 bucket/prefix via `config.js` + `.env` (R2 already configured).

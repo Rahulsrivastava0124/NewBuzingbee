@@ -36,6 +36,9 @@ import BrandMark from "../../components/Brand";
 import DateField from "../../components/DateField";
 import companyStamp from "../../assets/invoice-stamp.png";
 
+// Public site hosting the legal policies linked from the invoice footer
+const SITE_URL = "https://buzingbee.com";
+
 function SumRow({ label, value, strong, color }) {
   return (
     <Stack direction="row" sx={{ justifyContent: "space-between" }}>
@@ -253,7 +256,7 @@ export default function InvoiceDetails() {
   };
   const stampTilt = pick(-16, 10, 0);
   const stampRight = pick(24, 38, 3); // % from the right edge: between the details and the QR
-  const stampLift = pick(0, 22, 6); // px above the last line
+  const stampLift = pick(0, 22, 6); // px above the closing row's last line
   const stamp = (
     <Box
       component="img"
@@ -262,7 +265,7 @@ export default function InvoiceDetails() {
       sx={{
         position: "absolute",
         right: `${stampRight}%`,
-        bottom: { xs: 20 + stampLift, sm: 40 + stampLift },
+        bottom: stampLift,
         width: 112,
         height: 112,
         transform: `rotate(${stampTilt}deg)`,
@@ -271,7 +274,6 @@ export default function InvoiceDetails() {
         mixBlendMode: "multiply",
         opacity: 0.92,
         "@media print": {
-          bottom: stampLift,
           width: 100,
           height: 100,
           printColorAdjust: "exact",
@@ -553,39 +555,59 @@ export default function InvoiceDetails() {
           </Stack>
         )}
 
-        {/* Closing row: footer note and terms on the left, the company stamp on the right,
-            so the stamp shares the last lines of the page instead of starting a new one */}
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={3}
-          sx={{
-            mt: 4,
-            justifyContent: "space-between",
-            alignItems: { sm: "flex-end" },
-            breakInside: "avoid",
-            "@media print": { mt: 2, flexDirection: "row", alignItems: "flex-end" },
-          }}
-        >
-          <Box sx={{ minWidth: 0, flex: 1 }}>
-            {(invoice.notes || invoice.terms) && (
-              <Box>
-                {invoice.notes && <Typography sx={{ mb: 1 }}>{invoice.notes}</Typography>}
-                {invoice.terms && (
-                  <Typography variant="body2" color="text.secondary">
-                    {invoice.terms}
-                  </Typography>
-                )}
-              </Box>
-            )}
-            {company.invoiceFooter && (
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 2, whiteSpace: "pre-line" }}>
-                {company.invoiceFooter}
-              </Typography>
-            )}
-          </Box>
+        {/* The stamp is placed against this box, so the legal note below stays clear of it */}
+        <Box sx={{ position: "relative" }}>
+          {/* Closing row: footer note and terms on the left, the company stamp on the right,
+              so the stamp shares the last lines of the page instead of starting a new one */}
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={3}
+            sx={{
+              mt: 4,
+              justifyContent: "space-between",
+              alignItems: { sm: "flex-end" },
+              breakInside: "avoid",
+              "@media print": { mt: 2, flexDirection: "row", alignItems: "flex-end" },
+            }}
+          >
+            <Box sx={{ minWidth: 0, flex: 1 }}>
+              {(invoice.notes || invoice.terms) && (
+                <Box>
+                  {invoice.notes && <Typography sx={{ mb: 1 }}>{invoice.notes}</Typography>}
+                  {invoice.terms && (
+                    <Typography variant="body2" color="text.secondary">
+                      {invoice.terms}
+                    </Typography>
+                  )}
+                </Box>
+              )}
+              {company.invoiceFooter && (
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 2, whiteSpace: "pre-line" }}>
+                  {company.invoiceFooter}
+                </Typography>
+              )}
+            </Box>
 
-        </Stack>
-        {stamp}
+          </Stack>
+          {stamp}
+        </Box>
+        {/* Payment-gateway (PhonePe) disclosure; personal clients pay their admin, not BuzingBee.
+            Below the stamp's row so the stamp never covers it */}
+        {!invoice.client?.personal && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            component="p"
+            sx={{ display: "block", mt: 3, "& a": { color: "inherit" }, "@media print": { mt: 2 } }}
+          >
+            Payment is collected by BuzingBee for its own digital services and may be processed
+            through PhonePe or other authorised payment gateways. By paying, you agree to our{" "}
+            <a href={`${SITE_URL}/terms-and-conditions`}>Terms &amp; Conditions</a> and{" "}
+            <a href={`${SITE_URL}/privacy-policy`}>Privacy Policy</a>. Refunds follow our Refund
+            &amp; Cancellation Policy:{" "}
+            <a href={`${SITE_URL}/refund-policy`}>buzingbee.com/refund-policy</a>.
+          </Typography>
+        )}
       </Paper>
 
       <Paper className="no-print" sx={{ mt: 3 }}>

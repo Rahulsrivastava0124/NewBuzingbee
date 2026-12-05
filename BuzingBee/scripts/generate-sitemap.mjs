@@ -38,6 +38,8 @@ const STATIC_ROUTES = [
   { path: "/terms-and-conditions", changefreq: "yearly", priority: "0.3" },
   { path: "/privacy-policy", changefreq: "yearly", priority: "0.3" },
   { path: "/refund-policy", changefreq: "yearly", priority: "0.3" },
+  { path: "/shipping-policy", changefreq: "yearly", priority: "0.3" },
+  { path: "/grievance-policy", changefreq: "yearly", priority: "0.3" },
   { path: "/cookie-policy", changefreq: "yearly", priority: "0.3" },
 ];
 
