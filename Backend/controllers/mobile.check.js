@@ -96,7 +96,7 @@ const fakeRes = () => {
 
   // ---- every route handler is wired ----
   for (const name of [
-    "registerDevice", "setConsent", "getLeads", "getLead", "logOutcome",
+    "registerDevice", "setConsent", "getLeads", "getLead", "createLead", "logOutcome",
     "syncCallLogs", "getCalls", "convertCallToLead",
     "presignRecording", "confirmRecording", "getRecordingUrl",
   ]) {

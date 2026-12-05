@@ -5,6 +5,7 @@ const CallRecord = require("../models/CallRecord");
 const Recording = require("../models/Recording");
 const { nextSequence } = require("../models/Counter");
 const { pageByIdDesc } = require("../utils/paginate");
+const { escapeRegex } = require("../utils/validate");
 const { ok, created, bad, notFound, forbidden, fail } = require("../utils/respond");
 const {
   presignUpload,
@@ -86,11 +87,16 @@ const endOfToday = () => {
 
 const getLeads = async (req, res) => {
   try {
-    const { temperature, stage, followUp, cursor, limit } = req.query;
+    const { temperature, stage, followUp, cursor, limit, q } = req.query;
     const filter = { ...leadScope(req) };
     if (temperature) filter.temperature = temperature;
     if (stage) filter.stage = stage;
     if (followUp === "due") filter.nextFollowUpAt = { $ne: null, $lte: endOfToday() };
+    const term = String(q || "").trim();
+    if (term) {
+      const rx = new RegExp(escapeRegex(term), "i");
+      filter.$or = [{ businessName: rx }, { contactPerson: rx }, { phone: rx }, { leadId: rx }];
+    }
 
     const { items, nextCursor } = await pageByIdDesc(Lead, filter, {
       cursor,
@@ -268,6 +274,31 @@ const getCalls = async (req, res) => {
   }
 };
 
+// Create a lead manually from the app.
+const createLead = async (req, res) => {
+  try {
+    const { businessName, contactPerson, phone, email, source } = req.body || {};
+    if (!String(businessName || "").trim()) return bad(res, "Business name is required", { businessName: "Required" });
+
+    const lead = new Lead({
+      businessName: String(businessName).trim(),
+      contactPerson: String(contactPerson || "").trim(),
+      phone: String(phone || "").trim(),
+      email: String(email || "").trim(),
+      source: String(source || "field").trim(),
+      owner: req.admin.id,
+      createdBy: req.admin.id,
+    });
+    await lead.validate();
+    lead.leadId = `BB${String(await nextSequence("lead")).padStart(3, "0")}`;
+    await lead.save();
+    await lead.populate("owner", "username");
+    return created(res, { lead });
+  } catch (error) {
+    return fail(res, "Failed to create lead", error);
+  }
+};
+
 // Create a lead from an unknown number and back-link the call.
 const convertCallToLead = async (req, res) => {
   try {
@@ -391,6 +422,7 @@ module.exports = {
   setConsent,
   getLeads,
   getLead,
+  createLead,
   logOutcome,
   syncCallLogs,
   getCalls,

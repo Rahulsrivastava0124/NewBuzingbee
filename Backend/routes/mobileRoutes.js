@@ -14,6 +14,7 @@ router.post("/devices/consent", m.setConsent);
 
 // Leads (cursor-paged)
 router.get("/leads", m.getLeads);
+router.post("/leads", m.createLead);
 router.get("/leads/:id", m.getLead);
 router.post("/leads/:id/outcome", m.logOutcome);
 router.post("/leads/from-call", m.convertCallToLead);

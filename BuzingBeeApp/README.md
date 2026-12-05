@@ -40,12 +40,13 @@ prod at `https://api.buzingbee.com/api`. See `src/api/client.ts` (`API_BASE_URL`
 - `src/device.ts` — persistent device id (Keychain), register on login/startup, consent.
 - `src/types.ts` — shared types mirroring the backend.
 - `src/App.tsx` — navigation + react-query provider; routes to Consent until it's accepted.
-- `src/screens/` — Login, Consent, LeadList (+ Sign out), LeadDetail (+ call history),
-  RecentCalls (with **Convert to lead**).
+- `src/screens/` — Login, Consent, LeadList (search + Sign out + New lead), NewLead,
+  LeadDetail (+ call history), RecentCalls (with **Convert to lead**), SyncStatus.
 
 ### Flow
 Login → register device (`/mobile/devices/register`) → if no recording consent, Consent
-screen (`/mobile/devices/consent`) → Leads. Lead detail logs outcomes and shows that lead's
+screen (`/mobile/devices/consent`) → Leads. Leads list shows follow-ups due, with a search box
+(name / phone / lead ID) and **+ New lead**. Lead detail logs outcomes and shows that lead's
 captured calls. Recent Calls lists all captured calls; unknown numbers get **Convert to lead**.
 
 ## Phase 2 — native capture core (Android/Kotlin)

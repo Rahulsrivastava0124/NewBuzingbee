@@ -11,12 +11,14 @@ import LeadListScreen from "./screens/LeadListScreen";
 import LeadDetailScreen from "./screens/LeadDetailScreen";
 import RecentCallsScreen from "./screens/RecentCallsScreen";
 import SyncStatusScreen from "./screens/SyncStatusScreen";
+import NewLeadScreen from "./screens/NewLeadScreen";
 
 export type RootStackParamList = {
   Login: undefined;
   Consent: undefined;
   Leads: undefined;
   LeadDetail: { id: string };
+  NewLead: undefined;
   RecentCalls: undefined;
   SyncStatus: undefined;
 };
@@ -65,6 +67,7 @@ export default function App() {
           <Stack.Screen name="Consent" component={ConsentScreen} options={{ headerShown: false }} />
           <Stack.Screen name="Leads" component={LeadListScreen} options={{ title: "My Leads" }} />
           <Stack.Screen name="LeadDetail" component={LeadDetailScreen} options={{ title: "Lead" }} />
+          <Stack.Screen name="NewLead" component={NewLeadScreen} options={{ title: "New Lead" }} />
           <Stack.Screen name="RecentCalls" component={RecentCallsScreen} options={{ title: "Recent Calls" }} />
           <Stack.Screen name="SyncStatus" component={SyncStatusScreen} options={{ title: "Sync Status" }} />
         </Stack.Navigator>

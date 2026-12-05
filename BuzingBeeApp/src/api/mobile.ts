@@ -22,15 +22,23 @@ export const giveConsent = () =>
   });
 
 // ---- Leads ----
-export const listLeads = (params: { cursor?: string; limit?: number; followUp?: "due"; stage?: string; temperature?: string } = {}) => {
-  const q = new URLSearchParams();
-  Object.entries(params).forEach(([k, v]) => v != null && q.append(k, String(v)));
-  const qs = q.toString();
+export const listLeads = (params: { cursor?: string; limit?: number; followUp?: "due"; stage?: string; temperature?: string; q?: string } = {}) => {
+  const sp = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => v != null && v !== "" && sp.append(k, String(v)));
+  const qs = sp.toString();
   return api<{ success: true; leads: Lead[]; nextCursor: string | null }>(`/mobile/leads${qs ? `?${qs}` : ""}`);
 };
 
 export const getLead = (id: string) =>
   api<{ success: true; lead: Lead }>(`/mobile/leads/${id}`);
+
+export const createLead = (body: {
+  businessName: string;
+  contactPerson?: string;
+  phone?: string;
+  email?: string;
+  source?: string;
+}) => api<{ success: true; lead: Lead }>("/mobile/leads", { method: "POST", body });
 
 export const logOutcome = (
   id: string,

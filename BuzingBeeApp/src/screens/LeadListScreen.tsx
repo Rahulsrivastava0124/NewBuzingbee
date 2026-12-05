@@ -1,5 +1,5 @@
-import React, { useLayoutEffect } from "react";
-import { View, Text, FlatList, Pressable, Linking, Alert, StyleSheet, ActivityIndicator } from "react-native";
+import React, { useLayoutEffect, useState, useEffect } from "react";
+import { View, Text, TextInput, FlatList, Pressable, Linking, Alert, StyleSheet, ActivityIndicator } from "react-native";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../App";
@@ -18,11 +18,22 @@ const TEMP_COLOR: Record<string, string> = {
 };
 
 export default function LeadListScreen({ navigation }: Props) {
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState(""); // debounced
+
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } =
     useInfiniteQuery({
-      queryKey: ["leads", "due"],
+      queryKey: ["leads", query || "due"],
       initialPageParam: undefined as string | undefined,
-      queryFn: ({ pageParam }) => listLeads({ followUp: "due", cursor: pageParam, limit: 30 }),
+      queryFn: ({ pageParam }) =>
+        query
+          ? listLeads({ q: query, cursor: pageParam, limit: 30 })
+          : listLeads({ followUp: "due", cursor: pageParam, limit: 30 }),
       getNextPageParam: (last) => last.nextCursor ?? undefined,
     });
 
@@ -86,7 +97,18 @@ export default function LeadListScreen({ navigation }: Props) {
 
   return (
     <View style={{ flex: 1 }}>
+      <TextInput
+        style={styles.search}
+        placeholder="Search name, phone, lead ID…"
+        value={search}
+        onChangeText={setSearch}
+        autoCapitalize="none"
+        clearButtonMode="while-editing"
+      />
       <View style={styles.links}>
+        <Pressable onPress={() => navigation.navigate("NewLead")}>
+          <Text style={styles.callsLinkText}>+ New lead</Text>
+        </Pressable>
         <Pressable onPress={() => navigation.navigate("SyncStatus")}>
           <Text style={styles.callsLinkText}>Sync status</Text>
         </Pressable>
@@ -102,7 +124,8 @@ export default function LeadListScreen({ navigation }: Props) {
         onEndReachedThreshold={0.4}
         onRefresh={refetch}
         refreshing={false}
-        ListEmptyComponent={<Text style={styles.empty}>No follow-ups due. 🎉</Text>}
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={<Text style={styles.empty}>{query ? "No matches." : "No follow-ups due. 🎉"}</Text>}
         ListFooterComponent={isFetchingNextPage ? <ActivityIndicator style={{ margin: 16 }} /> : null}
       />
     </View>
@@ -119,6 +142,7 @@ const styles = StyleSheet.create({
   stage: { fontSize: 12, color: "#888" },
   call: { backgroundColor: "#e08a2a", borderRadius: 8, paddingVertical: 8, paddingHorizontal: 16 },
   callText: { color: "#fff", fontWeight: "700" },
+  search: { margin: 12, marginBottom: 0, borderWidth: 1, borderColor: "#ddd", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15 },
   links: { flexDirection: "row", justifyContent: "space-between", padding: 12 },
   callsLinkText: { color: "#e08a2a", fontWeight: "600" },
   empty: { textAlign: "center", color: "#888", marginTop: 48 },
