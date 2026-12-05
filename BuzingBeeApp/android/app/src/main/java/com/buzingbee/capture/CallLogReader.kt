@@ -1,0 +1,88 @@
+package com.buzingbee.capture
+
+import android.content.Context
+import android.database.Cursor
+import android.provider.CallLog
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** A captured call-log row, shaped for POST /api/mobile/call-logs. */
+data class CallRow(
+    val sourceCallId: String,
+    val phone: String,
+    val direction: String, // "outbound" | "inbound" | "missed"
+    val startedAtMs: Long,
+    val durationSec: Int,
+    val simId: String,
+)
+
+/**
+ * Reads the device call log past a high-water mark. Requires READ_CALL_LOG.
+ * On a managed device the MDM grants this permission silently.
+ */
+object CallLogReader {
+
+    private val PROJECTION = arrayOf(
+        CallLog.Calls._ID,
+        CallLog.Calls.NUMBER,
+        CallLog.Calls.TYPE,
+        CallLog.Calls.DATE,
+        CallLog.Calls.DURATION,
+        CallLog.Calls.PHONE_ACCOUNT_ID,
+    )
+
+    fun readSince(ctx: Context, sinceMs: Long, limit: Int = 200): List<CallRow> {
+        val rows = ArrayList<CallRow>()
+        val selection = "${CallLog.Calls.DATE} > ?"
+        val args = arrayOf(sinceMs.toString())
+        val order = "${CallLog.Calls.DATE} ASC LIMIT $limit"
+
+        val cursor: Cursor = ctx.contentResolver.query(
+            CallLog.Calls.CONTENT_URI, PROJECTION, selection, args, order,
+        ) ?: return rows
+
+        cursor.use { c ->
+            val idIdx = c.getColumnIndexOrThrow(CallLog.Calls._ID)
+            val numIdx = c.getColumnIndexOrThrow(CallLog.Calls.NUMBER)
+            val typeIdx = c.getColumnIndexOrThrow(CallLog.Calls.TYPE)
+            val dateIdx = c.getColumnIndexOrThrow(CallLog.Calls.DATE)
+            val durIdx = c.getColumnIndexOrThrow(CallLog.Calls.DURATION)
+            val simIdx = c.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
+            while (c.moveToNext()) {
+                rows.add(
+                    CallRow(
+                        sourceCallId = c.getLong(idIdx).toString(),
+                        phone = c.getString(numIdx) ?: "",
+                        direction = directionOf(c.getInt(typeIdx)),
+                        startedAtMs = c.getLong(dateIdx),
+                        durationSec = c.getInt(durIdx),
+                        simId = if (simIdx >= 0) (c.getString(simIdx) ?: "") else "",
+                    ),
+                )
+            }
+        }
+        return rows
+    }
+
+    private fun directionOf(type: Int): String = when (type) {
+        CallLog.Calls.OUTGOING_TYPE -> "outbound"
+        CallLog.Calls.MISSED_TYPE, CallLog.Calls.REJECTED_TYPE -> "missed"
+        else -> "inbound" // INCOMING_TYPE and the rest
+    }
+
+    fun toJson(rows: List<CallRow>): JSONArray {
+        val arr = JSONArray()
+        for (r in rows) {
+            arr.put(
+                JSONObject()
+                    .put("sourceCallId", r.sourceCallId)
+                    .put("phone", r.phone)
+                    .put("direction", r.direction)
+                    .put("startedAt", Iso.format(r.startedAtMs))
+                    .put("durationSec", r.durationSec)
+                    .put("simId", r.simId),
+            )
+        }
+        return arr
+    }
+}

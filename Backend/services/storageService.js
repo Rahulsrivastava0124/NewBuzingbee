@@ -3,7 +3,10 @@ const {
   S3Client,
   PutObjectCommand,
   HeadBucketCommand,
+  HeadObjectCommand,
+  GetObjectCommand,
 } = require("@aws-sdk/client-s3");
+const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
 let r2Client = null;
 
@@ -228,10 +231,117 @@ const uploadLogoAndGetUrl = async (file) => {
   return getPublicUrl(key);
 };
 
+// ---- Presigned uploads (field app: direct-to-R2, server never proxies bytes) ----
+// The caller declares a kind; the server owns the key and the content rules, so
+// a client can never choose where its object lands or overwrite someone else's.
+const S3_UNCONFIGURED = () => {
+  const e = new Error(
+    `Object storage (R2) is not configured. Missing: ${getMissingR2ConfigFields().join(", ")}.`,
+  );
+  e.status = 503;
+  return e;
+};
+const bad = (message) => Object.assign(new Error(message), { status: 400 });
+
+const EXT_BY_TYPE = {
+  "audio/mpeg": "mp3",
+  "audio/mp4": "m4a",
+  "audio/aac": "aac",
+  "audio/amr": "amr",
+  "audio/ogg": "ogg",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+};
+
+const UPLOAD_KINDS = {
+  recording: {
+    folder: "recordings",
+    maxBytes: 50 * 1024 * 1024,
+    types: Object.keys(EXT_BY_TYPE),
+  },
+};
+
+const extFor = (contentType) => EXT_BY_TYPE[contentType] || "bin";
+
+// Build the object key the client will PUT to. `scope` groups by admin so keys
+// are tidy and listable per user; `ref` is a stable id (the CallRecord id).
+const buildUploadKey = (kind, scope, ref, contentType) => {
+  const rule = UPLOAD_KINDS[kind];
+  const safeScope = String(scope || "misc").replace(/[^a-zA-Z0-9_-]/g, "");
+  const safeRef = String(ref || Date.now()).replace(/[^a-zA-Z0-9_-]/g, "");
+  return `${rule.folder}/${safeScope}/${safeRef}.${extFor(contentType)}`;
+};
+
+// Returns { key, url, publicUrl } where url is a short-lived PUT url. The client
+// MUST send the same Content-Type it declared here (the signature binds it).
+const presignUpload = async ({ kind, scope, ref, contentType, bytes }) => {
+  const rule = UPLOAD_KINDS[kind];
+  if (!rule) throw bad("Unknown upload kind");
+  if (!rule.types.includes(contentType)) {
+    throw bad(`${kind} must be one of: ${rule.types.join(", ")}`);
+  }
+  if (bytes != null && Number(bytes) > rule.maxBytes) {
+    throw bad(`${kind} exceeds the ${Math.round(rule.maxBytes / 1048576)} MB limit`);
+  }
+  if (!isR2Configured()) throw S3_UNCONFIGURED();
+
+  const key = buildUploadKey(kind, scope, ref, contentType);
+  const url = await getSignedUrl(
+    getR2Client(),
+    new PutObjectCommand({ Bucket: getR2Bucket(), Key: key, ContentType: contentType }),
+    { expiresIn: 300 },
+  );
+  return { key, url, publicUrl: getPublicUrl(key), expiresIn: 300 };
+};
+
+// Confirm the object actually landed and matches the kind's rules before any
+// document stores its key. Throws { status:404 } if the client skipped the PUT.
+const confirmUpload = async ({ kind, key }) => {
+  const rule = UPLOAD_KINDS[kind];
+  if (!rule) throw bad("Unknown upload kind");
+  if (!String(key || "").startsWith(`${rule.folder}/`)) throw bad("Key does not match kind");
+  if (!isR2Configured()) throw S3_UNCONFIGURED();
+
+  let head;
+  try {
+    head = await getR2Client().send(
+      new HeadObjectCommand({ Bucket: getR2Bucket(), Key: key }),
+    );
+  } catch (error) {
+    if (error?.name === "NotFound" || error?.$metadata?.httpStatusCode === 404) {
+      throw Object.assign(new Error("Uploaded object not found"), { status: 404 });
+    }
+    throw error;
+  }
+  if (head.ContentLength > rule.maxBytes) throw bad("Uploaded file is too large");
+  return {
+    key,
+    bytes: head.ContentLength || 0,
+    mimeType: head.ContentType || "application/octet-stream",
+    publicUrl: getPublicUrl(key),
+  };
+};
+
+// Short-lived GET url for playback (e.g. a recording in the web admin panel).
+const getSignedReadUrl = async (key, expiresIn = 300) => {
+  if (!isR2Configured()) throw S3_UNCONFIGURED();
+  const url = await getSignedUrl(
+    getR2Client(),
+    new GetObjectCommand({ Bucket: getR2Bucket(), Key: key }),
+    { expiresIn },
+  );
+  return { url, expiresIn };
+};
+
 module.exports = {
   uploadLogoAndGetUrl,
   checkR2Connection,
   getR2StatusSummary,
   isR2Configured,
   uploadBlogImageAndGetUrl,
+  presignUpload,
+  confirmUpload,
+  getSignedReadUrl,
+  UPLOAD_KINDS,
 };
+

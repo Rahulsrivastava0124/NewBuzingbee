@@ -13,12 +13,13 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "test": "node controllers/expenseWalletController.check.js && node controllers/expenseInvoice.check.js && node controllers/loanController.check.js && node utils/billingScope.check.js && node controllers/leadController.check.js && node controllers/adminSecurity.check.js && node controllers/adminOtpLogin.check.js && node controllers/leadAlert.check.js && node controllers/crmAccess.check.js",
+    "test": "node controllers/expenseWalletController.check.js && node controllers/expenseInvoice.check.js && node controllers/loanController.check.js && node utils/billingScope.check.js && node controllers/leadController.check.js && node controllers/adminSecurity.check.js && node controllers/adminOtpLogin.check.js && node controllers/leadAlert.check.js && node controllers/crmAccess.check.js && node controllers/mobile.check.js",
     "lint": "eslint .",
     "check": "node --check index.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.888.0",
+    "@aws-sdk/s3-request-presigner": "^3.1185.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",

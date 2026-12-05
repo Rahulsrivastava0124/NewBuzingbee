@@ -1,0 +1,58 @@
+// Shared types mirroring the backend /api/mobile responses.
+
+export interface Admin {
+  id: string;
+  username: string;
+  role: "super" | "admin" | "team";
+  email?: string;
+  showCrm?: boolean;
+}
+
+export interface Lead {
+  _id: string;
+  leadId: string;
+  businessName: string;
+  contactPerson: string;
+  phone: string;
+  email: string;
+  stage: string;
+  temperature: "hot" | "warm" | "cold" | "not-qualified";
+  nextFollowUpAt: string | null;
+  owner?: { _id: string; username: string } | null;
+  activities?: Activity[];
+}
+
+export interface Activity {
+  _id: string;
+  type: "call" | "message" | "email" | "conversation" | "meeting" | "note";
+  note: string;
+  at: string;
+  byName: string;
+}
+
+export type CallDirection = "outbound" | "inbound" | "missed";
+
+export interface CallRow {
+  id: string;
+  direction: CallDirection;
+  phone: string;
+  startedAt: string;
+  durationSec: number;
+  outcome: string;
+  lead: { id: string; leadId: string; businessName: string } | null;
+  recording: { id: string; ready: boolean } | null;
+}
+
+export interface Page<T> {
+  nextCursor: string | null;
+  items: T[];
+}
+
+export interface CallLogRow {
+  sourceCallId: string;
+  phone: string;
+  direction: CallDirection;
+  startedAt: string; // ISO
+  durationSec: number;
+  simId?: string;
+}

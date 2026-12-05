@@ -26,30 +26,30 @@ const generalSans = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "Digital Marketing Agency in Dhanbad | SEO, Ads & AI – BuzingBee",
+    default: "BuzingBee | Digital Marketing, SEO & AI Automation Agency",
     template: `%s | ${SITE_CONFIG.name}`,
   },
   alternates: {
     canonical: "https://buzingbee.com/",
   },
   description:
-    "Dhanbad's AI-powered digital marketing agency: SEO, Google & Meta ads, websites and WhatsApp automation that bring real leads. Get a free growth audit.",
+    "Get more customers with BuzingBee: high-converting websites, SEO, Google & Meta Ads, AI agents and WhatsApp automation. Let's grow your business.",
   metadataBase: new URL(SITE_CONFIG.url),
   openGraph: {
     type: "website",
     locale: "en_US",
     url: SITE_CONFIG.url,
     siteName: SITE_CONFIG.name,
-    title: "Digital Marketing Agency in Dhanbad | SEO, Ads & AI – BuzingBee",
+    title: "BuzingBee | Digital Marketing, SEO & AI Automation Agency",
     description:
-      "Dhanbad's AI-powered digital marketing agency: SEO, Google & Meta ads, websites and WhatsApp automation that bring real leads. Get a free growth audit.",
+      "Get more customers with BuzingBee: high-converting websites, SEO, Google & Meta Ads, AI agents and WhatsApp automation. Let's grow your business.",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Digital Marketing Agency in Dhanbad | SEO, Ads & AI – BuzingBee",
+    title: "BuzingBee | Digital Marketing, SEO & AI Automation Agency",
     description:
-      "Dhanbad's AI-powered digital marketing agency: SEO, Google & Meta ads, websites and WhatsApp automation that bring real leads. Get a free growth audit.",
+      "Get more customers with BuzingBee: high-converting websites, SEO, Google & Meta Ads, AI agents and WhatsApp automation. Let's grow your business.",
     images: ["/og-image.png"],
   },
   robots: {
@@ -147,7 +147,7 @@ const structuredData = {
       name: SITE_CONFIG.name,
       alternateName: "Buzing Bee",
       url: SITE_CONFIG.url,
-      description: "Digital marketing services and AI services to grow your business online.",
+      description: "Digital marketing, SEO and AI automation to grow your business online.",
       publisher: { "@id": `${SITE_CONFIG.url}/#organization` },
       hasPart: [
         {
@@ -163,10 +163,11 @@ const structuredData = {
           ["Performance Marketing", "/services/performance-marketing"],
           ["AI Automation", "/services/ai-automation"],
           ["Our Services", "/services"],
-          ["Pricing Plans", "/pricing"],
           ["Our Portfolio", "/portfolio"],
-          ["Our Blog", "/blog"],
+          ["About BuzingBee", "/about"],
           ["Contact Us", "/contact"],
+          ["Pricing Plans", "/pricing"],
+          ["Our Blog", "/blog"],
         ].map(([name, path]) => ({
           "@type": ["WebPage", "SiteNavigationElement"],
           "@id": `${SITE_CONFIG.url}${path}#page`,
