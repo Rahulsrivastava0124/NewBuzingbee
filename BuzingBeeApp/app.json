@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "BuzingBee",
+    "slug": "buzingbee-field",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "platforms": [
+      "android"
+    ],
+    "android": {
+      "package": "com.buzingbee",
+      "adaptiveIcon": {
+        "backgroundColor": "#FDF3E7",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "cd2f0e12-3af0-400e-9f2e-d8f8e41db5c9"
+      }
+    }
+  }
+}

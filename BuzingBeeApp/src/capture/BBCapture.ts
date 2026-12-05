@@ -1,7 +1,8 @@
-// JS wrapper over the native BBCapture module (Android). On platforms/builds
-// where the native module isn't present (iOS, or before the native core is
-// added), every call is a safe no-op so the rest of the app still runs.
-import { NativeModules, Platform } from "react-native";
+// JS wrapper over the local Expo module modules/bb-capture (Android). Where the
+// native module isn't present (Expo Go, iOS), every call is a safe no-op so the
+// rest of the app still runs.
+import { requireOptionalNativeModule } from "expo";
+import { Platform } from "react-native";
 
 export interface LedgerStatus {
   pending: number;
@@ -15,9 +16,10 @@ interface BBCaptureNative {
   stop(): Promise<boolean>;
   syncNow(): Promise<LedgerStatus>;
   getLedgerStatus(): Promise<LedgerStatus>;
+  call(phone: string): Promise<boolean>;
 }
 
-const native: BBCaptureNative | undefined = NativeModules.BBCapture;
+const native = requireOptionalNativeModule<BBCaptureNative>("BBCapture") ?? undefined;
 
 export const captureAvailable = Platform.OS === "android" && !!native;
 
@@ -40,5 +42,10 @@ export const BBCapture = {
   async getLedgerStatus(): Promise<LedgerStatus> {
     if (!native) return EMPTY;
     return native.getLedgerStatus();
+  },
+  // Place a call directly (ACTION_CALL). false if unavailable → caller uses the dialer.
+  async call(phone: string): Promise<boolean> {
+    if (!native) return false;
+    return native.call(phone);
   },
 };

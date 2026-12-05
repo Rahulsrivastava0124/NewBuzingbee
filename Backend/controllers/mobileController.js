@@ -87,8 +87,11 @@ const endOfToday = () => {
 
 const getLeads = async (req, res) => {
   try {
-    const { temperature, stage, followUp, cursor, limit, q } = req.query;
+    const { temperature, stage, followUp, cursor, limit, q, mine } = req.query;
     const filter = { ...leadScope(req) };
+    // mine=1: only leads assigned to the signed-in user, for every role
+    // (managers otherwise see everyone's leads).
+    if (mine === "1") filter.owner = req.admin.id;
     if (temperature) filter.temperature = temperature;
     if (stage) filter.stage = stage;
     if (followUp === "due") filter.nextFollowUpAt = { $ne: null, $lte: endOfToday() };

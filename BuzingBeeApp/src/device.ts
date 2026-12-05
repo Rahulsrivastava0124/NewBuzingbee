@@ -1,34 +1,26 @@
-// A stable per-install device id. Generated once and kept in the keychain, so
+// A stable per-install device id. Generated once and kept in SecureStore, so
 // it survives app restarts but is wiped on reinstall. Sent as X-BB-Device-Id
 // and used to register the device with the backend.
 import { Platform } from "react-native";
-import * as Keychain from "react-native-keychain";
+import * as SecureStore from "expo-secure-store";
+import { uuid } from "expo";
 import { API_BASE_URL, setDeviceId } from "./api/client";
 import { registerDevice, giveConsent } from "./api/mobile";
 import { getToken } from "./api/auth";
 import { BBCapture } from "./capture/BBCapture";
 
-const SERVICE = "buzingbee.device";
-
-// RFC4122-ish v4, good enough as an opaque install id (not security-sensitive).
-function uuid(): string {
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === "x" ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
+const KEY = "buzingbee.deviceId";
 
 let cached = "";
 
 export async function getOrCreateDeviceId(): Promise<string> {
   if (cached) return cached;
-  const existing = await Keychain.getGenericPassword({ service: SERVICE });
+  const existing = await SecureStore.getItemAsync(KEY);
   if (existing) {
-    cached = existing.password;
+    cached = existing;
   } else {
-    cached = uuid();
-    await Keychain.setGenericPassword("deviceId", cached, { service: SERVICE });
+    cached = uuid.v4();
+    await SecureStore.setItemAsync(KEY, cached);
   }
   setDeviceId(cached);
   return cached;
@@ -40,7 +32,7 @@ export async function ensureDeviceRegistered(appVersion = "1.0.0"): Promise<{ ha
   const deviceId = await getOrCreateDeviceId();
   const res = await registerDevice({
     deviceId,
-    model: Platform.constants?.Model || Platform.OS,
+    model: (Platform.constants as { Model?: string }).Model || Platform.OS,
     osVersion: String(Platform.Version),
     appVersion,
   });

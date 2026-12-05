@@ -21,8 +21,15 @@ export const giveConsent = () =>
     body: { accepted: true },
   });
 
+// ---- Me ----
+// Signed-in account (role decides whether the All/Mine leads toggle shows).
+export const getProfile = () =>
+  api<{ success: true; admin: { _id: string; username: string; role: "super" | "admin" | "team" } }>(
+    "/admin/profile",
+  );
+
 // ---- Leads ----
-export const listLeads = (params: { cursor?: string; limit?: number; followUp?: "due"; stage?: string; temperature?: string; q?: string } = {}) => {
+export const listLeads = (params: { cursor?: string; limit?: number; followUp?: "due"; stage?: string; temperature?: string; q?: string; mine?: 1 } = {}) => {
   const sp = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => v != null && v !== "" && sp.append(k, String(v)));
   const qs = sp.toString();

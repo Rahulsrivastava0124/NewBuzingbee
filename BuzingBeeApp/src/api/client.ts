@@ -1,12 +1,14 @@
 // Low-level API client. Mirrors AdminPanel/src/services/api.js: base URL,
 // Bearer token, and the mobile-specific headers the backend expects.
+import Constants from "expo-constants";
 import { getToken, clearAuth } from "./auth";
 
-// Point dev at the backend's LAN address (a phone can't reach "localhost").
-// Override per build with an env/config mechanism of your choice.
-export const API_BASE_URL = __DEV__
-  ? "http://192.168.1.10:3001/api" // <-- set to your dev machine's LAN IP
-  : "https://api.buzingbee.com/api";
+// Dev: the backend runs on the same machine as Metro, so reuse the LAN host the
+// app was loaded from (a phone can't reach "localhost"). EXPO_PUBLIC_API_URL overrides.
+const devHost = (Constants.expoConfig?.hostUri || "localhost").split(":")[0];
+export const API_BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL ||
+  (__DEV__ ? `http://${devHost}:3001/api` : "https://api.buzingbee.com/api");
 
 let deviceId = "";
 export const setDeviceId = (id: string) => {

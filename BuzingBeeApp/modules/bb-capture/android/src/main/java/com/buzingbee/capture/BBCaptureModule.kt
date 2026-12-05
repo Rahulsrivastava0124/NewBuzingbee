@@ -1,72 +1,66 @@
 package com.buzingbee.capture
 
-import com.facebook.react.bridge.Promise
-import com.facebook.react.bridge.ReactApplicationContext
-import com.facebook.react.bridge.ReactContextBaseJavaModule
-import com.facebook.react.bridge.ReactMethod
-import com.facebook.react.bridge.WritableMap
-import com.facebook.react.bridge.Arguments
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.core.content.ContextCompat
+import android.Manifest
+import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
- * RN bridge for the capture core. JS calls start() after login (passing the API
- * base URL, JWT and device id), stop() on logout, and syncNow()/getLedgerStatus()
- * for the Sync Status screen.
+ * Expo module bridge for the capture core. JS calls start() after login (passing the
+ * API base URL, JWT and device id), stop() on logout, and syncNow()/getLedgerStatus()
+ * for the Sync Status screen. AsyncFunctions run off the JS thread.
  */
-class BBCaptureModule(private val reactContext: ReactApplicationContext) :
-    ReactContextBaseJavaModule(reactContext) {
+class BBCaptureModule : Module() {
+  private val ctx: Context
+    get() = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
 
-    override fun getName(): String = "BBCapture"
+  override fun definition() = ModuleDefinition {
+    Name("BBCapture")
 
-    @ReactMethod
-    fun start(baseUrl: String, token: String, deviceId: String, promise: Promise) {
-        try {
-            CapturePrefs.setConfig(reactContext, baseUrl, token, deviceId)
-            CaptureService.start(reactContext)
-            promise.resolve(true)
-        } catch (e: Exception) {
-            promise.reject("start_failed", e)
-        }
+    AsyncFunction("start") { baseUrl: String, token: String, deviceId: String ->
+      CapturePrefs.setConfig(ctx, baseUrl, token, deviceId)
+      CaptureService.start(ctx)
+      true
     }
 
-    @ReactMethod
-    fun stop(promise: Promise) {
-        try {
-            CaptureService.stop(reactContext)
-            promise.resolve(true)
-        } catch (e: Exception) {
-            promise.reject("stop_failed", e)
-        }
+    AsyncFunction("stop") {
+      CaptureService.stop(ctx)
+      true
     }
 
-    /** Run a sync pass off the JS thread and resolve the ledger counts. */
-    @ReactMethod
-    fun syncNow(promise: Promise) {
-        Thread {
-            try {
-                val s = SyncManager.syncNow(reactContext.applicationContext)
-                promise.resolve(toMap(s))
-            } catch (e: Exception) {
-                promise.reject("sync_failed", e)
-            }
-        }.start()
+    AsyncFunction("syncNow") {
+      val s = SyncManager.syncNow(ctx)
+      mapOf("pending" to s.pending, "uploaded" to s.uploaded, "quarantined" to s.quarantined)
     }
 
-    @ReactMethod
-    fun getLedgerStatus(promise: Promise) {
-        val ctx = reactContext.applicationContext
-        promise.resolve(
-            Arguments.createMap().apply {
-                putInt("pending", 0) // only known after a sync pass
-                putInt("uploaded", CapturePrefs.uploadedCount(ctx))
-                putInt("quarantined", CapturePrefs.quarantined(ctx))
-                putBoolean("configured", CapturePrefs.isConfigured(ctx))
-            },
-        )
+    AsyncFunction("getLedgerStatus") {
+      mapOf(
+        "pending" to 0, // only known after a sync pass
+        "uploaded" to CapturePrefs.uploadedCount(ctx),
+        "quarantined" to CapturePrefs.quarantined(ctx),
+        "configured" to CapturePrefs.isConfigured(ctx),
+      )
     }
 
-    private fun toMap(s: LedgerStatus): WritableMap = Arguments.createMap().apply {
-        putInt("pending", s.pending)
-        putInt("uploaded", s.uploaded)
-        putInt("quarantined", s.quarantined)
+    // Place a call directly (no dialer). Needs CALL_PHONE, which JS requests
+    // before calling this. Returns false if the permission isn't granted so JS
+    // can fall back to the dialer.
+    AsyncFunction("call") { phone: String ->
+      val granted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.CALL_PHONE) ==
+        PackageManager.PERMISSION_GRANTED
+      if (!granted) {
+        false
+      } else {
+        val intent = Intent(Intent.ACTION_CALL, Uri.parse("tel:$phone"))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(intent)
+        true
+      }
     }
+  }
 }

@@ -91,13 +91,13 @@ prove it on the exact model you'll deploy.
 ## Tech choices (summary)
 | Layer | Pick |
 |------|------|
-| App | React Native + TypeScript |
+| App | Expo (SDK 58, dev build + EAS) + React Native + TypeScript |
 | Calling | device SIM (native cellular call) |
 | Capture core | Kotlin (TurboModule + foreground Service + WorkManager + Room) |
 | Recording | B1 system-recorder file harvest (or B2 privileged `VOICE_CALL`) → presigned to R2 |
 | Fleet | company phones, MDM device-owner (Scalefusion/Esper/Hexnode/…) |
 | Nav / data | React Navigation + TanStack Query |
-| Token / push / errors | react-native-keychain · FCM + notifee · Sentry RN |
+| Token / push / errors | expo-secure-store · FCM (expo-notifications) · Sentry RN |
 | Backend | existing Express/Mongoose — new `/api/mobile/*` + R2 presign |
 
 ## Effort reality

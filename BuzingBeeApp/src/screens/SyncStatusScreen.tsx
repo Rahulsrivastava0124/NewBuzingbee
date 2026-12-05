@@ -1,11 +1,15 @@
 import React, { useState } from "react";
-import { View, Text, Pressable, Alert, StyleSheet } from "react-native";
+import { View, Text, Alert, StyleSheet, ScrollView } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { BBCapture, type LedgerStatus } from "../capture/BBCapture";
+import { Card, Button, Badge, IconCircle, EmptyState, Icon } from "../components/ui";
+import { colors, spacing, radius, font } from "../theme";
+
+type IconName = React.ComponentProps<typeof Icon>["name"];
 
 // Shows the capture ledger so an agent (or ops) can tell the phone is actually
-// syncing. "Sync now" forces a pass. If capture isn't available (iOS / native
-// core not built in yet), says so plainly.
+// syncing. "Sync now" forces a pass. If capture isn't available (Expo Go / iOS /
+// native core not built in), says so plainly.
 export default function SyncStatusScreen() {
   const [syncing, setSyncing] = useState(false);
   const { data, refetch } = useQuery<LedgerStatus>({
@@ -27,46 +31,79 @@ export default function SyncStatusScreen() {
 
   if (!BBCapture.available) {
     return (
-      <View style={styles.wrap}>
-        <Text style={styles.note}>
-          Call capture runs only on the managed Android build. It isn't active on this device.
-        </Text>
+      <View style={styles.screen}>
+        <EmptyState
+          icon="smartphone"
+          title="Capture not active here"
+          subtitle="Call capture runs only on the managed Android build, not in Expo Go or on iOS."
+        />
       </View>
     );
   }
 
+  const configured = data?.configured ?? false;
+
   return (
-    <View style={styles.wrap}>
-      <Row label="Pending upload" value={data?.pending ?? 0} />
-      <Row label="Uploaded" value={data?.uploaded ?? 0} />
-      <Row label="Quarantined" value={data?.quarantined ?? 0} warn />
-      <Pressable style={[styles.btn, syncing && styles.disabled]} onPress={syncNow} disabled={syncing}>
-        <Text style={styles.btnText}>{syncing ? "Syncing…" : "Sync now"}</Text>
-      </Pressable>
-      {!data?.configured && (
-        <Text style={styles.note}>Not configured yet — sign in to start syncing.</Text>
-      )}
-    </View>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.wrap}>
+      <View style={styles.tiles}>
+        <Tile icon="upload-cloud" label="Pending" value={data?.pending ?? 0} tint={colors.infoTint} fg={colors.info} />
+        <Tile icon="check-circle" label="Uploaded" value={data?.uploaded ?? 0} tint={colors.successTint} fg={colors.success} />
+        <Tile
+          icon="alert-triangle"
+          label="Quarantined"
+          value={data?.quarantined ?? 0}
+          tint={colors.dangerTint}
+          fg={colors.danger}
+        />
+      </View>
+
+      <Card style={styles.statusCard}>
+        <IconCircle name={configured ? "wifi" : "wifi-off"} fg={configured ? colors.success : colors.textFaint} bg={configured ? colors.successTint : colors.surfaceAlt} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.statusTitle}>{configured ? "Syncing active" : "Not configured yet"}</Text>
+          <Text style={styles.statusSub}>
+            {configured
+              ? "This phone uploads captured calls in the background."
+              : "Sign in to start syncing captured calls."}
+          </Text>
+        </View>
+      </Card>
+
+      <Button label="Sync now" icon="refresh-cw" onPress={syncNow} loading={syncing} />
+    </ScrollView>
   );
 }
 
-function Row({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
+function Tile({ icon, label, value, tint, fg }: { icon: IconName; label: string; value: number; tint: string; fg: string }) {
   return (
-    <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={[styles.value, warn && value > 0 && styles.warn]}>{value}</Text>
+    <View style={styles.tile}>
+      <View style={[styles.tileIcon, { backgroundColor: tint }]}>
+        <Icon name={icon} size={18} color={fg} />
+      </View>
+      <Text style={styles.tileValue}>{value}</Text>
+      <Text style={styles.tileLabel}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, padding: 24, gap: 8 },
-  row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#eee" },
-  label: { fontSize: 16, color: "#333" },
-  value: { fontSize: 16, fontWeight: "700" },
-  warn: { color: "#e5484d" },
-  btn: { backgroundColor: "#e08a2a", borderRadius: 10, padding: 16, alignItems: "center", marginTop: 24 },
-  disabled: { opacity: 0.6 },
-  btnText: { color: "#fff", fontWeight: "700", fontSize: 16 },
-  note: { color: "#888", marginTop: 16, lineHeight: 20 },
+  screen: { flex: 1, backgroundColor: colors.bg },
+  wrap: { padding: spacing.lg, gap: spacing.lg },
+  tiles: { flexDirection: "row", gap: spacing.md },
+  tile: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    alignItems: "center",
+    gap: 6,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  tileIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  tileValue: { ...font.h1, color: colors.text, fontSize: 24 },
+  tileLabel: { ...font.small, color: colors.textMuted },
+  statusCard: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  statusTitle: { ...font.h3, color: colors.text },
+  statusSub: { ...font.small, color: colors.textMuted, marginTop: 2, lineHeight: 18 },
 });

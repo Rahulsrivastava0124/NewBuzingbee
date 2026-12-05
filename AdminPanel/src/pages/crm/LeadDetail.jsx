@@ -56,6 +56,7 @@ import { LoadingState } from "../../components/common";
 import { Modal } from "../finance/shared";
 import { dateToApi, dueLabel, fmtDate, money } from "../finance/format";
 import LeadForm from "./LeadForm";
+import LeadCalls from "./LeadCalls";
 import { useLeadOptions } from "./useLeadOptions";
 import {
   ACTIVITY_TYPES,
@@ -902,6 +903,8 @@ export default function LeadDetail() {
               <Fact label="Main problem" icon={CircleAlert} tone={TONE.violet}>{lead.mainProblem}</Fact>
             </Box>
           </Paper>
+
+          <LeadCalls key={id} leadId={id} />
         </Stack>
       </Box>
 

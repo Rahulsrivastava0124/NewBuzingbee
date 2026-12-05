@@ -792,11 +792,11 @@ export const financeAPI = {
 };
 
 // Sales CRM (team members only get their own leads from the server)
-const leadRequest = async (path, { method = "GET", body, params } = {}) => {
+const leadRequest = async (path, { method = "GET", body, params, base = "/leads" } = {}) => {
   const query = params
     ? new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString()
     : "";
-  const response = await fetch(`${API_BASE_URL}/leads${path}${query ? `?${query}` : ""}`, {
+  const response = await fetch(`${API_BASE_URL}${base}${path}${query ? `?${query}` : ""}`, {
     method,
     headers: {
       Authorization: `Bearer ${getAuthToken()}`,
@@ -822,6 +822,12 @@ export const leadAPI = {
   // master lists for the lead dropdowns: { sources, industries, lostReasons }, each [{ value, label }]
   options: () => leadRequest("/options"),
   saveOptions: (body) => leadRequest("/options", { method: "PUT", body }),
+};
+
+// Calls captured by the field app (same CRM access rule; team sees only its own)
+export const mobileAPI = {
+  calls: (params) => leadRequest("/calls", { params, base: "/mobile" }),
+  recordingUrl: (id) => leadRequest(`/recordings/${id}/url`, { base: "/mobile" }),
 };
 
 // Auth helpers

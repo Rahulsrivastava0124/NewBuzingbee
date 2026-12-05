@@ -71,7 +71,7 @@ No cloud-telephony provider, no per-minute call cost. The tradeoff is the native
 |--------|--------|------|
 | Language | TypeScript | |
 | Navigation / data | React Navigation + TanStack Query | cursor pagination |
-| HTTP / token | fetch wrapper (port `AdminPanel/src/services/api.js`) + react-native-keychain | |
+| HTTP / token | fetch wrapper (port `AdminPanel/src/services/api.js`) + expo-secure-store | |
 | Push | @react-native-firebase/messaging + notifee | assigned-lead / follow-up |
 | Phone numbers | libphonenumber-js | normalize to last-10 (match backend) |
 | Errors | Sentry RN | |

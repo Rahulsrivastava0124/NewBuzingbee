@@ -1,10 +1,17 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
-import { NavigationContainer } from "@react-navigation/native";
+import { StatusBar } from "react-native";
+import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { getToken } from "./api/auth";
 import { ensureDeviceRegistered, startCapture } from "./device";
+import { colors, navTheme } from "./theme";
+import { Loader } from "./components/ui";
+import TabBar from "./components/TabBar";
+import type { RootStackParamList, TabParamList } from "./navigation";
+import TodayScreen from "./screens/TodayScreen";
 import LoginScreen from "./screens/LoginScreen";
 import ConsentScreen from "./screens/ConsentScreen";
 import LeadListScreen from "./screens/LeadListScreen";
@@ -13,18 +20,30 @@ import RecentCallsScreen from "./screens/RecentCallsScreen";
 import SyncStatusScreen from "./screens/SyncStatusScreen";
 import NewLeadScreen from "./screens/NewLeadScreen";
 
-export type RootStackParamList = {
-  Login: undefined;
-  Consent: undefined;
-  Leads: undefined;
-  LeadDetail: { id: string };
-  NewLead: undefined;
-  RecentCalls: undefined;
-  SyncStatus: undefined;
+const Stack = createNativeStackNavigator<RootStackParamList>();
+const Tab = createBottomTabNavigator<TabParamList>();
+const queryClient = new QueryClient();
+
+// Header styling for the tab screens that show a top bar.
+const tabHeader = {
+  headerStyle: { backgroundColor: colors.surface },
+  headerShadowVisible: false,
+  headerTitleStyle: { color: colors.text, fontWeight: "700" as const, fontSize: 18 },
+  // Keep header buttons (e.g. logout) off the screen edge, aligned with the content.
+  headerLeftContainerStyle: { paddingLeft: 16 },
+  headerRightContainerStyle: { paddingRight: 16 },
 };
 
-const Stack = createNativeStackNavigator<RootStackParamList>();
-const queryClient = new QueryClient();
+function MainTabs() {
+  return (
+    <Tab.Navigator tabBar={(props) => <TabBar {...props} />} screenOptions={tabHeader}>
+      <Tab.Screen name="Today" component={TodayScreen} options={{ headerShown: false }} />
+      <Tab.Screen name="Leads" component={LeadListScreen} options={{ title: "My Leads" }} />
+      <Tab.Screen name="Calls" component={RecentCallsScreen} options={{ title: "Recent Calls" }} />
+      <Tab.Screen name="Sync" component={SyncStatusScreen} options={{ title: "Sync Status" }} />
+    </Tab.Navigator>
+  );
+}
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -41,37 +60,43 @@ export default function App() {
       try {
         const { hasConsent } = await ensureDeviceRegistered();
         if (hasConsent) await startCapture();
-        setInitialRoute(hasConsent ? "Leads" : "Consent");
+        setInitialRoute(hasConsent ? "Main" : "Consent");
       } catch {
         // Network/registration hiccup — let them into the app; consent is
         // re-checked before any recording upload server-side anyway.
-        setInitialRoute("Leads");
+        setInitialRoute("Main");
       }
       setReady(true);
     })();
   }, []);
 
+  const theme = {
+    ...DefaultTheme,
+    colors: { ...DefaultTheme.colors, background: colors.bg, primary: colors.brand },
+  };
+
   if (!ready) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator />
-      </View>
+      <SafeAreaProvider>
+        <Loader />
+      </SafeAreaProvider>
     );
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <NavigationContainer>
-        <Stack.Navigator initialRouteName={initialRoute}>
-          <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
-          <Stack.Screen name="Consent" component={ConsentScreen} options={{ headerShown: false }} />
-          <Stack.Screen name="Leads" component={LeadListScreen} options={{ title: "My Leads" }} />
-          <Stack.Screen name="LeadDetail" component={LeadDetailScreen} options={{ title: "Lead" }} />
-          <Stack.Screen name="NewLead" component={NewLeadScreen} options={{ title: "New Lead" }} />
-          <Stack.Screen name="RecentCalls" component={RecentCallsScreen} options={{ title: "Recent Calls" }} />
-          <Stack.Screen name="SyncStatus" component={SyncStatusScreen} options={{ title: "Sync Status" }} />
-        </Stack.Navigator>
-      </NavigationContainer>
-    </QueryClientProvider>
+    <SafeAreaProvider>
+      <StatusBar barStyle="dark-content" />
+      <QueryClientProvider client={queryClient}>
+        <NavigationContainer theme={theme}>
+          <Stack.Navigator initialRouteName={initialRoute} screenOptions={navTheme}>
+            <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
+            <Stack.Screen name="Consent" component={ConsentScreen} options={{ headerShown: false }} />
+            <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
+            <Stack.Screen name="LeadDetail" component={LeadDetailScreen} options={{ title: "Lead", headerBackTitle: "Back" }} />
+            <Stack.Screen name="NewLead" component={NewLeadScreen} options={{ title: "New Lead", presentation: "modal" }} />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </QueryClientProvider>
+    </SafeAreaProvider>
   );
 }

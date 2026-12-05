@@ -1,12 +1,13 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, Pressable, Alert, ScrollView, StyleSheet } from "react-native";
+import { Alert, ScrollView, StyleSheet, KeyboardAvoidingView, Platform } from "react-native";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import type { RootStackParamList } from "../App";
+import type { RootProps } from "../navigation";
 import { createLead } from "../api/mobile";
 import { ApiError } from "../api/client";
+import { Card, Input, Button } from "../components/ui";
+import { colors, spacing } from "../theme";
 
-type Props = NativeStackScreenProps<RootStackParamList, "NewLead">;
+type Props = RootProps<"NewLead">;
 
 export default function NewLeadScreen({ navigation }: Props) {
   const qc = useQueryClient();
@@ -31,58 +32,65 @@ export default function NewLeadScreen({ navigation }: Props) {
   const submit = () => {
     setErrors({});
     if (!businessName.trim()) {
-      setErrors({ businessName: "Required" });
+      setErrors({ businessName: "Business name is required" });
       return;
     }
     mutation.mutate();
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
-      <Field label="Business name *" value={businessName} onChange={setBusinessName} error={errors.businessName} autoFocus />
-      <Field label="Contact person" value={contactPerson} onChange={setContactPerson} />
-      <Field label="Phone" value={phone} onChange={setPhone} keyboardType="phone-pad" error={errors.phone} />
-      <Field label="Email" value={email} onChange={setEmail} keyboardType="email-address" error={errors.email} />
-      <Pressable style={[styles.btn, mutation.isPending && styles.disabled]} onPress={submit} disabled={mutation.isPending}>
-        <Text style={styles.btnText}>{mutation.isPending ? "Saving…" : "Create lead"}</Text>
-      </Pressable>
-    </ScrollView>
-  );
-}
-
-function Field({
-  label, value, onChange, error, keyboardType, autoFocus,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  error?: string;
-  keyboardType?: "default" | "phone-pad" | "email-address";
-  autoFocus?: boolean;
-}) {
-  return (
-    <View>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        style={[styles.input, error && styles.inputError]}
-        value={value}
-        onChangeText={onChange}
-        keyboardType={keyboardType}
-        autoCapitalize={keyboardType === "email-address" ? "none" : "words"}
-        autoFocus={autoFocus}
-      />
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
-    </View>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={{ flex: 1, backgroundColor: colors.bg }}
+    >
+      <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
+        <Card style={styles.card}>
+          <Input
+            label="Business name"
+            placeholder="Acme Traders"
+            value={businessName}
+            onChangeText={setBusinessName}
+            error={errors.businessName}
+            autoCapitalize="words"
+            autoFocus
+          />
+          <Input
+            label="Contact person"
+            placeholder="Full name"
+            value={contactPerson}
+            onChangeText={setContactPerson}
+            autoCapitalize="words"
+          />
+          <Input
+            label="Phone"
+            placeholder="98765 43210"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+            error={errors.phone}
+          />
+          <Input
+            label="Email"
+            placeholder="name@company.com"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            error={errors.email}
+          />
+        </Card>
+        <Button
+          label="Create lead"
+          icon="user-plus"
+          onPress={submit}
+          loading={mutation.isPending}
+        />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: 16, gap: 12 },
-  label: { fontWeight: "600", marginBottom: 4, color: "#444" },
-  input: { borderWidth: 1, borderColor: "#ddd", borderRadius: 10, padding: 12, fontSize: 16 },
-  inputError: { borderColor: "#e5484d" },
-  errorText: { color: "#e5484d", marginTop: 4 },
-  btn: { backgroundColor: "#e08a2a", borderRadius: 10, padding: 16, alignItems: "center", marginTop: 12 },
-  disabled: { opacity: 0.6 },
-  btnText: { color: "#fff", fontWeight: "700", fontSize: 16 },
+  wrap: { padding: spacing.lg, gap: spacing.lg },
+  card: { gap: spacing.lg },
 });
