@@ -128,6 +128,17 @@ const fakeRes = () => {
     assert.ok(failed.issues.includes("2 recording upload(s) failed"));
   }
 
+  // ---- followUpRange: one valid window, else null ----
+  {
+    const { followUpRange } = mobile._internals;
+    const r = followUpRange("2026-12-07T00:00:00.000Z", "2026-12-07T23:59:59.999Z");
+    assert.ok(r && r.$gte instanceof Date && r.$lte instanceof Date);
+    assert.strictEqual(followUpRange(undefined, "2026-12-07"), null, "needs both ends");
+    assert.strictEqual(followUpRange("nope", "2026-12-07"), null, "bad date");
+    assert.strictEqual(followUpRange("2026-12-08", "2026-12-07"), null, "from after to");
+    assert.strictEqual(followUpRange("2026-01-01", "2026-12-31"), null, "more than 31 days");
+  }
+
   // ---- device admin is manager-only ----
   {
     const res = fakeRes();

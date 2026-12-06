@@ -21,6 +21,7 @@ import LeadDetailScreen from "./screens/LeadDetailScreen";
 import RecentCallsScreen from "./screens/RecentCallsScreen";
 import SyncStatusScreen from "./screens/SyncStatusScreen";
 import NewLeadScreen from "./screens/NewLeadScreen";
+import ProfileScreen from "./screens/ProfileScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
@@ -125,6 +126,7 @@ export default function App() {
             <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
             <Stack.Screen name="LeadDetail" component={LeadDetailScreen} options={{ title: "Lead", headerBackTitle: "Back" }} />
             <Stack.Screen name="NewLead" component={NewLeadScreen} options={{ title: "New Lead", presentation: "modal" }} />
+            <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: "Profile", headerBackTitle: "Back" }} />
           </Stack.Navigator>
         </NavigationContainer>
       </QueryClientProvider>

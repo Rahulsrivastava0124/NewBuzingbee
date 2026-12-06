@@ -1,10 +1,8 @@
 import React, { useLayoutEffect, useState, useEffect } from "react";
-import { View, Text, TextInput, FlatList, Pressable, Alert, StyleSheet } from "react-native";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { View, Text, TextInput, FlatList, Pressable, StyleSheet } from "react-native";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { TabProps } from "../navigation";
 import { listLeads, getProfile } from "../api/mobile";
-import { logout } from "../api/auth";
-import { stopCapture } from "../device";
 import { useCallFlow } from "../useCallFlow";
 import type { Lead } from "../types";
 import { EmptyState, Loader, Icon } from "../components/ui";
@@ -17,7 +15,6 @@ export default function LeadListScreen({ navigation }: Props) {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState(""); // debounced
   const { call, sheet } = useCallFlow();
-  const qc = useQueryClient();
   // Managers can switch between their own leads and everyone's; team members
   // only ever have their own (the server enforces that too).
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: getProfile, staleTime: Infinity });
@@ -47,33 +44,16 @@ export default function LeadListScreen({ navigation }: Props) {
 
   const leads: Lead[] = data?.pages.flatMap((p) => p.leads) ?? [];
 
+  // Header button opens Profile (sign out lives there).
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <Pressable
-          hitSlop={8}
-          onPress={() =>
-            Alert.alert("Sign out?", "You'll need a new WhatsApp code to sign back in.", [
-              { text: "Cancel", style: "cancel" },
-              {
-                text: "Sign out",
-                style: "destructive",
-                onPress: async () => {
-                  await stopCapture();
-                  await logout();
-                  qc.clear(); // drop the previous user's cached leads/profile
-                  // Reset the root stack (sign-out leaves the tabs entirely).
-                  navigation.getParent()?.reset({ index: 0, routes: [{ name: "Login" }] });
-                },
-              },
-            ])
-          }
-        >
-          <Icon name="log-out" size={20} color={colors.textMuted} />
+        <Pressable hitSlop={8} accessibilityLabel="Open profile" onPress={() => navigation.navigate("Profile")}>
+          <Icon name="user" size={20} color={colors.textMuted} />
         </Pressable>
       ),
     });
-  }, [navigation, qc]);
+  }, [navigation]);
 
   const renderItem = ({ item }: { item: Lead }) => (
     <LeadRow

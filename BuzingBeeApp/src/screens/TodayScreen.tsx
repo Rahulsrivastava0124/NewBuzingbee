@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, FlatList, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
@@ -19,27 +19,55 @@ const greeting = () => {
   return "good evening.";
 };
 
-// Sunday-first week around today.
-const weekDates = () => {
-  const today = new Date();
-  const start = new Date(today);
-  start.setDate(today.getDate() - today.getDay());
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    return d;
-  });
-};
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const endOfDay = (d: Date) => new Date(addDays(startOfDay(d), 1).getTime() - 1);
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+const sameDay = (a: Date, b: Date) => dayKey(a) === dayKey(b);
+
+// Sunday that starts the week containing d.
+const weekStartOf = (d: Date) => addDays(startOfDay(d), -d.getDay());
 
 export default function TodayScreen({ navigation }: TabProps<"Today">) {
   const { call, sheet } = useCallFlow();
-  const { data, isLoading, refetch, isRefetching } = useQuery({
+  const today = startOfDay(new Date());
+  const [selected, setSelected] = useState(today);
+  const [weekStart, setWeekStart] = useState(weekStartOf(today));
+  const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const isToday = sameDay(selected, today);
+
+  // Today: everything due by tonight, overdue included (same list as before).
+  const due = useQuery({
     queryKey: ["leads", "due", "count"],
     queryFn: () => listLeads({ mine: 1, followUp: "due", limit: 50 }),
   });
-  const leads: Lead[] = data?.leads ?? [];
 
-  // Calls a manager asked me to make. Re-checked every minute until push arrives.
+  // The shown week's follow-ups: dots under busy days, and the list for any
+  // other day picked on the calendar.
+  // ponytail: one page of 100 per week; page through nextCursor if an agent ever has more.
+  const weekQuery = useQuery({
+    queryKey: ["leads", "week", weekStart.toISOString()],
+    queryFn: () =>
+      listLeads({
+        mine: 1,
+        from: weekStart.toISOString(),
+        to: endOfDay(addDays(weekStart, 6)).toISOString(),
+        limit: 100,
+      }),
+  });
+  const weekLeads: Lead[] = weekQuery.data?.leads ?? [];
+  const perDay = new Map<string, number>();
+  for (const l of weekLeads) {
+    if (!l.nextFollowUpAt) continue;
+    const k = dayKey(new Date(l.nextFollowUpAt));
+    perDay.set(k, (perDay.get(k) ?? 0) + 1);
+  }
+
+  const leads: Lead[] = isToday
+    ? due.data?.leads ?? []
+    : weekLeads.filter((l) => l.nextFollowUpAt && sameDay(new Date(l.nextFollowUpAt), selected));
+
+  // Calls a manager asked me to make. Re-checked every minute as a push fallback.
   const { data: taskData, refetch: refetchTasks } = useQuery({
     queryKey: ["tasks"],
     queryFn: listTasks,
@@ -55,8 +83,14 @@ export default function TodayScreen({ navigation }: TabProps<"Today">) {
   const callTask = (t: CallTask) =>
     t.lead && call({ id: t.lead.id, label: t.lead.businessName, phone: t.lead.phone });
   const markDone = (t: CallTask) => ackTask(t.id, "done").then(() => refetchTasks(), () => {});
-  const week = weekDates();
-  const todayDate = new Date().getDate();
+
+  const shiftWeek = (n: number) => setWeekStart((w) => addDays(w, n * 7));
+  const goToday = () => {
+    setSelected(today);
+    setWeekStart(weekStartOf(today));
+  };
+  const monthLabel = weekStart.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const dayLabel = selected.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 
   const header = (
     <View>
@@ -64,35 +98,59 @@ export default function TodayScreen({ navigation }: TabProps<"Today">) {
       <View className="flex-row items-center justify-between pt-2">
         <View className="flex-row items-center gap-1.5 rounded-full border border-hair bg-card px-3 py-1.5">
           <Icon name="zap" size={14} color={colors.brand} />
-          <Text className="text-[13px] font-bold text-ink">{leads.length}</Text>
+          <Text className="text-[13px] font-bold text-ink">{due.data?.leads?.length ?? 0}</Text>
         </View>
         <Text className="text-[22px] font-extrabold tracking-tight text-ink">{greeting()}</Text>
-        <View className="h-10 w-10 items-center justify-center rounded-full bg-ink">
+        <Pressable
+          onPress={() => navigation.navigate("Profile")}
+          hitSlop={8}
+          accessibilityLabel="Open profile"
+          className="h-10 w-10 items-center justify-center rounded-full bg-ink active:opacity-80"
+        >
           <Icon name="user" size={20} color="#fff" />
-        </View>
+        </Pressable>
       </View>
 
-      {/* Square date strip */}
-      <View className="mt-5 flex-row gap-1.5">
+      {/* Month + week navigation */}
+      <View className="mt-5 flex-row items-center justify-between">
+        <Pressable onPress={() => shiftWeek(-1)} hitSlop={10} accessibilityLabel="Previous week" className="p-1">
+          <Icon name="chevron-left" size={20} color={colors.textMuted} />
+        </Pressable>
+        <Pressable onPress={goToday} hitSlop={6} className="flex-row items-center gap-2">
+          <Text className="text-[15px] font-bold text-ink">{monthLabel}</Text>
+          {!isToday && <Text className="text-[13px] font-semibold text-brand">Today</Text>}
+        </Pressable>
+        <Pressable onPress={() => shiftWeek(1)} hitSlop={10} accessibilityLabel="Next week" className="p-1">
+          <Icon name="chevron-right" size={20} color={colors.textMuted} />
+        </Pressable>
+      </View>
+
+      {/* Square date strip: tap a day to see its follow-ups; a dot marks busy days */}
+      <View className="mt-3 flex-row gap-1.5">
         {week.map((d, i) => {
-          const isToday = d.getDate() === todayDate;
+          const isSel = sameDay(d, selected);
+          const isNow = sameDay(d, today);
+          const busy = (perDay.get(dayKey(d)) ?? 0) > 0;
           return (
-            <View
+            <Pressable
               key={i}
+              onPress={() => setSelected(d)}
+              accessibilityLabel={`Follow-ups on ${d.toDateString()}`}
               className={`aspect-square flex-1 items-center justify-center rounded-xl ${
-                isToday ? "bg-ink" : "border border-hair bg-card"
+                isSel ? "bg-ink" : isNow ? "border-2 border-brand bg-card" : "border border-hair bg-card"
               }`}
             >
-              <Text className={`text-[11px] ${isToday ? "text-white/70" : "text-faint"}`}>{DAYS[i]}</Text>
-              <Text className={`mt-0.5 text-[15px] font-bold ${isToday ? "text-white" : "text-muted"}`}>
+              <Text className={`text-[11px] ${isSel ? "text-white/70" : "text-faint"}`}>{DAYS[i]}</Text>
+              <Text className={`mt-0.5 text-[15px] font-bold ${isSel ? "text-white" : "text-muted"}`}>
                 {d.getDate()}
               </Text>
-            </View>
+              <View className={`mt-0.5 h-1.5 w-1.5 rounded-full ${busy ? (isSel ? "bg-white" : "bg-brand") : ""}`} />
+            </Pressable>
           );
         })}
       </View>
 
-      {tasks.length > 0 && (
+      {isToday && tasks.length > 0 && (
         <View className="mt-6">
           <Text className="mb-3 text-[17px] font-extrabold text-ink">Calls to make</Text>
           <View className="gap-2">
@@ -103,11 +161,15 @@ export default function TodayScreen({ navigation }: TabProps<"Today">) {
         </View>
       )}
 
-      <Text className="mb-3 mt-6 text-[17px] font-extrabold text-ink">Today's follow-ups</Text>
+      <Text className="mb-3 mt-6 text-[17px] font-extrabold text-ink">
+        {isToday ? "Today's follow-ups" : `Follow-ups · ${dayLabel}`}
+      </Text>
     </View>
   );
 
-  if (isLoading) return <Loader />;
+  if (due.isLoading) return <Loader />;
+
+  const listLoading = !isToday && weekQuery.isLoading;
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-bg">
@@ -124,16 +186,25 @@ export default function TodayScreen({ navigation }: TabProps<"Today">) {
         ListHeaderComponent={header}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32, gap: 8 }}
         onRefresh={() => {
-          refetch();
+          due.refetch();
+          weekQuery.refetch();
           refetchTasks();
         }}
-        refreshing={isRefetching}
+        refreshing={due.isRefetching || weekQuery.isRefetching}
         ListEmptyComponent={
-          <EmptyState
-            icon="check-circle"
-            title="All caught up"
-            subtitle="No follow-ups are due today. Add a lead or check back later."
-          />
+          listLoading ? (
+            <Loader />
+          ) : (
+            <EmptyState
+              icon="check-circle"
+              title={isToday ? "All caught up" : "Nothing planned"}
+              subtitle={
+                isToday
+                  ? "No follow-ups are due today. Add a lead or check back later."
+                  : `No follow-ups on ${dayLabel}.`
+              }
+            />
+          )
         }
       />
       {sheet}

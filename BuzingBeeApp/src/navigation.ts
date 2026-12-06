@@ -10,6 +10,7 @@ export type RootStackParamList = {
   Main: NavigatorScreenParams<TabParamList> | undefined; // the bottom-tab navigator
   LeadDetail: { id: string };
   NewLead: undefined;
+  Profile: undefined;
 };
 
 export type TabParamList = {

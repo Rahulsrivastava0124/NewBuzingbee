@@ -20,12 +20,15 @@ import type { LucideIcon } from "lucide-react-native";
 import AlertTriangle from "lucide-react-native/icons/alert-triangle";
 import Check from "lucide-react-native/icons/check";
 import CheckCircle from "lucide-react-native/icons/check-circle";
+import ChevronLeft from "lucide-react-native/icons/chevron-left";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ClipboardIcon from "lucide-react-native/icons/clipboard";
 import Clock from "lucide-react-native/icons/clock";
 import CloudUpload from "lucide-react-native/icons/upload-cloud";
 import Headphones from "lucide-react-native/icons/headphones";
 import Info from "lucide-react-native/icons/info";
 import Lock from "lucide-react-native/icons/lock";
+import Mail from "lucide-react-native/icons/mail";
 import LogIn from "lucide-react-native/icons/log-in";
 import LogOut from "lucide-react-native/icons/log-out";
 import MessageCircle from "lucide-react-native/icons/message-circle";
@@ -40,6 +43,7 @@ import Plus from "lucide-react-native/icons/plus";
 import Power from "lucide-react-native/icons/power";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import Search from "lucide-react-native/icons/search";
+import ShieldCheck from "lucide-react-native/icons/shield-check";
 import Slash from "lucide-react-native/icons/slash";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import User from "lucide-react-native/icons/user";
@@ -55,12 +59,15 @@ const ICONS = {
   "alert-triangle": AlertTriangle,
   check: Check,
   "check-circle": CheckCircle,
+  "chevron-left": ChevronLeft,
+  "chevron-right": ChevronRight,
   clipboard: ClipboardIcon,
   clock: Clock,
   "upload-cloud": CloudUpload,
   headphones: Headphones,
   info: Info,
   lock: Lock,
+  mail: Mail,
   "log-in": LogIn,
   "log-out": LogOut,
   "message-circle": MessageCircle,
@@ -75,6 +82,7 @@ const ICONS = {
   power: Power,
   "refresh-cw": RefreshCw,
   search: Search,
+  "shield-check": ShieldCheck,
   slash: Slash,
   smartphone: Smartphone,
   user: User,

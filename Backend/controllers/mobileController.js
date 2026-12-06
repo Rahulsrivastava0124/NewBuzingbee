@@ -360,6 +360,19 @@ const endOfToday = () => {
   return d;
 };
 
+// ?from=&to= (ISO instants, from <= to, at most 31 days apart): follow-ups in
+// that window, e.g. one day the user picked on the app's calendar. Null if absent
+// or invalid, so the caller falls back to the other filters.
+const MAX_RANGE_MS = 31 * 24 * 60 * 60 * 1000;
+const followUpRange = (from, to) => {
+  if (!from || !to) return null;
+  const a = new Date(from);
+  const b = new Date(to);
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || a > b) return null;
+  if (b - a > MAX_RANGE_MS) return null;
+  return { $gte: a, $lte: b };
+};
+
 const getLeads = async (req, res) => {
   try {
     const { temperature, stage, followUp, cursor, limit, q, mine } = req.query;
@@ -369,7 +382,9 @@ const getLeads = async (req, res) => {
     if (mine === "1") filter.owner = req.admin.id;
     if (temperature) filter.temperature = temperature;
     if (stage) filter.stage = stage;
-    if (followUp === "due") filter.nextFollowUpAt = { $ne: null, $lte: endOfToday() };
+    const range = followUpRange(req.query.from, req.query.to);
+    if (range) filter.nextFollowUpAt = range;
+    else if (followUp === "due") filter.nextFollowUpAt = { $ne: null, $lte: endOfToday() };
     const term = String(q || "").trim();
     if (term) {
       const rx = new RegExp(escapeRegex(term), "i");
@@ -724,5 +739,5 @@ module.exports = {
   confirmRecording,
   getRecordingUrl,
   // exported for tests
-  _internals: { isManager, leadScope, callScope, last10, deviceStatus },
+  _internals: { isManager, leadScope, callScope, last10, deviceStatus, followUpRange },
 };
