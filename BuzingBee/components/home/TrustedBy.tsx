@@ -15,18 +15,19 @@ const CLIENTS = Array.from(
 );
 
 // logos from svglogos.dev (CC0) unless noted; heights tuned so the marks read at a similar size.
+// w/hh: the SVG viewBox size, so the browser reserves the right box before it loads.
 // invertDark: black wordmarks; in dark mode invert + hue-rotate(180) flips light/dark but keeps hues
 const PLATFORMS = [
-  { name: "Google", src: "/brands/google.svg", h: "h-7" },
-  { name: "Meta", src: "/brands/meta.svg", h: "h-6", invertDark: true },
-  { name: "Instagram", src: "/brands/instagram.svg", h: "h-7", invertDark: true },
-  { name: "YouTube", src: "/brands/youtube.svg", h: "h-6", invertDark: true },
-  { name: "LinkedIn", src: "/brands/linkedin.svg", h: "h-6" },
-  { name: "Shopify", src: "/brands/shopify.svg", h: "h-7", label: true },
+  { name: "Google", src: "/brands/google.svg", w: 512, hh: 168, h: "h-7" },
+  { name: "Meta", src: "/brands/meta.svg", w: 512, hh: 104, h: "h-6", invertDark: true },
+  { name: "Instagram", src: "/brands/instagram.svg", w: 512, hh: 146, h: "h-7", invertDark: true },
+  { name: "YouTube", src: "/brands/youtube.svg", w: 512, hh: 116, h: "h-6", invertDark: true },
+  { name: "LinkedIn", src: "/brands/linkedin.svg", w: 512, hh: 128, h: "h-6" },
+  { name: "Shopify", src: "/brands/shopify.svg", w: 256, hh: 292, h: "h-7", label: true },
   // Hostinger + PhonePe: Simple Icons (CC0); Cashfree: Wikimedia Commons (public domain)
-  { name: "Hostinger", src: "/brands/hostinger.svg", h: "h-6", label: true },
-  { name: "Cashfree", src: "/brands/cashfree.svg", h: "h-5", invertDark: true },
-  { name: "PhonePe", src: "/brands/phonepe.svg", h: "h-6", label: true },
+  { name: "Hostinger", src: "/brands/hostinger.svg", w: 24, hh: 24, h: "h-6", label: true },
+  { name: "Cashfree", src: "/brands/cashfree.svg", w: 148, hh: 25, h: "h-5", invertDark: true },
+  { name: "PhonePe", src: "/brands/phonepe.svg", w: 24, hh: 24, h: "h-6", label: true },
 ];
 
 export default function TrustedBy() {
@@ -67,7 +68,7 @@ export default function TrustedBy() {
             <div className="marquee flex h-full w-max">
               {[0, 1].map((copy) => (
                 <ul key={copy} className="flex" aria-hidden={copy === 1}>
-                  {PLATFORMS.map((brand) => (
+                  {PLATFORMS.map((brand, i) => (
                     <li
                       key={brand.name}
                       className="flex shrink-0 items-center gap-2 border-l border-ink/10 px-8 py-6 lg:py-8 xl:px-10"
@@ -75,7 +76,10 @@ export default function TrustedBy() {
                       <img
                         src={brand.src}
                         alt={`${brand.name} logo`}
-                        loading="lazy"
+                        width={brand.w}
+                        height={brand.hh}
+                        // the first logo is the page's first content image: don't delay it
+                        loading={copy === 0 && i === 0 ? "eager" : "lazy"}
                         decoding="async"
                         className={`${brand.h} w-auto ${
                           "invertDark" in brand ? "dark:invert dark:hue-rotate-180" : ""

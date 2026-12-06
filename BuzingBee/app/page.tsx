@@ -18,6 +18,7 @@ import Industries from "@/components/home/Industries";
 import Testimonials from "@/components/home/Testimonials";
 import PricingPreview from "@/components/home/PricingPreview";
 import HomeFAQ from "@/components/home/HomeFAQ";
+import BookCall from "@/components/home/BookCall";
 import FinalCTA from "@/components/home/FinalCTA";
 import { PILLARS } from "@/lib/home";
 import { Highlighter } from "@/components/ui/highlighter";
@@ -104,7 +105,6 @@ function RollingWord({ words }: { words: string[] }) {
 
   return (
     <span className="relative inline-block">
-      <span className="sr-only">{words.join(", ")}</span>
       <span aria-hidden="true" className="invisible">
         {longest}
       </span>
@@ -147,20 +147,27 @@ export default function HomePage() {
         <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 pt-28 md:pt-36 lg:pt-40 pb-16 lg:pb-20 grid lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-6 items-center">
           {/* centred on phones/tablets, left-aligned beside the animation on desktop */}
           <div className="text-center lg:text-left">
-            <h1 className="font-jakarta text-[30px] sm:text-[40px] xl:text-[46px] leading-[1.15] tracking-[-0.02em] text-ink">
-              <span className="block font-medium">Grow Your Business with</span>
-              <span className="relative mt-4 block font-extrabold">
-                {/* hand-drawn honey marker (Magic UI Highlighter); text stays dark on yellow */}
-                <span className="mr-1 text-[#12141c]">
-                  <Highlighter action="highlight" color="#fdb905" padding={6} animationDuration={900}>
-                    Performance
-                  </Highlighter>
-                </span>{" "}
-                <RollingWord words={HERO_SERVICES} />
-              </span>
+            {/* who and where, stated before the headline */}
+            <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-ink/60 sm:text-sm">
+              Digital marketing agency in Dhanbad, Jharkhand
+            </p>
+            {/* static H1: the crawled heading and the visible heading say the same thing */}
+            <h1 className="mt-4 font-jakarta text-[30px] sm:text-[40px] xl:text-[46px] leading-[1.15] tracking-[-0.02em] text-ink">
+              <span className="block font-medium">Grow Your Business with</span>{" "}
+              <span className="block font-extrabold">Digital Marketing, SEO &amp; AI Automation</span>
             </h1>
+            {/* decorative rotating services line, kept outside the H1 */}
+            <div aria-hidden="true" className="relative mt-5 font-jakarta text-[24px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[32px] xl:text-[36px]">
+              {/* hand-drawn honey marker (Magic UI Highlighter); text stays dark on yellow */}
+              <span className="mr-1 text-[#12141c]">
+                <Highlighter action="highlight" color="#fdb905" padding={6} animationDuration={900}>
+                  Performance
+                </Highlighter>
+              </span>{" "}
+              <RollingWord words={HERO_SERVICES} />
+            </div>
 
-            <p className="mt-12 max-w-[620px] text-lg xl:text-[20px] leading-relaxed text-ink/75">
+            <p className="mt-10 max-w-[620px] text-lg xl:text-[20px] leading-relaxed text-ink/75">
               We help brands build a strong digital presence, generate quality
               leads, and accelerate growth with smart marketing strategies,
               creative content, and AI-driven solutions.
@@ -249,6 +256,9 @@ export default function HomePage() {
 
       {/* 13. Pricing / engagement */}
       <PricingPreview />
+
+      {/* Book a call: pick a date and time, then the free-audit form */}
+      <BookCall />
 
       {/* 14. FAQ */}
       <HomeFAQ />

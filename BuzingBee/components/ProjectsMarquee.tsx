@@ -36,17 +36,22 @@ export const PROJECTS = [
 // the track holds two halves and slides -50% for a seamless loop
 const HALF = [...PROJECTS, ...PROJECTS];
 
-function ProjectCard({ project }: { project: (typeof PROJECTS)[number] }) {
+// visual copies of the loop show the name as plain text, so each project heading appears once in the HTML
+function ProjectCard({ project, copy = false }: { project: (typeof PROJECTS)[number]; copy?: boolean }) {
+  const Title = copy ? "p" : "h3";
   return (
     <article className="w-[300px] shrink-0 overflow-hidden rounded-2xl border border-ink/10 bg-surface sm:w-[380px]">
       <img
         src={project.image}
         alt={`${project.name} project`}
+        // 16:9 box (the CSS aspect ratio), so the card keeps its height while the photo loads
+        width={576}
+        height={324}
         className="aspect-[16/9] w-full object-cover"
         loading="lazy"
       />
       <div className="p-6">
-        <h3 className="text-lg font-semibold text-ink">{project.name}</h3>
+        <Title className="text-lg font-semibold text-ink">{project.name}</Title>
         <p className="mt-1 text-sm text-slate">{project.service}</p>
         <dl className="mt-6 grid grid-cols-2 divide-x divide-ink/10">
           {project.stats.map((s, i) => (
@@ -73,7 +78,7 @@ export default function ProjectsMarquee() {
             {HALF.map((p, i) => (
               // screen readers get each project once
               <div key={`${p.name}-${i}`} aria-hidden={copy === 1 || i >= PROJECTS.length}>
-                <ProjectCard project={p} />
+                <ProjectCard project={p} copy={copy === 1 || i >= PROJECTS.length} />
               </div>
             ))}
           </div>

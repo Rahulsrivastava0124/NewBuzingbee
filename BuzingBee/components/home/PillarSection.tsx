@@ -86,7 +86,7 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
               variants={riseItem}
               whileHover={reduce ? undefined : { y: -6, scale: 1.02 }}
               transition={{ type: "spring", stiffness: 300, damping: 22 }}
-              className="rounded-2xl border border-ink/10 bg-surface/90 p-7 shadow-[0_12px_30px_rgba(31,27,18,0.05)] backdrop-blur"
+              className="grid grid-cols-[auto_1fr] items-center gap-x-4 rounded-2xl border border-ink/10 bg-surface/90 p-5 shadow-[0_12px_30px_rgba(31,27,18,0.05)] backdrop-blur sm:block sm:p-7"
             >
               <span
                 className="inline-flex h-12 w-12 items-center justify-center rounded-xl"
@@ -94,8 +94,9 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
               >
                 <Icon className="h-6 w-6" />
               </span>
-              <h3 className="mt-5 text-[19px] font-semibold text-ink">{title}</h3>
-              <p className="mt-2 text-[16px] leading-relaxed text-slate">{desc}</p>
+              {/* phones: icon and title share a row; from sm up they stack */}
+              <h3 className="text-[19px] font-semibold text-ink sm:mt-5">{title}</h3>
+              <p className="col-span-2 mt-3 text-[16px] leading-relaxed text-slate sm:mt-2">{desc}</p>
             </motion.li>
           ))}
         </motion.ul>

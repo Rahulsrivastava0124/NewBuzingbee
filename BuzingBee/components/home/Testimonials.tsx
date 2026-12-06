@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Quote, Star } from "lucide-react";
 import { testimonials } from "@/lib/data";
 import { WRAP, SectionIntro, Reveal } from "./shared";
@@ -14,14 +14,13 @@ const initials = (name: string) =>
     .slice(0, 2);
 
 /*
- * 12. Testimonials: one quote at a time, sliding with Framer Motion. Advances every
+ * 12. Testimonials: all quotes are in the HTML; one shows at a time, sliding with Framer Motion. Advances every
  * 7 s, pauses on hover/focus, and never auto-advances for reduced-motion visitors.
  */
 export default function Testimonials() {
-  const [[index, dir], setState] = useState<[number, number]>([0, 1]);
+  const [[index], setState] = useState<[number, number]>([0, 1]);
   const [paused, setPaused] = useState(false);
   const reduce = useReducedMotion();
-  const t = testimonials[index];
 
   const go = (d: number) =>
     setState(([i]) => [(i + d + testimonials.length) % testimonials.length, d]);
@@ -47,35 +46,45 @@ export default function Testimonials() {
             aria-roledescription="carousel"
           >
             <Quote aria-hidden="true" className="absolute right-8 top-8 h-16 w-16 text-[#fdb905]/30" />
-            <AnimatePresence mode="wait" custom={dir} initial={false}>
-              <motion.figure
-                key={t.id}
-                custom={dir}
-                initial={reduce ? false : { opacity: 0, x: dir * 60 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, x: dir * -60 }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                aria-live="polite"
-              >
-                <div className="flex gap-1" aria-label={`${t.rating} out of 5 stars`} role="img">
-                  {Array.from({ length: t.rating }).map((_, i) => (
-                    <Star key={i} aria-hidden="true" className="h-5 w-5 fill-[#fdb905] text-[#fdb905]" />
-                  ))}
-                </div>
-                <blockquote className="mt-6 text-[20px] font-medium leading-relaxed text-ink sm:text-[24px]">
-                  &ldquo;{t.text}&rdquo;
-                </blockquote>
-                <figcaption className="mt-8 flex items-center gap-4">
-                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#fdb905] font-bold text-[#12141c]">
-                    {initials(t.name)}
-                  </span>
-                  <span>
-                    <span className="block font-semibold text-ink">{t.name}</span>
-                    <span className="block text-[15px] text-slate">{t.company}</span>
-                  </span>
-                </figcaption>
-              </motion.figure>
-            </AnimatePresence>
+            {/* every quote is rendered (so all are in the HTML), stacked in one grid cell;
+                only the active one is visible, and the others slide out of the way */}
+            <div className="grid" aria-live="polite">
+              {testimonials.map((item, i) => {
+                const active = i === index;
+                return (
+                  <motion.figure
+                    key={item.id}
+                    aria-hidden={!active}
+                    initial={false}
+                    animate={
+                      active
+                        ? { opacity: 1, x: 0 }
+                        : { opacity: 0, x: reduce ? 0 : i > index ? 60 : -60 }
+                    }
+                    transition={{ duration: reduce ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+                    className={`col-start-1 row-start-1 ${active ? "" : "pointer-events-none"}`}
+                  >
+                    <div className="flex gap-1" aria-label={`${item.rating} out of 5 stars`} role="img">
+                      {Array.from({ length: item.rating }).map((_, s) => (
+                        <Star key={s} aria-hidden="true" className="h-5 w-5 fill-[#fdb905] text-[#fdb905]" />
+                      ))}
+                    </div>
+                    <blockquote className="mt-6 text-[20px] font-medium leading-relaxed text-ink sm:text-[24px]">
+                      &ldquo;{item.text}&rdquo;
+                    </blockquote>
+                    <figcaption className="mt-8 flex items-center gap-4">
+                      <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#fdb905] font-bold text-[#12141c]">
+                        {initials(item.name)}
+                      </span>
+                      <span>
+                        <span className="block font-semibold text-ink">{item.name}</span>
+                        <span className="block text-[15px] text-slate">{item.company}</span>
+                      </span>
+                    </figcaption>
+                  </motion.figure>
+                );
+              })}
+            </div>
 
             <div className="mt-10 flex items-center justify-between">
               <div className="flex gap-2">

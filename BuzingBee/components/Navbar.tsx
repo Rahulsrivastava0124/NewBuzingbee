@@ -11,43 +11,19 @@ import {
   Phone,
   ArrowUpRight,
   ChevronDown,
-  CheckCircle,
-  XCircle,
 } from "lucide-react";
 import { NAV_LINKS, SITE_CONFIG } from "@/lib/constants";
 import { AUDIT_POPUP_EVENT, openAuditPopup } from "@/lib/audit-popup";
 import ServicesMegaMenu from "@/components/ServicesMegaMenu";
 import { FaWhatsapp } from "react-icons/fa6";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
-import TurnstileWidget, { TURNSTILE_SITE_KEY } from "@/components/TurnstileWidget";
-import OtpVerifyDialog, { type EnquiryVerification } from "@/components/OtpVerifyDialog";
-import ThankYouCard from "@/components/ThankYouCard";
+import AuditEnquiryForm, { useAuditEnquiry } from "@/components/AuditEnquiryForm";
 import OfferBar from "@/components/OfferBar";
 
 // homepage sections the menu links to, in page order (used to underline the one in view)
 const SECTION_IDS = ["about", "work"];
 
-const ENQUIRY_API_URL = process.env.NEXT_PUBLIC_API_BASE_URL
-  ? `${process.env.NEXT_PUBLIC_API_BASE_URL}/enquiries/submit`
-  : "https://api.buzingbee.com/api/enquiries/submit";
-
-const EMPTY_FORM = { name: "", email: "", phone: "", service: "", message: "" };
 const THANKS_CLOSE_MS = 6000;
-
-// What the free audit should cover: BuzingBee's services, with the same values as
-// the contact form so the admin panel labels them the same way
-const AUDIT_OPTIONS = [
-  { value: "web-development", label: "Web Development" },
-  { value: "mobile-app", label: "Mobile App Development" },
-  { value: "ai-ml", label: "AI & ML Development" },
-  { value: "seo", label: "SEO Optimization" },
-  { value: "social-media", label: "Social Media Marketing" },
-  { value: "ppc", label: "Google & Meta Ads" },
-  { value: "email-marketing", label: "Email Marketing" },
-  { value: "branding", label: "Brand Identity & Logo" },
-  { value: "ecommerce", label: "E-Commerce Solutions" },
-  { value: "other", label: "Other" },
-];
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -68,15 +44,7 @@ export default function Navbar() {
   };
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [enquiryForm, setEnquiryForm] = useState(EMPTY_FORM);
-  const [submitState, setSubmitState] = useState<"idle" | "submitting" | "success" | "error">("idle");
-  const [submitMessage, setSubmitMessage] = useState("");
-  const [captchaToken, setCaptchaToken] = useState("");
-  const [verification, setVerification] = useState<EnquiryVerification | null>(null);
-  // first name of the last verified enquiry; non-null switches the popup to the thank-you screen
-  const [thanksName, setThanksName] = useState<string | null>(null);
-  const submittedName = useRef("");
-  const [captchaReset, setCaptchaReset] = useState(0);
+  const enquiry = useAuditEnquiry("audit-popup");
   const pathname = usePathname();
   const currentPath = pathname || "/";
   const [activeSection, setActiveSection] = useState("");
@@ -146,24 +114,16 @@ export default function Navbar() {
   }, []);
 
   // other parts of the page open the popup via openAuditPopup() (lib/audit-popup.ts)
+  const { prepare, reset, thanksName } = enquiry;
   useEffect(() => {
     const open = (e: Event) => {
-      const service = (e as CustomEvent<{ service?: string }>).detail?.service;
-      if (service) {
-        setEnquiryForm((prev) => ({
-          ...prev,
-          message: prev.message || `I'm interested in ${service}.`,
-        }));
-      }
-      // clear the last result, but let a send that's still in flight report back here
-      setSubmitState((state) => (state === "submitting" ? state : "idle"));
-      setSubmitMessage("");
+      prepare((e as CustomEvent<{ service?: string }>).detail?.service);
       setMobileOpen(false);
       setEnquiryOpen(true);
     };
     window.addEventListener(AUDIT_POPUP_EVENT, open);
     return () => window.removeEventListener(AUDIT_POPUP_EVENT, open);
-  }, []);
+  }, [prepare]);
 
   useEffect(() => {
     if (!enquiryOpen) return;
@@ -185,58 +145,8 @@ export default function Navbar() {
 
   // reset to the form once the popup is closed
   useEffect(() => {
-    if (!enquiryOpen) {
-      setThanksName(null);
-      setVerification(null); // the lead stays saved, just unverified
-    }
-  }, [enquiryOpen]);
-
-  // sends the enquiry to the admin panel (same API the old contact form used)
-  const handleEnquirySubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    if (TURNSTILE_SITE_KEY && !captchaToken) {
-      setSubmitState("error");
-      setSubmitMessage("Please complete the verification below.");
-      return;
-    }
-
-    setSubmitState("submitting");
-    setSubmitMessage("");
-
-    try {
-      const response = await fetch(ENQUIRY_API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...enquiryForm, source: "audit-popup", captchaToken }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload?.message || "Failed to submit enquiry");
-
-      setSubmitState("success");
-      setSubmitMessage(payload?.message || "Thank you! We'll be in touch shortly with your audit.");
-      submittedName.current = enquiryForm.name.trim().split(/\s+/)[0] || "";
-      setEnquiryForm(EMPTY_FORM);
-      // second step: WhatsApp OTP marks the saved lead as verified
-      if (payload?.verification?.required) setVerification(payload.verification);
-    } catch (error) {
-      setSubmitState("error");
-      setSubmitMessage(
-        error instanceof Error ? error.message : "Something went wrong. Please try again.",
-      );
-    } finally {
-      setCaptchaReset((n) => n + 1); // a token can only be used once
-    }
-  };
-
-  // OTP step finished (verified) or skipped: show the thank-you screen or back to the form
-  const handleOtpDone = (verified: boolean) => {
-    setVerification(null);
-    if (verified) {
-      setSubmitMessage("Thank you! Your number is verified. We'll be in touch shortly with your audit.");
-      setThanksName(submittedName.current);
-    }
-  };
+    if (!enquiryOpen) reset();
+  }, [enquiryOpen, reset]);
 
   const enquiryModal = (
     <AnimatePresence>
@@ -263,10 +173,21 @@ export default function Navbar() {
               <X className="w-5 h-5" />
             </button>
 
-            {thanksName !== null ? (
-              <div className="flex flex-col items-center">
-                <ThankYouCard name={thanksName} />
-                {/* drains over THANKS_CLOSE_MS, then the popup closes */}
+            <AuditEnquiryForm
+              enquiry={enquiry}
+              id="audit-popup"
+              header={
+                <>
+                  <h3 className="text-2xl font-bold text-textHeading font-heading pr-8">
+                    Get Your Free Audit
+                  </h3>
+                  <p className="mt-1 text-sm text-textMuted">
+                    Share your details and we&apos;ll send you a short plan for growing your business.
+                  </p>
+                </>
+              }
+              afterThanks={
+                // drains over THANKS_CLOSE_MS, then the popup closes
                 <div className="mt-6 h-1 w-full overflow-hidden rounded-full bg-border">
                   <motion.div
                     initial={{ width: "100%" }}
@@ -275,120 +196,8 @@ export default function Navbar() {
                     className="h-full bg-accent"
                   />
                 </div>
-              </div>
-            ) : verification ? (
-              // second step, in place of the form: WhatsApp OTP
-              <div className="pt-2">
-                <OtpVerifyDialog inline verification={verification} onClose={handleOtpDone} />
-              </div>
-            ) : (
-            <>
-            <h3 className="text-2xl font-bold text-textHeading font-heading pr-8">
-              Get Your Free Audit
-            </h3>
-            <p className="mt-1 text-sm text-textMuted">
-              Share your details and we&apos;ll send you a short plan for growing your business.
-            </p>
-
-            {/* two columns from sm up: name | email, WhatsApp | service, then full-width rows */}
-            <form onSubmit={handleEnquirySubmit} className="mt-5 grid gap-3 sm:grid-cols-2">
-              <input
-                type="text"
-                required
-                placeholder="Your Name"
-                value={enquiryForm.name}
-                onChange={(e) =>
-                  setEnquiryForm((prev) => ({ ...prev, name: e.target.value }))
-                }
-                className="w-full rounded-xl border border-border bg-bgPrimary px-4 py-2.5 text-sm text-textHeading placeholder:text-textMuted outline-none focus:border-accent"
-              />
-              <input
-                type="email"
-                required
-                placeholder="Email Address"
-                value={enquiryForm.email}
-                onChange={(e) =>
-                  setEnquiryForm((prev) => ({ ...prev, email: e.target.value }))
-                }
-                className="w-full rounded-xl border border-border bg-bgPrimary px-4 py-2.5 text-sm text-textHeading placeholder:text-textMuted outline-none focus:border-accent"
-              />
-              <input
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                required
-                pattern="(\+?91[\s\-]?|0)?[6-9][0-9]{4}[\s\-]?[0-9]{5}"
-                title="10-digit mobile number"
-                placeholder="WhatsApp Number"
-                value={enquiryForm.phone}
-                onChange={(e) =>
-                  setEnquiryForm((prev) => ({ ...prev, phone: e.target.value }))
-                }
-                className="w-full rounded-xl border border-border bg-bgPrimary px-4 py-2.5 text-sm text-textHeading placeholder:text-textMuted outline-none focus:border-accent"
-              />
-              <label htmlFor="audit-service" className="sr-only">
-                Which service do you need an audit for?
-              </label>
-              <select
-                id="audit-service"
-                required
-                value={enquiryForm.service}
-                onChange={(e) =>
-                  setEnquiryForm((prev) => ({ ...prev, service: e.target.value }))
-                }
-                className={`w-full rounded-xl border border-border bg-bgPrimary px-4 py-2.5 text-sm outline-none focus:border-accent ${
-                  enquiryForm.service ? "text-textHeading" : "text-textMuted"
-                }`}
-              >
-                <option value="" disabled>
-                  Which service do you need an audit for?
-                </option>
-                {AUDIT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value} className="text-textHeading">
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <textarea
-                rows={4}
-                placeholder="Tell us about your requirement"
-                value={enquiryForm.message}
-                onChange={(e) =>
-                  setEnquiryForm((prev) => ({
-                    ...prev,
-                    message: e.target.value,
-                  }))
-                }
-                className="w-full rounded-xl border border-border bg-bgPrimary px-4 py-2.5 text-sm text-textHeading placeholder:text-textMuted outline-none focus:border-accent resize-none sm:col-span-2"
-              />
-
-              <div className="empty:hidden sm:col-span-2">
-                <TurnstileWidget onToken={setCaptchaToken} resetSignal={captchaReset} />
-              </div>
-
-              <button
-                type="submit"
-                disabled={submitState === "submitting"}
-                className="btn-primary w-full mt-1 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
-              >
-                {submitState === "submitting" ? "Sending…" : "Request my free audit"}
-              </button>
-
-              {submitState === "success" && (
-                <p role="status" className="flex items-start gap-2 rounded-xl bg-green-500/10 px-4 py-3 text-sm text-green-700 dark:text-green-400 sm:col-span-2">
-                  <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  {submitMessage}
-                </p>
-              )}
-              {submitState === "error" && (
-                <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400 sm:col-span-2">
-                  <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  {submitMessage}
-                </p>
-              )}
-            </form>
-            </>
-            )}
+              }
+            />
           </motion.div>
         </motion.div>
       )}

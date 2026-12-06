@@ -7,6 +7,9 @@ export const SITE_CONFIG = {
   whatsapp: "918603089777",
   address: "01, Bank Rd, Bank More, Dhanbad, Jharkhand 826007",
   workingHours: "Mon - Sat: 9:00 AM - 7:00 PM",
+  // Trustindex review widget: the ID after "loader.js?" in the widget's "Copy code" snippet.
+  // Empty = the reviews block is not rendered.
+  trustindexWidgetId: "",
   socials: {
     instagram: "https://www.instagram.com/buzingbee_/",
     facebook: "https://www.facebook.com/profile.php?id=61562079487441",

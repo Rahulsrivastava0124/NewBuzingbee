@@ -82,7 +82,7 @@ export default function FinalCTA() {
                 rel="noopener"
                 whileHover={reduce ? undefined : { scale: 1.04 }}
                 whileTap={{ scale: 0.97 }}
-                className="inline-flex items-center gap-2 rounded-full border-2 border-[#12141c] px-7 py-4 font-semibold text-[#12141c]"
+                className="inline-flex items-center gap-2 rounded-full border-2 border-[#15803d] bg-[#15803d] px-7 py-4 font-semibold text-white shadow-[0_10px_24px_rgba(21,128,61,0.3)] transition-colors hover:border-[#166534] hover:bg-[#166534]"
               >
                 <FaWhatsapp className="h-5 w-5" />
                 Chat on WhatsApp

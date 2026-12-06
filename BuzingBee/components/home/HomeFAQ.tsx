@@ -1,14 +1,14 @@
 "use client";
 
 import { useId, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { HOME_FAQS } from "@/lib/home";
 import { WRAP, SectionIntro, Reveal } from "./shared";
 
 /*
  * 14. FAQ: accordion; Framer Motion animates height and the plus/cross icon.
- * Answers stay in the DOM order of the buttons and use aria-expanded/controls.
+ * Every answer stays mounted (so crawlers and AI assistants read all of them); buttons use aria-expanded/controls.
  */
 export default function HomeFAQ() {
   const [open, setOpen] = useState<number | null>(0);
@@ -60,21 +60,19 @@ export default function HomeFAQ() {
                       </motion.span>
                     </button>
                   </h3>
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        id={panelId}
-                        role="region"
-                        initial={reduce ? false : { height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                        className="overflow-hidden"
-                      >
-                        <p className="pb-6 pr-12 text-[16px] leading-relaxed text-slate">{f.a}</p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                  {/* always mounted so every answer is in the HTML; closed panels collapse and leave the tab order */}
+                  <motion.div
+                    id={panelId}
+                    role="region"
+                    aria-hidden={!isOpen}
+                    inert={!isOpen}
+                    initial={false}
+                    animate={isOpen ? { height: "auto", opacity: 1 } : { height: 0, opacity: 0 }}
+                    transition={{ duration: reduce ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <p className="pb-6 pr-12 text-[16px] leading-relaxed text-slate">{f.a}</p>
+                  </motion.div>
                 </li>
               );
             })}

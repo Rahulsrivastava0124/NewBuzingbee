@@ -44,7 +44,7 @@ const OFFERS: Offer[] = [
     title: "Free 1:1 consultation",
     note: "Talk to an expert about your goals",
     cta: "Book a call",
-    href: "/contact",
+    href: "/#book-call",
   },
 ];
 
