@@ -2,12 +2,12 @@
 // screens that push over them (lead detail, new lead, auth, consent).
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
-import type { CompositeScreenProps } from "@react-navigation/native";
+import type { CompositeScreenProps, NavigatorScreenParams } from "@react-navigation/native";
 
 export type RootStackParamList = {
   Login: undefined;
   Consent: undefined;
-  Main: undefined; // the bottom-tab navigator
+  Main: NavigatorScreenParams<TabParamList> | undefined; // the bottom-tab navigator
   LeadDetail: { id: string };
   NewLead: undefined;
 };

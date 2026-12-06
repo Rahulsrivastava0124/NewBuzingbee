@@ -27,6 +27,9 @@ object RecordingFinder {
     // e.g. "Recordings/Call" or "MIUI/sound_recorder/call_rec". Empty = match any audio.
     private const val RECORDER_PATH_HINT = ""
 
+    /** Reported in the health heartbeat: false until the hint above is set. */
+    val isConfigured: Boolean get() = RECORDER_PATH_HINT.isNotEmpty()
+
     // How far from the call's start the recording's mtime may be, in ms.
     private const val MATCH_WINDOW_MS = 5 * 60 * 1000L
 

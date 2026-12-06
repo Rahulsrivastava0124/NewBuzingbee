@@ -94,9 +94,76 @@ const fakeRes = () => {
   assert.strictEqual(last10("+91 73608-79787"), "7360879787");
   assert.strictEqual(last10("98765"), "98765");
 
+  // ---- deviceStatus: revoked / never / offline / attention / ok ----
+  {
+    const { deviceStatus } = mobile._internals;
+    const now = Date.parse("2026-12-06T12:00:00Z");
+    const fresh = new Date(now - 10 * 60 * 1000);
+    const healthy = {
+      lastHeartbeatAt: fresh,
+      consentRecordingAt: fresh,
+      health: {
+        lastSyncOk: true, quarantined: 0, recorderConfigured: true, batteryExempt: true,
+        permissions: { callLog: true, audio: true },
+        lastCallAt: fresh, lastRecordingAt: fresh,
+      },
+    };
+    assert.deepStrictEqual(deviceStatus(healthy, now), { status: "ok", issues: [] });
+    assert.strictEqual(deviceStatus({ ...healthy, revokedAt: fresh }, now).status, "revoked");
+    assert.strictEqual(deviceStatus({ ...healthy, lastHeartbeatAt: null }, now).status, "never");
+    assert.strictEqual(
+      deviceStatus({ ...healthy, lastHeartbeatAt: new Date(now - 3 * 60 * 60 * 1000) }, now).status,
+      "offline",
+      "no heartbeat for 3h is offline",
+    );
+    const noPerm = deviceStatus({ ...healthy, health: { ...healthy.health, permissions: { callLog: false, audio: true } } }, now);
+    assert.strictEqual(noPerm.status, "attention");
+    assert.ok(noPerm.issues.includes("Call log permission off"));
+    const notRecording = deviceStatus(
+      { ...healthy, health: { ...healthy.health, lastRecordingAt: new Date(now - 24 * 60 * 60 * 1000) } },
+      now,
+    );
+    assert.ok(notRecording.issues.includes("Calls syncing but not being recorded"));
+    const failed = deviceStatus({ ...healthy, health: { ...healthy.health, quarantined: 2 } }, now);
+    assert.ok(failed.issues.includes("2 recording upload(s) failed"));
+  }
+
+  // ---- device admin is manager-only ----
+  {
+    const res = fakeRes();
+    await mobile.listDevices({ admin: { role: "team", id: "A1" } }, res);
+    assert.strictEqual(res.statusCode, 403, "team members can't list devices");
+    const res2 = fakeRes();
+    await mobile.revokeDevice({ admin: { role: "team", id: "A1" }, params: { id: "x" } }, res2);
+    assert.strictEqual(res2.statusCode, 403, "team members can't revoke devices");
+  }
+
+  // ---- call tasks: validation + manager-only (no DB reached) ----
+  {
+    const team = { role: "team", id: "A1" };
+    let res = fakeRes();
+    await mobile.ackTask({ admin: team, params: { id: "x" }, body: { status: "bogus" } }, res);
+    assert.strictEqual(res.statusCode, 400, "ack needs seen|done");
+    res = fakeRes();
+    await mobile.ackTask({ admin: team, params: { id: "not-an-id" }, body: { status: "done" } }, res);
+    assert.strictEqual(res.statusCode, 404, "bad task id is not found");
+    for (const h of ["createTask", "listLeadTasks", "cancelTask"]) {
+      res = fakeRes();
+      await mobile[h]({ admin: team, params: { id: "x" }, query: {}, body: {} }, res);
+      assert.strictEqual(res.statusCode, 403, `${h} is manager-only`);
+    }
+    res = fakeRes();
+    await mobile.createTask({ admin: { role: "admin", id: "M1" }, body: { leadId: "nope" } }, res);
+    assert.strictEqual(res.statusCode, 400, "createTask needs a valid leadId");
+    res = fakeRes();
+    await mobile.listLeadTasks({ admin: { role: "super", id: "S1" }, query: {} }, res);
+    assert.strictEqual(res.statusCode, 400, "listLeadTasks needs leadId");
+  }
+
   // ---- every route handler is wired ----
   for (const name of [
-    "registerDevice", "setConsent", "getLeads", "getLead", "createLead", "logOutcome",
+    "registerDevice", "setConsent", "deviceHeartbeat", "listDevices", "revokeDevice", "restoreDevice",
+    "getMyTasks", "ackTask", "listLeadTasks", "createTask", "cancelTask", "getLeads", "getLead", "createLead", "logOutcome",
     "syncCallLogs", "getCalls", "convertCallToLead",
     "presignRecording", "confirmRecording", "getRecordingUrl",
   ]) {

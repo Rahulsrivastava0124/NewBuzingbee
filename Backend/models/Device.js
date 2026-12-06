@@ -14,6 +14,28 @@ const deviceSchema = new mongoose.Schema(
     consentRecordingAt: { type: Date, default: null },
     lastSeenAt: { type: Date, default: Date.now },
     revokedAt: { type: Date, default: null },
+
+    // Health reported by the phone's capture service after every sync pass, so
+    // managers can see which phones stopped syncing or recording.
+    lastHeartbeatAt: { type: Date, default: null },
+    // India-local date ("2026-12-06") the morning follow-up push was sent.
+    digestSentOn: { type: String, default: "" },
+    health: {
+      lastSyncOk: { type: Boolean, default: false },
+      pending: { type: Number, default: 0 },
+      uploaded: { type: Number, default: 0 },
+      quarantined: { type: Number, default: 0 },
+      lastCallAt: { type: Date, default: null }, // newest call-log row synced
+      lastRecordingAt: { type: Date, default: null }, // newest recording uploaded
+      permissions: {
+        callLog: { type: Boolean, default: false },
+        audio: { type: Boolean, default: false },
+        callPhone: { type: Boolean, default: false },
+        notifications: { type: Boolean, default: false },
+      },
+      recorderConfigured: { type: Boolean, default: false },
+      batteryExempt: { type: Boolean, default: false },
+    },
   },
   { timestamps: true },
 );

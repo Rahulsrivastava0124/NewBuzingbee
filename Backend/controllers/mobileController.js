@@ -3,6 +3,9 @@ const Lead = require("../models/Lead");
 const Device = require("../models/Device");
 const CallRecord = require("../models/CallRecord");
 const Recording = require("../models/Recording");
+const CallTask = require("../models/CallTask");
+const Admin = require("../models/Admin");
+const { notifyInBackground } = require("../services/pushService");
 const { nextSequence } = require("../models/Counter");
 const { pageByIdDesc } = require("../utils/paginate");
 const { escapeRegex } = require("../utils/validate");
@@ -77,6 +80,278 @@ const setConsent = async (req, res) => {
   }
 };
 
+// ---- Device health ---------------------------------------------------------
+
+const OFFLINE_AFTER_MS = 2 * 60 * 60 * 1000; // capture syncs every 15 min
+const RECORDING_STALE_MS = 6 * 60 * 60 * 1000; // calls synced, no recording since
+
+const count = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
+const when = (v) => {
+  if (!v) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+const flag = (v) => v === true;
+
+// The phone's capture service posts this after every sync pass.
+const deviceHeartbeat = async (req, res) => {
+  try {
+    const device = await currentDevice(req);
+    if (!device) return notFound(res, "Device");
+    // 403 tells the phone to stop capturing (see SyncManager).
+    if (device.revokedAt) return forbidden(res, "Device revoked");
+
+    const b = req.body || {};
+    const p = b.permissions || {};
+    device.lastHeartbeatAt = new Date();
+    device.lastSeenAt = device.lastHeartbeatAt;
+    if (typeof b.appVersion === "string") device.appVersion = b.appVersion.slice(0, 40);
+    device.health = {
+      lastSyncOk: flag(b.lastSyncOk),
+      pending: count(b.pending),
+      uploaded: count(b.uploaded),
+      quarantined: count(b.quarantined),
+      lastCallAt: when(b.lastCallAt),
+      lastRecordingAt: when(b.lastRecordingAt),
+      permissions: {
+        callLog: flag(p.callLog),
+        audio: flag(p.audio),
+        callPhone: flag(p.callPhone),
+        notifications: flag(p.notifications),
+      },
+      recorderConfigured: flag(b.recorderConfigured),
+      batteryExempt: flag(b.batteryExempt),
+    };
+    await device.save();
+    return ok(res, { revoked: false });
+  } catch (error) {
+    return fail(res, "Failed to record heartbeat", error);
+  }
+};
+
+// One phone's state for the manager's Devices page: "revoked" | "never"
+// (no heartbeat yet) | "offline" | "attention" (with reasons) | "ok".
+const deviceStatus = (d, now = Date.now()) => {
+  if (d.revokedAt) return { status: "revoked", issues: [] };
+  if (!d.lastHeartbeatAt) return { status: "never", issues: ["Hasn't reported yet"] };
+  if (now - new Date(d.lastHeartbeatAt).getTime() > OFFLINE_AFTER_MS) {
+    return { status: "offline", issues: ["No heartbeat for over 2 hours"] };
+  }
+  const h = d.health || {};
+  const perms = h.permissions || {};
+  const issues = [];
+  if (!perms.callLog) issues.push("Call log permission off");
+  if (!perms.audio) issues.push("Audio files permission off");
+  if (!d.consentRecordingAt) issues.push("Recording consent not given");
+  if (!h.recorderConfigured) issues.push("Recorder folder not set");
+  if (!h.batteryExempt) issues.push("Battery optimisation on (may stop syncing)");
+  if (!h.lastSyncOk) issues.push("Last sync failed");
+  if (h.quarantined > 0) issues.push(`${h.quarantined} recording upload(s) failed`);
+  const lastCall = h.lastCallAt ? new Date(h.lastCallAt).getTime() : 0;
+  const lastRec = h.lastRecordingAt ? new Date(h.lastRecordingAt).getTime() : 0;
+  if (lastCall && lastCall - lastRec > RECORDING_STALE_MS) issues.push("Calls syncing but not being recorded");
+  return { status: issues.length ? "attention" : "ok", issues };
+};
+
+const requireManager = (req, res) => {
+  if (isManager(req)) return true;
+  forbidden(res, "Only admins can manage devices");
+  return false;
+};
+
+// Managers: every registered phone with its owner and health status.
+const listDevices = async (req, res) => {
+  try {
+    if (!requireManager(req, res)) return;
+    const devices = await Device.find({}).populate("admin", "username phone").sort({ lastSeenAt: -1 }).lean();
+    const now = Date.now();
+    return ok(res, {
+      devices: devices.map((d) => ({
+        id: String(d._id),
+        owner: d.admin ? { id: String(d.admin._id), username: d.admin.username } : null,
+        model: d.model,
+        osVersion: d.osVersion,
+        appVersion: d.appVersion,
+        lastSeenAt: d.lastSeenAt,
+        lastHeartbeatAt: d.lastHeartbeatAt,
+        consentRecordingAt: d.consentRecordingAt,
+        revokedAt: d.revokedAt,
+        health: d.health || null,
+        ...deviceStatus(d, now),
+      })),
+    });
+  } catch (error) {
+    return fail(res, "Failed to fetch devices", error);
+  }
+};
+
+// Managers: revoke (stop capture on that phone) or restore a device.
+const setDeviceRevoked = (revoked) => async (req, res) => {
+  try {
+    if (!requireManager(req, res)) return;
+    if (!mongoose.isValidObjectId(req.params.id)) return notFound(res, "Device");
+    const device = await Device.findByIdAndUpdate(
+      req.params.id,
+      { $set: { revokedAt: revoked ? new Date() : null } },
+      { new: true },
+    );
+    if (!device) return notFound(res, "Device");
+    return ok(res, { id: String(device._id), revokedAt: device.revokedAt });
+  } catch (error) {
+    return fail(res, revoked ? "Failed to revoke device" : "Failed to restore device", error);
+  }
+};
+
+// ---- Call tasks ------------------------------------------------------------
+// A manager assigns "call this lead" to a CRM user; the field app lists the
+// assignee's open tasks. Logging a call outcome for the lead closes them (see
+// logOutcome), or the agent can ack "done" directly.
+
+const ACK_STATUSES = ["seen", "done"];
+
+const person = (a) => (a && a._id ? { id: String(a._id), username: a.username } : null);
+
+const taskView = (t) => ({
+  id: String(t._id),
+  status: t.status,
+  note: t.note,
+  dueAt: t.dueAt,
+  outcome: t.outcome,
+  seenAt: t.seenAt,
+  doneAt: t.doneAt,
+  createdAt: t.createdAt,
+  lead:
+    t.lead && t.lead._id
+      ? {
+          id: String(t.lead._id),
+          leadId: t.lead.leadId,
+          businessName: t.lead.businessName,
+          contactPerson: t.lead.contactPerson,
+          phone: t.lead.phone,
+        }
+      : null,
+  assignee: person(t.assignee),
+  createdBy: person(t.createdBy),
+});
+
+const LEAD_FIELDS = "leadId businessName contactPerson phone";
+
+// Agent: my open tasks, soonest due first.
+const getMyTasks = async (req, res) => {
+  try {
+    const tasks = await CallTask.find({ assignee: req.admin.id, status: { $in: CallTask.OPEN } })
+      .sort({ dueAt: 1 })
+      .limit(50)
+      .populate("lead", LEAD_FIELDS)
+      .populate("createdBy", "username");
+    return ok(res, { tasks: tasks.map(taskView) });
+  } catch (error) {
+    return fail(res, "Failed to fetch tasks", error);
+  }
+};
+
+// Agent: { status: "seen" | "done", outcome? } on one of my tasks. Idempotent:
+// acking a task that's already closed just returns it.
+const ackTask = async (req, res) => {
+  try {
+    const status = req.body?.status;
+    if (!ACK_STATUSES.includes(status)) return bad(res, "status must be seen or done");
+    if (!mongoose.isValidObjectId(req.params.id)) return notFound(res, "Task");
+
+    const task = await CallTask.findOne({ _id: req.params.id, assignee: req.admin.id });
+    if (!task) return notFound(res, "Task");
+    if (CallTask.OPEN.includes(task.status)) {
+      if (status === "seen" && task.status === "open") {
+        task.status = "seen";
+        task.seenAt = new Date();
+      } else if (status === "done") {
+        task.status = "done";
+        task.doneAt = new Date();
+        task.outcome = String(req.body?.outcome || "").slice(0, 40);
+      }
+      await task.save();
+    }
+    await task.populate("lead", LEAD_FIELDS);
+    return ok(res, { task: taskView(task) });
+  } catch (error) {
+    return fail(res, "Failed to update task", error);
+  }
+};
+
+// Manager: tasks for one lead (newest first), for the web lead page.
+const listLeadTasks = async (req, res) => {
+  try {
+    if (!requireManager(req, res)) return;
+    if (!mongoose.isValidObjectId(req.query.leadId)) return bad(res, "leadId is required");
+    const tasks = await CallTask.find({ lead: req.query.leadId })
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .populate("assignee", "username")
+      .populate("createdBy", "username");
+    return ok(res, { tasks: tasks.map(taskView) });
+  } catch (error) {
+    return fail(res, "Failed to fetch tasks", error);
+  }
+};
+
+// Manager: { leadId, assigneeId?, note?, dueAt? }. Assignee defaults to the
+// lead's owner and must be able to use the CRM.
+const createTask = async (req, res) => {
+  try {
+    if (!requireManager(req, res)) return;
+    const { leadId, assigneeId, note, dueAt } = req.body || {};
+    if (!mongoose.isValidObjectId(leadId)) return bad(res, "leadId is required");
+    const lead = await Lead.findById(leadId);
+    if (!lead) return notFound(res, "Lead");
+
+    const who = assigneeId || lead.owner;
+    if (!who || !mongoose.isValidObjectId(who)) return bad(res, "Pick who should make the call");
+    const assignee = await Admin.findById(who);
+    if (!assignee || !Admin.canUseCrm(assignee)) return bad(res, "That person can't use the CRM");
+
+    const due = dueAt ? new Date(dueAt) : new Date();
+    if (Number.isNaN(due.getTime())) return bad(res, "Invalid due time");
+
+    const task = await CallTask.create({
+      lead: lead._id,
+      assignee: assignee._id,
+      createdBy: req.admin.id,
+      note: String(note || "").trim().slice(0, 500),
+      dueAt: due,
+    });
+    notifyInBackground(assignee._id, {
+      title: "Call request",
+      body: `Call ${lead.businessName}${task.note ? ` — ${task.note}` : ""}`,
+      data: { type: "task", leadId: lead._id, taskId: task._id },
+    });
+    await task.populate([
+      { path: "lead", select: LEAD_FIELDS },
+      { path: "assignee", select: "username" },
+      { path: "createdBy", select: "username" },
+    ]);
+    return created(res, { task: taskView(task) });
+  } catch (error) {
+    return fail(res, "Failed to create task", error);
+  }
+};
+
+// Manager: cancel an open task.
+const cancelTask = async (req, res) => {
+  try {
+    if (!requireManager(req, res)) return;
+    if (!mongoose.isValidObjectId(req.params.id)) return notFound(res, "Task");
+    const task = await CallTask.findOneAndUpdate(
+      { _id: req.params.id, status: { $in: CallTask.OPEN } },
+      { $set: { status: "cancelled" } },
+      { new: true },
+    );
+    if (!task) return notFound(res, "Open task");
+    return ok(res, { id: String(task._id), status: task.status });
+  } catch (error) {
+    return fail(res, "Failed to cancel task", error);
+  }
+};
+
 // ---- Leads -----------------------------------------------------------------
 
 const endOfToday = () => {
@@ -142,6 +417,12 @@ const logOutcome = async (req, res) => {
     if (stage) lead.stage = String(stage);
     if (nextFollowUpAt !== undefined) lead.nextFollowUpAt = nextFollowUpAt || null;
     await lead.save();
+
+    // Calling the lead completes any task I had to call them.
+    await CallTask.updateMany(
+      { lead: lead._id, assignee: req.admin.id, status: { $in: CallTask.OPEN } },
+      { $set: { status: "done", doneAt: new Date(), outcome: String(outcome || "").slice(0, 40) } },
+    );
 
     if (callRecordId && mongoose.isValidObjectId(callRecordId)) {
       await CallRecord.updateOne(
@@ -423,6 +704,15 @@ const getRecordingUrl = async (req, res) => {
 module.exports = {
   registerDevice,
   setConsent,
+  deviceHeartbeat,
+  listDevices,
+  getMyTasks,
+  ackTask,
+  listLeadTasks,
+  createTask,
+  cancelTask,
+  revokeDevice: setDeviceRevoked(true),
+  restoreDevice: setDeviceRevoked(false),
   getLeads,
   getLead,
   createLead,
@@ -434,5 +724,5 @@ module.exports = {
   confirmRecording,
   getRecordingUrl,
   // exported for tests
-  _internals: { isManager, leadScope, callScope, last10 },
+  _internals: { isManager, leadScope, callScope, last10, deviceStatus },
 };

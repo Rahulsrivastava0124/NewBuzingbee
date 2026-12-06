@@ -1,6 +1,6 @@
 // Typed wrappers over the backend /api/mobile endpoints.
 import { api } from "./client";
-import type { Lead, CallRow, CallLogRow } from "../types";
+import type { Lead, CallRow, CallLogRow, CallTask } from "../types";
 
 // ---- Devices ----
 export const registerDevice = (body: {
@@ -58,6 +58,13 @@ export const convertCallToLead = (body: {
   businessName?: string;
   contactPerson?: string;
 }) => api<{ success: true; lead: Lead }>("/mobile/leads/from-call", { method: "POST", body });
+
+// ---- Call tasks ----
+// My open tasks; logging a call outcome for the lead closes them server-side.
+export const listTasks = () => api<{ success: true; tasks: CallTask[] }>("/mobile/tasks");
+
+export const ackTask = (id: string, status: "seen" | "done", outcome?: string) =>
+  api<{ success: true; task: CallTask }>(`/mobile/tasks/${id}/ack`, { method: "POST", body: { status, outcome } });
 
 // ---- Calls ----
 export const syncCallLogs = (rows: CallLogRow[]) =>

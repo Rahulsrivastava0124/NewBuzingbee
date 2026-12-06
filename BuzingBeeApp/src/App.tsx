@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { StatusBar } from "react-native";
-import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
+import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from "@react-navigation/native";
+import * as Notifications from "expo-notifications";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { getToken } from "./api/auth";
 import { ensureDeviceRegistered, startCapture } from "./device";
+import { pushData, type PushData } from "./push";
 import { colors, navTheme } from "./theme";
 import { Loader } from "./components/ui";
 import TabBar from "./components/TabBar";
@@ -23,6 +25,16 @@ import NewLeadScreen from "./screens/NewLeadScreen";
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
 const queryClient = new QueryClient();
+const navRef = createNavigationContainerRef<RootStackParamList>();
+
+// Open the screen a tapped notification is about. Ignored while signed out.
+const openFromPush = (data: PushData) => {
+  if (!navRef.isReady()) return;
+  const current = navRef.getCurrentRoute()?.name;
+  if (current === "Login" || current === "Consent") return;
+  if (data.type === "lead" && data.leadId) navRef.navigate("LeadDetail", { id: data.leadId });
+  else navRef.navigate("Main", { screen: "Today" }); // call tasks + follow-ups live on Today
+};
 
 // Header styling for the tab screens that show a top bar.
 const tabHeader = {
@@ -70,6 +82,25 @@ export default function App() {
     })();
   }, []);
 
+  // Push: refresh lists when one arrives, open the right screen when tapped.
+  useEffect(() => {
+    const received = Notifications.addNotificationReceivedListener(() => {
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["leads"] });
+    });
+    const tapped = Notifications.addNotificationResponseReceivedListener((r) => openFromPush(pushData(r.notification)));
+    return () => {
+      received.remove();
+      tapped.remove();
+    };
+  }, []);
+
+  // App opened by tapping a notification while it was closed.
+  const onNavReady = () => {
+    const last = Notifications.getLastNotificationResponse();
+    if (last) openFromPush(pushData(last.notification));
+  };
+
   const theme = {
     ...DefaultTheme,
     colors: { ...DefaultTheme.colors, background: colors.bg, primary: colors.brand },
@@ -87,7 +118,7 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" />
       <QueryClientProvider client={queryClient}>
-        <NavigationContainer theme={theme}>
+        <NavigationContainer theme={theme} ref={navRef} onReady={onNavReady}>
           <Stack.Navigator initialRouteName={initialRoute} screenOptions={navTheme}>
             <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
             <Stack.Screen name="Consent" component={ConsentScreen} options={{ headerShown: false }} />

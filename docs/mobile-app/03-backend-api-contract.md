@@ -87,8 +87,25 @@ The **number list**. Res:
 - **Res:** `{ success, lead }` → the call row flips from "Unknown" to this lead.
 
 ## 6. Push (optional)
-Assigned-lead / follow-up-due → FCM to `Device.fcmToken`. `POST /api/mobile/calls/:id/ack`
-`{ status }` for pushed call tasks (phase 3).
+Assigned-lead / follow-up-due / call task → FCM to `Device.fcmToken` (not built yet).
+
+## 6a. Call tasks (phase 3) — `CallTask`
+A manager assigns "call this lead"; the agent's app lists it. Path is `/tasks`, not the
+earlier `/calls/:id/ack`, because `/calls/:id` already means captured call records.
+
+- `GET  /api/mobile/tasks` → `{ tasks }` — my open/seen tasks, soonest `dueAt` first.
+- `POST /api/mobile/tasks/:id/ack` `{ status: "seen"|"done", outcome? }` → `{ task }`.
+  Idempotent; only the assignee can ack.
+- `POST /api/mobile/leads/:id/outcome` also closes my open tasks for that lead (`done` +
+  `outcome`), so the normal call → outcome flow completes a task.
+- Manager only (`super`/`admin`, else 403):
+  - `GET  /api/mobile/admin/tasks?leadId=` → `{ tasks }` for one lead, newest first.
+  - `POST /api/mobile/admin/tasks` `{ leadId, assigneeId?, note?, dueAt? }` → 201 `{ task }`.
+    Assignee defaults to the lead's owner and must have CRM access.
+  - `POST /api/mobile/admin/tasks/:id/cancel` → only while open/seen.
+
+Task: `{ id, status: open|seen|done|cancelled, note, dueAt, outcome, seenAt, doneAt,
+lead: { id, leadId, businessName, contactPerson, phone }, assignee, createdBy }`.
 
 ## 7. Indexes
 ```

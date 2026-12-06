@@ -19,7 +19,39 @@ object SyncManager {
     @Synchronized
     fun syncNow(ctx: Context): LedgerStatus {
         if (!CapturePrefs.isConfigured(ctx)) return status(ctx, 0)
+        val (result, ok) = try {
+            syncPass(ctx)
+        } catch (e: Exception) {
+            Log.w(TAG, "sync pass failed", e)
+            status(ctx, 0) to false
+        }
+        sendHeartbeat(ctx, result, ok)
+        return result
+    }
 
+    /** Reports health after every pass. A 403 means a manager revoked this
+     *  phone: stop the service and forget the config so capture stops. */
+    private fun sendHeartbeat(ctx: Context, status: LedgerStatus, syncOk: Boolean) {
+        try {
+            val res = Http.postJson(
+                "${CapturePrefs.baseUrl(ctx)}/mobile/devices/heartbeat",
+                CapturePrefs.token(ctx), CapturePrefs.deviceId(ctx),
+                Health.snapshot(ctx, status, syncOk),
+            )
+            if (res.status == 403) {
+                Log.w(TAG, "device revoked by admin; stopping capture")
+                CapturePrefs.clear(ctx)
+                CaptureService.stop(ctx)
+            } else if (!res.ok) {
+                Log.w(TAG, "heartbeat failed: ${res.status}")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "heartbeat failed", e)
+        }
+    }
+
+    /** One pass. Returns the ledger counts and whether the call-log sync worked. */
+    private fun syncPass(ctx: Context): Pair<LedgerStatus, Boolean> {
         val base = CapturePrefs.baseUrl(ctx)
         val token = CapturePrefs.token(ctx)
         val deviceId = CapturePrefs.deviceId(ctx)
@@ -28,9 +60,9 @@ object SyncManager {
             CallLogReader.readSince(ctx, CapturePrefs.highWater(ctx))
         } catch (e: SecurityException) {
             Log.w(TAG, "READ_CALL_LOG not granted", e)
-            return status(ctx, 0)
+            return status(ctx, 0) to false
         }
-        if (rows.isEmpty()) return status(ctx, 0)
+        if (rows.isEmpty()) return status(ctx, 0) to true
 
         // 1) Push the call-log rows.
         val res = Http.postJson(
@@ -39,7 +71,7 @@ object SyncManager {
         )
         if (!res.ok) {
             Log.w(TAG, "call-logs sync failed: ${res.status} ${res.body}")
-            return status(ctx, rows.size)
+            return status(ctx, rows.size) to false
         }
 
         // Advance the high-water mark past everything we just sent.
@@ -65,6 +97,7 @@ object SyncManager {
             try {
                 if (uploadRecording(ctx, base, token, deviceId, callRecordId, row)) {
                     CapturePrefs.markUploaded(ctx, row.sourceCallId)
+                    CapturePrefs.setLastRecordingAt(ctx, row.startedAtMs)
                 } else {
                     pending += 1
                 }
@@ -73,7 +106,7 @@ object SyncManager {
                 CapturePrefs.bumpQuarantined(ctx)
             }
         }
-        return status(ctx, pending)
+        return status(ctx, pending) to true
     }
 
     /** presign -> PUT to R2 -> confirm. Returns false (leaves pending) when no

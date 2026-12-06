@@ -3,6 +3,13 @@ const Lead = require("../models/Lead");
 const Admin = require("../models/Admin");
 const Enquiry = require("../models/Enquiry");
 const { nextSequence } = require("../models/Counter");
+const { notifyInBackground } = require("../services/pushService");
+
+// Tell a lead's new owner on their phone, unless they assigned it to themselves.
+const pushAssigned = (req, ownerId, body, leadId) => {
+  if (!ownerId || String(ownerId) === String(req.admin.id)) return;
+  notifyInBackground(ownerId, { title: "New lead assigned", body, data: { type: "lead", leadId } });
+};
 const { LISTS, getLeadOptions, saveLeadOptions, checkLeadOptions, cleanCustom, OptionsError } = require("../services/leadOptions");
 
 const fail = (res, message, error) => {
@@ -139,6 +146,7 @@ const createLead = async (req, res) => {
     await lead.validate(); // reject before using up a lead number
     lead.leadId = `BB${String(await nextSequence("lead")).padStart(3, "0")}`;
     await lead.save();
+    pushAssigned(req, owner, `${lead.businessName} (${lead.leadId})`, lead._id);
     return res.status(201).json({ success: true, lead });
   } catch (error) {
     return fail(res, "Failed to create lead", error);
@@ -150,6 +158,7 @@ const updateLead = async (req, res) => {
     const lead = await findScoped(req);
     if (!lead) return notFound(res);
     const body = req.body || {};
+    let reassignedTo = null;
     if (body.businessName !== undefined && !String(body.businessName).trim()) {
       return bad(res, "Enter the business name");
     }
@@ -158,6 +167,7 @@ const updateLead = async (req, res) => {
       const owner = await resolveOwner(req, body.owner);
       if (!owner) return bad(res, "Choose a sales owner who has CRM access");
       lead.owner = owner;
+      reassignedTo = owner;
     }
     const options = await getLeadOptions();
     applyFields(lead, body, options);
@@ -166,6 +176,7 @@ const updateLead = async (req, res) => {
       if (wrong) return bad(res, wrong);
     }
     await lead.save();
+    pushAssigned(req, reassignedTo, `${lead.businessName} (${lead.leadId})`, lead._id);
     return res.json({ success: true, lead });
   } catch (error) {
     return fail(res, "Failed to update lead", error);
@@ -217,9 +228,19 @@ const bulkUpdate = async (req, res) => {
     }
 
     const leads = await Lead.find(filter);
+    const moved = []; // leads that actually changed owner, for one summary push
     for (const lead of leads) {
+      if (changes.owner && String(lead.owner) !== String(changes.owner)) moved.push(lead);
       lead.set(changes);
       await lead.save();
+    }
+    if (moved.length) {
+      pushAssigned(
+        req,
+        changes.owner,
+        moved.length === 1 ? `${moved[0].businessName} (${moved[0].leadId})` : `${moved.length} leads assigned to you`,
+        moved.length === 1 ? moved[0]._id : "",
+      );
     }
     return res.json({ success: true, count: leads.length });
   } catch (error) {

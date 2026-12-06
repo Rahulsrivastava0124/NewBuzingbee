@@ -6,6 +6,7 @@ import * as SecureStore from "expo-secure-store";
 import { uuid } from "expo";
 import { API_BASE_URL, setDeviceId } from "./api/client";
 import { registerDevice, giveConsent } from "./api/mobile";
+import { getPushToken } from "./push";
 import { getToken } from "./api/auth";
 import { BBCapture } from "./capture/BBCapture";
 
@@ -35,6 +36,8 @@ export async function ensureDeviceRegistered(appVersion = "1.0.0"): Promise<{ ha
     model: (Platform.constants as { Model?: string }).Model || Platform.OS,
     osVersion: String(Platform.Version),
     appVersion,
+    // Sent on every start, so a rotated FCM token is picked up too.
+    fcmToken: await getPushToken(),
   });
   return { hasConsent: res.device.hasConsent };
 }
