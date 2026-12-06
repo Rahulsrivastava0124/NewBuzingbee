@@ -2,50 +2,29 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import {
-  Search,
-  Code2,
-  Target,
-  ArrowUpRight,
-  Bot,
-  Megaphone,
-  PlayCircle,
-  Layers,
-  BarChart3,
-  Headphones,
-} from "lucide-react";
+import { Target, ArrowUpRight, PlayCircle, Layers, BarChart3, Headphones } from "lucide-react";
 import HeroStories from "@/components/HeroStories";
-import ServiceRevealCard from "@/components/ServiceRevealCard";
-import ProjectsMarquee from "@/components/ProjectsMarquee";
-import { FaShopify, FaWhatsapp } from "react-icons/fa6";
 import RibbonText, { type Ribbon } from "@/components/RibbonText";
 import ScrollRevealText, { type RevealWord } from "@/components/ScrollRevealText";
-import TeamSection from "@/components/about/TeamSection";
+import MissionSection from "@/components/MissionSection";
+import TrustedBy from "@/components/home/TrustedBy";
+import WhatWeDo from "@/components/home/WhatWeDo";
+import WhyBuzingBee from "@/components/home/WhyBuzingBee";
+import PillarSection from "@/components/home/PillarSection";
+import SelectedWork from "@/components/home/SelectedWork";
+import HowItWorks from "@/components/home/HowItWorks";
+import Results from "@/components/home/Results";
+import Industries from "@/components/home/Industries";
+import Testimonials from "@/components/home/Testimonials";
+import PricingPreview from "@/components/home/PricingPreview";
+import HomeFAQ from "@/components/home/HomeFAQ";
+import FinalCTA from "@/components/home/FinalCTA";
+import { PILLARS } from "@/lib/home";
 import { Highlighter } from "@/components/ui/highlighter";
 import { RollingText } from "@/components/animate-ui/primitives/texts/rolling";
 import { openAuditPopup } from "@/lib/audit-popup";
 
-/* ── shared styles for the sections below the hero ── */
-const WRAP = "max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12";
-const H2 =
-  "text-[32px] sm:text-[40px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink";
-const LEAD = "text-[17px] leading-relaxed text-slate";
 const BTN_HONEY = "btn-honey";
-
-// logos from svglogos.dev (CC0) unless noted; heights tuned so the marks read at a similar size.
-// invertDark: black wordmarks; in dark mode invert + hue-rotate(180) flips light/dark but keeps hues
-const BRANDS = [
-  { name: "Google", src: "/brands/google.svg", h: "h-7" },
-  { name: "Meta", src: "/brands/meta.svg", h: "h-6", invertDark: true },
-  { name: "Instagram", src: "/brands/instagram.svg", h: "h-7", invertDark: true },
-  { name: "YouTube", src: "/brands/youtube.svg", h: "h-6", invertDark: true },
-  { name: "LinkedIn", src: "/brands/linkedin.svg", h: "h-6" },
-  { name: "Shopify", src: "/brands/shopify.svg", h: "h-7", label: true },
-  // Hostinger + PhonePe: Simple Icons (CC0); Cashfree: Wikimedia Commons (public domain)
-  { name: "Hostinger", src: "/brands/hostinger.svg", h: "h-6", label: true },
-  { name: "Cashfree", src: "/brands/cashfree.svg", h: "h-5", invertDark: true },
-  { name: "PhonePe", src: "/brands/phonepe.svg", h: "h-6", label: true },
-];
 
 // one honey ribbon waving across the section
 // "About us" paragraph that fills in on scroll; two words carry pop-up tags
@@ -70,62 +49,6 @@ const RIBBONS: Ribbon[] = [
     direction: "left",
   },
 ];
-
-const SERVICE_OVERVIEW = [
-  {
-    icon: Bot,
-    color: "#4f46e5",
-    title: "AI Agents & Automation",
-    desc: "Deploy intelligent AI agents to handle support, sales and business workflows 24/7.",
-    href: "/services/ai-automation",
-  },
-  {
-    icon: FaWhatsapp,
-    color: "#25d366", // WhatsApp brand green
-    title: "WhatsApp Automation",
-    desc: "Automate conversations, lead capture, notifications and end-to-end journeys.",
-    href: "/services/ai-automation",
-  },
-  {
-    icon: FaShopify,
-    color: "#95bf47", // Shopify brand green
-    title: "Shopify Development",
-    desc: "Build, customize and optimize high-converting Shopify stores that drive real sales.",
-    href: "/services/shopify-development",
-  },
-  {
-    icon: Search,
-    color: "#4285f4", // Google blue
-    title: "Search & AI Visibility",
-    desc: "Grow your presence on Google and AI platforms with SEO, GEO and AEO strategies.",
-    href: "/services",
-  },
-  {
-    icon: Megaphone,
-    color: "#6d3df2",
-    title: "Performance Marketing",
-    desc: "Run data-driven campaigns on Google, Meta and more to attract, engage and convert.",
-    href: "/services/performance-marketing",
-  },
-  {
-    icon: Code2,
-    color: "#f97316",
-    title: "Website Development",
-    desc: "Design and develop modern, fast and conversion-focused websites and web apps.",
-    href: "/services",
-  },
-];
-
-// grid dividers: stacked on mobile, 2 columns on sm, 3 columns on lg
-function overviewBorders(i: number) {
-  return [
-    i > 0 ? "border-t" : "",
-    i < 2 ? "sm:border-t-0" : "sm:border-t",
-    i % 2 === 1 ? "sm:border-l" : "sm:border-l-0",
-    i < 3 ? "lg:border-t-0" : "lg:border-t",
-    i % 3 === 0 ? "lg:border-l-0" : "lg:border-l",
-  ].join(" ");
-}
 
 // agency services cycled in the hero headline ("Performance <service>")
 const HERO_SERVICES = [
@@ -248,7 +171,7 @@ export default function HomePage() {
                 Let&apos;s Grow Together
                 <ArrowUpRight className="w-4 h-4" />
               </button>
-              <a href="/services" className="btn-light hidden sm:inline-flex">
+              <a href="/services" className="btn-light">
                 <PlayCircle className="w-5 h-5" />
                 Explore Services
               </a>
@@ -282,126 +205,56 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════
-          2. BRANDS + SERVICES OVERVIEW
-      ══════════════════════════════════════════ */}
-      <section className="bg-paper">
-        {/* full-bleed top/bottom lines; content stays on the page grid */}
-        <div className="border-y border-ink/10">
-          <div className={`${WRAP} flex flex-col lg:flex-row lg:items-stretch`}>
-            <p className="flex shrink-0 items-center pt-6 text-[15px] text-slate lg:py-8 lg:pr-10">
-              Worked with Global Brands &amp; Startups
-            </p>
-            {/* marquee: list rendered twice and slid -50% so the loop is seamless */}
-            <div className="min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
-              <div className="marquee flex h-full w-max">
-                {[0, 1].map((copy) => (
-                  <ul key={copy} className="flex" aria-hidden={copy === 1}>
-                    {BRANDS.map((brand) => (
-                      <li
-                        key={brand.name}
-                        className="flex shrink-0 items-center gap-2 border-l border-ink/10 px-8 py-6 lg:py-8 xl:px-10"
-                      >
-                        <img
-                          src={brand.src}
-                          alt={`${brand.name} logo`}
-                          loading="lazy"
-                          decoding="async"
-                          className={`${brand.h} w-auto ${
-                            "invertDark" in brand ? "dark:invert dark:hue-rotate-180" : ""
-                          }`}
-                        />
-                        {brand.label && (
-                          <span aria-hidden="true" className="text-lg font-semibold text-ink">{brand.name}</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* 2. Trusted by: client names + platforms marquee */}
+      <TrustedBy />
 
-        <div className={WRAP}>
-          {/* section label, centred across the whole block */}
-          <p id="about" className="scroll-mt-4 flex items-center justify-center gap-4 pt-20 text-[15px] font-semibold uppercase tracking-[0.08em] text-ink lg:pt-24">
-            <span className="h-[3px] w-12 rounded-full bg-[#fdb905]" />
-            What We Do
-            <span className="h-[3px] w-12 rounded-full bg-[#fdb905]" />
-          </p>
-          <div className="grid gap-12 pb-6 pt-10 lg:pb-8 min-[1400px]:grid-cols-[0.85fr_2fr] min-[1400px]:gap-8">
-            <div>
-              <h2 className={`${H2} !leading-[1.3]`}>
-                End-to-End{" "}
-                <span className="rounded-lg bg-[#fdb905]/30 px-2 [box-decoration-break:clone]">Business</span>{" "}
-                <span className="rounded-lg bg-[#6d3df2]/10 px-2 [box-decoration-break:clone]">
-                  <span className="bg-gradient-to-r from-[#6d3df2] via-[#9b3ff0] to-[#e0349a] bg-clip-text text-transparent">
-                    Growth
-                  </span>
-                </span>{" "}
-                Solutions
-              </h2>
-              <p className={`mt-6 max-w-[34ch] ${LEAD} sm:text-[19px]`}>
-                From AI automation to digital marketing and e-commerce, we help
-                you build, market and scale your business.
-              </p>
-              <a href="/services" className={`mt-8 ${BTN_HONEY}`}>
-                Explore All Services
-                <ArrowUpRight className="h-5 w-5" />
-              </a>
-            </div>
+      {/* 3. What we do: the three service pillars */}
+      <WhatWeDo />
 
-            <ul className="grid auto-rows-fr sm:grid-cols-2 lg:grid-cols-3">
-              {SERVICE_OVERVIEW.map((svc, i) => (
-                <li
-                  key={svc.title}
-                  className={`border-ink/10 ${overviewBorders(i)}`}
-                >
-                  <ServiceRevealCard {...svc} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════
-          RIBBONS: services on waving ribbons
-      ══════════════════════════════════════════ */}
+      {/* services on a waving ribbon */}
       <section aria-label="What we offer" className="bg-paper">
-        <RibbonText
-          className="h-[130px] sm:h-[210px]"
-          ribbons={RIBBONS}
-        />
+        <RibbonText className="h-[130px] sm:h-[210px]" ribbons={RIBBONS} />
       </section>
 
+      {/* "About us" paragraph that fills in on scroll */}
       <section aria-label="About us" className="bg-paper">
         <ScrollRevealText words={ABOUT_WORDS} />
       </section>
 
-      {/* Team: heading, swinging lanyard badge and the three team cards (same as About) */}
-      <TeamSection />
+      {/* 4. Why BuzingBee */}
+      <WhyBuzingBee />
 
-      {/* ══════════════════════════════════════════
-          3. RECENT PROJECTS (navbar "Our Work")
-      ══════════════════════════════════════════ */}
-      <section id="work" className="scroll-mt-4 bg-comb/50 py-20 lg:py-28">
-        <div className={WRAP}>
-          <p className="flex items-center justify-center gap-4 text-[15px] font-semibold uppercase tracking-[0.08em] text-ink">
-            <span className="h-[3px] w-12 rounded-full bg-[#fdb905]" />
-            Our Work
-            <span className="h-[3px] w-12 rounded-full bg-[#fdb905]" />
-          </p>
-          <h2 className={`${H2} mt-6 text-center`}>Recent projects</h2>
-          <p className={`mx-auto mt-4 max-w-[52ch] text-center ${LEAD}`}>
-            A few brands we&apos;ve helped grow, and the numbers that moved.
-          </p>
-        </div>
-        <div className="mt-12">
-          <ProjectsMarquee />
-        </div>
-      </section>
+      {/* Mission & vision: statement scrubbed in with GSAP, pillars and vision via Framer Motion */}
+      <MissionSection />
+
+      {/* 5-7. AI & Automation, Commerce & Digital Experiences, Marketing & Growth */}
+      {PILLARS.map((pillar, i) => (
+        <PillarSection key={pillar.id} pillar={pillar} reverse={i % 2 === 1} />
+      ))}
+
+      {/* 8. Selected work */}
+      <SelectedWork />
+
+      {/* 9. How it works */}
+      <HowItWorks />
+
+      {/* 10. Results & impact */}
+      <Results />
+
+      {/* 11. Industries we serve */}
+      <Industries />
+
+      {/* 12. Testimonials */}
+      <Testimonials />
+
+      {/* 13. Pricing / engagement */}
+      <PricingPreview />
+
+      {/* 14. FAQ */}
+      <HomeFAQ />
+
+      {/* 15. Final CTA (footer comes from the root layout) */}
+      <FinalCTA />
     </>
   );
 }

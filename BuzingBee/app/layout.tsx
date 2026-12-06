@@ -187,8 +187,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning className={generalSans.variable}>
-      <head>
-        {/* light by default; apply a saved "dark" choice before first paint so it never flashes light */}
+      {/* These scripts sit at the start of <body>, not in <head>: browser extensions inject their own
+          scripts into <head> before React hydrates, which shifts head children and breaks hydration. */}
+      <body className="font-body antialiased overflow-x-hidden">
+        {/* light by default; apply a saved "dark" choice before any content paints so it never flashes light */}
         <script
           dangerouslySetInnerHTML={{
             __html: `try{if(localStorage.getItem("theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`,
@@ -198,8 +200,6 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
-      </head>
-      <body className="font-body antialiased overflow-x-hidden">
         <Navbar />
         <main className="min-h-screen">{children}</main>
         <Footer />

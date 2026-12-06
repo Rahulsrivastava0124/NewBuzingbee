@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import SectionHeading from "@/components/SectionHeading";
 
-const reasons = [
+export const reasons = [
   {
     title: "AI-first delivery",
     description:

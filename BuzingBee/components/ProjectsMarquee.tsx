@@ -2,7 +2,7 @@
 // service, two results). Reuses the .marquee animation from globals.css, which pauses on
 // hover and stops for reduced-motion visitors (they can scroll the row sideways instead).
 
-const PROJECTS = [
+export const PROJECTS = [
   {
     name: "NaturaGlow",
     service: "Social Media Marketing",

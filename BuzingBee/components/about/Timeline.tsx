@@ -1,6 +1,6 @@
 import SectionHeading from "@/components/SectionHeading";
 
-const phases = [
+export const phases = [
   {
     step: "01",
     title: "Discover",

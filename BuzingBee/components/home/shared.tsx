@@ -1,0 +1,88 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { motion, useReducedMotion, type Variants } from "framer-motion";
+
+/* Shared layout tokens and motion helpers for the homepage sections. */
+
+export const WRAP = "max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12";
+export const H2 = "text-[32px] sm:text-[40px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink";
+export const LEAD = "text-[17px] leading-relaxed text-slate";
+
+/** Small uppercase label with honey bars, used above every section heading. */
+export function Eyebrow({ children, align = "center" }: { children: ReactNode; align?: "center" | "left" }) {
+  return (
+    <p
+      className={`flex items-center gap-4 text-[15px] font-semibold uppercase tracking-[0.08em] text-ink ${
+        align === "center" ? "justify-center" : "justify-start"
+      }`}
+    >
+      <span className="h-[3px] w-12 rounded-full bg-[#fdb905]" />
+      {children}
+      {align === "center" && <span className="h-[3px] w-12 rounded-full bg-[#fdb905]" />}
+    </p>
+  );
+}
+
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+export const staggerList: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } },
+};
+export const riseItem: Variants = {
+  hidden: { opacity: 0, y: 28 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
+};
+
+/** Fades and lifts its children in once, when they scroll into view. */
+export function Reveal({
+  children,
+  className,
+  delay = 0,
+  y = 32,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+  y?: number;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      className={className}
+      initial={reduce ? false : { opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.3 }}
+      transition={{ duration: 0.7, ease: EASE, delay }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Section heading block: eyebrow, H2 and optional lead, revealed on scroll. */
+export function SectionIntro({
+  eyebrow,
+  title,
+  lead,
+  align = "center",
+  id,
+}: {
+  eyebrow: string;
+  title: ReactNode;
+  lead?: ReactNode;
+  align?: "center" | "left";
+  id?: string;
+}) {
+  const center = align === "center";
+  return (
+    <Reveal className={center ? "text-center" : ""}>
+      <Eyebrow align={align}>{eyebrow}</Eyebrow>
+      <h2 id={id} className={`${H2} mt-6 ${center ? "mx-auto max-w-[22ch]" : "max-w-[20ch]"}`}>
+        {title}
+      </h2>
+      {lead && <p className={`mt-4 ${LEAD} ${center ? "mx-auto max-w-[56ch]" : "max-w-[52ch]"}`}>{lead}</p>}
+    </Reveal>
+  );
+}
