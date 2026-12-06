@@ -1,0 +1,24 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ContactPage",
+      "@id": "https://buzingbee.com/contact#webpage",
+      "url": "https://buzingbee.com/contact",
+      "name": "Contact Us - Get a Free Quote | BuzingBee",
+      "description": "Contact BuzingBee for digital marketing, web development, and AI services. Fill out our form or call us to get a free quote for your project.",
+      "isPartOf": { "@id": "https://buzingbee.com/#website" },
+      "about": { "@id": "https://buzingbee.com/#organization" },
+      "breadcrumb": { "@id": "https://buzingbee.com/contact#breadcrumb" },
+      "inLanguage": "en"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://buzingbee.com/contact#breadcrumb",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://buzingbee.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Contact", "item": "https://buzingbee.com/contact" }
+      ]
+    }
+  ]
+}

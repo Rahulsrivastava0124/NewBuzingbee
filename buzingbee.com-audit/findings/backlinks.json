@@ -1,0 +1,25 @@
+{
+ "tier": 0,
+ "sources": {"commoncrawl": {"confidence": 0.5, "release": "cc-main-2026-sep-oct-nov"}, "verify_crawler": {"confidence": 0.95}, "domain_history": {"whois_source": "fallback"}},
+ "metrics": {"in_crawl": true, "in_rankings": false, "pagerank": null, "pagerank_rank": null, "harmonic_centrality": null, "harmonic_centrality_rank": null, "referring_domains": null, "backlinks_total": null, "domain_authority": null, "spam_score": null,
+  "domain_created": "2024-07-12", "domain_expires": "2027-07-12", "registrar": "GoDaddy.com, LLC", "domain_age_years": 2.4},
+ "health_score": "INSUFFICIENT DATA (Tier 0, fewer than 4 scoring factors measurable)",
+ "verification": [
+  {"url": "https://www.instagram.com/buzingbee_/", "status": "unverifiable_js"},
+  {"url": "https://www.facebook.com/profile.php?id=61562079487441", "status": "error", "note": "HTTP 400 from crawler, redirects to /people/Buzing-Bee/pfbid..."},
+  {"url": "https://x.com/BuzingBee_", "status": "link_removed", "note": "unreliable: JS/login-walled page, likely false negative"},
+  {"url": "https://www.linkedin.com/company/buzing-bee/", "status": "link_removed", "note": "unreliable: login-walled page, likely false negative"}],
+ "anchor_text": null,
+ "toxic_signals": "none observed; not measurable without Moz/DataForSEO (spam score null)",
+ "outbound_homepage": ["wa.me WhatsApp", "facebook", "instagram", "linkedin", "x.com (all 4 official profiles, no third-party)"],
+ "web_search": "No WebSearch tool available; DuckDuckGo HTML query returned nothing parseable. Third-party mentions unmeasured.",
+ "findings": [
+  {"severity":"High","title":"Negligible measurable link profile","evidence":"CC (0.50): domain in crawl but below ranking threshold in cc-main-2026-sep-oct-nov; PR/HC null. Domain registered 2024-07-12 (~2.4 yrs).","recommendation":"Run a 6-month link-building programme (see plan).","effort":"High","surface":"Off-Site Accounts","verify_check":"Re-run commoncrawl_graph.py after next release; expect in_rankings true and non-null harmonic_centrality_rank."},
+  {"severity":"Medium","title":"No referring-domain data source configured","evidence":"No Moz/Bing/DataForSEO keys; RD count, anchors, spam score, velocity all null. Blocking AhrefsBot/SemrushBot also keeps the site out of those indexes.","recommendation":"Register buzingbee.com in Bing Webmaster Tools and Google Search Console (Links report) for free backlink data; optionally add a free Moz key.","effort":"Low","surface":"Off-Site Accounts","verify_check":"backlinks_auth.py --check shows tier >= 2; GSC Links report populated."},
+  {"severity":"Medium","title":"Social profile backlinks unconfirmed","evidence":"Verify crawler: Instagram unverifiable_js, Facebook HTTP 400, X and LinkedIn link_removed (login-walled, probably false negatives; verify_backlinks 0.95 but pages JS-rendered). Site links out to all 4 profiles (parsed homepage, 0.95).","recommendation":"Manually confirm each profile's website field is exactly https://buzingbee.com/ (no tracking params); these are mostly nofollow brand signals.","effort":"Low","surface":"Off-Site Accounts","verify_check":"Open each profile logged out/in and confirm website field."},
+  {"severity":"Medium","title":"No local citations or directory listings discovered","evidence":"No third-party linking pages found (search tooling limited). Homepage has no client/partner/press outbound links.","recommendation":"Create consistent NAP profiles: Google Business Profile, Bing Places, JustDial, Sulekha, IndiaMART, Clutch, GoodFirms, DesignRush, Yellow Pages India, Dhanbad business directories.","effort":"Medium","surface":"Off-Site Accounts","verify_check":"verify_backlinks.py on each listing URL returns verified."},
+  {"severity":"Low","title":"Client credit footer links not in place","evidence":"Homepage outbound links limited to social and WhatsApp.","recommendation":"Add a 'Website by BuzingBee' dofollow link on delivered client sites (branded anchor, with client consent), vary anchors.","effort":"Low","surface":"Off-Site Accounts","verify_check":"Verify crawler on client footers."},
+  {"severity":"Low","title":"Digital PR and content-led links","evidence":"No press or guest-post links observed.","recommendation":"HARO-style/Qwoted/Featured responses, local news (Dhanbad, Jharkhand startup features), original India SMB marketing data, podcasts, college/IIT(ISM) Dhanbad talks, guest posts on relevant marketing blogs. No paid-link schemes.","effort":"High","surface":"Off-Site Accounts","verify_check":"Track new RDs monthly in GSC."},
+  {"severity":"Info","title":"Domain history clean","evidence":"WHOIS fallback: created 2024-07-12, expires 2027-07-12, GoDaddy; topic-shift risk unknown (no baseline).","recommendation":"Consider multi-year renewal.","effort":"Low","surface":"Hosting/DNS","verify_check":"domain_history.py shows later expiry."}
+ ]
+}

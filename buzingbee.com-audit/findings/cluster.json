@@ -1,0 +1,879 @@
+{
+ "findings_name": "cluster",
+ "audit_date": "2026-12-06",
+ "data_note": "No volumes or difficulty scores measured. GSC figures are historical (17 Aug-16 Nov 2026). WebSearch observations are unmeasured spot checks. 10 WebSearch queries used.",
+ "keyword_opportunities": [
+  {
+   "keyword": "digital marketing agency in dhanbad",
+   "cluster": "Dhanbad local",
+   "intent": "Commercial",
+   "est_difficulty": "medium",
+   "opportunity": "high",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "GSC: 8 clicks / 201 impr / avg pos 3.81. Not seen in top ~17 results (WebSearch, which is not personalised or location-exact)",
+   "serp_features": "Local directories (IndiaMART, ThreeBestRated), agency location pages; no PAA visible",
+   "recommended_action": "Create a dedicated /digital-marketing-agency-dhanbad location page (service+proof+NAP+LocalBusiness schema); keep blog guide as supporting spoke",
+   "target_url": "https://buzingbee.com/digital-marketing-agency-dhanbad (new)",
+   "data_source": "GSC (historical export 17 Aug-16 Nov 2026)",
+   "gsc": {
+    "clicks": 8,
+    "impressions": 201,
+    "avg_position": 3.81
+   }
+  },
+  {
+   "keyword": "buzingbee",
+   "cluster": "Brand",
+   "intent": "Navigational",
+   "est_difficulty": "low",
+   "opportunity": "high",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "GSC: 33 clicks / 131 impr / avg pos 5.39. Brand query not showing own site in WebSearch top results (qualified observation)",
+   "serp_features": "None observed",
+   "recommended_action": "Claim and complete Google Business Profile, add Organization schema + sameAs, get brand mentions; investigate why brand avg pos is only 5.39",
+   "target_url": "https://buzingbee.com/",
+   "data_source": "GSC (historical export 17 Aug-16 Nov 2026)",
+   "gsc": {
+    "clicks": 33,
+    "impressions": 131,
+    "avg_position": 5.39
+   }
+  },
+  {
+   "keyword": "digital marketing",
+   "cluster": "Core head term",
+   "intent": "Informational",
+   "est_difficulty": "very high",
+   "opportunity": "low (head term, vague intent)",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "GSC: 0 clicks / 1,284 impr / avg pos 3.80 (avg likely mixes many query variants)",
+   "serp_features": "n/a",
+   "recommended_action": "Do not target directly; use as hub topic. Build /services/digital-marketing hub and rely on long-tail spokes",
+   "target_url": "https://buzingbee.com/services",
+   "data_source": "GSC (historical export 17 Aug-16 Nov 2026)",
+   "gsc": {
+    "clicks": 0,
+    "impressions": 1284,
+    "avg_position": 3.8
+   }
+  },
+  {
+   "keyword": "social media marketing",
+   "cluster": "Social",
+   "intent": "Commercial/Informational",
+   "est_difficulty": "high",
+   "opportunity": "high",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "GSC: 0 clicks / 879 impr / avg pos 3.80. No dedicated service URL exists (crawl shows only 3 service pages)",
+   "serp_features": "n/a",
+   "recommended_action": "Create /services/social-media-marketing with packages, case study (Dr Nikhita Instagram 2K to 40K), FAQ schema; improve snippet CTR",
+   "target_url": "https://buzingbee.com/services/social-media-marketing (new)",
+   "data_source": "GSC (historical export 17 Aug-16 Nov 2026)",
+   "gsc": {
+    "clicks": 0,
+    "impressions": 879,
+    "avg_position": 3.8
+   }
+  },
+  {
+   "keyword": "digital marketing agency",
+   "cluster": "Core head term",
+   "intent": "Commercial",
+   "est_difficulty": "high",
+   "opportunity": "medium",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "GSC: 1 click / 59 impr / avg pos 2.54",
+   "serp_features": "n/a",
+   "recommended_action": "Strengthen homepage + /services internal anchors; do not add more 'best agency' blog posts",
+   "target_url": "https://buzingbee.com/",
+   "data_source": "GSC (historical export 17 Aug-16 Nov 2026)",
+   "gsc": {
+    "clicks": 1,
+    "impressions": 59,
+    "avg_position": 2.54
+   }
+  },
+  {
+   "keyword": "Dhanbad digital marketing",
+   "cluster": "Dhanbad local",
+   "intent": "Commercial",
+   "est_difficulty": "medium",
+   "opportunity": "high",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "GSC: 0 clicks / 64 impr / avg pos 35.25",
+   "serp_features": "n/a",
+   "recommended_action": "Cover on the new Dhanbad location page (H1/title variant) instead of blog posts",
+   "target_url": "https://buzingbee.com/digital-marketing-agency-dhanbad (new)",
+   "data_source": "GSC (historical export 17 Aug-16 Nov 2026)",
+   "gsc": {
+    "clicks": 0,
+    "impressions": 64,
+    "avg_position": 35.25
+   }
+  },
+  {
+   "keyword": "compare Google Ads vs Facebook Ads",
+   "cluster": "Paid ads",
+   "intent": "Informational/Commercial",
+   "est_difficulty": "high",
+   "opportunity": "medium",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "GSC: 0 clicks / 18 impr / avg pos 6.28; article 0/162/10.71. SERP dominated by SEJ, Zapier, Crazy Egg, vendor blogs (WebSearch)",
+   "serp_features": "Many comparison articles; Indian cost angle absent from top results",
+   "recommended_action": "Rewrite the article with India Rs CPL/CPC ranges from own campaigns, decision table, FAQ schema, link to /services/performance-marketing",
+   "target_url": "https://buzingbee.com/blog/facebook-ads-vs-google-ads-for-lead-generation-the-ultimate-comparison",
+   "data_source": "GSC (historical export 17 Aug-16 Nov 2026)",
+   "gsc": {
+    "clicks": 0,
+    "impressions": 18,
+    "avg_position": 6.28
+   }
+  },
+  {
+   "keyword": "graphic design",
+   "cluster": "Design",
+   "intent": "Commercial",
+   "est_difficulty": "high",
+   "opportunity": "low (off-core)",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "GSC: 0 clicks / 47 impr / avg pos 4.60",
+   "serp_features": "n/a",
+   "recommended_action": "Low priority; only add if graphic design is a sold service. Else ignore",
+   "target_url": "https://buzingbee.com/services",
+   "data_source": "GSC (historical export 17 Aug-16 Nov 2026)",
+   "gsc": {
+    "clicks": 0,
+    "impressions": 47,
+    "avg_position": 4.6
+   }
+  },
+  {
+   "keyword": "best digital marketing agency in dhanbad",
+   "cluster": "Dhanbad local",
+   "intent": "Commercial",
+   "est_difficulty": "medium",
+   "opportunity": "high",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "Observed: no BuzingBee result in top ~17 for related Dhanbad queries (WebSearch); competitor self-published listicles (AAMAX) appear",
+   "serp_features": "Listicles, directories",
+   "recommended_action": "Keep ONE canonical guide; merge duplicate 'top 10' post into it",
+   "target_url": "https://buzingbee.com/blog/best-digital-marketing-agency-in-dhanbad-how-to-choose-the-right-one-2026-guide",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  },
+  {
+   "keyword": "best digital marketing company in jharkhand",
+   "cluster": "Jharkhand",
+   "intent": "Commercial",
+   "est_difficulty": "high",
+   "opportunity": "medium",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "Not in top ~18 (WebSearch); Ranchi agencies (Varnixa, Traffic Tail, DigiCrow) and directories (GoodFirms, Sortlist) dominate",
+   "serp_features": "Directories / listicles",
+   "recommended_action": "Consolidate 3 Jharkhand posts into one; get listed on GoodFirms/Sortlist/Clutch",
+   "target_url": "https://buzingbee.com/blog/best-digital-marketing-agency-in-jharkhand-why-buzingbee-stands-out-in-2026",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  },
+  {
+   "keyword": "top 10 digital marketing agencies in india",
+   "cluster": "India",
+   "intent": "Commercial",
+   "est_difficulty": "very high",
+   "opportunity": "low",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "Clutch/GoodFirms dominate (WebSearch); self-ranked listicle unlikely to win",
+   "serp_features": "Directories",
+   "recommended_action": "Keep single post, retitle as honest buyer's guide; stop chasing",
+   "target_url": "https://buzingbee.com/blog/10-best-digital-marketing-agencies-in-india-2026-top-agencies-ranked",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  },
+  {
+   "keyword": "seo services in dhanbad",
+   "cluster": "SEO local",
+   "intent": "Commercial",
+   "est_difficulty": "medium",
+   "opportunity": "high",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "Not in top ~18 (WebSearch); IndiaMART (Webnoodle Rs 3,000/mo listing), OwlClaw, BizAdda360 appear",
+   "serp_features": "Local pack/listings likely",
+   "recommended_action": "Create /services/seo (+ Dhanbad section) with AI SEO/GEO/AEO, pricing signal, case study",
+   "target_url": "https://buzingbee.com/services/seo (new)",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  },
+  {
+   "keyword": "ai seo company in dhanbad",
+   "cluster": "SEO local / AI search",
+   "intent": "Commercial",
+   "est_difficulty": "low-medium",
+   "opportunity": "high",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "Not in top ~18 (WebSearch); BizAdda360 holds a dedicated page",
+   "serp_features": "Few dedicated pages",
+   "recommended_action": "Put on the SEO service page as a section; first-mover differentiator for the city",
+   "target_url": "https://buzingbee.com/services/seo (new)",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  },
+  {
+   "keyword": "website development company in dhanbad",
+   "cluster": "Web development",
+   "intent": "Commercial/Transactional",
+   "est_difficulty": "medium",
+   "opportunity": "high",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "Not in top ~16 (WebSearch); IndiaMART Dhanbad listings (Rs 10,000-35,000 per project, seller-stated) and Innovative AI Solutions Rs 14,999",
+   "serp_features": "Directories, price listings",
+   "recommended_action": "Create /services/web-development with Rs 9,999 start, scope table, portfolio",
+   "target_url": "https://buzingbee.com/services/web-development (new)",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  },
+  {
+   "keyword": "website design price in dhanbad",
+   "cluster": "Web development",
+   "intent": "Transactional",
+   "est_difficulty": "low-medium",
+   "opportunity": "high",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "Observed pricing noise in directories, no clear content answer (WebSearch)",
+   "serp_features": "n/a",
+   "recommended_action": "Add pricing explainer section/blog 'website cost in Dhanbad' linking /pricing",
+   "target_url": "https://buzingbee.com/pricing",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  },
+  {
+   "keyword": "shopify development agency india",
+   "cluster": "E-commerce",
+   "intent": "Commercial",
+   "est_difficulty": "high",
+   "opportunity": "medium",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "Not in top ~17 (WebSearch); Clutch and cost guides (GoodFirms, Webkul) dominate",
+   "serp_features": "Directories, cost guides",
+   "recommended_action": "Strengthen /services/shopify-development (INR pricing, store examples); add cost-in-INR guide",
+   "target_url": "https://buzingbee.com/services/shopify-development",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  },
+  {
+   "keyword": "whatsapp chatbot for business india",
+   "cluster": "AI automation",
+   "intent": "Commercial",
+   "est_difficulty": "high",
+   "opportunity": "medium",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "Not in top ~18 (WebSearch); Meta Business AI announcement, Wati, ChatDaddy, Verloop, TeleCRM present",
+   "serp_features": "Vendor blogs, primary source from Meta",
+   "recommended_action": "Position as implementation partner; publish a WhatsApp automation playbook with Hindi/regional angle on /services/ai-automation",
+   "target_url": "https://buzingbee.com/services/ai-automation",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  },
+  {
+   "keyword": "how to get recommended by google ai overviews",
+   "cluster": "AI search (GEO/AEO)",
+   "intent": "Informational",
+   "est_difficulty": "medium",
+   "opportunity": "high",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "Two near-duplicate posts exist; SERP is vendor-heavy and India-specific evidence is thin (WebSearch)",
+   "serp_features": "AI Overview likely",
+   "recommended_action": "Merge into one authoritative guide, add original examples; link to SEO service",
+   "target_url": "https://buzingbee.com/blog/get-business-recommended-by-google-ai",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  },
+  {
+   "keyword": "facebook ads agency for doctors",
+   "cluster": "Healthcare vertical",
+   "intent": "Commercial",
+   "est_difficulty": "medium",
+   "opportunity": "medium",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "Not checked beyond crawl; thin post (801 words)",
+   "serp_features": "n/a",
+   "recommended_action": "Expand with compliance notes (ad policy for medical claims), case study; link to Dr Nikhita case",
+   "target_url": "https://buzingbee.com/blog/facebook-ads-agency-for-doctors-in-india-seo-positioning-content",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  },
+  {
+   "keyword": "real estate marketing agency in dhanbad",
+   "cluster": "Real estate vertical",
+   "intent": "Commercial",
+   "est_difficulty": "low-medium",
+   "opportunity": "medium",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "Not checked beyond crawl",
+   "serp_features": "n/a",
+   "recommended_action": "Keep as vertical spoke; retarget away from 'top 10 agencies' framing to 'real estate lead generation Dhanbad'",
+   "target_url": "https://buzingbee.com/blog/top-10-best-real-estate-marketing-agencies-in-dhanbad-2026",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  },
+  {
+   "keyword": "digital marketing cost in india / agency pricing",
+   "cluster": "Pricing",
+   "intent": "Commercial",
+   "est_difficulty": "medium",
+   "opportunity": "high",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "No page answers it beyond /pricing (220 words)",
+   "serp_features": "n/a",
+   "recommended_action": "Publish 'digital marketing pricing in India (Rs)' guide; expand /pricing with FAQ + Offer schema",
+   "target_url": "https://buzingbee.com/pricing",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  },
+  {
+   "keyword": "ai automation agency india",
+   "cluster": "AI automation",
+   "intent": "Commercial",
+   "est_difficulty": "medium",
+   "opportunity": "medium",
+   "search_volume": null,
+   "difficulty_score": null,
+   "current_position": null,
+   "current_ranking": "Service page exists (326 words, thin)",
+   "serp_features": "n/a",
+   "recommended_action": "Expand with use-cases, demo/case studies, stack",
+   "target_url": "https://buzingbee.com/services/ai-automation",
+   "data_source": "WebSearch spot check 2026-12-06 (unmeasured)",
+   "gsc": null
+  }
+ ],
+ "paa_and_questions": [
+  {
+   "question": "Which is the best digital marketing agency in Dhanbad?",
+   "source_type": "inferred_question",
+   "intent": "Commercial",
+   "funnel_stage": "decision",
+   "answered_on_site": "partial (blog only)",
+   "target_url": "https://buzingbee.com/blog/best-digital-marketing-agency-in-dhanbad-how-to-choose-the-right-one-2026-guide",
+   "serp_format": "list/FAQ",
+   "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)"
+  },
+  {
+   "question": "How much does a digital marketing agency charge in Dhanbad / India?",
+   "source_type": "inferred_question",
+   "intent": "Commercial",
+   "funnel_stage": "consideration",
+   "answered_on_site": "partial (/pricing thin)",
+   "target_url": "https://buzingbee.com/pricing",
+   "serp_format": "table/FAQ",
+   "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)"
+  },
+  {
+   "question": "How much does a website cost in Dhanbad?",
+   "source_type": "autocomplete_or_forum",
+   "intent": "Transactional",
+   "funnel_stage": "decision",
+   "answered_on_site": "partial (Rs 9,999 start on /pricing)",
+   "target_url": "https://buzingbee.com/pricing",
+   "serp_format": "table",
+   "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)"
+  },
+  {
+   "question": "Facebook Ads vs Google Ads: which is better for lead generation?",
+   "source_type": "live_serp_paa",
+   "intent": "Informational",
+   "funnel_stage": "consideration",
+   "answered_on_site": "yes",
+   "target_url": "https://buzingbee.com/blog/facebook-ads-vs-google-ads-for-lead-generation-the-ultimate-comparison",
+   "serp_format": "comparison table",
+   "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)"
+  },
+  {
+   "question": "What is cost per lead on Facebook Ads in India?",
+   "source_type": "inferred_question",
+   "intent": "Informational",
+   "funnel_stage": "consideration",
+   "answered_on_site": "no",
+   "target_url": "https://buzingbee.com/blog/how-to-generate-100-leads-using-facebook-ads-step-by-step-guide-for-businesses-in-2026",
+   "serp_format": "definition+range",
+   "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)"
+  },
+  {
+   "question": "What is GEO / AEO and how is it different from SEO?",
+   "source_type": "inferred_question",
+   "intent": "Informational",
+   "funnel_stage": "awareness",
+   "answered_on_site": "partial",
+   "target_url": "https://buzingbee.com/blog/get-business-recommended-by-google-ai",
+   "serp_format": "definition/list",
+   "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)"
+  },
+  {
+   "question": "How do I get my business to appear in Google AI Overviews?",
+   "source_type": "autocomplete_or_forum",
+   "intent": "Informational",
+   "funnel_stage": "awareness",
+   "answered_on_site": "yes (duplicate posts)",
+   "target_url": "https://buzingbee.com/blog/get-business-recommended-by-google-ai",
+   "serp_format": "steps",
+   "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)"
+  },
+  {
+   "question": "How does WhatsApp chatbot automation work for small businesses in India?",
+   "source_type": "inferred_question",
+   "intent": "Informational",
+   "funnel_stage": "consideration",
+   "answered_on_site": "no",
+   "target_url": "https://buzingbee.com/services/ai-automation",
+   "serp_format": "steps/video",
+   "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)"
+  },
+  {
+   "question": "Is the WhatsApp Business API legal and what does it cost in India?",
+   "source_type": "inferred_question",
+   "intent": "Informational",
+   "funnel_stage": "consideration",
+   "answered_on_site": "no",
+   "target_url": "https://buzingbee.com/services/ai-automation",
+   "serp_format": "FAQ",
+   "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)"
+  },
+  {
+   "question": "How much does a Shopify store cost in India?",
+   "source_type": "inferred_question",
+   "intent": "Commercial",
+   "funnel_stage": "consideration",
+   "answered_on_site": "no",
+   "target_url": "https://buzingbee.com/services/shopify-development",
+   "serp_format": "table",
+   "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)"
+  },
+  {
+   "question": "How can doctors get more patients with Facebook/Instagram ads?",
+   "source_type": "inferred_question",
+   "intent": "Informational",
+   "funnel_stage": "awareness",
+   "answered_on_site": "yes (thin)",
+   "target_url": "https://buzingbee.com/blog/facebook-ads-agency-for-doctors-in-india-seo-positioning-content",
+   "serp_format": "steps",
+   "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)"
+  },
+  {
+   "question": "How to choose a digital marketing agency / mistakes to avoid?",
+   "source_type": "inferred_question",
+   "intent": "Commercial",
+   "funnel_stage": "consideration",
+   "answered_on_site": "yes",
+   "target_url": "https://buzingbee.com/blog/top-10-mistakes-businesses-make-when-hiring-a-marketing-agency",
+   "serp_format": "list",
+   "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)"
+  },
+  {
+   "question": "Do small businesses in Dhanbad need SEO?",
+   "source_type": "inferred_question",
+   "intent": "Informational",
+   "funnel_stage": "awareness",
+   "answered_on_site": "no",
+   "target_url": "https://buzingbee.com/services/seo (new)",
+   "serp_format": "FAQ",
+   "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)"
+  }
+ ],
+ "competitor_comparison": {
+  "selection_method": "Three organic results that repeatedly appeared across 'digital marketing agency in Dhanbad', 'SEO services in Dhanbad' and 'website development company in Dhanbad' WebSearch spot checks on 2026-12-06 (not rank-tracked; snippets only, reviews not verified).",
+  "competitors": [
+   {
+    "name": "OwlClaw Technologies",
+    "url": "https://www.owlclaw.com/locations/dhanbad-digital-marketing-agency/",
+    "observed": "Dhanbad location hub plus per-service Dhanbad pages (SEO, content, social, performance) and industry pages (manufacturing, healthcare, education, legal, hospitality)"
+   },
+   {
+    "name": "Mayank Digital Labs",
+    "url": "https://www.mayankdigitallabs.in/blog/digital-marketing-agency-dhanbad-2026",
+    "observed": "Niche local positioning: BCCL/coal vendors and IIT-ISM coaching; B2B tactics (LinkedIn to PSU procurement, IndiaMART)"
+   },
+   {
+    "name": "Webnoodle / Masterji Pix (IndiaMART listings)",
+    "url": "https://m.indiamart.com/webnoodle",
+    "observed": "Dhanbad-based, listed with visible prices (SEO Rs 3,000/month, websites Rs 10,000-35,000, seller-stated), testimonials page; thin sites but strong marketplace presence"
+   }
+  ],
+  "dimensions": [
+   {
+    "dimension": "Dedicated service pages",
+    "buzingbee": "3 (AI automation, performance marketing, Shopify); no SEO, social, web, app pages",
+    "OwlClaw": "Per-service pages",
+    "Mayank": "Blog-led",
+    "Webnoodle": "Listing per service on IndiaMART"
+   },
+   {
+    "dimension": "Dhanbad location page",
+    "buzingbee": "None; only blog posts",
+    "OwlClaw": "Yes plus service x city pages",
+    "Mayank": "Blog post",
+    "Webnoodle": "Implicit via marketplace city pages"
+   },
+   {
+    "dimension": "Industry/niche pages",
+    "buzingbee": "2 blog listicles (real estate, healthcare)",
+    "OwlClaw": "5 Dhanbad industry pages",
+    "Mayank": "Coal/PSU, coaching",
+    "Webnoodle": "Generic"
+   },
+   {
+    "dimension": "Proof / case studies / testimonials",
+    "buzingbee": "1 Instagram case study post; /portfolio 144 words",
+    "OwlClaw": "Not verified",
+    "Mayank": "Not verified",
+    "Webnoodle": "Testimonials page observed"
+   },
+   {
+    "dimension": "Pricing clarity",
+    "buzingbee": "Rs 9,999 website start on /pricing",
+    "OwlClaw": "Not observed",
+    "Mayank": "Not observed",
+    "Webnoodle": "Prices shown in listings"
+   },
+   {
+    "dimension": "Third-party presence/reviews",
+    "buzingbee": "Not found in WebSearch for brand+city query (qualified)",
+    "OwlClaw": "Not verified",
+    "Mayank": "Not verified",
+    "Webnoodle": "IndiaMART, ThreeBestRated"
+   }
+  ]
+ },
+ "content_gaps": [
+  {
+   "topic": "Dhanbad location landing page",
+   "gap_type": "commercial/local",
+   "funnel_stage": "decision",
+   "why_it_matters": "Top GSC query 'digital marketing agency in dhanbad' (201 impr) currently served by a blog guide; competitors have location pages",
+   "recommended_format": "Service-location page",
+   "priority": "P1",
+   "effort": "Medium"
+  },
+  {
+   "topic": "SEO / AI SEO / GEO service page",
+   "gap_type": "commercial",
+   "funnel_stage": "decision",
+   "why_it_matters": "Core offering with no dedicated URL",
+   "recommended_format": "Service page + FAQ schema",
+   "priority": "P1",
+   "effort": "Medium"
+  },
+  {
+   "topic": "Social media marketing service page",
+   "gap_type": "commercial",
+   "funnel_stage": "consideration",
+   "why_it_matters": "GSC: 879 impressions, 0 clicks at avg pos 3.8, no matching service URL",
+   "recommended_format": "Service page + case study",
+   "priority": "P1",
+   "effort": "Medium"
+  },
+  {
+   "topic": "Web & app development service pages",
+   "gap_type": "commercial",
+   "funnel_stage": "decision",
+   "why_it_matters": "Rs 9,999 price hook has no matching landing page",
+   "recommended_format": "Service page",
+   "priority": "P1",
+   "effort": "Medium"
+  },
+  {
+   "topic": "Case studies / proof library",
+   "gap_type": "trust",
+   "funnel_stage": "decision",
+   "why_it_matters": "/portfolio 144 words; GSC 129 impressions with 0 clicks",
+   "recommended_format": "3-5 case studies with metrics",
+   "priority": "P1",
+   "effort": "High"
+  },
+  {
+   "topic": "Pricing explainer (website, SEO, ads in INR)",
+   "gap_type": "commercial",
+   "funnel_stage": "consideration",
+   "why_it_matters": "Directories show competitor prices; /pricing 220 words",
+   "recommended_format": "Guide + expanded /pricing FAQ",
+   "priority": "P2",
+   "effort": "Low"
+  },
+  {
+   "topic": "WhatsApp automation / chatbot guide",
+   "gap_type": "informational/commercial",
+   "funnel_stage": "consideration",
+   "why_it_matters": "Meta launched Business AI in India (2026); service exists, no content",
+   "recommended_format": "Guide + service page expansion",
+   "priority": "P2",
+   "effort": "Medium"
+  },
+  {
+   "topic": "Industry pages for Dhanbad (coal vendors, coaching, healthcare, real estate)",
+   "gap_type": "commercial/local",
+   "funnel_stage": "consideration",
+   "why_it_matters": "Competitors segment Dhanbad by industry",
+   "recommended_format": "Vertical landing pages",
+   "priority": "P2",
+   "effort": "Medium"
+  },
+  {
+   "topic": "India CPL benchmarks for Meta vs Google",
+   "gap_type": "informational (information gain)",
+   "funnel_stage": "consideration",
+   "why_it_matters": "Generic SERP lacks Indian figures",
+   "recommended_format": "Data-backed update of existing article",
+   "priority": "P2",
+   "effort": "Low"
+  },
+  {
+   "topic": "Prune off-topic posts (Instagram-down, Samay Raina)",
+   "gap_type": "quality",
+   "funnel_stage": "n/a",
+   "why_it_matters": "Dilutes topical focus",
+   "recommended_format": "noindex or improve",
+   "priority": "P3",
+   "effort": "Low"
+  }
+ ],
+ "cannibalization": {
+  "summary": "At least 11 posts compete for three 'best/top agency in Dhanbad / Jharkhand / India' intents; two Jharkhand posts have identical word counts (1,796) suggesting duplicate content. Crawler also found 9 /contact?service=/plan= parameter URLs indexed as duplicates.",
+  "actions": [
+   {
+    "group": "Dhanbad agency",
+    "keep": "https://buzingbee.com/blog/best-digital-marketing-agency-in-dhanbad-how-to-choose-the-right-one-2026-guide",
+    "action": "merge+301",
+    "from_urls": [
+     "https://buzingbee.com/blog/top-10-digital-marketing-agencies-in-dhanbad-2026-best-companies-for-business-growth"
+    ],
+    "note": "Fold unique list content into keeper (GSC shows the Dhanbad guide at 5 clicks/388 impr, pos 8.46); keeper links to new location page"
+   },
+   {
+    "group": "Jharkhand agency",
+    "keep": "https://buzingbee.com/blog/best-digital-marketing-agency-in-jharkhand-why-buzingbee-stands-out-in-2026",
+    "action": "merge+301",
+    "from_urls": [
+     "https://buzingbee.com/blog/best-ai-digital-marketing-agency-in-jharkhand-complete-guide-for-businesses",
+     "https://buzingbee.com/blog/top-ai-digital-marketing-agency-in-jharkhand-complete-guide-for-businesses-2026"
+    ],
+    "note": "Move the AI-section of the 1,796-word guide into the keeper; the two AI posts are near-identical titles/word counts"
+   },
+   {
+    "group": "India agency",
+    "keep": "https://buzingbee.com/blog/10-best-digital-marketing-agencies-in-india-2026-top-agencies-ranked",
+    "action": "merge+301",
+    "from_urls": [
+     "https://buzingbee.com/blog/best-digital-marketing-agency-in-india-2026-a-complete-guide-to-choosing-the-right-partner"
+    ],
+    "note": "Keeper is longer (2,281 vs 1,207 words); retitle as buyer's guide"
+   },
+   {
+    "group": "Google AI visibility",
+    "keep": "https://buzingbee.com/blog/get-business-recommended-by-google-ai",
+    "action": "merge+301",
+    "from_urls": [
+     "https://buzingbee.com/blog/how-to-rank-your-business-on-google-ai-overviews-in-2026"
+    ],
+    "note": "Same intent; keeper has 4,371 words"
+   },
+   {
+    "group": "AI marketing agency narrative",
+    "keep": "https://buzingbee.com/blog/why-businesses-are-switching-to-ai-marketing-agencies-in-2026",
+    "action": "retarget",
+    "from_urls": [
+     "https://buzingbee.com/blog/ai-powered-digital-marketing-how-buzingbee-helps-businesses-scale-faster",
+     "https://buzingbee.com/blog/ai-digital-marketing-india-2026-delhi-ncr"
+    ],
+    "note": "Differentiate: switching-to-AI (commercial), Delhi NCR guide (informational), promo post -> fold into keeper or noindex"
+   },
+   {
+    "group": "Facebook/Meta lead gen",
+    "keep": "https://buzingbee.com/blog/how-to-generate-100-leads-using-facebook-ads-step-by-step-guide-for-businesses-in-2026",
+    "action": "retarget",
+    "from_urls": [
+     "https://buzingbee.com/blog/best-facebook-ads-and-lead-generation-company-in-india-2026-complete-guide-for-businesses"
+    ],
+    "note": "Keep how-to as informational spoke; reframe 'best company' post as service-proof page or merge into /services/performance-marketing"
+   },
+   {
+    "group": "Vertical listicles",
+    "keep": "both (retarget)",
+    "action": "retarget",
+    "from_urls": [
+     "https://buzingbee.com/blog/top-10-best-real-estate-marketing-agencies-in-dhanbad-2026",
+     "https://buzingbee.com/blog/top-10-marketing-agencies-helping-doctors-generate-more-patients-in-dhanbad"
+    ],
+    "note": "Distinct verticals; avoid self-ranked 'Top 10' framing; link to the Dhanbad pillar"
+   },
+   {
+    "group": "Parameter duplicates",
+    "keep": "https://buzingbee.com/contact",
+    "action": "canonical",
+    "from_urls": [
+     "https://buzingbee.com/contact?service=...",
+     "https://buzingbee.com/contact?plan=..."
+    ],
+    "note": "Add rel=canonical to /contact on all query variants"
+   },
+   {
+    "group": "Off-topic",
+    "keep": "n/a",
+    "action": "noindex or prune",
+    "from_urls": [
+     "https://buzingbee.com/blog/is-instagram-down-today-causes-updates-how-to-fix-it",
+     "https://buzingbee.com/blog/samay-raina-ka-comeback-ho-gaya-aapka-brand-abhi-bhi-loading-pe-hai-real-digital-marketing-strategy-2026"
+    ],
+    "note": "Low relevance to services"
+   }
+  ]
+ },
+ "hub_spoke": {
+  "note": "Blog and multi-topic signals present: hub/spoke recommended. Word counts are topical-coverage floors, not ranking targets.",
+  "clusters": [
+   {
+    "pillar": "https://buzingbee.com/digital-marketing-agency-dhanbad (new)",
+    "name": "Local: Dhanbad & Jharkhand",
+    "spokes": [
+     "https://buzingbee.com/blog/best-digital-marketing-agency-in-dhanbad-how-to-choose-the-right-one-2026-guide",
+     "https://buzingbee.com/blog/best-digital-marketing-agency-in-jharkhand-why-buzingbee-stands-out-in-2026",
+     "https://buzingbee.com/blog/top-10-best-real-estate-marketing-agencies-in-dhanbad-2026",
+     "https://buzingbee.com/blog/top-10-marketing-agencies-helping-doctors-generate-more-patients-in-dhanbad"
+    ]
+   },
+   {
+    "pillar": "https://buzingbee.com/services/seo (new)",
+    "name": "SEO, AI SEO, GEO/AEO",
+    "spokes": [
+     "https://buzingbee.com/blog/get-business-recommended-by-google-ai",
+     "https://buzingbee.com/blog/how-to-generate-more-leads-from-google-search-in-india-a-practical-guide-for-small-businesses-2026",
+     "https://buzingbee.com/blog/ai-digital-marketing-india-2026-delhi-ncr"
+    ]
+   },
+   {
+    "pillar": "https://buzingbee.com/services/performance-marketing",
+    "name": "Paid ads",
+    "spokes": [
+     "https://buzingbee.com/blog/facebook-ads-vs-google-ads-for-lead-generation-the-ultimate-comparison",
+     "https://buzingbee.com/blog/how-to-generate-100-leads-using-facebook-ads-step-by-step-guide-for-businesses-in-2026",
+     "https://buzingbee.com/blog/facebook-ads-agency-for-doctors-in-india-seo-positioning-content",
+     "https://buzingbee.com/blog/digital-marketing-for-b2b-complete-guide-to-generate-high-quality-leads"
+    ]
+   },
+   {
+    "pillar": "https://buzingbee.com/services/social-media-marketing (new)",
+    "name": "Social media",
+    "spokes": [
+     "https://buzingbee.com/blog/how-buzingbee-grew-dr-nikhita-s-instagram-to-40k-followers-with-a-smart-reels-strategy",
+     "https://buzingbee.com/blog/how-businesses-can-use-ai-instagram-reels-and-whatsapp-to-generate-customers",
+     "https://buzingbee.com/blog/human-generated-vs-ai-content-in-2026-why-authenticity-wins-more-clients-on-social-media",
+     "https://buzingbee.com/blog/how-to-build-a-brand-using-ai-and-social-media-in-2025-step-by-step-guide-for-small-businesses-in-india"
+    ]
+   },
+   {
+    "pillar": "https://buzingbee.com/services/ai-automation",
+    "name": "AI automation & WhatsApp",
+    "spokes": [
+     "https://buzingbee.com/blog/why-businesses-are-switching-to-ai-marketing-agencies-in-2026",
+     "https://buzingbee.com/blog/whatsapp-automation-guide (new)"
+    ]
+   }
+  ],
+  "link_rules": "Every spoke links to its pillar and back; each pillar links to /pricing and /contact; location pillar links to all service pillars; no orphan pages. Pillar floor ~2,000+ words for the location page is a topical coverage guide only."
+ },
+ "findings": [
+  {
+   "severity": "High",
+   "title": "Severe keyword cannibalization across 'best/top agency' posts",
+   "evidence": "Crawl: 11+ posts target Dhanbad/Jharkhand/India agency intent; two Jharkhand posts share 1,796 words and near-identical titles",
+   "recommendation": "Merge and 301 per cannibalization.actions",
+   "effort": "Medium",
+   "surface": "Codebase/CMS",
+   "verify_check": "Redirected URLs return 301 to keepers; sitemap lists keepers only; GSC shows consolidated queries to one URL"
+  },
+  {
+   "severity": "High",
+   "title": "No dedicated Dhanbad or core-service landing pages",
+   "evidence": "GSC: 'digital marketing agency in dhanbad' 201 impr, 'social media marketing' 879 impr; only 3 service pages in crawl",
+   "recommendation": "Build location, SEO, social, web, app service pages",
+   "effort": "Medium",
+   "surface": "Codebase/CMS",
+   "verify_check": "New URLs in sitemap, internally linked from /services, indexed, schema valid"
+  },
+  {
+   "severity": "Medium",
+   "title": "Impressions without clicks on head terms",
+   "evidence": "GSC: 'digital marketing' 1,284 impr / 0 clicks; 'social media marketing' 879 / 0",
+   "recommendation": "Rewrite titles/descriptions, add targeted pages; average positions blend many variants so verify per-query in GSC",
+   "effort": "Low",
+   "surface": "Codebase/CMS",
+   "verify_check": "GSC CTR for these queries over 28 days after change"
+  },
+  {
+   "severity": "Medium",
+   "title": "Thin proof assets",
+   "evidence": "/portfolio 144 words; one case-study post",
+   "recommendation": "Publish 3-5 case studies with metrics and testimonials; collect Google reviews",
+   "effort": "High",
+   "surface": "Off-Site Accounts",
+   "verify_check": "Case study pages indexed; GBP review count rising"
+  },
+  {
+   "severity": "Medium",
+   "title": "Weak brand/third-party footprint",
+   "evidence": "BuzingBee not seen for brand+city WebSearch query (qualified); competitors on IndiaMART, ThreeBestRated, GoodFirms",
+   "recommendation": "Claim GBP and directory listings with consistent NAP",
+   "effort": "Low",
+   "surface": "Off-Site Accounts",
+   "verify_check": "Brand + city search shows GBP/knowledge panel"
+  },
+  {
+   "severity": "Low",
+   "title": "Contact query-string duplicates and off-topic posts",
+   "evidence": "9 /contact?... URLs in crawl; Instagram-down and Samay Raina posts",
+   "recommendation": "Canonical /contact; noindex or prune off-topic posts",
+   "effort": "Low",
+   "surface": "Codebase/CMS",
+   "verify_check": "Canonical tag present; posts noindexed"
+  }
+ ]
+}

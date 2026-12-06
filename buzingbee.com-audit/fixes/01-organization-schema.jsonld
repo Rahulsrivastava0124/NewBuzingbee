@@ -1,0 +1,65 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": ["Organization", "ProfessionalService"],
+      "@id": "https://buzingbee.com/#organization",
+      "name": "BuzingBee",
+      "alternateName": ["Buzing Bee", "BuzingBee Digital"],
+      "url": "https://buzingbee.com",
+      "logo": {
+        "@type": "ImageObject",
+        "@id": "https://buzingbee.com/#logo",
+        "url": "https://buzingbee.com/android-chrome-512x512.png",
+        "width": 512,
+        "height": 512
+      },
+      "image": "https://buzingbee.com/og-image.png",
+      "description": "BuzingBee is a digital marketing and AI agency in Dhanbad, Jharkhand, offering SEO, Google and Meta ads, websites and automation.",
+      "telephone": "+91 7360879787",
+      "email": "hello@buzingbee.com",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "01, Bank Rd, Bank More",
+        "addressLocality": "Dhanbad",
+        "addressRegion": "Jharkhand",
+        "postalCode": "826007",
+        "addressCountry": "IN"
+      },
+      "openingHoursSpecification": {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+        "opens": "09:00",
+        "closes": "19:00"
+      },
+      "areaServed": [
+        { "@type": "City", "name": "Dhanbad" },
+        { "@type": "State", "name": "Jharkhand" },
+        { "@type": "Country", "name": "India" }
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer service",
+        "telephone": "+91 7360879787",
+        "email": "hello@buzingbee.com",
+        "availableLanguage": ["English", "Hindi"]
+      },
+      "sameAs": [
+        "https://www.instagram.com/buzingbee_/",
+        "https://www.facebook.com/profile.php?id=61562079487441",
+        "https://x.com/BuzingBee_",
+        "https://www.linkedin.com/company/buzing-bee/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://buzingbee.com/#website",
+      "name": "BuzingBee",
+      "alternateName": "Buzing Bee",
+      "url": "https://buzingbee.com",
+      "inLanguage": "en",
+      "description": "Digital marketing, SEO and AI automation to grow your business online.",
+      "publisher": { "@id": "https://buzingbee.com/#organization" }
+    }
+  ]
+}

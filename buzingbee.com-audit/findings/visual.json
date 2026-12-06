@@ -1,0 +1,77 @@
+{
+  "name": "visual",
+  "audit_date": "2026-12-06",
+  "note": "Completed inline by the orchestrator after the visual subagent stopped on a usage limit; its 6 screenshots were kept.",
+  "analyze_visual": {
+    "url": "https://buzingbee.com/",
+    "h1_visible": true,
+    "cta_visible": true,
+    "viewport_meta": true,
+    "horizontal_scroll": false,
+    "touch_targets_ok": true,
+    "overlapping_elements": 0,
+    "base_font_px": 16,
+    "sandbox": true
+  },
+  "what_works": [
+    "H1 and primary CTA visible above the fold on desktop and mobile",
+    "No horizontal scroll; touch targets pass; 16 px base font",
+    "Service pages show breadcrumbs, a clear H1 and two CTAs above the fold",
+    "Chromium rendered with its sandbox on"
+  ],
+  "findings": [
+    {
+      "title": "Hero does not say who BuzingBee serves or where",
+      "severity": "Medium",
+      "description": "screenshots/homepage-desktop.png and homepage-mobile.png: 'Grow Your Business with Performance [rotating word]' plus a generic paragraph; no Dhanbad, no audience, no proof above the fold.",
+      "recommendation": "Add a location eyebrow and a static H1 (fixes/05, section 1) and a proof strip (client logos or one case-study result) above the fold.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "Above-the-fold screenshot names the service, the city and one proof point."
+    },
+    {
+      "title": "Mobile visitors get only the popup CTA above the fold",
+      "severity": "Medium",
+      "description": "app/page.tsx:251 hides 'Explore Services' below the sm breakpoint (hidden sm:inline-flex); homepage-mobile.png shows only 'Let's Grow Together', which opens the audit popup.",
+      "recommendation": "Show a text link to /services (or the button) on mobile.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "Mobile screenshot shows a visible link to /services above the fold."
+    },
+    {
+      "title": "Visitor counter shows tiny numbers in blog bylines",
+      "severity": "Low",
+      "description": "screenshots/blog-ai-digital-marketing-mobile.png: '3 unique visitors' under the title.",
+      "recommendation": "Hide below a threshold or remove (fixes/05, section 8).",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "Byline no longer shows small counts."
+    },
+    {
+      "title": "Floating WhatsApp button overlaps content on mobile",
+      "severity": "Low",
+      "description": "homepage-mobile.png: the button covers the '+320% Growth' card at the bottom right.",
+      "recommendation": "Add bottom padding to the last section or shrink the button on small screens.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "No content hidden behind the button at 375 px."
+    },
+    {
+      "title": "Offer countdown ends today",
+      "severity": "Info",
+      "description": "components/OfferBar.tsx:54 sets OFFER_ENDS_AT to 2026-12-06T23:59:59+05:30; the timer hides itself afterwards (a fixed deadline, not an evergreen fake countdown).",
+      "recommendation": "Update or remove the offer copy after it expires.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "Offer bar text is current."
+    }
+  ],
+  "screenshots": [
+    "blog-ai-digital-marketing-desktop.png",
+    "blog-ai-digital-marketing-mobile.png",
+    "homepage-desktop.png",
+    "homepage-mobile.png",
+    "service-ai-automation-desktop.png",
+    "service-ai-automation-mobile.png"
+  ]
+}

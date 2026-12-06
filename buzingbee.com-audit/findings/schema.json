@@ -1,0 +1,100 @@
+{
+ "name": "schema",
+ "score": 68,
+ "rationale": "Valid, well-structured sitewide graph and complete BlogPosting, but no blog breadcrumbs, no page-specific types on key pages, inconsistent areaServed and a stale schema.json.",
+ "what_works": [
+  "Valid JSON-LD with https context and @id graph linking",
+  "BlogPosting has image, datePublished, publisher with logo, mainEntityOfPage",
+  "Service pages have Service, BreadcrumbList",
+  "Absolute URLs and ISO dates",
+  "sameAs covers 4 profiles; address and hours present"
+ ],
+ "findings": [
+  {
+   "severity": "High",
+   "title": "Blog posts lack BreadcrumbList",
+   "evidence": "31 BlogPosting pages carry BlogPosting+Organization+WebSite only; service pages have BreadcrumbList",
+   "recommendation": "Add BreadcrumbList (Home > Blog > post title) to the graph in app/blog/[slug]/page.tsx, mirroring app/services/[slug]/page.tsx",
+   "effort": "Low",
+   "surface": "Codebase/CMS",
+   "verify_check": "Crawl a post; schema_types includes BreadcrumbList; Rich Results Test passes"
+  },
+  {
+   "severity": "Medium",
+   "title": "BlogPosting dateModified equals datePublished; author is Organization only",
+   "evidence": "app/blog/[slug]/page.tsx lines 234-243 use isoDate for both; author type Organization",
+   "recommendation": "Use a real modified timestamp from the CMS if available; consider a named Person author with url only if real authors exist (TO CONFIRM)",
+   "effort": "Medium",
+   "surface": "Codebase/CMS",
+   "verify_check": "dateModified differs after an edit; author node validates"
+  },
+  {
+   "severity": "Medium",
+   "title": "Inconsistent areaServed: org lists Dhanbad/Jharkhand/India, contactPoint and Service pages say Worldwide",
+   "evidence": "layout.tsx contactPoint.areaServed Worldwide vs org areaServed; services/[slug]/page.tsx areaServed Worldwide",
+   "recommendation": "Align to one verified service area; fix 01 drops contactPoint.areaServed pending confirmation",
+   "effort": "Low",
+   "surface": "Codebase/CMS",
+   "verify_check": "Graph shows one consistent area"
+  },
+  {
+   "severity": "Medium",
+   "title": "Sitewide ProfessionalService on every page and heavy hasPart SiteNavigationElement list",
+   "evidence": "Whole graph repeated on all 57 pages; hasPart nodes repeat WebPage entities with ids like /about#page that never match a real page-level node",
+   "recommendation": "Keep the Organization/ProfessionalService once (homepage and/or all pages is acceptable); remove hasPart SiteNavigationElement list and emit page-specific WebPage/AboutPage/ContactPage nodes with matching @id (see 02 file)",
+   "effort": "Low",
+   "surface": "Codebase/CMS",
+   "verify_check": "Graph size drops; @id references resolve"
+  },
+  {
+   "severity": "Medium",
+   "title": "Stale public/schema.json conflicts with live graph",
+   "evidence": "Not referenced in code, served at /schema.json; type Organization only, differs in description, phone format (+91 73608 79787), @id suffix #webpage vs #page",
+   "recommendation": "Delete public/schema.json or generate it from the same source as layout.tsx",
+   "effort": "Low",
+   "surface": "Codebase/CMS",
+   "verify_check": "/schema.json returns 404 or matches live graph"
+  },
+  {
+   "severity": "Low",
+   "title": "/about, /contact, /pricing have no page-specific schema",
+   "evidence": "crawl-summary: /about only Organization, ProfessionalService, WebSite; /contact and /pricing same",
+   "recommendation": "Add AboutPage, ContactPage (fixes/02), and WebPage/BreadcrumbList for pricing; do not add Offer prices unless confirmed",
+   "effort": "Low",
+   "surface": "Codebase/CMS",
+   "verify_check": "schema_types shows the page type"
+  },
+  {
+   "severity": "Info",
+   "title": "FAQPage on 3 service pages has no Google rich result",
+   "evidence": "Google retired FAQ rich results for all sites (May 2026)",
+   "recommendation": "Leave in place as harmless; no SERP benefit, AI/GEO benefit unconfirmed. Do not add elsewhere; use QAPage for real user Q&A",
+   "effort": "Low",
+   "surface": "Codebase/CMS",
+   "verify_check": "n/a"
+  },
+  {
+   "severity": "Info",
+   "title": "Case study page has an article schema (case-studies/[slug]/page.tsx) not captured in crawl types",
+   "evidence": "Code references articleSchema at line ~115",
+   "recommendation": "Verify type emitted and add BreadcrumbList",
+   "effort": "Low",
+   "surface": "Codebase/CMS",
+   "verify_check": "Crawl case study page"
+  }
+ ],
+ "unconfirmed_facts": [
+  "Founding date",
+  "Founder/author names and profile URLs",
+  "Aggregate rating / review counts",
+  "Pricing/priceRange",
+  "Geo coordinates",
+  "Actual service area (Worldwide vs India)",
+  "Real dateModified per post",
+  "Google Business Profile URL / hasMap"
+ ],
+ "fixes": [
+  "fixes/01-organization-schema.jsonld",
+  "fixes/02-page-schema.jsonld"
+ ]
+}

@@ -1,0 +1,147 @@
+{
+ "name": "local",
+ "tier": "free (no DataForSEO / seo-maps; no GBP login)",
+ "business_type": "hybrid",
+ "vertical": "professional/marketing services",
+ "scores": {
+  "GBP Signals": {
+   "weight": 25,
+   "score": 3,
+   "note": "not verifiable; no GBP link on site"
+  },
+  "Reviews": {
+   "weight": 20,
+   "score": 2,
+   "note": "no visible review data"
+  },
+  "Local On-Page": {
+   "weight": 20,
+   "score": 9,
+   "note": "no location pages; wrong map"
+  },
+  "NAP Consistency": {
+   "weight": 15,
+   "score": 8,
+   "note": "site consistent; LinkedIn/Terms say Kolkata"
+  },
+  "Local Schema": {
+   "weight": 10,
+   "score": 6,
+   "note": "no geo/hasMap"
+  },
+  "Local Links": {
+   "weight": 10,
+   "score": 3,
+   "note": "citations unverified"
+  }
+ },
+ "local_seo_score": 31,
+ "findings": [
+  {
+   "severity": "Critical",
+   "title": "Contact-page map embed points to Kolkata, not Dhanbad",
+   "evidence": "app/contact/page.tsx:350 iframe pb= has !2d88.3629!3d22.5726 (Kolkata); no place ID (0x0:0x0), placeholder timestamp 1234567890, commented 'Map placeholder'. Dhanbad is about 23.79N 86.43E.",
+   "recommendation": "Replace with the embed from the real Google Maps/GBP listing for Bank More, Dhanbad (or link to the GBP share URL). Add a 'Get directions' link.",
+   "effort": "Low",
+   "surface": "Codebase/CMS",
+   "verify_check": "Load /contact; the embed pin must show Bank More, Dhanbad and match the GBP place."
+  },
+  {
+   "severity": "High",
+   "title": "No verifiable Google Business Profile",
+   "evidence": "Google Maps search fetch returned only the shell ('Google Maps'); no profile data visible. Site has no GBP/Maps link, no review widget, and sameAs lacks a GBP/Maps URL. Status: not verifiable (fetch blocked / JS-rendered). Rating, review count, categories, hours: not verifiable.",
+   "recommendation": "Owner to confirm in GBP manager: claimed and verified; primary category 'Internet marketing service' (or 'Marketing agency'), secondary 'Website designer', 'SEO service'; Mon-Sat 09:00-19:00 hours; website and phone match; services, photos, weekly posts. Then add the GBP URL (g.page / maps cid) to sameAs and the contact page.",
+   "effort": "Medium",
+   "surface": "Off-Site Accounts",
+   "verify_check": "Search 'BuzingBee Dhanbad' in Google Maps; the panel shows the correct NAP, category and website link."
+  },
+  {
+   "severity": "High",
+   "title": "NAP conflict: LinkedIn and Terms point to Kolkata",
+   "evidence": "LinkedIn company page (fetched) shows location 'Kolkata, West Bangal 700091', website buzingbee.com, 471 followers. terms-and-conditions/page.tsx:241 states 'courts at Kolkata, West Bengal' have jurisdiction. Site footer, contact, privacy, grievance and schema all say Bank Rd, Bank More, Dhanbad 826007.",
+   "recommendation": "Decide the canonical address. If Dhanbad: update LinkedIn location and fix Terms jurisdiction (legal review) or state a Kolkata registered office explicitly. If Kolkata is a second office, model it as a second location in schema.",
+   "effort": "Low",
+   "surface": "Off-Site Accounts",
+   "verify_check": "LinkedIn About shows the Dhanbad address; Terms jurisdiction clause consistent with the stated entity address."
+  },
+  {
+   "severity": "High",
+   "title": "No dedicated Dhanbad/Jharkhand service-location pages",
+   "evidence": "No location pages in the 57-page crawl. Local intent is carried by 8 blog 'top 10 agencies' listicles (some self-promotional, ranking-style). Dedicated service pages are the top local organic factor. GSC baseline: 'digital marketing agency in dhanbad' pos 3.81 with 8 clicks / 201 imp (CTR about 4%); 'Dhanbad digital marketing' pos 35.25.",
+   "recommendation": "Build 2-4 genuinely unique pages, not city-swap clones: /digital-marketing-agency-dhanbad (hub with real team, office, clients, case results, FAQs), plus service-in-Dhanbad pages (SEO, Google Ads, web development) only where unique proof exists. For Bokaro, Jamshedpur, Ranchi, Hazaribagh: add pages only with real clients/case studies there; otherwise cover them in the hub's 'areas served' section. Link from the nav/footer and blog posts.",
+   "effort": "High",
+   "surface": "Codebase/CMS",
+   "verify_check": "Each page passes a swap test (changing the city name leaves it nonsensical), has under 40% shared text, and is linked within 2 clicks of home."
+  },
+  {
+   "severity": "Medium",
+   "title": "Local schema: no geo, no hasMap, no GBP link; generic type",
+   "evidence": "JSON-LD node is ['Organization','ProfessionalService'] with PostalAddress, telephone, OpeningHoursSpecification (Mon-Sat 09:00-19:00), areaServed, contactPoint areaServed 'Worldwide' (layout.tsx). Missing: geo (5-decimal lat/long), hasMap, priceRange, sameAs GBP URL, aggregateRating (must not be added without genuine, visible reviews). ProfessionalService is acceptable. public/schema.json is a stale static copy with different content.",
+   "recommendation": "Add geo {GeoCoordinates} using the real Bank More coordinates, hasMap, GBP URL in sameAs. Keep areaServed as is but add Indian cities actually served. Resolve 'Worldwide' contactPoint vs local areaServed mismatch (use 'IN' plus 'Worldwide' only if truly offered). Delete or sync public/schema.json.",
+   "effort": "Low",
+   "surface": "Codebase/CMS",
+   "verify_check": "Rich Results/Schema validator shows geo and hasMap; the node is the only LocalBusiness-type entity sitewide."
+  },
+  {
+   "severity": "Medium",
+   "title": "No on-site review/testimonial signals and no review strategy",
+   "evidence": "No aggregateRating or review widget on homepage (0 matches); GBP review count unknown. Reputation of listicle claims depends on third-party proof.",
+   "recommendation": "Run a GBP review-request flow (short link + WhatsApp template after project delivery, target steady 2-4 per month, ask for service and city in the text), reply to every review. Add a visible testimonials block with named clients and link to GBP reviews. Do not self-review or gate reviews.",
+   "effort": "Medium",
+   "surface": "Off-Site Accounts",
+   "verify_check": "GBP shows a rising review count with owner replies; the site displays verifiable testimonials."
+  },
+  {
+   "severity": "Medium",
+   "title": "Citations not verifiable; Tier 1 India directories unchecked",
+   "evidence": "JustDial returned HTTP 403 (not verifiable (fetch blocked)). IndiaMART, Sulekha, Clutch, GoodFirms, Bing Places, Apple Business Connect not checked (free tier, no DataForSEO). Facebook page fetched shows only the name 'Buzing Bee' (profile.php?id=, no vanity URL, no visible address or phone).",
+   "recommendation": "Claim and match exact NAP on Bing Places, Apple Business Connect, JustDial, Sulekha, IndiaMART (if B2B services apply), Clutch, GoodFirms, LinkedIn, Facebook (add address, phone, hours, category, vanity URL), Instagram bio. Keep one canonical string: 'BuzingBee, 01, Bank Rd, Bank More, Dhanbad, Jharkhand 826007, +91 7360879787'.",
+   "effort": "Medium",
+   "surface": "Off-Site Accounts",
+   "verify_check": "Manual search of each directory; name, address and phone character-match the site."
+  },
+  {
+   "severity": "Medium",
+   "title": "Brand-name variants and multiple phone numbers",
+   "evidence": "Schema alternateName includes 'Buzing Bee', 'BuzingBee Digital', 'Buzzing Bee Dhanbad'; Facebook uses 'Buzing Bee'; LinkedIn 'BuzingBee'. Phone +91 7360879787 and separate WhatsApp +91 8603089777.",
+   "recommendation": "Standardize the listing name to 'BuzingBee'. Do not use the misspelling in schema unless it is observed as a search query. Keep the WhatsApp number labelled as WhatsApp; use one primary phone in all citations.",
+   "effort": "Low",
+   "surface": "Codebase/CMS",
+   "verify_check": "All citations use an identical name; WhatsApp is only on the contact page as a labelled channel."
+  },
+  {
+   "severity": "Low",
+   "title": "Click-to-call, directions and hours not surfaced as local conversion paths",
+   "evidence": "Address is plain text in footer/contact; no directions link; hours in constants but schema is only Mon-Sat. Mobile local searches in India are WhatsApp/call-driven.",
+   "recommendation": "Wrap phone in tel: links, add 'Get directions' (GBP link), WhatsApp click-to-chat with a prefilled message, and hours on the contact page. Track clicks as GA4 events.",
+   "effort": "Low",
+   "surface": "Codebase/CMS",
+   "verify_check": "tel:, wa.me and directions links exist and fire analytics events."
+  },
+  {
+   "severity": "Info",
+   "title": "Proximity and India factors",
+   "evidence": "Proximity drives most local pack variance and cannot be changed. Dhanbad queries have low competition (pos 3.81 already). Hindi/English searches, JustDial/Sulekha prominence and WhatsApp contact are specific to India. Service-area claims across 'India' and 'Worldwide' dilute local relevance.",
+   "recommendation": "Keep the hybrid model: Dhanbad office as the entity location, with service area expressed as an on-page section; do not hide the address in GBP if customers visit (otherwise set the address as hidden and use service areas).",
+   "effort": "Low",
+   "surface": "Off-Site Accounts",
+   "verify_check": "GBP service area/address setting matches the operational model."
+  }
+ ],
+ "what_works": [
+  "Complete, consistent NAP on site: footer, contact, privacy and grievance pages and JSON-LD all use the same Dhanbad address, phone and hours.",
+  "Schema has PostalAddress, telephone, OpeningHoursSpecification, areaServed and sameAs for four social profiles.",
+  "Strong early local visibility: 'digital marketing agency in dhanbad' avg pos 3.81 (historical GSC baseline, not live).",
+  "Existing Dhanbad/Jharkhand blog content gives a base to link to a proper hub page.",
+  "Contact page already has an embed slot and phone, email and WhatsApp channels."
+ ],
+ "nap_sources": {
+  "site_footer_contact_legal_schema": "01, Bank Rd, Bank More, Dhanbad, Jharkhand 826007 | +91 7360879787",
+  "linkedin": "Kolkata, West Bangal 700091",
+  "terms_jurisdiction": "Kolkata courts",
+  "contact_map_embed": "Kolkata coordinates",
+  "facebook": "name only",
+  "justdial": "not verifiable (fetch blocked)",
+  "google_maps_gbp": "not verifiable (fetch blocked)"
+ }
+}
