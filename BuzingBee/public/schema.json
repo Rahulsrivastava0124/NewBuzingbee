@@ -13,20 +13,33 @@
         "height": 512
       },
       "image": "https://buzingbee.com/og-image.png",
-      "description": "BuzingBee provides digital marketing services and AI services for business growth, including SEO, paid ads, intelligent automation, and AI agents.",
+      "description": "BuzingBee is a digital marketing and AI agency serving businesses across India, offering SEO, paid ads, websites, intelligent automation and AI agents.",
+      "areaServed": { "@type": "Country", "name": "India" },
       "sameAs": [
         "https://www.instagram.com/buzingbee_/",
         "https://www.facebook.com/profile.php?id=61562079487441",
         "https://x.com/BuzingBee_",
-        "https://www.linkedin.com/company/buzing-bee/"
+        "https://www.linkedin.com/company/buzing-bee/",
+        "https://www.google.com/search?kgmid=/g/11wc5jm_j6"
       ],
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "customer service",
-        "telephone": "+91 73608 79787",
-        "areaServed": "Worldwide",
-        "availableLanguage": ["English", "Hindi"]
-      },
+      "hasMap": "https://maps.google.com/?cid=5810104327596916909",
+      "geo": { "@type": "GeoCoordinates", "latitude": 23.7869181, "longitude": 86.4184839 },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "contactType": "customer service",
+          "telephone": "+91 73608 79787",
+          "areaServed": "IN",
+          "availableLanguage": ["English", "Hindi"]
+        },
+        {
+          "@type": "ContactPoint",
+          "contactType": "sales",
+          "telephone": "+91 86030 89777",
+          "areaServed": "IN",
+          "availableLanguage": ["English", "Hindi"]
+        }
+      ],
       "address": {
         "@type": "PostalAddress",
         "streetAddress": "01, Bank Rd, Bank More",

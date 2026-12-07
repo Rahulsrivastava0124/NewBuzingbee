@@ -369,7 +369,7 @@ export default function Navbar() {
                 ))}
                 <div className="flex items-center gap-3 pt-3">
                   <a
-                    href={`tel:${SITE_CONFIG.phone.replace(/\s/g, "")}`}
+                    href={`tel:${SITE_CONFIG.phoneTel}`}
                     aria-label="Call us"
                     className="btn-light btn-icon"
                   >

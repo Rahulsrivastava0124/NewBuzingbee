@@ -110,7 +110,7 @@ export default function LegalPage({
               <p>
                 Write to us at{" "}
                 <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>,
-                call <a href={`tel:${SITE_CONFIG.phone}`}>{SITE_CONFIG.phone}</a>,
+                call <a href={`tel:${SITE_CONFIG.phoneTel}`}>{SITE_CONFIG.phone}</a>,
                 or use our <Link href="/contact">contact page</Link>. We usually
                 reply within 2 working days.
               </p>

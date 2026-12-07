@@ -21,7 +21,7 @@ const sections: LegalSection[] = [
         <li><strong>Business name:</strong> {SITE_CONFIG.name}</li>
         <li><strong>Address:</strong> {SITE_CONFIG.address}</li>
         <li><strong>Email:</strong> <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a></li>
-        <li><strong>Phone:</strong> <a href={`tel:${SITE_CONFIG.phone}`}>{SITE_CONFIG.phone}</a></li>
+        <li><strong>Phone:</strong> <a href={`tel:${SITE_CONFIG.phoneTel}`}>{SITE_CONFIG.phone}</a></li>
         <li><strong>Working hours:</strong> {SITE_CONFIG.workingHours}</li>
         <li>Or use our <Link href="/contact">contact form</Link>.</li>
       </ul>
@@ -35,7 +35,7 @@ const sections: LegalSection[] = [
         {/* PLACEHOLDER: the site has no grievance officer name yet */}
         <li><strong>Name:</strong> [Grievance Officer name: to be added]</li>
         <li><strong>Email:</strong> <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a></li>
-        <li><strong>Phone:</strong> <a href={`tel:${SITE_CONFIG.phone}`}>{SITE_CONFIG.phone}</a></li>
+        <li><strong>Phone:</strong> <a href={`tel:${SITE_CONFIG.phoneTel}`}>{SITE_CONFIG.phone}</a></li>
       </ul>
     ),
   },

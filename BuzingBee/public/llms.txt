@@ -1,6 +1,6 @@
 # BuzingBee
 
-> BuzingBee is a digital marketing and AI services agency in India. We build websites, web apps and mobile apps, run SEO and paid ads, and set up AI automation, LLM SEO and Generative Engine Optimization (GEO) for business growth.
+> BuzingBee is a digital marketing and AI services agency serving businesses across India, with its office in Dhanbad, Jharkhand. We build websites, web apps and mobile apps, run SEO and paid ads, and set up AI automation, LLM SEO and Generative Engine Optimization (GEO) for business growth.
 
 Primary services: AI SEO and LLM SEO, Generative Engine Optimization (GEO), Answer Engine Optimization (AEO), SEO and content strategy, Google Ads and Meta Ads, web and mobile app development, and AI automation and chatbot integration.
 

@@ -211,8 +211,8 @@ export default async function BlogDetailPage({
             <p className="font-semibold text-textHeading">Want results like this for your business?</p>
             <p className="mt-2">
               BuzingBee is a{" "}
-              <Link href="/" className="font-medium text-accent underline underline-offset-2">digital marketing agency in Dhanbad</Link>{" "}
-              helping businesses across Jharkhand and India grow with{" "}
+              <Link href="/" className="font-medium text-accent underline underline-offset-2">digital marketing agency</Link>{" "}
+              helping businesses across India grow with{" "}
               <Link href="/services/performance-marketing" className="font-medium text-accent underline underline-offset-2">Google &amp; Meta ads</Link>,{" "}
               <Link href="/services/shopify-development" className="font-medium text-accent underline underline-offset-2">Shopify stores</Link> and{" "}
               <Link href="/services/ai-automation" className="font-medium text-accent underline underline-offset-2">AI automation</Link>.{" "}

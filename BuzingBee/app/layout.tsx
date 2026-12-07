@@ -33,23 +33,23 @@ export const metadata: Metadata = {
     canonical: "https://buzingbee.com/",
   },
   description:
-    "Get more customers with BuzingBee: high-converting websites, SEO, Google & Meta Ads, AI agents and WhatsApp automation. Let's grow your business.",
+    "Digital marketing agency serving businesses across India: websites, SEO, Google & Meta Ads, AI agents and WhatsApp automation.",
   metadataBase: new URL(SITE_CONFIG.url),
   openGraph: {
     type: "website",
-    locale: "en_US",
+    locale: "en_IN",
     url: SITE_CONFIG.url,
     siteName: SITE_CONFIG.name,
     title: "BuzingBee | Digital Marketing, SEO & AI Automation Agency",
     description:
-      "Get more customers with BuzingBee: high-converting websites, SEO, Google & Meta Ads, AI agents and WhatsApp automation. Let's grow your business.",
+      "Digital marketing agency serving businesses across India: websites, SEO, Google & Meta Ads, AI agents and WhatsApp automation.",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
     title: "BuzingBee | Digital Marketing, SEO & AI Automation Agency",
     description:
-      "Get more customers with BuzingBee: high-converting websites, SEO, Google & Meta Ads, AI agents and WhatsApp automation. Let's grow your business.",
+      "Digital marketing agency serving businesses across India: websites, SEO, Google & Meta Ads, AI agents and WhatsApp automation.",
     images: ["/og-image.png"],
   },
   robots: {
@@ -73,22 +73,21 @@ export const metadata: Metadata = {
   manifest: "/site.webmanifest",
 };
 
+// The agency serves all of India; shared by the Organization and its contact point
+const AREA_SERVED = { "@type": "Country", name: "India" };
+
 const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      // ProfessionalService is a LocalBusiness type: lets Google tie the brand to its Dhanbad address for local searches
+      // ProfessionalService is a LocalBusiness type: the office is in Dhanbad, the service area is all of India
       "@type": ["Organization", "ProfessionalService"],
       "@id": `${SITE_CONFIG.url}/#organization`,
       name: SITE_CONFIG.name,
       // spellings people search with, so "buzing bee" / "buzzing bee" resolve to this brand
-      alternateName: ["Buzing Bee", "BuzingBee Digital", "Buzzing Bee Dhanbad"],
+      alternateName: [SITE_CONFIG.googleBusiness.name, "Buzing Bee", "BuzingBee Digital", "Buzzing Bee"],
       telephone: SITE_CONFIG.phone,
-      areaServed: [
-        { "@type": "City", name: "Dhanbad" },
-        { "@type": "State", name: "Jharkhand" },
-        { "@type": "Country", name: "India" },
-      ],
+      areaServed: AREA_SERVED,
       openingHoursSpecification: {
         "@type": "OpeningHoursSpecification",
         dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
@@ -104,7 +103,7 @@ const structuredData = {
       },
       image: `${SITE_CONFIG.url}/og-image.png`,
       description:
-        "BuzingBee is a digital marketing and AI agency in Dhanbad, Jharkhand, offering SEO, Google and Meta ads, websites and automation.",
+        "BuzingBee is a digital marketing and AI agency serving businesses across India, offering SEO, Google and Meta ads, websites and automation.",
       email: SITE_CONFIG.email,
       knowsAbout: [
         "SEO",
@@ -123,15 +122,31 @@ const structuredData = {
         "Web application development",
         "Mobile app development",
       ],
-      sameAs: Object.values(SITE_CONFIG.socials),
-      contactPoint: {
-        "@type": "ContactPoint",
-        contactType: "customer service",
-        telephone: SITE_CONFIG.phone,
-        email: SITE_CONFIG.email,
-        areaServed: "Worldwide",
-        availableLanguage: ["English", "Hindi"],
+      hasMap: SITE_CONFIG.googleBusiness.mapUrl,
+      geo: {
+        "@type": "GeoCoordinates",
+        latitude: SITE_CONFIG.googleBusiness.latitude,
+        longitude: SITE_CONFIG.googleBusiness.longitude,
       },
+      sameAs: [...Object.values(SITE_CONFIG.socials), SITE_CONFIG.googleBusiness.url],
+      // main number first (calls + WhatsApp), then the alternative call number
+      contactPoint: [
+        {
+          "@type": "ContactPoint",
+          contactType: "customer service",
+          telephone: SITE_CONFIG.phone,
+          email: SITE_CONFIG.email,
+          areaServed: AREA_SERVED,
+          availableLanguage: ["English", "Hindi"],
+        },
+        {
+          "@type": "ContactPoint",
+          contactType: "sales",
+          telephone: SITE_CONFIG.altPhone,
+          areaServed: AREA_SERVED,
+          availableLanguage: ["English", "Hindi"],
+        },
+      ],
       address: {
         "@type": "PostalAddress",
         streetAddress: "01, Bank Rd, Bank More",

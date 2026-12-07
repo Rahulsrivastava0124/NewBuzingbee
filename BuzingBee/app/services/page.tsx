@@ -5,6 +5,7 @@ import Link from "next/link";
 import React from "react";
 import CTABanner from "@/components/CTABanner";
 import { serviceCategories } from "@/lib/data";
+import { SITE_CONFIG } from "@/lib/constants";
 
 export default function ServicesPage() {
   const [activeTab, setActiveTab] = React.useState(serviceCategories[0].id);
@@ -43,7 +44,9 @@ export default function ServicesPage() {
             {serviceCategories.map((cat) => (
               <button
                 key={cat.id}
-                className={`px-4 md:px-5 py-2 rounded-full font-semibold border transition-colors text-sm md:text-base whitespace-nowrap ${
+                // anchor target for /services#<category-id> links (navbar, footer)
+                id={cat.id}
+                className={`scroll-mt-28 px-4 md:px-5 py-2 rounded-full font-semibold border transition-colors text-sm md:text-base whitespace-nowrap ${
                   activeTab === cat.id
                     ? "bg-accent text-textHeading border-accent"
                     : "bg-bgSection text-textHeading border-border hover:bg-accent/10"
@@ -173,7 +176,7 @@ export default function ServicesPage() {
               </ul>
               <div className="flex flex-col sm:flex-row gap-4">
                 <a
-                  href="tel:+91 95079 81942"
+                  href={`tel:${SITE_CONFIG.phoneTel}`}
                   className="btn-primary"
                 >
                   Call Now

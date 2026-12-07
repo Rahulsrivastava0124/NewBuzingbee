@@ -285,7 +285,7 @@ export default function BookCall() {
       href: `https://wa.me/${SITE_CONFIG.whatsapp}?text=${encodeURIComponent("Hi BuzingBee, I'd like a free audit.")}`,
       external: true,
     },
-    { icon: Phone, label: SITE_CONFIG.phone, href: `tel:${SITE_CONFIG.phone.replace(/\s/g, "")}` },
+    { icon: Phone, label: SITE_CONFIG.phone, href: `tel:${SITE_CONFIG.phoneTel}` },
     { icon: Mail, label: SITE_CONFIG.email, href: `mailto:${SITE_CONFIG.email}` },
   ];
 

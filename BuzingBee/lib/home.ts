@@ -211,7 +211,7 @@ export const HOME_FAQS: { q: string; a: string }[] = [
     a: "BuzingBee is a digital marketing and AI agency. We work in three areas: AI & automation (AI agents, WhatsApp automation, chatbots and workflows), commerce & digital experiences (Shopify stores, websites and apps) and marketing & growth (SEO, GEO, Google and Meta Ads, lead generation).",
   },
   {
-    q: "Where are you based, and do you work with businesses outside Dhanbad?",
+    q: "Where are you based, and do you work with businesses across India?",
     a: "Our office is at 01, Bank Rd, Bank More, Dhanbad, Jharkhand 826007. We work with businesses across India, online and over WhatsApp, phone and video calls.",
   },
   {

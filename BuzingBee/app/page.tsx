@@ -11,7 +11,6 @@ import TrustedBy from "@/components/home/TrustedBy";
 import WhatWeDo from "@/components/home/WhatWeDo";
 import WhyBuzingBee from "@/components/home/WhyBuzingBee";
 import PillarSection from "@/components/home/PillarSection";
-import SelectedWork from "@/components/home/SelectedWork";
 import HowItWorks from "@/components/home/HowItWorks";
 import Results from "@/components/home/Results";
 import Industries from "@/components/home/Industries";
@@ -147,12 +146,8 @@ export default function HomePage() {
         <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 pt-28 md:pt-36 lg:pt-40 pb-16 lg:pb-20 grid lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-6 items-center">
           {/* centred on phones/tablets, left-aligned beside the animation on desktop */}
           <div className="text-center lg:text-left">
-            {/* who and where, stated before the headline */}
-            <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-ink/60 sm:text-sm">
-              Digital marketing agency in Dhanbad, Jharkhand
-            </p>
             {/* static H1: the crawled heading and the visible heading say the same thing */}
-            <h1 className="mt-4 font-jakarta text-[30px] sm:text-[40px] xl:text-[46px] leading-[1.15] tracking-[-0.02em] text-ink">
+            <h1 className="font-jakarta text-[30px] sm:text-[40px] xl:text-[46px] leading-[1.15] tracking-[-0.02em] text-ink">
               <span className="block font-medium">Grow Your Business with</span>{" "}
               <span className="block font-extrabold">Digital Marketing, SEO &amp; AI Automation</span>
             </h1>
@@ -238,9 +233,6 @@ export default function HomePage() {
       {PILLARS.map((pillar, i) => (
         <PillarSection key={pillar.id} pillar={pillar} reverse={i % 2 === 1} />
       ))}
-
-      {/* 8. Selected work */}
-      <SelectedWork />
 
       {/* 9. How it works */}
       <HowItWorks />

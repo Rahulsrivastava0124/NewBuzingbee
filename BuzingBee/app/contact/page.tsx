@@ -94,7 +94,13 @@ export default function ContactPage() {
       icon: Phone,
       label: "Phone",
       value: SITE_CONFIG.phone,
-      href: `tel:${SITE_CONFIG.phone}`,
+      href: `tel:${SITE_CONFIG.phoneTel}`,
+    },
+    {
+      icon: Phone,
+      label: "Alternative phone",
+      value: SITE_CONFIG.altPhone,
+      href: `tel:${SITE_CONFIG.altPhoneTel}`,
     },
     {
       icon: Mail,
@@ -344,17 +350,17 @@ export default function ContactPage() {
               </div>
             </div>
 
-            {/* Map placeholder */}
+            {/* Office map: finds the Google Business Profile listing, so the pin shows the business name */}
             <div className="bg-card border border-border rounded-[14px] overflow-hidden h-64">
               <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3684.1!2d88.3629!3d22.5726!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMjLCsDM0JzIxLjQiTiA4OMKwMjEnNDYuNCJF!5e0!3m2!1sen!2sin!4v1234567890"
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(SITE_CONFIG.googleBusiness.mapQuery)}&z=16&output=embed`}
                 width="100%"
                 height="100%"
                 style={{ border: 0 }}
                 allowFullScreen
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                title="BuzingBee Location"
+                title="BuzingBee office, Bank More, Dhanbad"
               />
             </div>
           </motion.div>

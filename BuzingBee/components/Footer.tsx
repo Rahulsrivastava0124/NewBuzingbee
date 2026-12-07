@@ -69,10 +69,18 @@ export default function Footer() {
               <li>{SITE_CONFIG.address}</li>
               <li>
                 <a
-                  href={`tel:${SITE_CONFIG.phone}`}
+                  href={`tel:${SITE_CONFIG.phoneTel}`}
                   className="hover:text-accent transition-colors"
                 >
                   {SITE_CONFIG.phone}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`tel:${SITE_CONFIG.altPhoneTel}`}
+                  className="hover:text-accent transition-colors"
+                >
+                  {SITE_CONFIG.altPhone} (alternative)
                 </a>
               </li>
               <li>

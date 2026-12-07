@@ -4,12 +4,28 @@ export const SITE_CONFIG = {
   url: "https://buzingbee.com",
   email: "hello@buzingbee.com",
   phone: "+91 7360879787",
-  whatsapp: "918603089777",
+  // same number without spaces, for tel: links
+  phoneTel: "+917360879787",
+  // WhatsApp uses the main number too (wa.me format: country code, no "+")
+  whatsapp: "917360879787",
+  // Second number for calls, shown on the contact page and footer only
+  altPhone: "+91 8603089777",
+  altPhoneTel: "+918603089777",
   address: "01, Bank Rd, Bank More, Dhanbad, Jharkhand 826007",
   workingHours: "Mon - Sat: 9:00 AM - 7:00 PM",
   // Trustindex review widget: the ID after "loader.js?" in the widget's "Copy code" snippet.
   // Empty = the reviews block is not rendered.
   trustindexWidgetId: "",
+  // Google Business Profile: kgmid is Google's ID for the listing; the map query finds the listing by name + area
+  googleBusiness: {
+    name: "BuzingBee Digital Marketing Agency",
+    url: "https://www.google.com/search?kgmid=/g/11wc5jm_j6",
+    mapQuery: "BuzingBee Digital Marketing Agency, Bank More, Dhanbad",
+    // the listing's own Maps link (cid) and pin coordinates, taken from the listing
+    mapUrl: "https://maps.google.com/?cid=5810104327596916909",
+    latitude: 23.7869181,
+    longitude: 86.4184839,
+  },
   socials: {
     instagram: "https://www.instagram.com/buzingbee_/",
     facebook: "https://www.facebook.com/profile.php?id=61562079487441",

@@ -192,7 +192,7 @@ const sections: LegalSection[] = [
       <p>
         For any privacy concern or complaint, contact our Grievance Officer at{" "}
         <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a> or{" "}
-        <a href={`tel:${SITE_CONFIG.phone}`}>{SITE_CONFIG.phone}</a>,{" "}
+        <a href={`tel:${SITE_CONFIG.phoneTel}`}>{SITE_CONFIG.phone}</a>,{" "}
         {SITE_CONFIG.workingHours}. Our{" "}
         <Link href="/grievance-policy">Contact &amp; Grievance Policy</Link>{" "}
         explains how complaints are handled and how long we take to resolve them.

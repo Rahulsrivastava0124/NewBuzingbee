@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Phone } from "lucide-react";
+import { SITE_CONFIG } from "@/lib/constants";
 
 export default function AboutCTA() {
   return (
@@ -24,7 +25,7 @@ export default function AboutCTA() {
                 <Link href="/contact" className="btn-primary gap-2">
                   Start Your Project <ArrowRight className="w-4 h-4" />
                 </Link>
-                <Link href="tel:+919507981942" className="btn-outline gap-2">
+                <Link href={`tel:${SITE_CONFIG.phoneTel}`} className="btn-outline gap-2">
                   Call Us <Phone className="w-4 h-4" />
                 </Link>
               </div>
