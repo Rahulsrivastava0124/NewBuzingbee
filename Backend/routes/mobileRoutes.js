@@ -11,6 +11,19 @@ router.use(protectAdmin, requireCrm);
 // Device
 router.post("/devices/register", m.registerDevice);
 router.post("/devices/consent", m.setConsent);
+router.post("/devices/heartbeat", m.deviceHeartbeat);
+
+// Call tasks: the agent's own list + ack
+router.get("/tasks", m.getMyTasks);
+router.post("/tasks/:id/ack", m.ackTask);
+
+// Manager-only call tasks and device admin (the handlers check the role)
+router.get("/admin/tasks", m.listLeadTasks);
+router.post("/admin/tasks", m.createTask);
+router.post("/admin/tasks/:id/cancel", m.cancelTask);
+router.get("/admin/devices", m.listDevices);
+router.post("/admin/devices/:id/revoke", m.revokeDevice);
+router.post("/admin/devices/:id/restore", m.restoreDevice);
 
 // Leads (cursor-paged)
 router.get("/leads", m.getLeads);

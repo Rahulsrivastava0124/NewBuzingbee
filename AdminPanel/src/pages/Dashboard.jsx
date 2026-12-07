@@ -36,7 +36,7 @@ import {
   canUseCrm,
   portalHost,
 } from "../services/api";
-import { Archive, ArrowLeft, CalendarClock, ChevronRight, Home, ListChecks, PhoneCall, Users, BookOpen, HandCoins, Wallet, ChevronDown, Briefcase, Contact, FileText, Inbox, LayoutDashboard, LogOut, Menu, ReceiptText, Search, Settings, ShieldCheck, Target, TrendingUp, UserRound } from "lucide-react";
+import { Smartphone, Archive, ArrowLeft, CalendarClock, ChevronRight, Home, ListChecks, PhoneCall, Users, BookOpen, HandCoins, Wallet, ChevronDown, Briefcase, Contact, FileText, Inbox, LayoutDashboard, LogOut, Menu, ReceiptText, Search, Settings, ShieldCheck, Target, TrendingUp, UserRound } from "lucide-react";
 import BrandMark from "../components/Brand";
 import CrmRail, { RAIL_WIDTH } from "../components/CrmRail";
 import SiteSwitcher from "../components/SiteSwitcher";
@@ -210,8 +210,19 @@ function Dashboard() {
         to: "/dashboard/crm/leads",
         label: "Leads (CRM)",
         icon: <Target />,
-        selected: path.startsWith("/dashboard/crm"),
+        selected: path.startsWith("/dashboard/crm/leads"),
       },
+      // Managers see which field phones are syncing/recording
+      ...(admin?.role === "super" || admin?.role === "admin"
+        ? [
+            {
+              to: "/dashboard/crm/devices",
+              label: "Field phones",
+              icon: <Smartphone />,
+              selected: path.startsWith("/dashboard/crm/devices"),
+            },
+          ]
+        : []),
     ],
   };
   const settingsItem = {
@@ -363,6 +374,7 @@ function Dashboard() {
       return ["Finance", subs[path.split("/")[3]] || "Finance"];
     }
     if (path.startsWith("/dashboard/crm/leads/")) return ["Sales", "Lead"];
+    if (path.startsWith("/dashboard/crm/devices")) return ["Sales", "Field phones"];
     if (path.startsWith("/dashboard/crm")) {
       const views = { today: "Follow-ups", open: "All Leads", upcoming: "Upcoming", closed: "Closed" };
       return ["Sales", (IS_CRM_PORTAL && views[new URLSearchParams(location.search).get("view") || "today"]) || "Leads"];
@@ -390,7 +402,10 @@ function Dashboard() {
     { to: "/dashboard/crm/leads?view=upcoming", label: "Upcoming", icon: <CalendarClock />, selected: onLeads && view === "upcoming" },
     { to: "/dashboard/crm/leads?view=closed", label: "Closed", icon: <Archive />, selected: onLeads && view === "closed" },
     ...(isManager
-      ? [{ to: "/dashboard/settings?tab=fields", label: "Customize", icon: <ListChecks />, selected: path.startsWith("/dashboard/settings") && CRM_TABS.includes(statusTab) }]
+      ? [
+          { to: "/dashboard/crm/devices", label: "Phones", icon: <Smartphone />, selected: path.startsWith("/dashboard/crm/devices") },
+          { to: "/dashboard/settings?tab=fields", label: "Customize", icon: <ListChecks />, selected: path.startsWith("/dashboard/settings") && CRM_TABS.includes(statusTab) },
+        ]
       : []),
     { ...settingsItem, selected: path.startsWith("/dashboard/settings") && !(isManager && CRM_TABS.includes(statusTab)) },
   ];

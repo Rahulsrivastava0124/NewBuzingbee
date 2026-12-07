@@ -56,3 +56,15 @@ export interface CallLogRow {
   durationSec: number;
   simId?: string;
 }
+
+// "Call this lead" assigned by a manager (GET /mobile/tasks).
+export interface CallTask {
+  id: string;
+  status: "open" | "seen" | "done" | "cancelled";
+  note: string;
+  dueAt: string;
+  outcome: string;
+  createdAt: string;
+  lead: { id: string; leadId: string; businessName: string; contactPerson: string; phone: string } | null;
+  createdBy: { id: string; username: string } | null;
+}

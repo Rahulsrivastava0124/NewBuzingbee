@@ -70,10 +70,17 @@ prove it on the exact model you'll deploy.
 
 ## Phase 3 — Push & polish
 
-- [ ] FCM push: new-lead-assigned, follow-up-due.
-- [ ] Call tasks (`/mobile/calls/:id/ack`) + manager assignment UI on web.
+- [x] FCM push: call task, new lead assigned (create/reassign/bulk), and a 9:30 IST
+      "follow-ups due today" summary. Backend `services/pushService.js` (FCM HTTP v1, no SDK)
+      + `services/followUpDigest.js`; app `src/push.ts` (expo-notifications). **Off until
+      Firebase is set up**: `google-services.json` in `BuzingBeeApp/` + `FIREBASE_*` in Backend `.env`.
+- [x] Call tasks + manager assignment UI on web. `CallTask` model, `/mobile/tasks` (+ `/ack`)
+      and manager `/mobile/admin/tasks`; web lead page **Call tasks** card; app Today
+      **Calls to make** (polls every minute until push). Logging the outcome closes the task.
 - [ ] Multi-SIM handling (`simId`).
-- [ ] Health heartbeat → "device status" view for managers (which phones stopped recording).
+- [x] Health heartbeat → "device status" view for managers (which phones stopped recording).
+      Native heartbeat after every sync (`Health.kt`) → `POST /mobile/devices/heartbeat`;
+      web admin **Field phones** page (`/dashboard/crm/devices`) with status + Revoke/Restore.
 - [ ] App updates via MDM push (no self-update APK needed — the fleet is managed).
 
 ---
@@ -83,7 +90,8 @@ prove it on the exact model you'll deploy.
 - [ ] Distribution via **MDM** (push the app + updates to the managed fleet). Play Console
       internal track optional for QA builds.
 - [ ] Recording retention job on backend (cron) + signed-GET playback in web AdminPanel.
-- [ ] Device revocation UI (super/admin) → `Device.revokedAt`.
+- [x] Device revocation UI (super/admin) → `Device.revokedAt` (on the Field phones page;
+      a revoked phone stops capture at its next heartbeat).
 - [ ] Monitoring: Sentry alerts, sync-lag dashboard.
 
 ---

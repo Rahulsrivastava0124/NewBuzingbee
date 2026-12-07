@@ -1,6 +1,6 @@
 // Typed wrappers over the backend /api/mobile endpoints.
 import { api } from "./client";
-import type { Lead, CallRow, CallLogRow } from "../types";
+import type { Lead, CallRow, CallLogRow, CallTask } from "../types";
 
 // ---- Devices ----
 export const registerDevice = (body: {
@@ -24,12 +24,15 @@ export const giveConsent = () =>
 // ---- Me ----
 // Signed-in account (role decides whether the All/Mine leads toggle shows).
 export const getProfile = () =>
-  api<{ success: true; admin: { _id: string; username: string; role: "super" | "admin" | "team" } }>(
+  api<{
+    success: true;
+    admin: { _id: string; username: string; email?: string; phone?: string; role: "super" | "admin" | "team" };
+  }>(
     "/admin/profile",
   );
 
 // ---- Leads ----
-export const listLeads = (params: { cursor?: string; limit?: number; followUp?: "due"; stage?: string; temperature?: string; q?: string; mine?: 1 } = {}) => {
+export const listLeads = (params: { cursor?: string; limit?: number; followUp?: "due"; stage?: string; temperature?: string; q?: string; mine?: 1; from?: string; to?: string } = {}) => {
   const sp = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => v != null && v !== "" && sp.append(k, String(v)));
   const qs = sp.toString();
@@ -58,6 +61,13 @@ export const convertCallToLead = (body: {
   businessName?: string;
   contactPerson?: string;
 }) => api<{ success: true; lead: Lead }>("/mobile/leads/from-call", { method: "POST", body });
+
+// ---- Call tasks ----
+// My open tasks; logging a call outcome for the lead closes them server-side.
+export const listTasks = () => api<{ success: true; tasks: CallTask[] }>("/mobile/tasks");
+
+export const ackTask = (id: string, status: "seen" | "done", outcome?: string) =>
+  api<{ success: true; task: CallTask }>(`/mobile/tasks/${id}/ack`, { method: "POST", body: { status, outcome } });
 
 // ---- Calls ----
 export const syncCallLogs = (rows: CallLogRow[]) =>

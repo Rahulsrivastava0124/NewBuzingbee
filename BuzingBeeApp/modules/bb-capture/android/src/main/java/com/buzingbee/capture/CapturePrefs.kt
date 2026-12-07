@@ -19,6 +19,7 @@ object CapturePrefs {
     private const val KEY_HIGH_WATER = "highWaterMs"
     private const val KEY_UPLOADED = "uploadedSourceIds"
     private const val KEY_QUARANTINED = "quarantinedCount"
+    private const val KEY_LAST_RECORDING = "lastRecordingMs"
 
     private fun prefs(ctx: Context) =
         ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -56,6 +57,12 @@ object CapturePrefs {
         prefs(ctx).getStringSet(KEY_UPLOADED, emptySet()) ?: emptySet()
 
     fun uploadedCount(ctx: Context): Int = uploadedIds(ctx).size
+
+    /** Start time (epoch ms) of the newest call whose recording was uploaded. */
+    fun lastRecordingAt(ctx: Context): Long = prefs(ctx).getLong(KEY_LAST_RECORDING, 0L)
+    fun setLastRecordingAt(ctx: Context, ms: Long) {
+        if (ms > lastRecordingAt(ctx)) prefs(ctx).edit().putLong(KEY_LAST_RECORDING, ms).apply()
+    }
 
     fun quarantined(ctx: Context): Int = prefs(ctx).getInt(KEY_QUARANTINED, 0)
     fun bumpQuarantined(ctx: Context) {

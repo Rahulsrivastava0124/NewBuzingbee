@@ -30,6 +30,7 @@ const Loans = lazy(() => import("./pages/finance/Loans"));
 const Users = lazy(() => import("./pages/Users"));
 const Leads = lazy(() => import("./pages/crm/Leads"));
 const LeadDetail = lazy(() => import("./pages/crm/LeadDetail"));
+const Devices = lazy(() => import("./pages/crm/Devices"));
 
 function PrivateRoute({ children }) {
   return authHelper.isAuthenticated() ? (
@@ -100,6 +101,7 @@ function App() {
             <Route path="users" element={<Users />} />
             <Route path="crm/leads" element={<Leads />} />
             <Route path="crm/leads/:id" element={<LeadDetail />} />
+            <Route path="crm/devices" element={<Devices />} />
           </Route>
           <Route path="/" element={<RootRedirect />} />
         </Routes>

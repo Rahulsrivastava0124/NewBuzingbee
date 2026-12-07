@@ -21,6 +21,7 @@ export function useCallFlow() {
     mutationFn: ({ id, outcome }: { id: string; outcome: CallOutcome }) => logOutcome(id, { outcome }),
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ["leads"] });
+      qc.invalidateQueries({ queryKey: ["tasks"] }); // the outcome closes my task for this lead
       qc.invalidateQueries({ queryKey: ["lead", vars.id] });
       qc.invalidateQueries({ queryKey: ["lead-calls", vars.id] });
     },

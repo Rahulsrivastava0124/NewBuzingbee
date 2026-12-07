@@ -828,6 +828,14 @@ export const leadAPI = {
 export const mobileAPI = {
   calls: (params) => leadRequest("/calls", { params, base: "/mobile" }),
   recordingUrl: (id) => leadRequest(`/recordings/${id}/url`, { base: "/mobile" }),
+  // Managers: call tasks ("call this lead") for the field app
+  leadTasks: (leadId) => leadRequest("/admin/tasks", { params: { leadId }, base: "/mobile" }),
+  createTask: (body) => leadRequest("/admin/tasks", { method: "POST", body, base: "/mobile" }),
+  cancelTask: (id) => leadRequest(`/admin/tasks/${id}/cancel`, { method: "POST", base: "/mobile" }),
+  // Managers: field phones with their health status, and revoke/restore
+  devices: () => leadRequest("/admin/devices", { base: "/mobile" }),
+  revokeDevice: (id) => leadRequest(`/admin/devices/${id}/revoke`, { method: "POST", base: "/mobile" }),
+  restoreDevice: (id) => leadRequest(`/admin/devices/${id}/restore`, { method: "POST", base: "/mobile" }),
 };
 
 // Auth helpers
