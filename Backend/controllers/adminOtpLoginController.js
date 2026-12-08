@@ -31,14 +31,17 @@ const findAdminsByPhone = async (phone) => {
   return admins.filter((a) => normalizeIndianMobile(a.phone) === phone);
 };
 
+// "9507981942" -> "••••••1942"
+const maskPhone = (phone) => `••••••${phone.slice(-4)}`;
+
 const readPhone = (req) => normalizeIndianMobile(req.body?.phone);
 
 const badPhone = (res) =>
   res.status(400).json({ success: false, message: "Enter a valid 10-digit Indian mobile number." });
 
 // PUBLIC: send a sign-in code to the WhatsApp number on an admin account.
-// The reply is the same whether or not the number belongs to an account,
-// so it never reveals which numbers have accounts.
+// The reply says plainly what happened (no account for this number, or what
+// authkey.io answered) so the person signing in knows why a code didn't come.
 const sendLoginOtp = async (req, res) => {
   try {
     if (!isOtpEnabled()) {
@@ -61,19 +64,14 @@ const sendLoginOtp = async (req, res) => {
       });
     }
 
-    const reply = {
-      success: true,
-      message: "Code sent on WhatsApp.",
-      expiresInSeconds: OTP_TTL_MS / 1000,
-      resendAfterSeconds: RESEND_COOLDOWN_MS / 1000,
-    };
-
     const admins = await findAdminsByPhone(phone);
     if (admins.length === 0) {
-      // The reply stays "sent" so outsiders can't probe numbers, but say why in the server log
       console.warn(`[admin-otp] no code sent: no admin account has phone ending ${phone.slice(-4)}`);
       logAuthEvent(req, { action: "login_failed", username: `phone:${phone}`, success: false });
-      return res.status(200).json(reply);
+      return res.status(404).json({
+        success: false,
+        message: `No account uses +91 ${maskPhone(phone)}. Ask the super admin to save this number on your profile, or sign in with email.`,
+      });
     }
     if (admins.length > 1) {
       console.warn(`[admin-otp] no code sent: ${admins.length} admin accounts share phone ending ${phone.slice(-4)}`);
@@ -84,7 +82,18 @@ const sendLoginOtp = async (req, res) => {
     }
 
     const code = generateCode();
-    await sendWhatsAppOtp(phone, code, LOGIN_OTP_WID);
+    let sent;
+    try {
+      sent = await sendWhatsAppOtp(phone, code, LOGIN_OTP_WID);
+    } catch (error) {
+      console.error("[admin-otp] WhatsApp send failed:", error.message);
+      return res.status(502).json({
+        success: false,
+        message: error.providerMessage
+          ? `WhatsApp didn't take the message. authkey.io said: "${error.providerMessage}". Try again or sign in with email.`
+          : "Could not reach WhatsApp. Try again or sign in with email.",
+      });
+    }
 
     // Only the newest code for a number stays valid
     await OtpCode.deleteMany({ phone: key });
@@ -94,7 +103,14 @@ const sendLoginOtp = async (req, res) => {
       expiresAt: new Date(Date.now() + OTP_TTL_MS),
     });
 
-    return res.status(200).json(reply);
+    return res.status(200).json({
+      success: true,
+      message: `Code sent on WhatsApp to +91 ${maskPhone(phone)}.`,
+      // authkey.io's own answer; "Submitted Successfully" means it accepted the message
+      provider: sent?.message || "",
+      expiresInSeconds: OTP_TTL_MS / 1000,
+      resendAfterSeconds: RESEND_COOLDOWN_MS / 1000,
+    });
   } catch (error) {
     console.error("[admin-otp] send failed:", error.message);
     return res.status(502).json({
@@ -213,18 +229,19 @@ const sendEmailLoginOtp = async (req, res) => {
 
     const reply = {
       success: true,
-      message: "Code sent to your email.",
+      message: `Code sent to ${maskEmail(email)}. Check spam if it isn't in your inbox.`,
       expiresInSeconds: OTP_TTL_MS / 1000,
       resendAfterSeconds: RESEND_COOLDOWN_MS / 1000,
     };
 
     const admin = await Admin.findOne({ email });
     if (!admin) {
-      // the page still says "sent" (so it can't be used to test which emails have
-      // accounts); this line is how to tell why no email arrived
       console.warn(`[admin-otp] email sign-in: no account uses ${maskEmail(email)}, so no code was sent`);
       logAuthEvent(req, { action: "login_failed", username: email, success: false });
-      return res.status(200).json(reply);
+      return res.status(404).json({
+        success: false,
+        message: `No account uses ${email}. Check the address, or sign in with WhatsApp.`,
+      });
     }
 
     const code = generateCode();

@@ -63,6 +63,11 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
     rollupOptions: {
       output: {
+        // .mjs files (the pdf.js worker) get a .js name: some hosts serve .mjs as
+        // application/octet-stream, the browser then refuses to run it as a module
+        // worker, and PDF previews fail
+        assetFileNames: (asset) =>
+          (asset.names?.[0] || asset.name || "").endsWith(".mjs") ? "assets/[name]-[hash].js" : "assets/[name]-[hash][extname]",
         // Long-lived vendor chunks cache well across deployments.
         // React, MUI, Emotion and their shared helpers must share one chunk:
         // split apart, they import each other in a cycle and the app crashes

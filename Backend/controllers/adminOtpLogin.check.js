@@ -1,7 +1,7 @@
 // Run: node controllers/adminOtpLogin.check.js  (no database or network needed)
 // Admin sign-in with a WhatsApp code: the code goes to the number saved on the
 // account using the login_otp template, a right code signs in (super admin too),
-// wrong codes are counted, and unknown numbers get the same reply as known ones.
+// wrong codes are counted, and unknown numbers or a refused send are said plainly.
 process.env.AUTHKEY_API_KEY = "test-key";
 const assert = require("assert");
 const Admin = require("../models/Admin");
@@ -45,22 +45,38 @@ OtpCode.create = async (doc) => {
 };
 
 const sent = [];
+// the shape authkey.io's log shows for WhatsApp sends
+const OK_REPLY = '{"success":{"whatsapp":true},"message":{"whatsapp":"Submitted Successfully"}}';
+let providerReply = OK_REPLY;
 global.fetch = async (url) => {
   sent.push(new URL(url).searchParams);
-  return { ok: true, text: async () => "Submitted Successfully" };
+  return { ok: true, text: async () => providerReply };
 };
 
 (async () => {
-  // Unknown number: same success reply, nothing sent
+  // Unknown number: told so, nothing sent
   let res = fakeRes();
   await sendLoginOtp(fakeReq({ phone: "9876543210" }), res);
-  assert.strictEqual(res.statusCode, 200);
+  assert.strictEqual(res.statusCode, 404);
+  assert.match(res.body.message, /No account uses \+91 ••••••3210/);
   assert.strictEqual(sent.length, 0);
+
+  // authkey.io refuses: its own message is shown, no code is stored
+  providerReply = '{"success":{"whatsapp":false},"message":{"whatsapp":"Invalid template id"}}';
+  res = fakeRes();
+  await sendLoginOtp(fakeReq({ phone: "9507981942" }), res);
+  assert.strictEqual(res.statusCode, 502);
+  assert.match(res.body.message, /Invalid template id/);
+  assert.strictEqual(codes.length, 0);
+  sent.length = 0;
+  providerReply = OK_REPLY;
 
   // Super admin's number (typed differently): code sent with login_otp template
   res = fakeRes();
   await sendLoginOtp(fakeReq({ phone: "09507981942" }), res);
   assert.strictEqual(res.statusCode, 200);
+  assert.strictEqual(res.body.provider, "Submitted Successfully");
+  assert.match(res.body.message, /••••••1942/);
   assert.strictEqual(sent.length, 1);
   assert.strictEqual(sent[0].get("wid"), "55579");
   assert.strictEqual(sent[0].get("mobile"), "9507981942");
@@ -94,12 +110,12 @@ global.fetch = async (url) => {
   await sendLoginOtp(fakeReq({ phone: "12345" }), res);
   assert.strictEqual(res.statusCode, 400);
 
-  // Email code: unknown address gets the same reply and no mail
+  // Email code: unknown address is told so and gets no mail
   codes = [];
   Admin.findOne = async ({ email }) => [superAdmin, other].find((a) => a.email === email) || null;
   res = fakeRes();
   await sendEmailLoginOtp(fakeReq({ email: "nobody@x.com" }), res);
-  assert.strictEqual(res.statusCode, 200);
+  assert.strictEqual(res.statusCode, 404);
   assert.strictEqual(mails.length, 0);
 
   // Super admin's address (any case): code emailed, then signs in on the super portal

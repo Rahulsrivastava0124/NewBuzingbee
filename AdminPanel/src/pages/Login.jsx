@@ -120,13 +120,15 @@ export default function Login() {
     try {
       const response = await ch.send(id.trim());
       update(key, { codeSent: true, code: "", resendIn: response.resendAfterSeconds || 60 });
+      // the server's own words, e.g. "Code sent on WhatsApp to +91 ••••••1942."
       notify(response.message || ch.sent, "success");
     } catch (err) {
       // A code went out moments ago: go to the code step and count down instead
       if (err.status === 429 && err.data?.retryAfter) {
         update(key, { codeSent: true, resendIn: err.data.retryAfter });
-        notify(`${ch.sent} You can ask for a new one in ${err.data.retryAfter}s.`, "info");
+        notify(`A code was sent less than a minute ago. Use that code, or ask for a new one in ${err.data.retryAfter}s.`, "info");
       } else {
+        // e.g. "No account uses +91 ••••••3210…" or authkey.io's refusal
         notify(err.message || "Could not send the code.", "error");
       }
     } finally {

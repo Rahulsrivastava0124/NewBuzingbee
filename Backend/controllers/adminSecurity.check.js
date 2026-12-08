@@ -1,6 +1,6 @@
 // Run: node controllers/adminSecurity.check.js  (no database needed)
 // Fixes from the security audit: the super email can't move or be claimed via
-// Settings; only super/admin change loans and manual wallet entries; a session
+// Settings; only the super admin sees or changes loans and manual wallet entries; a session
 // reset ends older sessions; there is no password sign-in at all; personal-client
 // payments stay out of the company wallet; new enquiries alert the team safely.
 const assert = require("assert");
@@ -62,14 +62,14 @@ const profile = async (doc, body) => {
   assert.strictEqual(res.statusCode, 200, "ordinary email change still works");
   assert.strictEqual(anshu.role, "team");
 
-  // Every loan/manual-wallet write route runs a role check that refuses team members
+  // Every loan route and manual-wallet write is super admin only
   const writes = financeRouter.stack.filter(
-    (l) => l.route && /^\/(loans|wallet)/.test(l.route.path) && !l.route.methods.get,
+    (l) => l.route && (/^\/loans/.test(l.route.path) || (/^\/wallet/.test(l.route.path) && !l.route.methods.get)),
   );
-  assert.strictEqual(writes.length, 7);
+  assert.strictEqual(writes.length, 8);
   for (const layer of writes) {
     const guard = layer.route.stack[0].handle;
-    for (const [role, allowed] of [["team", false], ["admin", true], ["super", true]]) {
+    for (const [role, allowed] of [["team", false], ["admin", false], ["super", true]]) {
       const res = fakeRes();
       let passed = false;
       guard({ admin: { role } }, res, () => (passed = true));

@@ -7,6 +7,7 @@ import Typography from "@mui/material/Typography";
 import { RefreshCw, TriangleAlert } from "lucide-react";
 
 // Last-resort guard so a render error shows a recoverable screen, not a blank page.
+// With a `fallback`, only that part of the page is replaced (e.g. one file preview).
 export default class ErrorBoundary extends Component {
   state = { hasError: false };
 
@@ -20,6 +21,7 @@ export default class ErrorBoundary extends Component {
 
   render() {
     if (!this.state.hasError) return this.props.children;
+    if (this.props.fallback !== undefined) return this.props.fallback;
 
     return (
       <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center", p: 2 }}>

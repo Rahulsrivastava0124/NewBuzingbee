@@ -54,12 +54,36 @@ const sendWhatsAppTemplate = async (phone, wid, values = []) => {
     signal: AbortSignal.timeout(10000),
   });
   const text = await response.text();
-  if (!response.ok || !/submitted successfully/i.test(text)) {
-    throw new Error(`authkey.io send failed (${response.status}): ${text.slice(0, 200)}`);
+  const reply = readAuthkeyReply(text);
+  const accepted = reply.ok ?? /submitted successfully/i.test(text);
+  if (!response.ok || !accepted || !/submitted successfully/i.test(reply.message || text)) {
+    const error = new Error(`authkey.io send failed (${response.status}): ${text.slice(0, 200)}`);
+    error.providerMessage = reply.message || `HTTP ${response.status}`;
+    throw error;
   }
   // "Submitted" only means authkey.io took it; its reply (with the message id) is what
   // to look up in the authkey.io delivery report when a message never arrives
   console.info(`[whatsapp] template ${wid} to number ending ${String(phone).slice(-4)}: ${text.slice(0, 200)}`);
+  return reply;
+};
+
+// authkey.io answers with JSON. Seen in its log for WhatsApp:
+//   {"success":{"whatsapp":true},"message":{"whatsapp":"Submitted Successfully"}}
+// Older replies are flat ({"Message":"Submitted Successfully","LogID":"..."}) or plain text.
+// Returns { ok, message, logId }; ok is null when the reply doesn't say.
+const readAuthkeyReply = (text) => {
+  const pick = (v) => (v && typeof v === "object" ? v.whatsapp ?? Object.values(v)[0] : v);
+  try {
+    const data = JSON.parse(text);
+    const ok = pick(data.success);
+    return {
+      ok: typeof ok === "boolean" ? ok : null,
+      message: String(pick(data.message) ?? pick(data.Message) ?? pick(data.error) ?? "").slice(0, 200),
+      logId: String(pick(data.LogID) ?? pick(data.logid) ?? pick(data.log_id) ?? "").slice(0, 80),
+    };
+  } catch {
+    return { ok: null, message: String(text).trim().slice(0, 200), logId: "" };
+  }
 };
 
 // Sends a one-time code; the template's {{1}} is the code
@@ -95,6 +119,7 @@ module.exports = {
   codesMatch,
   sendWhatsAppOtp,
   sendWhatsAppTemplate,
+  readAuthkeyReply,
   issueEnquiryToken,
   readEnquiryToken,
 };
