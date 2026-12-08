@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 const Admin = require("../models/Admin");
 const Expense = require("../models/Expense");
 const ExpensePayout = require("../models/ExpensePayout");
+const Client = require("../models/Client");
+const Payment = require("../models/Payment");
 const LedgerEntry = require("../models/LedgerEntry");
 const { errorDetail } = require("../utils/errors");
 
@@ -81,9 +83,10 @@ const getMyExpenseWallet = async (req, res) => {
   }
 };
 
-// A person's own wallet as ledger rows: payouts to them are money in, their own
-// approved expenses money out. Oldest first, each with the balance after it.
-const ownLedgerRows = (payouts, expenses) => {
+// A person's own wallet as ledger rows: payouts to them and payments from their
+// personal clients are money in, their own approved expenses money out.
+// Oldest first, each with the balance after it.
+const ownLedgerRows = (payouts, expenses, clientPayments = []) => {
   const rows = [
     ...payouts.map((p) => ({
       _id: p._id,
@@ -92,6 +95,16 @@ const ownLedgerRows = (payouts, expenses) => {
       description: p.note ? `Paid to your wallet (${p.note})` : "Paid to your wallet",
       category: "payout",
       refType: "payout",
+      refId: p._id,
+      date: p.paidAt,
+    })),
+    ...clientPayments.map((p) => ({
+      _id: p._id,
+      type: "credit",
+      amount: p.amount,
+      description: `Payment for ${p.invoice?.number || "invoice"} from ${p.client?.name || "client"}`,
+      category: "invoice-payment",
+      refType: "payment",
       refId: p._id,
       date: p.paidAt,
     })),
@@ -116,11 +129,19 @@ const ownLedgerRows = (payouts, expenses) => {
 // Loads the signed-in person's own wallet rows
 const loadOwnLedger = async (adminId) => {
   const me = new mongoose.Types.ObjectId(String(adminId));
-  const [payouts, expenses] = await Promise.all([
+  // a personal client pays the admin who manages them, so it lands in their wallet
+  const personal = await Client.find({ personal: true, managedBy: me }, "_id").lean();
+  const [payouts, expenses, clientPayments] = await Promise.all([
     ExpensePayout.find({ to: me }).lean(),
     Expense.find({ spentBy: me, ...Expense.APPROVED }, "title vendor category amount spentAt").lean(),
+    personal.length
+      ? Payment.find({ client: { $in: personal.map((c) => c._id) } }, "amount paidAt invoice client")
+          .populate("invoice", "number")
+          .populate("client", "name")
+          .lean()
+      : [],
   ]);
-  return ownLedgerRows(payouts, expenses);
+  return ownLedgerRows(payouts, expenses, clientPayments);
 };
 
 // POST /finance/expense-wallets/:id/pay (super) — pay into someone's wallet

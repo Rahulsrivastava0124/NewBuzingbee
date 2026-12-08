@@ -139,7 +139,8 @@ function FileCard({ file, clientId, docId, name, meta, mimetype, contain, onRemo
 
 // Files kept with a client. With a clientId they upload and delete right away;
 // without one (a client not saved yet) they wait in `pending` until the form saves.
-export default function ClientDocuments({ clientId, documents = [], onDocuments, pending = [], onPending }) {
+// compact: empty slots are a short "add" strip instead of a full-size frame (client view page)
+export default function ClientDocuments({ clientId, documents = [], onDocuments, pending = [], onPending, compact = false }) {
   const { notify, confirm } = useFeedback();
   const inputs = useRef({});
   const [busy, setBusy] = useState("");
@@ -191,7 +192,14 @@ export default function ClientDocuments({ clientId, documents = [], onDocuments,
   };
 
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 240px))", gap: 2, alignItems: "start" }}>
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: compact ? "repeat(auto-fill, minmax(140px, 1fr))" : "repeat(auto-fill, minmax(190px, 240px))",
+        gap: 2,
+        alignItems: "start",
+      }}
+    >
       {DOC_KINDS.map((slot) => {
         const saved = documents.filter((d) => d.kind === slot.kind);
         const waiting = pending.filter((p) => p.kind === slot.kind);
@@ -267,7 +275,7 @@ export default function ClientDocuments({ clientId, documents = [], onDocuments,
                 if (!uploading) pick(slot, [...e.dataTransfer.files]);
               }}
               sx={{
-                ...(empty ? { aspectRatio: FRAME } : { minHeight: 64 }),
+                ...(empty && !compact ? { aspectRatio: FRAME } : { minHeight: compact && empty ? 84 : 64 }),
                 p: 1.5,
                 display: "flex",
                 flexDirection: "column",
@@ -289,7 +297,13 @@ export default function ClientDocuments({ clientId, documents = [], onDocuments,
             >
               <UploadCloud size={empty ? 22 : 18} strokeWidth={1.75} />
               <Typography sx={{ fontSize: 13 }}>
-                {uploading ? "Uploading..." : empty ? "Drop a file here, or click to choose" : "Drop or click to add more"}
+                {uploading
+                  ? "Uploading..."
+                  : empty
+                    ? compact
+                      ? "Add file"
+                      : "Drop a file here, or click to choose"
+                    : "Drop or click to add more"}
               </Typography>
               {empty && (
                 <Typography variant="caption" color="text.disabled">

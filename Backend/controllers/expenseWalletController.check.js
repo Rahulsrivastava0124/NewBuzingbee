@@ -33,6 +33,15 @@ assert.match(entry.description, /Rahul Kumar/);
   assert.strictEqual(rows[1].refType, "payout");
 }
 
+// A personal client's payment is money in for the admin who manages them
+{
+  const rows = ownLedgerRows([], [], [
+    { _id: "c1", amount: 9000, paidAt: new Date("2026-04-01"), invoice: { number: "INV-1" }, client: { name: "IIGL" } },
+  ]);
+  assert.deepStrictEqual(rows.map((r) => [r.type, r.refType, r.balanceAfter]), [["credit", "payment", 9000]]);
+  assert.strictEqual(rows[0].description, "Payment for INV-1 from IIGL");
+}
+
 // Only approved company expenses come out of the company wallet
 const admin = "6accce58a1c5368f1a629acd";
 assert.strictEqual(hitsCompanyWallet(new Expense({ title: "x", amount: 1 })), true); // older entry, no status

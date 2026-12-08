@@ -34,6 +34,7 @@ const SOURCES = [
 const OWN_SOURCES = [
   ["all", "All sources"],
   ["payout", "Paid to you"],
+  ["payment", "Personal client payments"],
   ["expense", "Your expenses"],
 ];
 
@@ -227,7 +228,7 @@ export default function WalletLedger() {
           icon: <BookOpen />,
           title: "No entries",
           text: own
-            ? "Money paid to you and your own approved expenses show here."
+            ? "Money paid to you, your personal clients' payments and your approved expenses show here."
             : "No ledger entries match these filters.",
         }}
         toolbar={
