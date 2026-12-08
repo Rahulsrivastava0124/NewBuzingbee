@@ -231,6 +231,18 @@ const uploadLogoAndGetUrl = async (file) => {
   return getPublicUrl(key);
 };
 
+// A file someone outside the panel must fetch (e.g. the invoice PDF WhatsApp sends).
+// The key holds a random part, so the link can't be guessed from the invoice number.
+const uploadSharedFile = async (buffer, folder, fileName, contentType) => {
+  if (!isR2Configured()) throw S3_UNCONFIGURED();
+  const safeName = String(fileName || "file").replace(/[^a-zA-Z0-9._-]/g, "-");
+  const key = `${folder}/${require("crypto").randomUUID()}/${safeName}`;
+  await getR2Client().send(
+    new PutObjectCommand({ Bucket: getR2Bucket(), Key: key, Body: buffer, ContentType: contentType }),
+  );
+  return getPublicUrl(key);
+};
+
 // ---- Presigned uploads (field app: direct-to-R2, server never proxies bytes) ----
 // The caller declares a kind; the server owns the key and the content rules, so
 // a client can never choose where its object lands or overwrite someone else's.
@@ -335,6 +347,7 @@ const getSignedReadUrl = async (key, expiresIn = 300) => {
 
 module.exports = {
   uploadLogoAndGetUrl,
+  uploadSharedFile,
   checkR2Connection,
   getR2StatusSummary,
   isR2Configured,

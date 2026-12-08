@@ -7,6 +7,8 @@ const { nextSequence } = require("../models/Counter");
 const { invoiceScope, isScoped, clientScope } = require("../utils/billingScope");
 const { errorDetail } = require("../utils/errors");
 const { syncClientPayments } = require("../utils/paymentLedger");
+const { uploadSharedFile } = require("../services/storageService");
+const { INVOICE_WID, normalizeIndianMobile, sendWhatsAppDocument } = require("../utils/whatsappOtp");
 
 const fail = (res, message, error, code = 500) =>
   res.status(code).json({ success: false, message, error: errorDetail(error) });
@@ -413,7 +415,58 @@ const getNotifications = async (req, res) => {
   }
 };
 
+const rupees = (n) =>
+  `₹${Number(n).toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+const dayMonthYear = (d) =>
+  new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+
+// POST /finance/invoices/:id/whatsapp (multipart "file": the invoice PDF made in the panel)
+// Stores the PDF where authkey.io can fetch it, then sends the "invoice" template to the
+// client's mobile. The message text comes from the saved invoice, not from the request.
+const sendInvoiceWhatsApp = async (req, res) => {
+  try {
+    if (req.file.mimetype !== "application/pdf") return bad(res, "The invoice must be a PDF");
+    const invoice = await Invoice.findOne({ _id: req.params.id, ...(await invoiceScope(req)) }).populate(
+      "client",
+      "name company phone",
+    );
+    if (!invoice) return notFound(res);
+    if (invoice.status === "cancelled") return bad(res, "This invoice is cancelled");
+    const phone = normalizeIndianMobile(invoice.client?.phone || "");
+    if (!phone) return bad(res, "Add a valid mobile number to this client first");
+    if (!process.env.AUTHKEY_API_KEY) {
+      return res.status(503).json({ success: false, message: "WhatsApp sending is not set up on the server" });
+    }
+
+    const fileName = `invoice_${invoice.number}.pdf`;
+    const url = await uploadSharedFile(req.file.buffer, "invoices", fileName, "application/pdf");
+    const balance = round2(invoice.total - invoice.amountPaid);
+    try {
+      await sendWhatsAppDocument(
+        phone,
+        INVOICE_WID,
+        [
+          invoice.client.name || invoice.client.company || "there",
+          invoice.number,
+          rupees(balance),
+          dayMonthYear(invoice.dueDate),
+        ],
+        { name: fileName, url },
+      );
+    } catch (error) {
+      console.error("[invoice-whatsapp]", error.message);
+      return res
+        .status(502)
+        .json({ success: false, message: `WhatsApp didn't take it: ${error.providerMessage || "no reply"}` });
+    }
+    return res.json({ success: true, message: `Invoice sent on WhatsApp to +91 ••••••${phone.slice(-4)}.` });
+  } catch (error) {
+    return fail(res, error.status === 503 ? "File storage is not set up" : "Failed to send the invoice", error);
+  }
+};
+
 module.exports = {
+  sendInvoiceWhatsApp,
   getNotifications,
   getInvoices,
   getInvoiceById,

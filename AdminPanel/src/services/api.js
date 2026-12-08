@@ -757,6 +757,17 @@ export const financeAPI = {
     delete: (id) => financeRequest(`/invoices/${id}`, { method: "DELETE" }),
     addPayment: (id, body) =>
       financeRequest(`/invoices/${id}/payments`, { method: "POST", body }),
+    // Sends the invoice PDF (a Blob made in the panel) to the client on WhatsApp
+    sendWhatsApp: async (id, pdf, fileName) => {
+      const formData = new FormData();
+      formData.append("file", pdf, fileName);
+      const response = await fetch(`${API_BASE_URL}/finance/invoices/${id}/whatsapp`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${getAuthToken()}` },
+        body: formData,
+      });
+      return handleResponse(response);
+    },
   },
 
   payments: {

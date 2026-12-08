@@ -4,6 +4,7 @@ const jwt = require("jsonwebtoken");
 const { getJwtSecret, parseList } = require("../config");
 
 const SEND_URL = "https://api.authkey.io/request";
+const SEND_JSON_URL = "https://console.authkey.io/restapi/requestjson.php";
 const OTP_TTL_MS = 10 * 60 * 1000;
 const TOKEN_TTL = "60m";
 const TOKEN_PURPOSE = "enquiry-phone";
@@ -11,6 +12,8 @@ const TOKEN_PURPOSE = "enquiry-phone";
 const OTP_WID = process.env.AUTHKEY_OTP_WID || "55580";
 // approved template "login_otp" for admin panel sign-in codes; AUTHKEY_LOGIN_OTP_WID overrides it
 const LOGIN_OTP_WID = process.env.AUTHKEY_LOGIN_OTP_WID || "55579";
+// media template "invoice" (PDF header; {{1}} name, {{2}} number, {{3}} amount due, {{4}} due date)
+const INVOICE_WID = process.env.AUTHKEY_INVOICE_WID || "57429";
 
 const isOtpEnabled = () =>
   Boolean(process.env.AUTHKEY_API_KEY && OTP_WID);
@@ -67,6 +70,35 @@ const sendWhatsAppTemplate = async (phone, wid, values = []) => {
   return reply;
 };
 
+// Sends an approved media template with a document header, e.g. an invoice PDF.
+// values[0] fills {{1}}... (sent as var1, var2..., the names the template page shows);
+// file.url must be a public link authkey.io can download.
+const sendWhatsAppDocument = async (phone, wid, values, file) => {
+  const body = {
+    country_code: process.env.AUTHKEY_COUNTRY_CODE || "91",
+    mobile: phone,
+    wid: String(wid),
+    type: "media",
+    bodyValues: Object.fromEntries(values.map((v, i) => [`var${i + 1}`, String(v)])),
+    headerValues: { headerFileName: file.name, headerData: file.url },
+  };
+  const response = await fetch(SEND_JSON_URL, {
+    method: "POST",
+    headers: { Authorization: `Basic ${process.env.AUTHKEY_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15000),
+  });
+  const text = await response.text();
+  const reply = readAuthkeyReply(text);
+  if (!response.ok || !/submitted successfully/i.test(reply.message || text)) {
+    const error = new Error(`authkey.io send failed (${response.status}): ${text.slice(0, 200)}`);
+    error.providerMessage = reply.message || `HTTP ${response.status}`;
+    throw error;
+  }
+  console.info(`[whatsapp] template ${wid} to number ending ${String(phone).slice(-4)}: ${text.slice(0, 200)}`);
+  return reply;
+};
+
 // authkey.io answers with JSON. Seen in its log for WhatsApp:
 //   {"success":{"whatsapp":true},"message":{"whatsapp":"Submitted Successfully"}}
 // Older replies are flat ({"Message":"Submitted Successfully","LogID":"..."}) or plain text.
@@ -111,6 +143,7 @@ const readEnquiryToken = (token) => {
 module.exports = {
   OTP_TTL_MS,
   LOGIN_OTP_WID,
+  INVOICE_WID,
   isOtpEnabled,
   otpRequiredFor,
   normalizeIndianMobile,
@@ -119,6 +152,7 @@ module.exports = {
   codesMatch,
   sendWhatsAppOtp,
   sendWhatsAppTemplate,
+  sendWhatsAppDocument,
   readAuthkeyReply,
   issueEnquiryToken,
   readEnquiryToken,

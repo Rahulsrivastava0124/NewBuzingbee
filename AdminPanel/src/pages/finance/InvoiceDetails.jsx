@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -133,6 +134,10 @@ export default function InvoiceDetails() {
   const [saving, setSaving] = useState(false);
   const [payError, setPayError] = useState("");
   const [moreAnchor, setMoreAnchor] = useState(null);
+  // "Send invoice": the printable invoice is drawn off screen, turned into a PDF and sent
+  const sheetRef = useRef(null);
+  const [capturing, setCapturing] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -374,6 +379,43 @@ export default function InvoiceDetails() {
   ]
     .filter(Boolean)
     .join("\n");
+  // Draws the printable invoice to an A4 PDF (more pages when it is taller than one)
+  const makePdf = async () => {
+    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
+    flushSync(() => setCapturing(true)); // the sheet must be in the page before it is drawn
+    try {
+      const canvas = await html2canvas(sheetRef.current, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+      const pdf = new jsPDF({ unit: "mm", format: "a4" });
+      const width = 210;
+      const height = (canvas.height * width) / canvas.width;
+      const image = canvas.toDataURL("image/jpeg", 0.9);
+      for (let top = 0; top < height - 1; top += 297) {
+        if (top) pdf.addPage();
+        pdf.addImage(image, "JPEG", 0, -top, width, height);
+      }
+      return pdf.output("blob");
+    } finally {
+      setCapturing(false);
+    }
+  };
+  const sendInvoice = async () => {
+    const yes = await confirm({
+      title: "Send invoice on WhatsApp?",
+      message: `${invoice.number} goes to ${c.name || clientName} on +91 ••••••${phone.slice(-4)} as a PDF.`,
+      confirmLabel: "Send",
+    });
+    if (!yes) return;
+    setSending(true);
+    try {
+      const pdf = await makePdf();
+      const result = await financeAPI.invoices.sendWhatsApp(id, pdf, `invoice_${invoice.number}.pdf`);
+      notify(result.message || "Invoice sent on WhatsApp", "success");
+    } catch (e) {
+      notify(e.message, "error");
+    } finally {
+      setSending(false);
+    }
+  };
   const sendWhatsApp = () =>
     window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(reminder)}`, "_blank", "noopener");
   const closeMore = () => setMoreAnchor(null);
@@ -424,9 +466,15 @@ export default function InvoiceDetails() {
             <Button variant="outlined" startIcon={<Printer />} onClick={printInvoice}>
               Invoice PDF
             </Button>
-            {phone && (
-              <Button variant="outlined" color="success" startIcon={<MessageCircle />} onClick={sendWhatsApp}>
-                WhatsApp
+            {phone && invoice.status !== "cancelled" && (
+              <Button
+                variant="outlined"
+                color="success"
+                startIcon={<MessageCircle />}
+                onClick={sendInvoice}
+                disabled={sending}
+              >
+                {sending ? "Sending..." : "Send invoice"}
               </Button>
             )}
             {canPay && (
@@ -776,7 +824,7 @@ export default function InvoiceDetails() {
                       startIcon={<MessageCircle />}
                       onClick={sendWhatsApp}
                     >
-                      Send on WhatsApp
+                      Open in my WhatsApp
                     </Button>
                   ) : (
                     <Typography variant="body2" color="text.secondary">
@@ -791,8 +839,15 @@ export default function InvoiceDetails() {
       </Box>
 
       {/* The printable invoice (logo, stamp, QR): only for "Invoice PDF", never on screen */}
-      <Box sx={{ display: "none", "@media print": { display: "block" } }}>
+      <Box
+        sx={
+          capturing
+            ? { position: "fixed", left: -10000, top: 0, width: 794 }
+            : { display: "none", "@media print": { display: "block" } }
+        }
+      >
         <Paper
+          ref={sheetRef}
           sx={{
             position: "relative",
             p: { xs: 2.5, sm: 5 },

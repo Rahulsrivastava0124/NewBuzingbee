@@ -16,6 +16,8 @@
     "@mui/material": "^9.5.0",
     "@mui/x-date-pickers": "^9.19.0",
     "dayjs": "^1.11.23",
+    "html2canvas-pro": "^2.5.0",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.55.0",
     "qrcode": "^1.5.4",
     "quill": "^2.0.2",
