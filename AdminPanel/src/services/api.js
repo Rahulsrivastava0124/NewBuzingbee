@@ -716,6 +716,36 @@ export const financeAPI = {
     update: (id, body) =>
       financeRequest(`/clients/${id}`, { method: "PUT", body }),
     delete: (id) => financeRequest(`/clients/${id}`, { method: "DELETE" }),
+    get: (id) => financeRequest(`/clients/${id}`),
+    // Documents (agreement, proposal, image, other). Viewing returns a Blob, since
+    // the file is private and needs the sign-in header
+    uploadDocument: async (id, file, kind) => {
+      const formData = new FormData();
+      formData.append("kind", kind);
+      formData.append("file", file);
+      const response = await fetch(`${API_BASE_URL}/finance/clients/${id}/documents`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${getAuthToken()}` },
+        body: formData,
+      });
+      return handleResponse(response);
+    },
+    getDocument: async (id, docId) => {
+      const response = await fetch(`${API_BASE_URL}/finance/clients/${id}/documents/${docId}`, {
+        headers: { Authorization: `Bearer ${getAuthToken()}` },
+      });
+      if (!response.ok) await handleResponse(response); // throws with the server's message
+      return response.blob();
+    },
+    removeDocument: (id, docId) => financeRequest(`/clients/${id}/documents/${docId}`, { method: "DELETE" }),
+  },
+
+  // master list of services for invoice line items (only the super admin edits it)
+  services: {
+    list: (params) => financeRequest("/services", { params }),
+    create: (body) => financeRequest("/services", { method: "POST", body }),
+    update: (id, body) => financeRequest(`/services/${id}`, { method: "PUT", body }),
+    remove: (id) => financeRequest(`/services/${id}`, { method: "DELETE" }),
   },
 
   invoices: {

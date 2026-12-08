@@ -112,7 +112,6 @@ export default function Enquiries() {
   }, []);
   const { confirm, notify } = useFeedback();
   const [enquiries, setEnquiries] = useState([]);
-  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -137,7 +136,6 @@ export default function Enquiries() {
         const data = await enquiryAPI.getAll(filters);
         if (req !== latest.current) return;
         setEnquiries(data.enquiries || []);
-        setTotal(data.total || 0);
         setError("");
       } catch (err) {
         if (req === latest.current) setError(err.message);
@@ -222,13 +220,11 @@ export default function Enquiries() {
 
   if (loading) return <LoadingState text="Loading enquiries..." />;
 
-  const newCount = enquiries.filter((e) => e.status === "new").length;
 
   return (
     <Box>
       <PageHeader
         title="Enquiries"
-        subtitle={`${total} total · ${newCount} new`}
         actions={
           <Button
             variant="outlined"

@@ -20,7 +20,7 @@ import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { analyticsAPI, getBlogSite } from "../services/api";
-import { EmptyState, LoadingState, PageHeader } from "../components/common";
+import { EmptyState, LoadingState, PageHeader, stackOnPhone } from "../components/common";
 import { downloadCsv } from "../services/csv";
 import { Download, Monitor, RefreshCw, Smartphone, Tablet, TrendingUp, X } from "lucide-react";
 
@@ -227,7 +227,7 @@ function TrafficPage() {
       ) : (
         <Paper>
           <TableContainer>
-            <Table size="small">
+            <Table size="small" sx={stackOnPhone}>
               <TableHead>
                 <TableRow>
                   {columns.map(([key, label]) => (
@@ -248,7 +248,7 @@ function TrafficPage() {
                   const date = new Date(item.eventDate);
                   return (
                     <TableRow key={item._id || index} hover>
-                      <TableCell>
+                      <TableCell data-primary>
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>
                           {date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                         </Typography>
@@ -256,12 +256,12 @@ function TrafficPage() {
                           {date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
                         </Typography>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Page">
                         <Box component="code" sx={{ fontSize: 12.5 }}>
                           {item.page}
                         </Box>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Device">
                         <Chip
                           size="small"
                           variant="outlined"
@@ -269,8 +269,8 @@ function TrafficPage() {
                           label={item.device}
                         />
                       </TableCell>
-                      <TableCell sx={{ fontFamily: "monospace" }}>{item.ipAddress}</TableCell>
-                      <TableCell>{item.location || "-"}</TableCell>
+                      <TableCell data-label="IP address" sx={{ fontFamily: "monospace" }}>{item.ipAddress}</TableCell>
+                      <TableCell data-label="Location">{item.location || "-"}</TableCell>
                     </TableRow>
                   );
                 })}

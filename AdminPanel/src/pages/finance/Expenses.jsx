@@ -14,7 +14,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { financeAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, PageHeader, SearchField, TableToolbar } from "../../components/common";
+import { LoadingState, PageHeader, SearchField, SummaryCard, TableToolbar } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { Modal, StatusBadge } from "./shared";
 import {
@@ -26,7 +26,7 @@ import {
   titleCase,
   toInputDate,
 } from "./format";
-import { Check, FileText, Paperclip, Pencil, Plus, Printer, Receipt, Upload, X } from "lucide-react";
+import { Building2, Check, FileText, IndianRupee, Paperclip, Pencil, Plus, Printer, Receipt, Upload, Wallet, X } from "lucide-react";
 import DateField from "../../components/DateField";
 
 // Same limits as the server (Backend/middleware/uploadMiddleware.js)
@@ -50,26 +50,28 @@ const blank = () => ({
 
 // Admin/team: their own expense wallet. Balance < 0 means the company owes them.
 function WalletCards({ wallet }) {
-  const cards = [
-    ["Received", wallet.paid, "success.main"],
-    ["Spent", wallet.spent, "error.main"],
-    [wallet.balance < 0 ? "Owed to you" : "Balance in hand", Math.abs(wallet.balance), wallet.balance < 0 ? "warning.main" : "text.primary"],
-  ];
+  const owed = wallet.balance < 0;
   return (
-    <Grid container spacing={2} sx={{ mb: 2 }}>
-      {cards.map(([label, value, color]) => (
-        <Grid key={label} size={{ xs: 12, sm: 4 }}>
-          <Paper sx={{ p: 2 }}>
-            <Typography variant="body2" color="text.secondary">
-              {label}
-            </Typography>
-            <Typography variant="h6" sx={{ color, fontVariantNumeric: "tabular-nums" }}>
-              {money(value)}
-            </Typography>
-          </Paper>
-        </Grid>
-      ))}
-    </Grid>
+    // same sizing as the other summary cards: 240-340px each, never stretched
+    <Box
+      sx={{
+        display: "grid",
+        gap: 2,
+        mb: 2.5,
+        gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(240px, 340px))" },
+      }}
+    >
+      <SummaryCard tone="green" label="Received" value={money(wallet.paid)} sub="Paid to you" icon={<IndianRupee />} />
+      <SummaryCard tone="red" label="My spend" value={money(wallet.spent)} sub="From your wallet" icon={<Receipt />} />
+      <SummaryCard
+        tone={owed ? "amber" : "blue"}
+        label={owed ? "Owed to you" : "Balance in hand"}
+        value={money(Math.abs(wallet.balance))}
+        sub="Received − my spend"
+        icon={<Wallet />}
+      />
+      <SummaryCard tone="blue" label="Company paid" value={money(wallet.companyPaid || 0)} sub="Logged by you, not in your wallet" icon={<Building2 />} />
+    </Box>
   );
 }
 
@@ -82,8 +84,6 @@ export default function Expenses() {
   const [spentBy, setSpentBy] = useState("all");
   const [status, setStatus] = useState("all");
   const [expenses, setExpenses] = useState([]);
-  const [byCategory, setByCategory] = useState([]);
-  const [totalAmount, setTotalAmount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -111,8 +111,6 @@ export default function Expenses() {
       if (isSuper) setWallets(walletData.wallets || []);
       else setWallet(walletData);
       setExpenses(data.expenses || []);
-      setByCategory(data.byCategory || []);
-      setTotalAmount(data.totalAmount || 0);
       setUsedCategories(data.categories || []);
       setError("");
     } catch (e) {
@@ -271,6 +269,15 @@ export default function Expenses() {
 
   if (loading) return <LoadingState text="Loading expenses..." />;
 
+  // whose money paid: the company, or a person's own expense wallet ("My expense" for you)
+  const paidFromLabel = (x) => {
+    if (!x.spentBy) return "Company";
+    const ownerId = x.spentBy?._id || x.spentBy;
+    return String(ownerId) === String(admin?._id || admin?.id) ? "My expense" : `${x.spentBy?.username || "Personal"}'s expense`;
+  };
+  // admin/team filter their own list here; the super admin's filter goes to the server
+  const rows = isSuper || spentBy === "all" ? expenses : expenses.filter((x) => (spentBy === "company" ? !x.spentBy : Boolean(x.spentBy)));
+
   const columns = [
     {
       key: "spentAt",
@@ -303,6 +310,22 @@ export default function Expenses() {
     },
     { key: "createdBy", label: "Added by", value: (x) => x.createdBy?.username || "—" },
     {
+      key: "paidFrom",
+      label: "Paid from",
+      value: (x) => paidFromLabel(x),
+      render: (x) => {
+        const company = !x.spentBy;
+        return (
+          <Chip
+            size="small"
+            variant="outlined"
+            label={paidFromLabel(x)}
+            sx={company ? { color: "#1d4ed8", borderColor: "#bfdbfe", bgcolor: "#eff6ff" } : { color: "#b45309", borderColor: "#fde3b0", bgcolor: "#fffaf0" }}
+          />
+        );
+      },
+    },
+    {
       key: "status",
       label: "Status",
       value: (x) => x.status || "approved",
@@ -326,7 +349,6 @@ export default function Expenses() {
     <Box>
       <PageHeader
         title="Expenses"
-        subtitle={`${expenses.length} entries · ${money(totalAmount)}`}
         actions={
           <>
             <Button
@@ -360,26 +382,10 @@ export default function Expenses() {
 
       {!isSuper && wallet && <WalletCards wallet={wallet} />}
 
-      {byCategory.length > 0 && (
-        <Grid container spacing={2} sx={{ mb: 3 }}>
-          {byCategory.slice(0, 4).map((c) => (
-            <Grid key={c.category} size={{ xs: 6, md: 3 }}>
-              <Paper sx={{ p: 2 }}>
-                <Typography variant="body2" color="text.secondary">
-                  {titleCase(c.category)}
-                </Typography>
-                <Typography variant="h6" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                  {money(c.amount)}
-                </Typography>
-              </Paper>
-            </Grid>
-          ))}
-        </Grid>
-      )}
 
       <DataTable
         columns={columns}
-        rows={expenses}
+        rows={rows}
         minWidth={900}
         pageSize={50}
         empty={{ icon: <Receipt />, title: "No expenses", text: "No expenses match these filters." }}
@@ -400,23 +406,23 @@ export default function Expenses() {
                 </MenuItem>
               ))}
             </TextField>
-            {isSuper && (
-              <TextField
-                select
-                label="Paid from"
-                value={spentBy}
-                onChange={(e) => setSpentBy(e.target.value)}
-                sx={{ minWidth: 180, width: { md: "auto" } }}
-              >
-                <MenuItem value="all">Everyone</MenuItem>
-                <MenuItem value="company">Company</MenuItem>
-                {wallets.map((w) => (
+            <TextField
+              select
+              label="Paid from"
+              value={spentBy}
+              onChange={(e) => setSpentBy(e.target.value)}
+              sx={{ minWidth: 180, width: { md: "auto" } }}
+            >
+              <MenuItem value="all">{isSuper ? "Everyone" : "My & company"}</MenuItem>
+              {!isSuper && <MenuItem value="mine">My expenses</MenuItem>}
+              <MenuItem value="company">Company</MenuItem>
+              {isSuper &&
+                wallets.map((w) => (
                   <MenuItem key={w.adminId} value={w.adminId}>
                     {w.username}
                   </MenuItem>
                 ))}
-              </TextField>
-            )}
+            </TextField>
             <TextField
               select
               label="Status"

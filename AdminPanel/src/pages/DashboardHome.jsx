@@ -30,7 +30,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { blogAPI, analyticsAPI, enquiryAPI, getBlogSite } from "../services/api";
-import { StatCard } from "../components/common";
+import { StatCard, stackOnPhone } from "../components/common";
 import FinanceOverview from "./finance/FinanceOverview";
 import { ChevronRight, FileText, Inbox, PenLine, Plus, ReceiptText, Settings, TrendingUp, ArrowRight } from "lucide-react";
 
@@ -274,7 +274,7 @@ function DashboardHome() {
     <Box>
 
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+        <Grid size={{ xs: 6, lg: 3 }}>
           <StatCard
             label="Total Blogs"
             value={stats.total}
@@ -283,7 +283,7 @@ function DashboardHome() {
             caption={`${stats.published} published`}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+        <Grid size={{ xs: 6, lg: 3 }}>
           <StatCard
             label="Draft Blogs"
             value={stats.drafts}
@@ -292,7 +292,7 @@ function DashboardHome() {
             caption="In progress"
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+        <Grid size={{ xs: 6, lg: 3 }}>
           <StatCard
             label={`Traffic & Clicks (${selectedRange.shortLabel})`}
             value={analytics.totalViews.toLocaleString()}
@@ -301,7 +301,7 @@ function DashboardHome() {
             caption="Tracked with analytics API"
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+        <Grid size={{ xs: 6, lg: 3 }}>
           <StatCard
             label="Total Enquiries"
             value={enqStats.total}
@@ -373,7 +373,7 @@ function DashboardHome() {
               </Button>
             </Stack>
             <TableContainer>
-              <Table size="small">
+              <Table size="small" sx={stackOnPhone}>
                 <TableHead>
                   <TableRow>
                     <TableCell>Name</TableCell>
@@ -390,21 +390,21 @@ function DashboardHome() {
                   ) : (
                     recentEnquiries.map((enq) => (
                       <TableRow key={enq._id} hover>
-                        <TableCell>
+                        <TableCell data-primary>
                           <Typography sx={{ fontWeight: 600 }}>{enq.name}</Typography>
                           <Typography variant="caption" color="text.secondary">
                             {enq.email}
                           </Typography>
                         </TableCell>
-                        <TableCell>{enq.service || "—"}</TableCell>
-                        <TableCell>
+                        <TableCell data-label="Service">{enq.service || "—"}</TableCell>
+                        <TableCell data-label="Status">
                           <Chip
                             size="small"
                             label={enq.status}
                             color={enq.status === "new" ? "error" : "default"}
                           />
                         </TableCell>
-                        <TableCell>{formatDate(enq.createdAt)}</TableCell>
+                        <TableCell data-label="Date">{formatDate(enq.createdAt)}</TableCell>
                       </TableRow>
                     ))
                   )}

@@ -80,8 +80,6 @@ export default function Invoices() {
   if (loading) return <LoadingState text="Loading invoices..." />;
 
   const open = (inv) => navigate(`/dashboard/finance/invoices/${inv._id}`);
-  const billed = invoices.reduce((t, i) => t + (i.total || 0), 0);
-  const due = invoices.reduce((t, i) => t + (i.status === "cancelled" ? 0 : i.balance || 0), 0);
 
   const columns = [
     {
@@ -123,7 +121,6 @@ export default function Invoices() {
     <Box>
       <PageHeader
         title="Invoices"
-        subtitle={`${invoices.length} invoices · ${money(billed)} billed · ${money(due)} due`}
         actions={
           <Button
             variant="contained"

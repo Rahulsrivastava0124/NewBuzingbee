@@ -1,4 +1,5 @@
 const Client = require("../models/Client");
+const ClientDocument = require("../models/ClientDocument");
 const Invoice = require("../models/Invoice");
 const Payment = require("../models/Payment");
 const Admin = require("../models/Admin");
@@ -6,16 +7,32 @@ const mongoose = require("mongoose");
 const { invoiceScope, clientScope, clientEditScope } = require("../utils/billingScope");
 const { errorDetail } = require("../utils/errors");
 const { syncClientPayments } = require("../utils/paymentLedger");
+const { normalizeIndianMobile } = require("../utils/whatsappOtp");
 
 const fail = (res, message, error, code = 500) =>
   res.status(code).json({ success: false, message, error: errorDetail(error) });
 
-const FIELDS = ["name", "company", "email", "phone", "address", "gstin", "notes"];
+const FIELDS = [
+  "name",
+  "designation",
+  "email",
+  "phone",
+  "company",
+  "billingName",
+  "website",
+  "address",
+  "city",
+  "state",
+  "pincode",
+  "gstin",
+  "pan",
+  "notes",
+];
 
 const pick = (body) => {
   const out = {};
   FIELDS.forEach((k) => {
-    if (body[k] !== undefined) out[k] = body[k];
+    if (body[k] !== undefined) out[k] = String(body[k] ?? "").trim();
   });
   if (body.managedBy !== undefined) out.managedBy = body.managedBy || null;
   if (body.personal !== undefined) out.personal = body.personal === true;
@@ -30,12 +47,56 @@ const ownPersonal = (data, req) => {
   return data;
 };
 
+// Must be filled in on every client (the add form marks them with a red *)
+const REQUIRED = {
+  name: "Contact name",
+  email: "Email",
+  phone: "Phone",
+  company: "Company / brand name",
+};
+const MAX_LENGTH = { address: 500, notes: 2000 };
+// Format checks; empty passes here (REQUIRED decides what may be empty)
+const FORMATS = {
+  email: [/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, "Enter a valid email, like name@company.com"],
+  phone: [/^[6-9]\d{9}$/, "Phone should be a 10-digit Indian mobile number"],
+  website: [/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?(\/\S*)?$/i, "Enter a valid website, like https://example.com"],
+  gstin: [/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, "GSTIN should be 15 characters, like 22AAAAA0000A1Z5"],
+  pan: [/^[A-Z]{5}\d{4}[A-Z]$/, "PAN should be 10 characters, like ABCDE1234F"],
+  pincode: [/^\d{6}$/, "PIN code should be 6 digits"],
+};
+
+// Tidies the values (ids upper case, phone as 10 digits) and returns the first problem,
+// or null. A new client needs every REQUIRED field; an edit may not empty one it sends.
+const validateClient = (data, creating) => {
+  if (data.gstin) data.gstin = data.gstin.toUpperCase();
+  if (data.pan) data.pan = data.pan.toUpperCase();
+  if (data.phone) data.phone = normalizeIndianMobile(data.phone) || data.phone;
+  for (const [k, label] of Object.entries(REQUIRED)) {
+    if ((creating || data[k] !== undefined) && !data[k]) return `${label} is required`;
+  }
+  for (const [k, value] of Object.entries(data)) {
+    if (typeof value === "string" && value.length > (MAX_LENGTH[k] || 150)) {
+      return `${REQUIRED[k] || k} is too long`;
+    }
+  }
+  for (const [k, [rx, message]] of Object.entries(FORMATS)) {
+    if (data[k] && !rx.test(data[k])) return message;
+  }
+  return null;
+};
+
 const MANAGER_FIELDS = "username email";
 
-// Returns an error message when the chosen manager is not a real admin account.
-// Only the super admin can assign a client to the super admin (admin/team can't see those).
-const validateManager = async (managedBy, req) => {
+// Returns an error message when the chosen manager is not allowed.
+// Super admin: any real admin account. Admin/team: only themselves or the company
+// (no manager); a client someone else already manages may keep that manager.
+const validateManager = async (managedBy, req, current = null) => {
   if (!managedBy) return null;
+  if (req.admin?.role !== "super") {
+    const mine = String(managedBy) === String(req.admin?.id);
+    const unchanged = current && String(managedBy) === String(current);
+    return mine || unchanged ? null : "You can assign a client only to yourself or the company";
+  }
   if (!mongoose.isValidObjectId(managedBy)) return "Choose a valid team member";
   const manager = await Admin.findById(managedBy).select("role").lean();
   if (!manager) return "That team member no longer exists";
@@ -57,7 +118,7 @@ const getClients = async (req, res) => {
     }
     if (search) {
       const rx = new RegExp(escapeRegex(String(search)), "i");
-      query.$and.push({ $or: [{ name: rx }, { company: rx }, { email: rx }] });
+      query.$and.push({ $or: [{ name: rx }, { company: rx }, { billingName: rx }, { email: rx }, { phone: rx }] });
     }
     const clients = await Client.find(query)
       .populate("managedBy", MANAGER_FIELDS)
@@ -133,14 +194,9 @@ const getClients = async (req, res) => {
 const createClient = async (req, res) => {
   try {
     const data = ownPersonal(pick(req.body), req);
-    if (!data.name?.trim()) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Client name is required" });
-    }
-    const managerError = await validateManager(data.managedBy, req);
-    if (managerError) {
-      return res.status(400).json({ success: false, message: managerError });
+    const invalid = validateClient(data, true) || (await validateManager(data.managedBy, req));
+    if (invalid) {
+      return res.status(400).json({ success: false, message: invalid });
     }
     const created = await Client.create({ ...data, createdBy: req.admin.id });
     const client = await created.populate("managedBy", MANAGER_FIELDS);
@@ -153,9 +209,14 @@ const createClient = async (req, res) => {
 const updateClient = async (req, res) => {
   try {
     const data = ownPersonal(pick(req.body), req);
-    const managerError = await validateManager(data.managedBy, req);
-    if (managerError) {
-      return res.status(400).json({ success: false, message: managerError });
+    // admin/team may keep a manager someone else set, so look up the current one
+    const existing =
+      data.managedBy && req.admin?.role !== "super" && mongoose.isValidObjectId(req.params.id)
+        ? await Client.findOne({ _id: req.params.id, ...(await clientEditScope(req)) }, "managedBy")
+        : null;
+    const invalid = validateClient(data, false) || (await validateManager(data.managedBy, req, existing?.managedBy));
+    if (invalid) {
+      return res.status(400).json({ success: false, message: invalid });
     }
     const client = await Client.findOneAndUpdate(
       { _id: req.params.id, ...(await clientEditScope(req)) },
@@ -190,9 +251,125 @@ const deleteClient = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Client not found" });
     }
+    await ClientDocument.deleteMany({ client: client._id });
     return res.json({ success: true, message: "Client deleted" });
   } catch (error) {
     return fail(res, "Failed to delete client", error);
+  }
+};
+
+// GET /clients/:id — one client with its details and document list
+const getClient = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Client not found" });
+    }
+    const client = await Client.findOne({ _id: req.params.id, ...(await clientScope(req)) }).populate(
+      "managedBy",
+      MANAGER_FIELDS,
+    );
+    if (!client) return res.status(404).json({ success: false, message: "Client not found" });
+    return res.json({ success: true, client });
+  } catch (error) {
+    return fail(res, "Failed to load client", error);
+  }
+};
+
+// Documents: anyone who can see the client may view them; adding or removing one
+// needs edit access (the same people today, kept apart in case that changes)
+const findClient = async (req, res, forChange) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    res.status(404).json({ success: false, message: "Client not found" });
+    return null;
+  }
+  const scope = forChange ? await clientEditScope(req) : await clientScope(req);
+  const client = await Client.findOne({ _id: req.params.id, ...scope });
+  if (!client) res.status(404).json({ success: false, message: "Client not found" });
+  return client;
+};
+
+// What each document slot takes. Agreement, proposal and logo hold one file each
+// (remove the old one to replace it); "other" holds any number.
+const PDF = ["application/pdf"];
+const PICTURES = ["image/png", "image/jpeg", "image/webp"];
+const DOC_RULES = {
+  agreement: { label: "Signed agreement", types: PDF, single: true, typeText: "a PDF" },
+  proposal: { label: "Final proposal", types: PDF, single: true, typeText: "a PDF" },
+  image: { label: "Logo / image", types: PICTURES, single: true, typeText: "a PNG, JPEG or WebP image" },
+  other: { label: "Other files", types: [...PDF, ...PICTURES], single: false, typeText: "a PDF or image" },
+};
+const DOC_KINDS = Object.keys(DOC_RULES);
+const cleanFilename = (name) =>
+  String(name || "document")
+    .replace(/[^\w.\- ]+/g, "_")
+    .slice(0, 120) || "document";
+
+// POST /clients/:id/documents (multipart: file, kind)
+const uploadDocument = async (req, res) => {
+  try {
+    const client = await findClient(req, res, true);
+    if (!client) return;
+    const kind = DOC_KINDS.includes(req.body?.kind) ? req.body.kind : "other";
+    const rule = DOC_RULES[kind];
+    if (!rule.types.includes(req.file.mimetype)) {
+      return res.status(400).json({ success: false, message: `${rule.label} must be ${rule.typeText}` });
+    }
+    if (rule.single && client.documents.some((d) => d.kind === kind)) {
+      return res
+        .status(400)
+        .json({ success: false, message: `Remove the current ${rule.label.toLowerCase()} first, then upload the new one` });
+    }
+    const doc = await ClientDocument.create({ client: client._id, data: req.file.buffer, mimetype: req.file.mimetype });
+    client.documents.push({
+      _id: doc._id,
+      kind,
+      filename: cleanFilename(req.file.originalname),
+      mimetype: req.file.mimetype,
+      size: req.file.size,
+      uploadedAt: new Date(),
+      uploadedBy: req.admin.id,
+    });
+    await client.save();
+    return res.status(201).json({ success: true, document: client.documents.at(-1), documents: client.documents });
+  } catch (error) {
+    return fail(res, "Failed to upload the file", error);
+  }
+};
+
+// GET /clients/:id/documents/:docId — sends the file to a signed-in user who can see the client
+const getDocument = async (req, res) => {
+  try {
+    const client = await findClient(req, res, false);
+    if (!client) return;
+    const meta = mongoose.isValidObjectId(req.params.docId) && client.documents.id(req.params.docId);
+    const file = meta && (await ClientDocument.findOne({ _id: meta._id, client: client._id }));
+    if (!file) return res.status(404).json({ success: false, message: "File not found" });
+    res.set({
+      "Content-Type": file.mimetype,
+      "Content-Length": file.data.length,
+      "Content-Disposition": `inline; filename="${cleanFilename(meta.filename)}"`,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    });
+    return res.send(file.data);
+  } catch (error) {
+    return fail(res, "Failed to load the file", error);
+  }
+};
+
+// DELETE /clients/:id/documents/:docId
+const deleteDocument = async (req, res) => {
+  try {
+    const client = await findClient(req, res, true);
+    if (!client) return;
+    const meta = mongoose.isValidObjectId(req.params.docId) && client.documents.id(req.params.docId);
+    if (!meta) return res.status(404).json({ success: false, message: "File not found" });
+    await ClientDocument.deleteOne({ _id: meta._id, client: client._id });
+    meta.deleteOne();
+    await client.save();
+    return res.json({ success: true, documents: client.documents });
+  } catch (error) {
+    return fail(res, "Failed to remove the file", error);
   }
 };
 
@@ -304,6 +481,10 @@ const getClientLedger = async (req, res) => {
 };
 
 module.exports = {
+  getClient,
+  uploadDocument,
+  getDocument,
+  deleteDocument,
   getClients,
   createClient,
   updateClient,

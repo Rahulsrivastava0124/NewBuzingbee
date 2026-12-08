@@ -4,6 +4,24 @@ const Expense = require("../models/Expense");
 const Payment = require("../models/Payment");
 const { invoiceScope, isScoped, ledgerScope } = require("../utils/billingScope");
 const { errorDetail } = require("../utils/errors");
+const { loadOwnLedger } = require("./expenseWalletController");
+
+const isSuper = (req) => req.admin?.role === "super";
+
+// Same filters as the company ledger, applied to rows already in memory
+const matches = ({ type, refType, from, to }) => (e) => {
+  if ((type === "credit" || type === "debit") && e.type !== type) return false;
+  if (refType && refType !== "all" && e.refType !== refType) return false;
+  if (from && new Date(e.date) < new Date(from)) return false;
+  if (to && new Date(e.date) > new Date(`${to}T23:59:59.999Z`)) return false;
+  return true;
+};
+
+const totalsOf = (rows) => {
+  const credit = round2(rows.filter((e) => e.type === "credit").reduce((t, e) => t + e.amount, 0));
+  const debit = round2(rows.filter((e) => e.type === "debit").reduce((t, e) => t + e.amount, 0));
+  return { credit, debit };
+};
 
 const fail = (res, message, error, code = 500) =>
   res.status(code).json({ success: false, message, error: errorDetail(error) });
@@ -21,9 +39,23 @@ const sumByType = async (match = {}) => {
 };
 
 // GET /wallet — balance + ledger with running balance (newest first)
+// Admin/team never see the company wallet: only their own expense wallet
+// (payouts to them in, their own approved expenses out).
 const getLedger = async (req, res) => {
   try {
     const { type, refType, from, to } = req.query;
+    if (!isSuper(req)) {
+      const rows = await loadOwnLedger(req.admin.id);
+      const totals = totalsOf(rows);
+      return res.json({
+        success: true,
+        own: true,
+        balance: round2(totals.credit - totals.debit),
+        totalCredit: totals.credit,
+        totalDebit: totals.debit,
+        entries: rows.filter(matches(req.query)).reverse().slice(0, 500),
+      });
+    }
     const filter = {};
     if (type === "credit" || type === "debit") filter.type = type;
     if (refType && refType !== "all") filter.refType = refType;
@@ -140,7 +172,7 @@ const getFinanceSummary = async (req, res) => {
 
     const [wallet, invoiceAgg, expenseAgg, paymentSeries, expenseSeries] =
       await Promise.all([
-        sumByType(await ledgerScope(req)),
+        isSuper(req) ? sumByType(await ledgerScope(req)) : loadOwnLedger(req.admin.id).then(totalsOf),
         Invoice.aggregate([
           { $match: { ...scope, status: { $nin: ["draft", "cancelled"] } } },
           {
@@ -224,6 +256,7 @@ const getFinanceSummary = async (req, res) => {
     return res.json({
       success: true,
       balance: round2(wallet.credit - wallet.debit),
+      own: !isSuper(req),
       invoiced: round2(invoiced),
       paid: round2(paid),
       outstanding: round2(Math.max(invoiced - paid, 0)),

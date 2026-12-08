@@ -285,7 +285,7 @@ function Dashboard() {
         },
         {
           to: "/dashboard/finance/wallet",
-          label: "Wallet & Ledger",
+          label: admin?.role === "super" ? "Wallet & Ledger" : "My Wallet",
           icon: <BookOpen />,
           selected: path.startsWith("/dashboard/finance/wallet"),
         },
@@ -295,12 +295,17 @@ function Dashboard() {
           icon: <Wallet />,
           selected: path.startsWith("/dashboard/finance/expenses"),
         },
-        {
-          to: "/dashboard/finance/loans",
-          label: "Loans",
-          icon: <HandCoins />,
-          selected: path.startsWith("/dashboard/finance/loans"),
-        },
+        // loans move company money: super admin only
+        ...(admin?.role === "super"
+          ? [
+              {
+                to: "/dashboard/finance/loans",
+                label: "Loans",
+                icon: <HandCoins />,
+                selected: path.startsWith("/dashboard/finance/loans"),
+              },
+            ]
+          : []),
       ],
     },
         ]
@@ -367,7 +372,7 @@ function Dashboard() {
       const subs = {
         clients: "Clients",
         invoices: "Invoices",
-        wallet: "Wallet & Ledger",
+        wallet: admin?.role === "super" ? "Wallet & Ledger" : "My Wallet",
         expenses: "Expenses",
         loans: "Loans",
       };
@@ -620,7 +625,7 @@ function Dashboard() {
                     Welcome, {admin?.username || "there"}
                   </Typography>
                   {admin?.role && (
-                    <Chip size="small" color="primary" label={PORTAL_LABELS[admin.role] || admin.role} />
+                    <Chip size="small" color="primary" label={PORTAL_LABELS[admin.role] || admin.role} sx={{ display: { xs: "none", sm: "inline-flex" } }} />
                   )}
                 </Stack>
               ) : (

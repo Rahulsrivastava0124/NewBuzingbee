@@ -16,7 +16,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { ScrollText } from "lucide-react";
 import { adminAPI } from "../../services/api";
-import { EmptyState, LoadingState } from "../../components/common";
+import { EmptyState, LoadingState, stackOnPhone } from "../../components/common";
 
 const ACTION_COLOR = {
   create: "success",
@@ -103,7 +103,7 @@ export default function ActivityTab() {
       ) : (
         <Paper>
           <TableContainer>
-            <Table size="small" sx={{ minWidth: 720 }}>
+            <Table size="small" sx={[{ minWidth: 720 }, stackOnPhone]}>
               <TableHead>
                 <TableRow>
                   <TableCell>When</TableCell>
@@ -116,9 +116,11 @@ export default function ActivityTab() {
               <TableBody>
                 {data.entries.map((e) => (
                   <TableRow key={e._id} hover>
-                    <TableCell sx={{ whiteSpace: "nowrap" }}>{fmt(e.createdAt)}</TableCell>
-                    <TableCell>{e.username || "—"}</TableCell>
-                    <TableCell>
+                    <TableCell data-primary sx={{ whiteSpace: "nowrap" }}>
+                      {fmt(e.createdAt)}
+                    </TableCell>
+                    <TableCell data-label="Who">{e.username || "—"}</TableCell>
+                    <TableCell data-label="Action">
                       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                         <Chip
                           size="small"
@@ -130,17 +132,19 @@ export default function ActivityTab() {
                         )}
                       </Stack>
                     </TableCell>
-                    <TableCell>
-                      <Box component="code" sx={{ fontSize: 12.5 }}>
-                        {e.resource || e.path}
+                    <TableCell data-label="What">
+                      <Box>
+                        <Box component="code" sx={{ fontSize: 12.5 }}>
+                          {e.resource || e.path}
+                        </Box>
+                        {e.resourceId && (
+                          <Typography variant="caption" color="text.secondary" component="div">
+                            {e.resourceId}
+                          </Typography>
+                        )}
                       </Box>
-                      {e.resourceId && (
-                        <Typography variant="caption" color="text.secondary" component="div">
-                          {e.resourceId}
-                        </Typography>
-                      )}
                     </TableCell>
-                    <TableCell sx={{ fontFamily: "monospace", fontSize: 12.5 }}>
+                    <TableCell data-label="From" sx={{ fontFamily: "monospace", fontSize: 12.5 }}>
                       {e.ip || "—"}
                     </TableCell>
                   </TableRow>

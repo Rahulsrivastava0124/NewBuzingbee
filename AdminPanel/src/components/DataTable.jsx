@@ -42,6 +42,7 @@ export default function DataTable({
   pageSize = 25,
   minWidth = 720,
   onRowClick,
+  countLabel = "rows",
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
@@ -149,7 +150,27 @@ export default function DataTable({
         <TableContainer
           sx={{ borderRadius: 0, maxHeight: "70vh", "@media print": { maxHeight: "none", overflow: "visible" } }}
         >
-          <Table stickyHeader sx={{ minWidth }}>
+          <Table
+            stickyHeader
+            sx={{
+              minWidth,
+              // dark header with small spaced capitals
+              "& thead th": {
+                bgcolor: "#111827",
+                color: "#fff",
+                fontSize: 11.5,
+                fontWeight: 700,
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+                py: 1.5,
+                borderBottom: 0,
+              },
+              "& thead .MuiTableSortLabel-root, & thead .MuiTableSortLabel-root:hover, & thead .MuiTableSortLabel-root.Mui-active": { color: "#fff" },
+              "& thead .MuiTableSortLabel-root .MuiTableSortLabel-icon": { color: "rgba(255,255,255,0.7) !important" },
+              "& tbody td": { py: 1.5 },
+              "& tbody tr:hover": { bgcolor: "#f8f8fa" },
+            }}
+          >
             <TableHead>
               <TableRow>
                 {columns.map((col) => (
@@ -214,20 +235,31 @@ export default function DataTable({
         </TableContainer>
       )}
 
-      {rows.length > 10 && (
-        <TablePagination
+      {rows.length > 0 && (
+        <Stack
           className="no-print"
-          component="div"
-          count={rows.length}
-          page={page}
-          onPageChange={(_, p) => setPage(p)}
-          rowsPerPage={perPage}
-          onRowsPerPageChange={(e) => {
-            setPerPage(Number(e.target.value));
-            setPage(0);
-          }}
-          rowsPerPageOptions={[10, 25, 50, 100]}
-        />
+          direction="row"
+          sx={{ alignItems: "center", justifyContent: "space-between", borderTop: 1, borderColor: "divider", pl: 2, minHeight: 48 }}
+        >
+          <Typography variant="body2" color="text.secondary" sx={{ py: 1.5 }}>
+            {visible.length} of {rows.length} {countLabel}
+          </Typography>
+          {rows.length > 10 && (
+            <TablePagination
+              component="div"
+              count={rows.length}
+              page={page}
+              onPageChange={(_, p) => setPage(p)}
+              rowsPerPage={perPage}
+              onRowsPerPageChange={(e) => {
+                setPerPage(Number(e.target.value));
+                setPage(0);
+              }}
+              rowsPerPageOptions={[10, 25, 50, 100]}
+              sx={{ borderTop: 0, "& .MuiTablePagination-displayedRows": { display: { xs: "none", sm: "block" } } }}
+            />
+          )}
+        </Stack>
       )}
     </Paper>
   );

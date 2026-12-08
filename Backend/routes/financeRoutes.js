@@ -1,12 +1,13 @@
 const express = require("express");
-const { protectAdmin, requireBills, requireSuper, requireRole } = require("../middleware/authMiddleware");
+const { protectAdmin, requireBills, requireSuper } = require("../middleware/authMiddleware");
 const client = require("../controllers/clientController");
 const invoice = require("../controllers/invoiceController");
 const expense = require("../controllers/expenseController");
 const expenseWallet = require("../controllers/expenseWalletController");
 const wallet = require("../controllers/walletController");
 const loan = require("../controllers/loanController");
-const { uploadInvoice } = require("../middleware/uploadMiddleware");
+const service = require("../controllers/serviceController");
+const { uploadDocument, uploadInvoice } = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
 
@@ -20,9 +21,19 @@ router.get("/notifications", invoice.getNotifications);
 // Clients
 router.get("/clients", client.getClients);
 router.post("/clients", client.createClient);
+router.get("/clients/:id", client.getClient);
+router.post("/clients/:id/documents", uploadDocument("file", "File"), client.uploadDocument);
+router.get("/clients/:id/documents/:docId", client.getDocument);
+router.delete("/clients/:id/documents/:docId", client.deleteDocument);
 router.get("/clients/:id/ledger", client.getClientLedger);
 router.put("/clients/:id", client.updateClient);
 router.delete("/clients/:id", client.deleteClient);
+
+// Services master list: everyone with bills picks from it, only the super admin edits it
+router.get("/services", service.getServices);
+router.post("/services", requireSuper, service.createService);
+router.put("/services/:id", requireSuper, service.updateService);
+router.delete("/services/:id", requireSuper, service.deleteService);
 
 // Invoices + payments
 router.get("/invoices", invoice.getInvoices);
@@ -51,21 +62,19 @@ router.get("/expense-wallets", requireSuper, expenseWallet.getExpenseWallets);
 router.get("/expense-wallets/me", expenseWallet.getMyExpenseWallet);
 router.post("/expense-wallets/:id/pay", requireSuper, expenseWallet.payExpenseWallet);
 
-// Loans and manual wallet entries move company money directly, so only the
-// super admin and admins may change them; anyone with bill access can view
-const canMoveMoney = requireRole("super", "admin");
-
-// Loans (taken or given) + repayments; each one is mirrored in the wallet
-router.get("/loans", loan.getLoans);
-router.post("/loans", canMoveMoney, loan.createLoan);
-router.put("/loans/:id", canMoveMoney, loan.updateLoan);
-router.delete("/loans/:id", canMoveMoney, loan.deleteLoan);
-router.post("/loans/:id/repayments", canMoveMoney, loan.addRepayment);
-router.delete("/loans/:id/repayments/:repaymentId", canMoveMoney, loan.deleteRepayment);
+// Loans (taken or given) + repayments move company money and are mirrored in the
+// company wallet, so only the super admin sees or changes them
+router.get("/loans", requireSuper, loan.getLoans);
+router.post("/loans", requireSuper, loan.createLoan);
+router.put("/loans/:id", requireSuper, loan.updateLoan);
+router.delete("/loans/:id", requireSuper, loan.deleteLoan);
+router.post("/loans/:id/repayments", requireSuper, loan.addRepayment);
+router.delete("/loans/:id/repayments/:repaymentId", requireSuper, loan.deleteRepayment);
 
 // Wallet ledger
 router.get("/wallet", wallet.getLedger);
-router.post("/wallet", canMoveMoney, wallet.addManualEntry);
-router.delete("/wallet/:id", canMoveMoney, wallet.deleteManualEntry);
+// Manual entries change the company wallet, which only the super admin sees
+router.post("/wallet", requireSuper, wallet.addManualEntry);
+router.delete("/wallet/:id", requireSuper, wallet.deleteManualEntry);
 
 module.exports = router;

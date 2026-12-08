@@ -20,8 +20,9 @@ import LeadFieldsTab from "./settings/LeadFieldsTab";
 import LeadStagesTab from "./settings/LeadStagesTab";
 import CallOutcomesTab from "./settings/CallOutcomesTab";
 import ProductsTab from "./settings/ProductsTab";
+import ServicesTab from "./settings/ServicesTab";
 import ButtonBase from "@mui/material/ButtonBase";
-import { Building2, Database, GitBranch, KeyRound, Landmark, ListChecks, ListTodo, Mail, MessageCircle, Package, Save, ScrollText, User } from "lucide-react";
+import { BriefcaseBusiness, Building2, Database, GitBranch, KeyRound, Landmark, ListChecks, ListTodo, Mail, MessageCircle, Package, Save, ScrollText, User } from "lucide-react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 
 function SectionTitle({ icon, title, subtitle }) {
@@ -201,6 +202,8 @@ const TABS = [
   { key: "payment", label: "Payment details", icon: <Landmark size={18} />, notSuper: true, group: "Account" },
   { key: "company", label: "Company", icon: <Building2 size={18} />, superOnly: true, group: "Workspace" },
   { key: "email", label: "Email (SMTP)", icon: <Mail size={18} />, superOnly: true, group: "Workspace" },
+  // what BuzingBee sells; invoice line items pick from it
+  { key: "services", label: "Services", icon: <BriefcaseBusiness size={18} />, superOnly: true, group: "Workspace" },
   { key: "activity", label: "Activity log", icon: <ScrollText size={18} />, superOnly: true, group: "Workspace" },
   // what the CRM offers on every lead (services/leadOptions.js on the backend)
   { key: "fields", label: "Lead fields", icon: <Database size={18} />, managers: true, group: "CRM customization" },
@@ -291,6 +294,7 @@ export default function SettingsPage() {
           {current === "payment" && <PaymentTab />}
           {current === "company" && <CompanyTab />}
           {current === "email" && <EmailTab />}
+          {current === "services" && <ServicesTab />}
           {current === "activity" && <ActivityTab />}
           {current === "fields" && <LeadFieldsTab />}
           {current === "stages" && <LeadStagesTab />}

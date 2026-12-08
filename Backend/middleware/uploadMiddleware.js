@@ -63,35 +63,36 @@ const uploadLogo = multer({
   },
 });
 
-// Expense invoices: PDF or photo (PNG, JPEG, WebP), 8 MB cap. The content is
+// Private documents: PDF or photo (PNG, JPEG, WebP), 8 MB cap. The content is
 // checked too, since the declared type comes from the client.
-const INVOICE_MAX_MB = 8;
-const rawInvoiceUpload = multer({
+const DOC_MAX_MB = 8;
+const rawDocUpload = multer({
   storage,
-  limits: { fileSize: INVOICE_MAX_MB * 1024 * 1024 },
+  limits: { fileSize: DOC_MAX_MB * 1024 * 1024 },
 });
 
-const uploadInvoice = (field) => [
+// uploadDocument("file", "Agreement") -> [parse, verify]; `label` names the file in errors
+const uploadDocument = (field, label = "File") => [
   (req, res, next) =>
-    rawInvoiceUpload.single(field)(req, res, (error) => {
+    rawDocUpload.single(field)(req, res, (error) => {
       if (!error) return next();
       return res.status(400).json({
         success: false,
         message:
           error.code === "LIMIT_FILE_SIZE"
-            ? `Invoice must be ${INVOICE_MAX_MB} MB or smaller`
+            ? `${label} must be ${DOC_MAX_MB} MB or smaller`
             : error.message,
       });
     }),
   (req, res, next) => {
     if (!req.file) {
-      return res.status(400).json({ success: false, message: "Choose an invoice file to upload" });
+      return res.status(400).json({ success: false, message: `Choose a ${label.toLowerCase()} to upload` });
     }
     const detected = sniffInvoiceType(req.file.buffer);
     if (!detected) {
       return res.status(400).json({
         success: false,
-        message: "Invoice must be a PDF, PNG, JPEG or WebP file",
+        message: `${label} must be a PDF, PNG, JPEG or WebP file`,
       });
     }
     req.file.mimetype = detected;
@@ -99,7 +100,11 @@ const uploadInvoice = (field) => [
   },
 ];
 
+// Expense invoices
+const uploadInvoice = (field) => uploadDocument(field, "Invoice");
+
 module.exports = {
+  uploadDocument,
   uploadInvoice,
   verifyImageContent,
   uploadBlogImage,

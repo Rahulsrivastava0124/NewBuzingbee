@@ -107,6 +107,8 @@ const theme = createTheme({
       },
     },
     MuiInputAdornment: { styleOverrides: { root: { color: muted } } },
+    // the * after a required field's label is red everywhere
+    MuiFormLabel: { styleOverrides: { asterisk: { color: "#d32f2f" } } },
 
     // Segmented filters: grey track, white block for the active option
     MuiToggleButtonGroup: {

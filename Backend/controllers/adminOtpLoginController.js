@@ -44,7 +44,7 @@ const sendLoginOtp = async (req, res) => {
     if (!isOtpEnabled()) {
       return res
         .status(503)
-        .json({ success: false, message: "WhatsApp sign-in is not available right now. Use your password." });
+        .json({ success: false, message: "WhatsApp sign-in is not available right now. Use email instead." });
     }
 
     const phone = readPhone(req);
@@ -70,13 +70,16 @@ const sendLoginOtp = async (req, res) => {
 
     const admins = await findAdminsByPhone(phone);
     if (admins.length === 0) {
+      // The reply stays "sent" so outsiders can't probe numbers, but say why in the server log
+      console.warn(`[admin-otp] no code sent: no admin account has phone ending ${phone.slice(-4)}`);
       logAuthEvent(req, { action: "login_failed", username: `phone:${phone}`, success: false });
       return res.status(200).json(reply);
     }
     if (admins.length > 1) {
+      console.warn(`[admin-otp] no code sent: ${admins.length} admin accounts share phone ending ${phone.slice(-4)}`);
       return res.status(409).json({
         success: false,
-        message: "This number is linked to more than one account. Sign in with your password instead.",
+        message: "This number is linked to more than one account. Use email instead.",
       });
     }
 
@@ -155,6 +158,9 @@ const verifyLoginOtp = async (req, res) => {
 // ── Email code sign-in ──────────────────────────────────────────────────────
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// "hr@buzingbee.com" -> "h***@buzingbee.com" for logs
+const maskEmail = (email) => email.replace(/^(.)[^@]*/, "$1***");
+
 const emailKey = (email) => `admin-email-login:${email}`;
 const readEmail = (req) => {
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
@@ -214,12 +220,16 @@ const sendEmailLoginOtp = async (req, res) => {
 
     const admin = await Admin.findOne({ email });
     if (!admin) {
+      // the page still says "sent" (so it can't be used to test which emails have
+      // accounts); this line is how to tell why no email arrived
+      console.warn(`[admin-otp] email sign-in: no account uses ${maskEmail(email)}, so no code was sent`);
       logAuthEvent(req, { action: "login_failed", username: email, success: false });
       return res.status(200).json(reply);
     }
 
     const code = generateCode();
     await sendMail({ to: admin.email, ...buildCodeEmail(admin, code) });
+    console.info(`[admin-otp] email sign-in code sent to ${maskEmail(admin.email)}`);
 
     await OtpCode.deleteMany({ phone: key });
     await OtpCode.create({

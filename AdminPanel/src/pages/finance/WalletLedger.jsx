@@ -30,6 +30,13 @@ const SOURCES = [
   ["payout", "Expense wallet payouts"],
 ];
 
+// Admin/team only see their own expense wallet
+const OWN_SOURCES = [
+  ["all", "All sources"],
+  ["payout", "Paid to you"],
+  ["expense", "Your expenses"],
+];
+
 const blank = () => ({
   type: "credit",
   amount: "",
@@ -57,12 +64,12 @@ function Stat({ label, value, color }) {
 
 export default function WalletLedger() {
   const { notify } = useFeedback();
-  // Only the super admin and admins may change manual entries (server enforces it too)
+  // Only the super admin sees and changes the company wallet (server enforces it too)
   const [canEdit, setCanEdit] = useState(false);
   useEffect(() => {
     adminAPI
       .getProfile()
-      .then((res) => setCanEdit(["super", "admin"].includes(res?.admin?.role)))
+      .then((res) => setCanEdit(res?.admin?.role === "super"))
       .catch(() => {});
   }, []);
   const [data, setData] = useState(null);
@@ -115,11 +122,12 @@ export default function WalletLedger() {
 
   if (!data && !error) return <LoadingState text="Loading ledger..." />;
   if (!data) return <Alert severity="error">{error}</Alert>;
+  const own = Boolean(data.own);
 
   return (
     <Box>
       <PageHeader
-        title="Wallet & Ledger"
+        title={own ? "My Wallet" : "Wallet & Ledger"}
         actions={
           <>
             <Button
@@ -130,7 +138,7 @@ export default function WalletLedger() {
             >
               Print
             </Button>
-            {canEdit && (
+            {canEdit && !own && (
               <Button
                 className="no-print"
                 variant="contained"
@@ -156,16 +164,16 @@ export default function WalletLedger() {
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 4 }}>
           <Stat
-            label="Balance"
+            label={own ? "My balance" : "Balance"}
             value={money(data.balance)}
             color={data.balance < 0 ? "error.main" : undefined}
           />
         </Grid>
         <Grid size={{ xs: 6, sm: 4 }}>
-          <Stat label="Total credit" value={money(data.totalCredit)} color="success.main" />
+          <Stat label={own ? "Received" : "Total credit"} value={money(data.totalCredit)} color="success.main" />
         </Grid>
         <Grid size={{ xs: 6, sm: 4 }}>
-          <Stat label="Total debit" value={money(data.totalDebit)} color="error.main" />
+          <Stat label={own ? "Spent" : "Total debit"} value={money(data.totalDebit)} color="error.main" />
         </Grid>
       </Grid>
 
@@ -215,7 +223,13 @@ export default function WalletLedger() {
         rows={data.entries}
         minWidth={820}
         pageSize={50}
-        empty={{ icon: <BookOpen />, title: "No entries", text: "No ledger entries match these filters." }}
+        empty={{
+          icon: <BookOpen />,
+          title: "No entries",
+          text: own
+            ? "Money paid to you and your own approved expenses show here."
+            : "No ledger entries match these filters.",
+        }}
         toolbar={
           <TableToolbar>
             <ToggleButtonGroup exclusive size="small" value={type} onChange={(_, v) => v && setType(v)}>
@@ -233,7 +247,7 @@ export default function WalletLedger() {
                 onChange={(e) => setRefType(e.target.value)}
                 sx={{ minWidth: 190 }}
               >
-                {SOURCES.map(([v, l]) => (
+                {(own ? OWN_SOURCES : SOURCES).map(([v, l]) => (
                   <MenuItem key={v} value={v}>
                     {l}
                   </MenuItem>

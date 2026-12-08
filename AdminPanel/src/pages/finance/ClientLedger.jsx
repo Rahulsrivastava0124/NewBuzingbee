@@ -17,14 +17,14 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { ArrowLeft, BookOpen, FilePlus, Pencil, Printer } from "lucide-react";
-import { adminAPI, financeAPI } from "../../services/api";
-import ClientFormDialog from "./ClientFormDialog";
-import { EmptyState, LoadingState, PageHeader } from "../../components/common";
+import { financeAPI } from "../../services/api";
+import ClientDocuments from "./ClientDocuments";
+import { EmptyState, LoadingState, PageHeader, stackOnPhone } from "../../components/common";
 import { dueLabel, fmtDate, methodLabel, money } from "./format";
 
 function Stat({ label, value, sub, color }) {
   return (
-    <Paper sx={{ p: 2.5, height: "100%" }}>
+    <Paper sx={{ p: { xs: 2, sm: 2.5 }, height: "100%" }}>
       <Typography
         variant="caption"
         color="text.secondary"
@@ -32,7 +32,7 @@ function Stat({ label, value, sub, color }) {
       >
         {label}
       </Typography>
-      <Typography variant="h5" sx={{ mt: 0.5, color: color || "text.primary" }}>
+      <Typography variant="h5" sx={{ mt: 0.5, color: color || "text.primary", fontSize: { xs: 18, sm: 24 }, overflowWrap: "anywhere" }}>
         {value}
       </Typography>
       {sub && (
@@ -49,8 +49,6 @@ export default function ClientLedger() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [editing, setEditing] = useState(false);
-  const [team, setTeam] = useState([]);
 
   const load = useCallback(() => {
     financeAPI.clients
@@ -61,13 +59,20 @@ export default function ClientLedger() {
 
   useEffect(() => {
     load();
-    adminAPI.listUsers().then(setTeam).catch(() => {});
   }, [load]);
 
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!data) return <LoadingState text="Loading client ledger..." />;
 
   const { client, totals, nextDue, openInvoices, entries } = data;
+  const billing = [
+    ["Billing name", client.billingName || client.company],
+    ["Contact", [client.name, client.designation].filter(Boolean).join(", ")],
+    ["Address", [client.address, [client.city, client.state, client.pincode].filter(Boolean).join(", ")].filter(Boolean).join(", ")],
+    ["GSTIN", client.gstin],
+    ["PAN", client.pan],
+    ["Website", client.website],
+  ].filter(([, v]) => v);
   const openInvoice = (invoiceId) =>
     navigate(`/dashboard/finance/invoices/${invoiceId}`);
 
@@ -109,7 +114,7 @@ export default function ClientLedger() {
               className="no-print"
               variant="outlined"
               startIcon={<Pencil />}
-              onClick={() => setEditing(true)}
+              onClick={() => navigate(`/dashboard/finance/clients/${client._id}/edit`)}
             >
               Edit
             </Button>
@@ -154,13 +159,49 @@ export default function ClientLedger() {
         </Grid>
       </Grid>
 
+      <Grid container spacing={2} className="no-print" sx={{ mb: 3 }}>
+        <Grid size={{ xs: 12, md: 4 }}>
+          <Paper sx={{ p: 2.5, height: "100%" }}>
+            <Typography variant="h6" sx={{ mb: 1.5 }}>
+              Billing details
+            </Typography>
+            {billing.length ? (
+              billing.map(([label, value]) => (
+                <Box key={label} sx={{ mb: 1.25 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    {label}
+                  </Typography>
+                  <Typography sx={{ fontSize: 14, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{value}</Typography>
+                </Box>
+              ))
+            ) : (
+              <Typography variant="body2" color="text.secondary">
+                No billing details yet. Use Edit to add the billing name, address and GSTIN.
+              </Typography>
+            )}
+          </Paper>
+        </Grid>
+        <Grid size={{ xs: 12, md: 8 }}>
+          <Paper sx={{ p: 2.5, height: "100%" }}>
+            <Typography variant="h6" sx={{ mb: 1.5 }}>
+              Agreement & documents
+            </Typography>
+            <ClientDocuments
+              clientId={client._id}
+              documents={client.documents || []}
+              onDocuments={(documents) => setData((d) => ({ ...d, client: { ...d.client, documents } }))}
+            />
+          </Paper>
+        </Grid>
+      </Grid>
+
       {openInvoices.length > 0 && (
         <Paper className="no-print" sx={{ mb: 3 }}>
           <Typography variant="h6" sx={{ p: 2.5, pb: 1 }}>
             Open invoices
           </Typography>
           <TableContainer>
-            <Table size="small">
+            <Table size="small" sx={stackOnPhone}>
               <TableHead>
                 <TableRow>
                   <TableCell>Invoice</TableCell>
@@ -173,7 +214,7 @@ export default function ClientLedger() {
               <TableBody>
                 {openInvoices.map((inv) => (
                   <TableRow key={inv._id} hover>
-                    <TableCell>
+                    <TableCell data-primary>
                       <Link
                         component="button"
                         underline="hover"
@@ -183,16 +224,16 @@ export default function ClientLedger() {
                         {inv.number}
                       </Link>
                     </TableCell>
-                    <TableCell>{fmtDate(inv.dueDate)}</TableCell>
-                    <TableCell>
+                    <TableCell data-label="Due date">{fmtDate(inv.dueDate)}</TableCell>
+                    <TableCell data-label="Status">
                       <Chip
                         size="small"
                         color={inv.overdue ? "error" : "info"}
                         label={dueLabel(inv.dueDate)}
                       />
                     </TableCell>
-                    <TableCell align="right">{money(inv.total)}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 600 }}>
+                    <TableCell data-label="Total" align="right">{money(inv.total)}</TableCell>
+                    <TableCell data-label="Balance" align="right" sx={{ fontWeight: 600 }}>
                       {money(inv.balance)}
                     </TableCell>
                   </TableRow>
@@ -213,7 +254,7 @@ export default function ClientLedger() {
           <Typography variant="h6" sx={{ p: 2.5, pb: 1 }}>
             Statement of account
           </Typography>
-          <Table size="small" sx={{ minWidth: 760 }}>
+          <Table size="small" sx={[{ minWidth: 760 }, stackOnPhone]}>
             <TableHead>
               <TableRow>
                 <TableCell>Date</TableCell>
@@ -227,8 +268,9 @@ export default function ClientLedger() {
             <TableBody>
               {entries.map((e, i) => (
                 <TableRow key={`${e.type}-${e.paymentId || e.invoiceId}-${i}`} hover>
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>{fmtDate(e.date)}</TableCell>
-                  <TableCell>
+                  <TableCell data-primary sx={{ whiteSpace: "nowrap" }}>{fmtDate(e.date)}</TableCell>
+                  <TableCell data-label="Particulars">
+                    <Box>
                     {e.description}
                     {e.type === "invoice" && e.dueDate && (
                       <Typography variant="caption" color="text.secondary" component="div">
@@ -241,8 +283,9 @@ export default function ClientLedger() {
                         {e.reference ? ` · ${e.reference}` : ""}
                       </Typography>
                     )}
+                    </Box>
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Reference">
                     <Link
                       component="button"
                       underline="hover"
@@ -251,14 +294,15 @@ export default function ClientLedger() {
                       {e.ref}
                     </Link>
                   </TableCell>
-                  <TableCell align="right">{e.debit ? money(e.debit) : "—"}</TableCell>
+                  <TableCell data-label="Debit" align="right">{e.debit ? money(e.debit) : "—"}</TableCell>
                   <TableCell
+                    data-label="Credit"
                     align="right"
                     sx={e.credit ? { color: "success.main", fontWeight: 600 } : undefined}
                   >
                     {e.credit ? money(e.credit) : "—"}
                   </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 600 }}>
+                  <TableCell data-label="Balance" align="right" sx={{ fontWeight: 600 }}>
                     {money(e.balance)}
                   </TableCell>
                 </TableRow>
@@ -266,16 +310,16 @@ export default function ClientLedger() {
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell colSpan={3} sx={{ fontWeight: 600 }}>
+                <TableCell data-primary colSpan={3} sx={{ fontWeight: 600 }}>
                   Totals
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 600 }}>
+                <TableCell data-label="Debit" align="right" sx={{ fontWeight: 600 }}>
                   {money(totals.invoiced)}
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 600, color: "success.main" }}>
+                <TableCell data-label="Credit" align="right" sx={{ fontWeight: 600, color: "success.main" }}>
                   {money(totals.paid)}
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 600 }}>
+                <TableCell data-label="Balance" align="right" sx={{ fontWeight: 600 }}>
                   {money(totals.balance)}
                 </TableCell>
               </TableRow>
@@ -284,17 +328,6 @@ export default function ClientLedger() {
         </TableContainer>
       )}
 
-      {editing && (
-        <ClientFormDialog
-          client={client}
-          team={team}
-          onClose={() => setEditing(false)}
-          onSaved={() => {
-            setEditing(false);
-            load();
-          }}
-        />
-      )}
     </Box>
   );
 }

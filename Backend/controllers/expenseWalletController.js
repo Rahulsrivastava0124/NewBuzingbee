@@ -63,19 +63,64 @@ const getExpenseWallets = async (_req, res) => {
 const getMyExpenseWallet = async (req, res) => {
   try {
     const me = new mongoose.Types.ObjectId(String(req.admin.id));
-    const [spent, paid, payouts] = await Promise.all([
+    const [spent, paid, company, payouts] = await Promise.all([
       sumBy(Expense, "spentBy", { spentBy: me, ...Expense.APPROVED }),
       sumBy(ExpensePayout, "to", { to: me }),
+      // approved expenses they logged that the company wallet paid (not in their wallet)
+      sumBy(Expense, "createdBy", { createdBy: me, spentBy: null, ...Expense.APPROVED }),
       ExpensePayout.find({ to: me }).sort({ paidAt: -1 }).limit(50),
     ]);
     return res.json({
       success: true,
       ...walletSummary(spent[0]?.amount, paid[0]?.amount),
+      companyPaid: round2(company[0]?.amount || 0),
       payouts,
     });
   } catch (error) {
     return fail(res, "Failed to load your expense wallet", error);
   }
+};
+
+// A person's own wallet as ledger rows: payouts to them are money in, their own
+// approved expenses money out. Oldest first, each with the balance after it.
+const ownLedgerRows = (payouts, expenses) => {
+  const rows = [
+    ...payouts.map((p) => ({
+      _id: p._id,
+      type: "credit",
+      amount: p.amount,
+      description: p.note ? `Paid to your wallet (${p.note})` : "Paid to your wallet",
+      category: "payout",
+      refType: "payout",
+      refId: p._id,
+      date: p.paidAt,
+    })),
+    ...expenses.map((x) => ({
+      _id: x._id,
+      type: "debit",
+      amount: x.amount,
+      description: x.vendor ? `${x.title} (${x.vendor})` : x.title,
+      category: x.category,
+      refType: "expense",
+      refId: x._id,
+      date: x.spentAt,
+    })),
+  ].sort((a, b) => new Date(a.date) - new Date(b.date) || String(a._id).localeCompare(String(b._id)));
+  let running = 0;
+  return rows.map((r) => {
+    running += r.type === "credit" ? r.amount : -r.amount;
+    return { ...r, balanceAfter: round2(running) };
+  });
+};
+
+// Loads the signed-in person's own wallet rows
+const loadOwnLedger = async (adminId) => {
+  const me = new mongoose.Types.ObjectId(String(adminId));
+  const [payouts, expenses] = await Promise.all([
+    ExpensePayout.find({ to: me }).lean(),
+    Expense.find({ spentBy: me, ...Expense.APPROVED }, "title vendor category amount spentAt").lean(),
+  ]);
+  return ownLedgerRows(payouts, expenses);
 };
 
 // POST /finance/expense-wallets/:id/pay (super) — pay into someone's wallet
@@ -105,4 +150,12 @@ const payExpenseWallet = async (req, res) => {
   }
 };
 
-module.exports = { getExpenseWallets, getMyExpenseWallet, payExpenseWallet, walletSummary, ledgerForPayout };
+module.exports = {
+  getExpenseWallets,
+  getMyExpenseWallet,
+  payExpenseWallet,
+  walletSummary,
+  ledgerForPayout,
+  ownLedgerRows,
+  loadOwnLedger,
+};

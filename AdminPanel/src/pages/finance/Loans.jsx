@@ -21,7 +21,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { adminAPI, financeAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, PageHeader } from "../../components/common";
+import { LoadingState, PageHeader, stackOnPhone } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { Modal } from "./shared";
 import { PAYMENT_METHODS, dateToApi, dueLabel, fmtDate, methodLabel, money, toInputDate } from "./format";
@@ -65,12 +65,12 @@ function Stat({ label, value, sub, color }) {
 
 export default function Loans() {
   const { confirm, notify } = useFeedback();
-  // Only the super admin and admins may change loans and manual entries (server enforces it too)
+  // Only the super admin sees and changes loans (server enforces it too)
   const [canEdit, setCanEdit] = useState(false);
   useEffect(() => {
     adminAPI
       .getProfile()
-      .then((res) => setCanEdit(["super", "admin"].includes(res?.admin?.role)))
+      .then((res) => setCanEdit(res?.admin?.role === "super"))
       .catch(() => {});
   }, []);
   const [data, setData] = useState(null);
@@ -543,7 +543,7 @@ export default function Loans() {
             <Typography color="text.secondary">No repayments yet.</Typography>
           ) : (
             <TableContainer>
-              <Table size="small">
+              <Table size="small" sx={stackOnPhone}>
                 <TableHead>
                   <TableRow>
                     <TableCell>Date</TableCell>
@@ -558,13 +558,13 @@ export default function Loans() {
                     .sort((a, b) => new Date(b.paidAt) - new Date(a.paidAt))
                     .map((r) => (
                       <TableRow key={r._id}>
-                        <TableCell>{fmtDate(r.paidAt)}</TableCell>
-                        <TableCell>{methodLabel(r.method)}</TableCell>
-                        <TableCell>{r.note || "—"}</TableCell>
-                        <TableCell align="right" sx={NUM}>
+                        <TableCell data-primary>{fmtDate(r.paidAt)}</TableCell>
+                        <TableCell data-label="Method">{methodLabel(r.method)}</TableCell>
+                        <TableCell data-label="Note">{r.note || "—"}</TableCell>
+                        <TableCell data-label="Amount" align="right" sx={NUM}>
                           {money(r.amount)}
                         </TableCell>
-                        <TableCell align="right">
+                        <TableCell data-label="" align="right">
                           {canEdit && (
                             <Tooltip title="Delete repayment">
                               <IconButton

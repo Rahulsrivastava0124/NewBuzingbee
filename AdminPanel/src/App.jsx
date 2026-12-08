@@ -21,6 +21,7 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const Enquiries = lazy(() => import("./pages/Enquiries"));
 const Clients = lazy(() => import("./pages/finance/Clients"));
 const ClientLedger = lazy(() => import("./pages/finance/ClientLedger"));
+const ClientForm = lazy(() => import("./pages/finance/ClientForm"));
 const Invoices = lazy(() => import("./pages/finance/Invoices"));
 const InvoiceForm = lazy(() => import("./pages/finance/InvoiceForm"));
 const InvoiceDetails = lazy(() => import("./pages/finance/InvoiceDetails"));
@@ -90,7 +91,9 @@ function App() {
             {/* Finance overview now lives on the main dashboard */}
             <Route path="finance" element={<Navigate to="/dashboard" replace />} />
             <Route path="finance/clients" element={<Clients />} />
-          <Route path="finance/clients/:id" element={<ClientLedger />} />
+            <Route path="finance/clients/new" element={<ClientForm />} />
+            <Route path="finance/clients/:id" element={<ClientLedger />} />
+            <Route path="finance/clients/:id/edit" element={<ClientForm />} />
             <Route path="finance/invoices" element={<Invoices />} />
             <Route path="finance/invoices/new" element={<InvoiceForm />} />
             <Route path="finance/invoices/:id" element={<InvoiceDetails />} />

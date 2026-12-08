@@ -35,7 +35,7 @@ function Stat({ label, value, sub, color }) {
       >
         {label}
       </Typography>
-      <Typography variant="h5" sx={{ mt: 0.5, color: color || "text.primary" }}>
+      <Typography variant="h5" sx={{ mt: 0.5, color: color || "text.primary", fontSize: { xs: 18, sm: 24 }, overflowWrap: "anywhere" }}>
         {value}
       </Typography>
       {sub && (
@@ -96,20 +96,20 @@ export default function FinanceOverview({ aside }) {
       </Stack>
 
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 12, sm: 6, lg: "grow" }}>
+        <Grid size={{ xs: 12, lg: "grow" }}>
           <Stat
-            label="Wallet balance"
+            label={data.own ? "My wallet balance" : "Wallet balance"}
             value={money(data.balance)}
             color={data.balance < 0 ? "error.main" : undefined}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: "grow" }}>
+        <Grid size={{ xs: 6, lg: "grow" }}>
           <Stat label="Invoiced" value={money(data.invoiced)} sub={`${data.invoiceCount} invoices`} />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: "grow" }}>
+        <Grid size={{ xs: 6, lg: "grow" }}>
           <Stat label="Received" value={money(data.paid)} color="success.main" />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: "grow" }}>
+        <Grid size={{ xs: 6, lg: "grow" }}>
           <Stat
             label="Outstanding"
             value={money(data.outstanding)}
@@ -121,7 +121,7 @@ export default function FinanceOverview({ aside }) {
             color={data.overdueCount > 0 ? "error.main" : undefined}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: "grow" }}>
+        <Grid size={{ xs: 6, lg: "grow" }}>
           <Stat label="Expenses" value={money(data.totalExpenses)} />
         </Grid>
       </Grid>

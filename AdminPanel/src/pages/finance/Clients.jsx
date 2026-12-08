@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Alert from "@mui/material/Alert";
+import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import IconButton from "@mui/material/IconButton";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
@@ -12,12 +15,71 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { adminAPI, financeAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, PageHeader, SearchField, TableToolbar } from "../../components/common";
+import { LoadingState, SearchField, SummaryCard } from "../../components/common";
 import DataTable from "../../components/DataTable";
-import ClientFormDialog from "./ClientFormDialog";
 import { money } from "./format";
 
-import { Contact, Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { ClipboardClock, Contact, Eye, FilePlus, IndianRupee, MoreVertical, Pencil, Plus, Trash2, Wallet } from "lucide-react";
+
+// Where a client stands on payments, shown as a filled pill
+const STATUS = {
+  overdue: { label: "Overdue", bg: "#b91c1c" },
+  due: { label: "Due", bg: "#b45309" },
+  paid: { label: "Paid up", bg: "#166534" },
+  none: { label: "No invoices", bg: "#9ca3af" },
+};
+const statusOf = (c) =>
+  c.nextDue?.overdueCount > 0 ? "overdue" : c.outstanding > 0 ? "due" : c.invoiceCount > 0 ? "paid" : "none";
+
+function Initial({ text }) {
+  return (
+    <Box
+      sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 1.5, display: "grid", placeItems: "center", bgcolor: "#f1f1f4", color: "text.secondary", fontWeight: 600, fontSize: 14 }}
+    >
+      {(text || "?").trim().charAt(0).toUpperCase()}
+    </Box>
+  );
+}
+
+function MoreActions({ client, onPay, onInvoice, onDelete }) {
+  const [anchor, setAnchor] = useState(null);
+  const close = () => setAnchor(null);
+  const run = (fn) => () => {
+    close();
+    fn(client);
+  };
+  return (
+    <>
+      <Tooltip title="More">
+        <IconButton size="small" aria-label={`More actions for ${client.name}`} onClick={(e) => setAnchor(e.currentTarget)}>
+          <MoreVertical size={18} />
+        </IconButton>
+      </Tooltip>
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={close} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}>
+        {client.nextDue && (
+          <MenuItem onClick={run(onPay)}>
+            <ListItemIcon>
+              <IndianRupee size={16} />
+            </ListItemIcon>
+            Record payment
+          </MenuItem>
+        )}
+        <MenuItem onClick={run(onInvoice)}>
+          <ListItemIcon>
+            <FilePlus size={16} />
+          </ListItemIcon>
+          New invoice
+        </MenuItem>
+        <MenuItem onClick={run(onDelete)} sx={{ color: "error.main" }}>
+          <ListItemIcon sx={{ color: "inherit" }}>
+            <Trash2 size={16} />
+          </ListItemIcon>
+          Delete client
+        </MenuItem>
+      </Menu>
+    </>
+  );
+}
 
 export default function Clients() {
   const navigate = useNavigate();
@@ -26,8 +88,6 @@ export default function Clients() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [editing, setEditing] = useState(null);
   const [team, setTeam] = useState([]);
   const [me, setMe] = useState(null);
   const [managerFilter, setManagerFilter] = useState("all");
@@ -80,62 +140,75 @@ export default function Clients() {
 
   const view = (c) => navigate(`/dashboard/finance/clients/${c._id}`);
 
-  const totalDue = clients.reduce((t, c) => t + (c.outstanding || 0), 0);
+  const sum = (k) => clients.reduce((t, c) => t + (c[k] || 0), 0);
+  const overdue = clients.filter((c) => statusOf(c) === "overdue").length;
+  // Admin/team only see their own clients, managed by them or by the company
+  const isSuper = me?.role === "super";
+  const managerOptions = isSuper
+    ? [
+        { id: "all", label: "Everyone" },
+        { id: "me", label: "Me" },
+        { id: "none", label: "Unassigned" },
+        ...team.map((t) => ({ id: t._id, label: t.username })),
+      ]
+    : [
+        { id: "all", label: "All my clients" },
+        { id: "me", label: "Managed by me" },
+        { id: "none", label: "Company" },
+      ];
 
   const columns = [
     {
       key: "company",
-      label: "Company",
+      label: "Client",
       mobile: "title",
       value: (c) => c.company || c.name,
       render: (c) => (
-        <Box sx={{ minWidth: 0 }}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-            <Typography sx={{ fontWeight: 600 }} noWrap>
-              {c.company || c.name}
-            </Typography>
-            {c.personal && <Chip size="small" variant="outlined" label="Personal" />}
-          </Stack>
-          {c.company && (
-            <Typography variant="body2" color="text.secondary" noWrap>
-              {c.name}
-            </Typography>
-          )}
-        </Box>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minWidth: 0 }}>
+          <Initial text={c.company || c.name} />
+          <Typography sx={{ fontWeight: 500, fontSize: 14 }} noWrap>
+            {c.company || c.name}
+          </Typography>
+          {c.personal && <Chip size="small" variant="outlined" label="Personal" />}
+        </Stack>
       ),
     },
-    { key: "invoiced", label: "Total", align: "right", value: (c) => c.invoiced, render: (c) => money(c.invoiced) },
-    {
-      key: "paid",
-      label: "Paid",
-      align: "right",
-      value: (c) => c.paid,
-      render: (c) => (
-        <Box component="span" sx={{ color: c.paid > 0 ? "success.main" : undefined }}>
-          {money(c.paid)}
-        </Box>
-      ),
-    },
+    { key: "name", label: "Contact person", value: (c) => c.name },
+    { key: "phone", label: "Mobile", value: (c) => c.phone || "—" },
+    { key: "city", label: "City", value: (c) => c.city || "—" },
     {
       key: "outstanding",
-      label: "Due",
+      label: "Dues",
       align: "right",
       value: (c) => c.outstanding,
-      render: (c) => (
-        <Box component="span" sx={c.outstanding > 0 ? { color: "error.main", fontWeight: 600 } : undefined}>
-          {money(c.outstanding)}
-        </Box>
-      ),
+      render: (c) =>
+        c.outstanding > 0 ? (
+          <Box component="span" sx={{ color: "error.main", fontWeight: 600 }}>
+            {money(c.outstanding)}
+          </Box>
+        ) : (
+          <Box component="span" sx={{ color: "text.disabled" }}>
+            —
+          </Box>
+        ),
     },
-    { key: "invoiceCount", label: "Invoices", align: "right", value: (c) => c.invoiceCount },
+    {
+      key: "status",
+      label: "Status",
+      value: (c) => STATUS[statusOf(c)].label,
+      render: (c) => {
+        const st = STATUS[statusOf(c)];
+        return <Chip size="small" label={st.label} sx={{ bgcolor: st.bg, color: "#fff", fontWeight: 600, height: 22, fontSize: 12 }} />;
+      },
+    },
     {
       key: "managedBy",
       label: "Managed by",
       value: (c) => c.managedBy?.username || "",
       render: (c) =>
         c.managedBy?.username || (
-          <Typography component="span" color="text.secondary">
-            Unassigned
+          <Typography component="span" color="text.secondary" sx={{ fontSize: 14 }}>
+            {isSuper ? "Unassigned" : "Company"}
           </Typography>
         ),
     },
@@ -143,15 +216,26 @@ export default function Clients() {
 
   return (
     <Box>
-      <PageHeader
-        title="Clients"
-        subtitle={`${clients.length} clients · ${money(totalDue)} due`}
-        actions={
-          <Button variant="contained" startIcon={<Plus />} onClick={() => setAdding(true)}>
-            Add Client
-          </Button>
-        }
-      />
+      {/* cards keep a sensible width: 240-340px each on wider screens, never stretched */}
+      <Box
+        sx={{
+          display: "grid",
+          gap: 2,
+          mb: 2.5,
+          gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(240px, 340px))" },
+          "& > :first-of-type": { gridColumn: { xs: "1 / -1", sm: "auto" } },
+        }}
+      >
+        <SummaryCard tone="blue" label="Total invoiced" value={money(sum("invoiced"))} sub={`${clients.length} clients`} icon={<Wallet />} />
+        <SummaryCard tone="green" label="Total received" value={money(sum("paid"))} icon={<IndianRupee />} />
+        <SummaryCard
+          tone={overdue ? "red" : "amber"}
+          label="Total dues"
+          value={money(sum("outstanding"))}
+          sub={overdue ? `${overdue} overdue` : undefined}
+          icon={<ClipboardClock />}
+        />
+      </Box>
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -164,84 +248,54 @@ export default function Clients() {
         rows={clients}
         minWidth={1000}
         onRowClick={view}
+        countLabel="clients"
         empty={{ icon: <Contact />, title: "No clients", text: "Add your first client to start invoicing." }}
         toolbar={
-          <TableToolbar>
-            <SearchField value={search} onChange={setSearch} placeholder="Search name, company or email..." />
-            <TextField
-              select
-              label="Managed by"
-              value={managerFilter}
-              onChange={(e) => setManagerFilter(e.target.value)}
-              sx={{ minWidth: 200, width: { md: "auto" } }}
-            >
-              <MenuItem value="all">Everyone</MenuItem>
-              {me && <MenuItem value="me">Me</MenuItem>}
-              <MenuItem value="none">Unassigned</MenuItem>
-              {team
-                .filter((t) => me?.role === "super" || t.role !== "super")
-                .map((t) => (
-                <MenuItem key={t._id} value={t._id}>
-                  {t.username}
-                </MenuItem>
-              ))}
-            </TextField>
-          </TableToolbar>
+          <Stack
+            direction={{ xs: "column", md: "row" }}
+            spacing={1.5}
+            sx={{ alignItems: { md: "center" }, px: { xs: 0.5, sm: 1 } }}
+          >
+            <Typography variant="h6" sx={{ flex: 1, fontSize: 17 }}>
+              Clients
+            </Typography>
+            <SearchField value={search} onChange={setSearch} placeholder="Name, company, phone..." sx={{ width: { md: 260 } }} />
+            <Autocomplete
+              disableClearable
+              options={managerOptions}
+              value={managerOptions.find((o) => o.id === managerFilter) || managerOptions[0]}
+              onChange={(_, o) => setManagerFilter(o.id)}
+              isOptionEqualToValue={(a, b) => a.id === b.id}
+              renderInput={(params) => <TextField {...params} label="Managed by" />}
+              sx={{ width: { md: 200 } }}
+            />
+            <Button variant="contained" startIcon={<Plus />} onClick={() => navigate("/dashboard/finance/clients/new")} sx={{ flexShrink: 0 }}>
+              Add client
+            </Button>
+          </Stack>
         }
         actions={(c) => (
           <>
             <Tooltip title="View">
-              <IconButton size="small" color="info" aria-label="View" onClick={() => view(c)}>
-                <Eye />
+              <IconButton size="small" aria-label="View" onClick={() => view(c)}>
+                <Eye size={18} />
               </IconButton>
             </Tooltip>
             {/* the server only lists clients you may edit */}
             <Tooltip title="Edit">
-              <IconButton size="small" color="primary" aria-label="Edit" onClick={() => setEditing(c)}>
-                <Pencil />
+              <IconButton size="small" aria-label="Edit" onClick={() => navigate(`/dashboard/finance/clients/${c._id}/edit`)}>
+                <Pencil size={17} />
               </IconButton>
             </Tooltip>
-            {c.nextDue && (
-              <Button
-                size="small"
-                variant="contained"
-                onClick={() => navigate(`/dashboard/finance/invoices/${c.nextDue.invoiceId}?pay=1`)}
-              >
-                Pay
-              </Button>
-            )}
-            <Tooltip title="Delete client">
-              <IconButton size="small" color="error" aria-label={`Delete ${c.name}`} onClick={() => remove(c)}>
-                <Trash2 />
-              </IconButton>
-            </Tooltip>
+            <MoreActions
+              client={c}
+              onPay={(x) => navigate(`/dashboard/finance/invoices/${x.nextDue.invoiceId}?pay=1`)}
+              onInvoice={(x) => navigate(`/dashboard/finance/invoices/new?client=${x._id}`)}
+              onDelete={remove}
+            />
           </>
         )}
       />
-
-      {editing && (
-        <ClientFormDialog
-          client={editing}
-          team={team}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null);
-            load();
-          }}
-        />
-      )}
-
-      {adding && (
-        <ClientFormDialog
-          team={team}
-          defaultManager={me?._id || ""}
-          onClose={() => setAdding(false)}
-          onSaved={() => {
-            setAdding(false);
-            load();
-          }}
-        />
-      )}
     </Box>
   );
 }

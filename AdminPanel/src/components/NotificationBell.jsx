@@ -7,34 +7,52 @@ import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
 import ListItemButton from "@mui/material/ListItemButton";
-import ListItemText from "@mui/material/ListItemText";
 import Popover from "@mui/material/Popover";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { AlarmClock, Bell, CheckCheck, Inbox, TriangleAlert } from "lucide-react";
+import { Bell, CheckCheck, X } from "lucide-react";
 import { financeAPI } from "../services/api";
 import { dueLabel, fmtDate, money } from "../pages/finance/format";
 
 const POLL_MS = 5 * 60 * 1000;
 
-function Section({ title, color, icon, children }) {
+// whole rupees read faster in a short list: ₹17,000 not ₹17,000.00
+const short = (n) => money(n).replace(/\.00$/, "");
+
+// Cleared notifications are remembered in this browser. The key includes what the
+// notification says, so it comes back when that changes (a part payment, more enquiries).
+const CLEARED_KEY = "notifications.cleared";
+const readCleared = () => {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(CLEARED_KEY) || "[]"));
+  } catch {
+    return new Set();
+  }
+};
+const invoiceKey = (i) => `inv:${i.invoiceId}:${i.balance}:${String(i.dueDate).slice(0, 10)}`;
+
+// a small x on each row clears just that one
+function ClearButton({ onClear, label }) {
   return (
-    <Box>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ px: 2, pt: 1.5, pb: 0.5, alignItems: "center", color }}
+    <Tooltip title="Clear">
+      <IconButton
+        size="small"
+        aria-label={`Clear ${label}`}
+        className="clear-one"
+        onClick={(e) => {
+          e.stopPropagation();
+          onClear();
+        }}
+        sx={{ ml: -0.5, color: "text.disabled", opacity: { md: 0 }, "&:hover": { color: "text.primary" } }}
       >
-        {icon}
-        <Typography variant="caption" sx={{ fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>
-          {title}
-        </Typography>
-      </Stack>
-      {children}
-    </Box>
+        <X size={15} />
+      </IconButton>
+    </Tooltip>
   );
 }
+// rows show their clear button on hover (always on touch screens)
+const rowSx = { py: 0.75, gap: 1.5, "&:hover .clear-one, & .clear-one:focus-visible": { opacity: 1 } };
 
 // Bell in the top bar: overdue invoices, invoices due soon, unread enquiries.
 export default function NotificationBell({ newEnquiries = 0, showInvoices = false }) {
@@ -42,6 +60,14 @@ export default function NotificationBell({ newEnquiries = 0, showInvoices = fals
   const location = useLocation();
   const [anchor, setAnchor] = useState(null);
   const [data, setData] = useState(null);
+  const [cleared, setCleared] = useState(readCleared);
+  const clear = (keys) =>
+    setCleared((prev) => {
+      const next = new Set([...prev, ...keys]);
+      // keep the list short: only what is still being shown matters
+      localStorage.setItem(CLEARED_KEY, JSON.stringify([...next].slice(-200)));
+      return next;
+    });
 
   // Refresh on every navigation (a payment or edit changes what is due) and
   // on a timer so a long-open tab stays current.
@@ -70,28 +96,39 @@ export default function NotificationBell({ newEnquiries = 0, showInvoices = fals
   const invoices = showInvoices ? data : null; // ignore a list fetched before Finance was hidden
   const overdue = invoices?.overdue || [];
   const dueSoon = invoices?.dueSoon || [];
-  const total = overdue.length + dueSoon.length + newEnquiries;
+  const enquiryKey = `enq:${newEnquiries}`;
+  // overdue first, then due this week; cleared ones stay hidden
+  const items = [
+    ...overdue.map((i) => ({ ...i, overdue: true })),
+    ...dueSoon.map((i) => ({ ...i, overdue: false })),
+  ].filter((i) => !cleared.has(invoiceKey(i)));
+  const showEnquiries = newEnquiries > 0 && !cleared.has(enquiryKey);
+  const total = items.length + (showEnquiries ? newEnquiries : 0);
+  const clearAll = () => clear([...items.map(invoiceKey), ...(showEnquiries ? [enquiryKey] : [])]);
 
   const go = (to) => {
     setAnchor(null);
     navigate(to);
   };
 
-  const renderInvoice = (item, isOverdue) => (
+  // one short line per invoice: who, how much, and how late (details are a click away)
+  const renderInvoice = (item) => (
     <ListItemButton
       key={item.invoiceId}
+      title={`${item.number} · due ${fmtDate(item.dueDate)}`}
       onClick={() => go(`/dashboard/finance/invoices/${item.invoiceId}`)}
+      sx={rowSx}
     >
-      <ListItemText
-        primary={`${item.number} · ${item.client}`}
-        secondary={`${dueLabel(item.dueDate)} (${fmtDate(item.dueDate)}) · ${money(item.balance)}`}
-        slotProps={{
-          primary: { sx: { fontWeight: 600, fontSize: 14 } },
-          secondary: {
-            sx: { color: isOverdue ? "error.main" : "text.secondary", fontSize: 12.5 },
-          },
-        }}
-      />
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography noWrap sx={{ fontSize: 14, fontWeight: 500 }}>
+          {item.client}
+        </Typography>
+        <Typography sx={{ fontSize: 12, color: item.overdue ? "error.main" : "text.secondary" }}>
+          {dueLabel(item.dueDate)}
+        </Typography>
+      </Box>
+      <Typography sx={{ fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{short(item.balance)}</Typography>
+      <ClearButton label={item.client} onClear={() => clear([invoiceKey(item)])} />
     </ListItemButton>
   );
 
@@ -111,7 +148,7 @@ export default function NotificationBell({ newEnquiries = 0, showInvoices = fals
         onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        slotProps={{ paper: { sx: { width: 380, maxWidth: "calc(100vw - 24px)" } } }}
+        slotProps={{ paper: { sx: { width: 340, maxWidth: "calc(100vw - 24px)" } } }}
       >
         <Stack
           direction="row"
@@ -120,10 +157,10 @@ export default function NotificationBell({ newEnquiries = 0, showInvoices = fals
           <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
             Notifications
           </Typography>
-          {invoices && (
-            <Typography variant="caption" color="text.secondary">
-              Due within {invoices.days} days
-            </Typography>
+          {total > 0 && (
+            <Button size="small" color="inherit" onClick={clearAll} sx={{ color: "text.secondary", fontWeight: 500, minWidth: 0 }}>
+              Clear all
+            </Button>
           )}
         </Stack>
         <Divider />
@@ -135,47 +172,17 @@ export default function NotificationBell({ newEnquiries = 0, showInvoices = fals
               <Typography>You&apos;re all caught up</Typography>
             </Stack>
           ) : (
-            <>
-              {overdue.length > 0 && (
-                <Section
-                  title={`Overdue (${overdue.length}) · ${money(data.counts.overdueAmount)}`}
-                  color="var(--mui-palette-error-main)"
-                  icon={<TriangleAlert size={16} />}
-                >
-                  <List dense disablePadding>
-                    {overdue.map((i) => renderInvoice(i, true))}
-                  </List>
-                </Section>
+            <List dense disablePadding sx={{ py: 0.5 }}>
+              {items.map(renderInvoice)}
+              {showEnquiries && (
+                <ListItemButton onClick={() => go("/dashboard/enquiries")} sx={rowSx}>
+                  <Typography sx={{ flex: 1, fontSize: 14, fontWeight: 500 }}>
+                    {newEnquiries} new enquir{newEnquiries === 1 ? "y" : "ies"}
+                  </Typography>
+                  <ClearButton label="enquiries" onClear={() => clear([enquiryKey])} />
+                </ListItemButton>
               )}
-              {dueSoon.length > 0 && (
-                <Section
-                  title={`Due soon (${dueSoon.length}) · ${money(data.counts.dueSoonAmount)}`}
-                  color="var(--mui-palette-warning-main)"
-                  icon={<AlarmClock size={16} />}
-                >
-                  <List dense disablePadding>
-                    {dueSoon.map((i) => renderInvoice(i, false))}
-                  </List>
-                </Section>
-              )}
-              {newEnquiries > 0 && (
-                <Section
-                  title="Enquiries"
-                  color="var(--mui-palette-info-main)"
-                  icon={<Inbox size={16} />}
-                >
-                  <List dense disablePadding>
-                    <ListItemButton onClick={() => go("/dashboard/enquiries")}>
-                      <ListItemText
-                        primary={`${newEnquiries} new enquir${newEnquiries === 1 ? "y" : "ies"}`}
-                        secondary="Open the enquiries inbox"
-                        slotProps={{ primary: { sx: { fontWeight: 600, fontSize: 14 } } }}
-                      />
-                    </ListItemButton>
-                  </List>
-                </Section>
-              )}
-            </>
+            </List>
           )}
         </Box>
 

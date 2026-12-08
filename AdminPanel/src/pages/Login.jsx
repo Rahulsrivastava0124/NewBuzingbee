@@ -11,11 +11,10 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { adminAPI, authHelper, PORTAL, PORTAL_LABELS } from "../services/api";
 import BrandMark from "../components/Brand";
+import OtpInput from "../components/OtpInput";
 
 // Set by the dashboard when an account was signed out for using the wrong portal
 const readPortalNotice = () => {
@@ -28,8 +27,8 @@ const readPortalNotice = () => {
   }
 };
 
-// There are no passwords: every sign-in is a one-time code, sent either to the
-// WhatsApp number or to the email address saved on the account
+// There are no passwords: every sign-in is a one-time code, sent to the WhatsApp
+// number saved on the account, or to its email address for those who'd rather
 const CHANNELS = {
   whatsapp: {
     tab: "WhatsApp",
@@ -45,6 +44,7 @@ const CHANNELS = {
     },
     change: "Change number",
     sent: "Code sent to your WhatsApp.",
+    other: "Use email instead",
   },
   email: {
     tab: "Email",
@@ -59,10 +59,11 @@ const CHANNELS = {
     },
     change: "Change email",
     sent: "Code sent to your email.",
+    other: "Use mobile number instead",
   },
 };
 
-const EMPTY_STEP = { id: "", code: "", codeSent: false, info: "", error: "", resendIn: 0 };
+const EMPTY_STEP = { id: "", code: "", codeSent: false, resendIn: 0 };
 
 export default function Login() {
   const navigate = useNavigate();
@@ -81,16 +82,16 @@ export default function Login() {
 
   const [portalNotice] = useState(readPortalNotice);
   const [channel, setChannel] = useState("whatsapp");
-  // Each tab keeps its own progress, so switching tabs never loses what was typed
+  // Each way keeps its own progress, so switching never loses what was typed
   // or a code that was already sent
   const [steps, setSteps] = useState({ whatsapp: { ...EMPTY_STEP }, email: { ...EMPTY_STEP } });
   const [loading, setLoading] = useState(false);
 
   const ch = CHANNELS[channel];
-  const { id, code, codeSent, info, error, resendIn } = steps[channel];
+  const { id, code, codeSent, resendIn } = steps[channel];
   const update = (key, patch) => setSteps((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
 
-  // One tick drives the resend countdown of both tabs
+  // One tick drives the resend countdown of both ways
   const counting = steps.whatsapp.resendIn > 0 || steps.email.resendIn > 0;
   useEffect(() => {
     if (!counting) return undefined;
@@ -106,53 +107,49 @@ export default function Login() {
     return () => clearInterval(t);
   }, [counting]);
 
-  const switchChannel = (_e, next) => {
-    if (next && next !== channel) setChannel(next);
-  };
+  const switchChannel = () => setChannel((c) => (c === "whatsapp" ? "email" : "whatsapp"));
 
   // A different number/email has its own cooldown on the server, so the timer restarts
-  const changeId = () => update(channel, { codeSent: false, code: "", info: "", error: "", resendIn: 0 });
+  const changeId = () => update(channel, { codeSent: false, code: "", resendIn: 0 });
 
   const handleSend = async (e) => {
     e?.preventDefault();
     if (resendIn > 0) return;
     const key = channel;
-    update(key, { error: "" });
     setLoading(true);
     try {
       const response = await ch.send(id.trim());
-      update(key, {
-        codeSent: true,
-        code: "",
-        info: response.message || ch.sent,
-        resendIn: response.resendAfterSeconds || 60,
-      });
+      update(key, { codeSent: true, code: "", resendIn: response.resendAfterSeconds || 60 });
+      notify(response.message || ch.sent, "success");
     } catch (err) {
       // A code went out moments ago: go to the code step and count down instead
       if (err.status === 429 && err.data?.retryAfter) {
-        update(key, { codeSent: true, info: ch.sent, error: "", resendIn: err.data.retryAfter });
+        update(key, { codeSent: true, resendIn: err.data.retryAfter });
+        notify(`${ch.sent} You can ask for a new one in ${err.data.retryAfter}s.`, "info");
       } else {
-        update(key, { error: err.message || "Could not send the code." });
+        notify(err.message || "Could not send the code.", "error");
       }
     } finally {
       setLoading(false);
     }
   };
 
-  const handleVerify = async (e) => {
-    e.preventDefault();
+  const handleVerify = async (e, typed = code) => {
+    e?.preventDefault();
+    if (!/^\d{6}$/.test(typed) || loading) return;
     const key = channel;
-    update(key, { error: "" });
     setLoading(true);
     try {
-      const response = await ch.verify(id.trim(), code);
+      const response = await ch.verify(id.trim(), typed);
       if (response.token) {
         authHelper.saveToken(response.token, response.expiresAt);
         notify(`Welcome back${response.data?.username ? `, ${response.data.username}` : ""}!`, "success");
         navigate("/dashboard");
       }
     } catch (err) {
-      update(key, { error: err.message || "Could not verify the code." });
+      // wrong or expired: clear the boxes so the next try starts from the first one
+      update(key, { code: "" });
+      notify(err.message || "Could not verify the code.", "error");
     } finally {
       setLoading(false);
     }
@@ -204,27 +201,8 @@ export default function Login() {
           </Alert>
         )}
 
-        <ToggleButtonGroup
-          value={channel}
-          exclusive
-          size="small"
-          onChange={switchChannel}
-          disabled={loading}
-          aria-label="Where to send your sign-in code"
-          sx={{ mb: 3, width: "100%", flexWrap: "nowrap" }}
-        >
-          {Object.entries(CHANNELS).map(([key, c]) => (
-            <ToggleButton key={key} value={key} sx={{ flex: 1 }}>
-              {c.tab}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
-
         <Box component="form" onSubmit={codeSent ? handleVerify : handleSend}>
           <Stack spacing={3}>
-            {error && <Alert severity="error">{error}</Alert>}
-            {codeSent && info && !error && <Alert severity="info">{info}</Alert>}
-
             <TextField
               key={channel}
               size="medium"
@@ -245,18 +223,32 @@ export default function Login() {
               }
             />
 
-            {codeSent && (
-              <TextField
-                size="medium"
-                label="6-digit code"
-                value={code}
-                onChange={(e) => update(channel, { code: e.target.value.replace(/\D/g, "").slice(0, 6) })}
-                required
-                autoFocus
-                autoComplete="one-time-code"
-                inputMode="numeric"
+            {!codeSent && (
+              <Link
+                component="button"
+                type="button"
+                underline="hover"
+                onClick={switchChannel}
                 disabled={loading}
-              />
+                sx={{ alignSelf: "flex-start", mt: "10px !important", fontSize: 14, fontWeight: 600 }}
+              >
+                {ch.other}
+              </Link>
+            )}
+
+            {codeSent && (
+              <Box>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25, textAlign: "center" }}>
+                  Enter the 6-digit code
+                </Typography>
+                <OtpInput
+                  value={code}
+                  onChange={(v) => update(channel, { code: v })}
+                  onComplete={(v) => handleVerify(null, v)}
+                  disabled={loading}
+                  autoFocus
+                />
+              </Box>
             )}
 
             {codeSent && (
@@ -293,7 +285,7 @@ export default function Login() {
               variant="contained"
               size="large"
               sx={{ minHeight: 52, fontSize: 16 }}
-              disabled={loading || (codeSent && code.length !== 6)}
+              disabled={loading || (codeSent && !/^\d{6}$/.test(code))}
               startIcon={loading ? <CircularProgress size={18} color="inherit" /> : null}
             >
               {loading ? "Please wait..." : codeSent ? "Verify & Sign In" : "Send Code"}

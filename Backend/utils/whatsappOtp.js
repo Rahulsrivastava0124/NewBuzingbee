@@ -57,6 +57,9 @@ const sendWhatsAppTemplate = async (phone, wid, values = []) => {
   if (!response.ok || !/submitted successfully/i.test(text)) {
     throw new Error(`authkey.io send failed (${response.status}): ${text.slice(0, 200)}`);
   }
+  // "Submitted" only means authkey.io took it; its reply (with the message id) is what
+  // to look up in the authkey.io delivery report when a message never arrives
+  console.info(`[whatsapp] template ${wid} to number ending ${String(phone).slice(-4)}: ${text.slice(0, 200)}`);
 };
 
 // Sends a one-time code; the template's {{1}} is the code

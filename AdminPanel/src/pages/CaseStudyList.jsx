@@ -92,7 +92,6 @@ export default function CaseStudyList() {
     <Box>
       <PageHeader
         title="Case Studies"
-        subtitle={`${filtered.length} total case studies`}
         actions={
           <Button
             variant="contained"

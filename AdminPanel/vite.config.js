@@ -51,6 +51,11 @@ function lucideDirectImports() {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [lucideDirectImports(), react()],
+  // A second dev server on the same folder (like Claude's preview) sets VITE_CACHE_DIR so
+  // it keeps its own pre-bundled deps. Sharing one cache, a re-bundle by one server swaps
+  // files under the other, which then loads two copies of a package (the date pickers
+  // lose their LocalizationProvider and the page crashes).
+  cacheDir: process.env.VITE_CACHE_DIR || "node_modules/.vite",
   build: {
     sourcemap: false,
     // skip gzip-sizing every chunk at the end of the build (only used for the log)

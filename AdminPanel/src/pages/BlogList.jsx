@@ -196,7 +196,6 @@ export default function BlogList() {
   const labelChars = isPhone ? 16 : 34;
   const totalSeries = (daily?.days || []).map((d, i) => ({ day: shortDate(d), views: daily.totals[i] }));
   const periodViews = (daily?.totals || []).reduce((a, b) => a + b, 0);
-  const allTimeViews = blogs.reduce((sum, b) => sum + (b.views || 0), 0);
   // "By post": top 10 of the posts currently shown, by all-time views
   const topPosts = [...filteredBlogs]
     .filter((b) => (b.views || 0) > 0)
@@ -219,7 +218,6 @@ export default function BlogList() {
     <Box>
       <PageHeader
         title={`${BLOG_SITES.find((s) => s.value === site)?.label} Blogs`}
-        subtitle={`${filteredBlogs.length} posts · ${allTimeViews.toLocaleString()} views all time`}
         actions={
           <Button
             variant="contained"

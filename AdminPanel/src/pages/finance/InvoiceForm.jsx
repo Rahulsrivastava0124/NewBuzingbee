@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
+import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
@@ -55,6 +56,15 @@ export default function InvoiceForm() {
     };
   });
 
+  const [services, setServices] = useState([]);
+  useEffect(() => {
+    // the list is a help, not a must: invoices still work if it fails to load
+    financeAPI.services
+      .list()
+      .then((d) => setServices(d.services || []))
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     financeAPI.clients
       .getAll()
@@ -97,11 +107,9 @@ export default function InvoiceForm() {
   }, [form.items, form.discount, form.taxRate]);
 
   const setField = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const setItem = (idx, k, v) =>
-    setForm({
-      ...form,
-      items: form.items.map((it, i) => (i === idx ? { ...it, [k]: v } : it)),
-    });
+  const setItemFields = (idx, patch) =>
+    setForm((f) => ({ ...f, items: f.items.map((it, i) => (i === idx ? { ...it, ...patch } : it)) }));
+  const setItem = (idx, k, v) => setItemFields(idx, { [k]: v });
 
   const submit = async (e, status) => {
     e?.preventDefault();
@@ -173,10 +181,39 @@ export default function InvoiceForm() {
           {form.items.map((it, idx) => (
             <Grid container spacing={1.5} key={idx} sx={{ alignItems: "center" }}>
               <Grid size={{ xs: 12, sm: 5 }}>
-                <TextField
-                  placeholder="Service / item"
-                  value={it.description}
-                  onChange={(e) => setItem(idx, "description", e.target.value)}
+                {/* pick from the services master list (fills the rate) or type anything */}
+                <Autocomplete
+                  freeSolo
+                  options={services}
+                  getOptionLabel={(o) => (typeof o === "string" ? o : o.name)}
+                  inputValue={it.description}
+                  onInputChange={(_, v, reason) => reason !== "reset" && setItem(idx, "description", v)}
+                  onChange={(_, o) => {
+                    if (o && typeof o === "object") setItemFields(idx, { description: o.name, rate: o.rate });
+                  }}
+                  filterOptions={(opts, { inputValue }) => {
+                    const q = inputValue.trim().toLowerCase();
+                    return q ? opts.filter((o) => `${o.name} ${o.description}`.toLowerCase().includes(q)) : opts;
+                  }}
+                  renderOption={({ key, ...props }, o) => (
+                    <Box component="li" key={key} {...props} sx={{ display: "flex", gap: 2, justifyContent: "space-between" }}>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography sx={{ fontSize: 14, fontWeight: 500 }}>{o.name}</Typography>
+                        {o.description && (
+                          <Typography variant="caption" color="text.secondary" noWrap component="div">
+                            {o.description}
+                          </Typography>
+                        )}
+                      </Box>
+                      <Typography sx={{ fontSize: 13, color: "text.secondary", whiteSpace: "nowrap" }}>
+                        {money(o.rate)}
+                        {o.unit ? ` ${o.unit}` : ""}
+                      </Typography>
+                    </Box>
+                  )}
+                  renderInput={(params) => (
+                    <TextField {...params} placeholder={services.length ? "Pick a service or type" : "Service / item"} />
+                  )}
                 />
               </Grid>
               <Grid size={{ xs: 4, sm: 2 }}>

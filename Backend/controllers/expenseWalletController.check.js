@@ -2,7 +2,7 @@
 const assert = require("assert");
 const ExpensePayout = require("../models/ExpensePayout");
 const Expense = require("../models/Expense");
-const { walletSummary, ledgerForPayout } = require("./expenseWalletController");
+const { walletSummary, ledgerForPayout, ownLedgerRows } = require("./expenseWalletController");
 const { hitsCompanyWallet, canChange } = require("./expenseController");
 
 // Balance = paid - spent: negative means the company owes the person
@@ -18,6 +18,20 @@ assert.strictEqual(entry.amount, 2000);
 assert.strictEqual(entry.refType, "payout");
 assert.strictEqual(String(entry.refId), String(payout._id));
 assert.match(entry.description, /Rahul Kumar/);
+
+// Own wallet ledger: payouts in, own expenses out, oldest first with running balance
+{
+  const rows = ownLedgerRows(
+    [{ _id: "p1", amount: 1000, paidAt: new Date("2026-03-01"), note: "" }],
+    [
+      { _id: "e1", title: "Train", vendor: "IRCTC", category: "travel", amount: 400, spentAt: new Date("2026-02-01") },
+      { _id: "e2", title: "Lunch", category: "food", amount: 250.5, spentAt: new Date("2026-03-05") },
+    ],
+  );
+  assert.deepStrictEqual(rows.map((r) => [r.type, r.balanceAfter]), [["debit", -400], ["credit", 600], ["debit", 349.5]]);
+  assert.strictEqual(rows[0].description, "Train (IRCTC)");
+  assert.strictEqual(rows[1].refType, "payout");
+}
 
 // Only approved company expenses come out of the company wallet
 const admin = "6accce58a1c5368f1a629acd";

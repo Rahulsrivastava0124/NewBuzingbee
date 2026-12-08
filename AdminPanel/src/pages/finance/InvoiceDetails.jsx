@@ -20,7 +20,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { financeAPI, settingsAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState } from "../../components/common";
+import { LoadingState, stackOnPhone } from "../../components/common";
 import { Modal, StatusBadge } from "./shared";
 import {
   PAYMENT_METHODS,
@@ -419,15 +419,21 @@ export default function InvoiceDetails() {
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
             BILL TO
           </Typography>
-          <Typography sx={{ fontWeight: 600 }}>{c.name}</Typography>
-          {c.company && <Typography>{c.company}</Typography>}
+          {/* billing name (or company) is the party billed; the contact goes under it */}
+          <Typography sx={{ fontWeight: 600 }}>{c.billingName || c.company || c.name}</Typography>
+          {(c.billingName || c.company) && <Typography>Attn: {c.name}</Typography>}
           {c.address && <Typography>{c.address}</Typography>}
+          {(c.city || c.state || c.pincode) && (
+            <Typography>{[c.city, [c.state, c.pincode].filter(Boolean).join(" ")].filter(Boolean).join(", ")}</Typography>
+          )}
           {c.email && <Typography>{c.email}</Typography>}
-          {c.gstin && <Typography>GSTIN: {c.gstin}</Typography>}
+          {(c.gstin || c.pan) && (
+            <Typography>{[c.gstin && `GSTIN: ${c.gstin}`, c.pan && `PAN: ${c.pan}`].filter(Boolean).join(" · ")}</Typography>
+          )}
         </Box>
 
         <TableContainer>
-          <Table size="small">
+          <Table size="small" sx={stackOnPhone}>
             <TableHead>
               <TableRow>
                 <TableCell>Description</TableCell>
@@ -439,10 +445,10 @@ export default function InvoiceDetails() {
             <TableBody>
               {invoice.items.map((it, i) => (
                 <TableRow key={i}>
-                  <TableCell>{it.description}</TableCell>
-                  <TableCell align="right">{it.quantity}</TableCell>
-                  <TableCell align="right">{money(it.rate)}</TableCell>
-                  <TableCell align="right">{money(it.amount)}</TableCell>
+                  <TableCell data-primary>{it.description}</TableCell>
+                  <TableCell data-label="Qty" align="right">{it.quantity}</TableCell>
+                  <TableCell data-label="Rate" align="right">{money(it.rate)}</TableCell>
+                  <TableCell data-label="Amount" align="right">{money(it.amount)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -475,7 +481,7 @@ export default function InvoiceDetails() {
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
               PAYMENT HISTORY
             </Typography>
-            <Table size="small">
+            <Table size="small" sx={stackOnPhone}>
               <TableHead>
                 <TableRow>
                   <TableCell>Date</TableCell>
@@ -487,10 +493,10 @@ export default function InvoiceDetails() {
               <TableBody>
                 {payments.map((p) => (
                   <TableRow key={p._id}>
-                    <TableCell>{fmtDate(p.paidAt)}</TableCell>
-                    <TableCell>{methodLabel(p.method)}</TableCell>
-                    <TableCell>{p.reference || "—"}</TableCell>
-                    <TableCell align="right">{money(p.amount)}</TableCell>
+                    <TableCell data-primary>{fmtDate(p.paidAt)}</TableCell>
+                    <TableCell data-label="Method">{methodLabel(p.method)}</TableCell>
+                    <TableCell data-label="Reference">{p.reference || "—"}</TableCell>
+                    <TableCell data-label="Amount" align="right">{money(p.amount)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -615,7 +621,7 @@ export default function InvoiceDetails() {
           Invoice ledger
         </Typography>
         <TableContainer>
-          <Table size="small">
+          <Table size="small" sx={stackOnPhone}>
             <TableHead>
               <TableRow>
                 <TableCell>Date</TableCell>
@@ -628,16 +634,17 @@ export default function InvoiceDetails() {
             <TableBody>
               {ledgerRows.map((row, i) => (
                 <TableRow key={i}>
-                  <TableCell>{fmtDate(row.date)}</TableCell>
-                  <TableCell>{row.label}</TableCell>
-                  <TableCell align="right">{row.debit ? money(row.debit) : "—"}</TableCell>
+                  <TableCell data-primary>{fmtDate(row.date)}</TableCell>
+                  <TableCell data-label="Particulars">{row.label}</TableCell>
+                  <TableCell data-label="Debit" align="right">{row.debit ? money(row.debit) : "—"}</TableCell>
                   <TableCell
+                    data-label="Credit"
                     align="right"
                     sx={row.credit ? { color: "success.main", fontWeight: 600 } : undefined}
                   >
                     {row.credit ? money(row.credit) : "—"}
                   </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 600 }}>
+                  <TableCell data-label="Balance" align="right" sx={{ fontWeight: 600 }}>
                     {money(row.balance)}
                   </TableCell>
                 </TableRow>
@@ -657,7 +664,7 @@ export default function InvoiceDetails() {
           </Typography>
         ) : (
           <TableContainer>
-            <Table size="small">
+            <Table size="small" sx={stackOnPhone}>
               <TableHead>
                 <TableRow>
                   <TableCell>Date</TableCell>
@@ -671,14 +678,14 @@ export default function InvoiceDetails() {
               <TableBody>
                 {payments.map((p) => (
                   <TableRow key={p._id}>
-                    <TableCell>{fmtDate(p.paidAt)}</TableCell>
-                    <TableCell>{methodLabel(p.method)}</TableCell>
-                    <TableCell>{p.reference || "—"}</TableCell>
-                    <TableCell>{p.note || "—"}</TableCell>
-                    <TableCell align="right" sx={{ color: "success.main", fontWeight: 600 }}>
+                    <TableCell data-primary>{fmtDate(p.paidAt)}</TableCell>
+                    <TableCell data-label="Method">{methodLabel(p.method)}</TableCell>
+                    <TableCell data-label="Reference">{p.reference || "—"}</TableCell>
+                    <TableCell data-label="Note">{p.note || "—"}</TableCell>
+                    <TableCell data-label="Amount" align="right" sx={{ color: "success.main", fontWeight: 600 }}>
                       {money(p.amount)}
                     </TableCell>
-                    <TableCell align="right">
+                    <TableCell data-label="" align="right">
                       <IconButton
                         size="small"
                         color="error"
