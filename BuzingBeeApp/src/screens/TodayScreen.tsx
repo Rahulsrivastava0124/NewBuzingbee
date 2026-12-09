@@ -1,12 +1,13 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, SectionList, Pressable } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { View, Text, SectionList, Pressable, Animated, PanResponder, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TabProps } from "../navigation";
 import { listLeads, listTasks, ackTask, getProfile } from "../api/mobile";
 import { useCallFlow } from "../useCallFlow";
 import type { Lead, CallTask } from "../types";
 import { Icon, EmptyState, Loader, Avatar } from "../components/ui";
+import TodayStats from "../components/TodayStats";
 import { TEMP_LABEL } from "../components/LeadRow";
 import { colors, tempTone } from "../theme";
 
@@ -24,7 +25,8 @@ const sameDay = (a: Date, b: Date) => dayKey(a) === dayKey(b);
 const weekStartOf = (d: Date) => addDays(startOfDay(d), -d.getDay());
 
 export default function TodayScreen({ navigation }: TabProps<"Today">) {
-  const { call, sheet } = useCallFlow();
+  const { call } = useCallFlow();
+  const qc = useQueryClient();
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: getProfile, staleTime: Infinity });
   const today = startOfDay(new Date());
   const [selected, setSelected] = useState(today);
@@ -80,7 +82,36 @@ export default function TodayScreen({ navigation }: TabProps<"Today">) {
     t.lead && call({ id: t.lead.id, label: t.lead.businessName, phone: t.lead.phone });
   const markDone = (t: CallTask) => ackTask(t.id, "done").then(() => refetchTasks(), () => {});
 
-  const shiftWeek = (n: number) => setWeekStart((w) => addDays(w, n * 7));
+  // Next/previous week, keeping the same weekday selected so the heading matches the strip.
+  const shiftWeek = (n: number) => {
+    setWeekStart((w) => addDays(w, n * 7));
+    setSelected((d) => addDays(d, n * 7));
+  };
+
+  // Swipe the week strip: left = next week, right = previous. The strip follows
+  // the finger, slides out, and the new week slides in from the other side.
+  const { width } = useWindowDimensions();
+  const slide = useRef(new Animated.Value(0)).current;
+  const swipe = useRef(
+    PanResponder.create({
+      // Only a mostly-sideways drag: taps still pick a day, vertical drags scroll the list.
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderMove: (_e, g) => slide.setValue(g.dx),
+      onPanResponderRelease: (_e, g) => {
+        const dir = g.dx < -60 || g.vx < -0.5 ? 1 : g.dx > 60 || g.vx > 0.5 ? -1 : 0;
+        if (!dir) {
+          Animated.spring(slide, { toValue: 0, useNativeDriver: true }).start();
+          return;
+        }
+        Animated.timing(slide, { toValue: -dir * width, duration: 140, useNativeDriver: true }).start(() => {
+          shiftWeek(dir);
+          slide.setValue(dir * width);
+          Animated.timing(slide, { toValue: 0, duration: 160, useNativeDriver: true }).start();
+        });
+      },
+      onPanResponderTerminate: () => Animated.spring(slide, { toValue: 0, useNativeDriver: true }).start(),
+    }),
+  ).current;
   const goToday = () => {
     setSelected(today);
     setWeekStart(weekStartOf(today));
@@ -108,23 +139,9 @@ export default function TodayScreen({ navigation }: TabProps<"Today">) {
 
   const header = (
     <View className="pb-2">
-      {/* Month, week arrows, profile */}
+      {/* Month, profile */}
       <View className="flex-row items-center pt-3">
         <Text className="flex-1 text-[15px] font-semibold text-muted">{monthLabel}</Text>
-        <Pressable
-          onPress={() => shiftWeek(-1)}
-          accessibilityLabel="Previous week"
-          className="h-9 w-9 items-center justify-center rounded-full active:bg-hair"
-        >
-          <Icon name="chevron-left" size={20} color={colors.text} />
-        </Pressable>
-        <Pressable
-          onPress={() => shiftWeek(1)}
-          accessibilityLabel="Next week"
-          className="h-9 w-9 items-center justify-center rounded-full active:bg-hair"
-        >
-          <Icon name="chevron-right" size={20} color={colors.text} />
-        </Pressable>
         <Pressable
           onPress={() => navigation.navigate("Profile")}
           hitSlop={8}
@@ -148,34 +165,43 @@ export default function TodayScreen({ navigation }: TabProps<"Today">) {
         )}
       </View>
 
-      {/* Week strip: tap a day; a dot marks days with follow-ups */}
-      <View className="mt-5 flex-row gap-1.5">
-        {week.map((d, i) => {
-          const isSel = sameDay(d, selected);
-          const isNow = sameDay(d, today);
-          const busy = (perDay.get(dayKey(d)) ?? 0) > 0;
-          return (
-            <Pressable
-              key={i}
-              onPress={() => setSelected(d)}
-              accessibilityLabel={`Follow-ups on ${d.toDateString()}`}
-              className={`aspect-square flex-1 items-center justify-center rounded-xl ${
-                isSel ? "bg-ink" : isNow ? "bg-brand-tint" : "active:bg-hair"
-              }`}
-            >
-              <Text className={`text-[11px] ${isSel ? "text-white/60" : "text-faint"}`}>{DAYS[i]}</Text>
-              <Text
-                className={`mt-0.5 text-[16px] font-bold ${
-                  isSel ? "text-white" : isNow ? "text-brand-dark" : "text-ink"
+      {/* Week strip: tap a day, swipe for another week; a dot marks days with follow-ups */}
+      <Animated.View
+        {...swipe.panHandlers}
+        accessibilityHint="Swipe left or right for another week"
+        style={{ transform: [{ translateX: slide }] }}
+      >
+        <View className="mt-5 flex-row gap-1.5">
+          {week.map((d, i) => {
+            const isSel = sameDay(d, selected);
+            const isNow = sameDay(d, today);
+            const busy = (perDay.get(dayKey(d)) ?? 0) > 0;
+            return (
+              <Pressable
+                key={i}
+                onPress={() => setSelected(d)}
+                accessibilityLabel={`Follow-ups on ${d.toDateString()}`}
+                className={`aspect-square flex-1 items-center justify-center rounded-xl ${
+                  isSel ? "bg-ink" : isNow ? "bg-brand-tint" : "active:bg-hair"
                 }`}
               >
-                {d.getDate()}
-              </Text>
-              <View className={`mt-0.5 h-1 w-1 rounded-full ${busy ? (isSel ? "bg-white" : "bg-brand") : ""}`} />
-            </Pressable>
-          );
-        })}
-      </View>
+                <Text className={`text-[11px] ${isSel ? "text-white/60" : "text-faint"}`}>{DAYS[i]}</Text>
+                <Text
+                  className={`mt-0.5 text-[16px] font-bold ${
+                    isSel ? "text-white" : isNow ? "text-brand-dark" : "text-ink"
+                  }`}
+                >
+                  {d.getDate()}
+                </Text>
+                <View className={`mt-0.5 h-1 w-1 rounded-full ${busy ? (isSel ? "bg-white" : "bg-brand") : ""}`} />
+              </Pressable>
+            );
+          })}
+        </View>
+      </Animated.View>
+
+      {/* Today's numbers: call minutes gauge, calling, follow-ups, incentive */}
+      <TodayStats />
 
       {isToday && tasks.length > 0 && (
         <View className="mt-7">
@@ -224,6 +250,7 @@ export default function TodayScreen({ navigation }: TabProps<"Today">) {
         onRefresh={() => {
           due.refetch();
           weekQuery.refetch();
+          qc.invalidateQueries({ queryKey: ["my-stats"] });
           refetchTasks();
         }}
         refreshing={due.isRefetching || weekQuery.isRefetching}
@@ -243,7 +270,6 @@ export default function TodayScreen({ navigation }: TabProps<"Today">) {
           )
         }
       />
-      {sheet}
     </SafeAreaView>
   );
 }

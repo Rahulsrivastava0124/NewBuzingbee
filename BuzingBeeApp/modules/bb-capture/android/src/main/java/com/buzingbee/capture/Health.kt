@@ -10,8 +10,11 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import androidx.core.content.ContextCompat
+import android.telecom.TelecomManager
+import android.telephony.SubscriptionManager
 import org.json.JSONObject
+import org.json.JSONArray
+import androidx.core.content.ContextCompat
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -40,6 +43,7 @@ object Health {
         )
         .put("location", hasLocation(ctx))
         .put("backgroundLocation", hasBackgroundLocation(ctx))
+        .put("microphone", granted(ctx, Manifest.permission.RECORD_AUDIO))
 
     private fun hasLocation(ctx: Context) =
         granted(ctx, Manifest.permission.ACCESS_FINE_LOCATION) ||
@@ -50,6 +54,46 @@ object Health {
     private fun hasBackgroundLocation(ctx: Context) =
         hasLocation(ctx) &&
             (Build.VERSION.SDK_INT < 29 || granted(ctx, Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+
+    /** This phone's SIM numbers. Empty when the SIM card doesn't carry its own
+     *  number (common in India) or READ_PHONE_NUMBERS isn't granted. */
+    @SuppressLint("MissingPermission")
+    fun phoneNumbers(ctx: Context): List<String> {
+        val perm = if (Build.VERSION.SDK_INT >= 26) Manifest.permission.READ_PHONE_NUMBERS else Manifest.permission.READ_PHONE_STATE
+        if (!granted(ctx, perm) || !granted(ctx, Manifest.permission.READ_PHONE_STATE)) return emptyList()
+        return try {
+            val sm = ctx.getSystemService(SubscriptionManager::class.java) ?: return emptyList()
+            sm.activeSubscriptionInfoList.orEmpty().mapNotNull { info ->
+                val n = if (Build.VERSION.SDK_INT >= 33) sm.getPhoneNumber(info.subscriptionId)
+                else @Suppress("DEPRECATION") info.number
+                n?.trim()?.takeIf { it.isNotEmpty() }
+            }.distinct()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    /** The phone's SIMs as the call log names them (PHONE_ACCOUNT_ID), so a
+     *  manager can allot one SIM to a telecaller. */
+    @SuppressLint("MissingPermission")
+    fun sims(ctx: Context): JSONArray {
+        val out = JSONArray()
+        if (!granted(ctx, Manifest.permission.READ_PHONE_STATE)) return out
+        try {
+            val tm = ctx.getSystemService(TelecomManager::class.java) ?: return out
+            for (h in tm.callCapablePhoneAccounts) {
+                val acct = tm.getPhoneAccount(h)
+                out.put(
+                    JSONObject()
+                        .put("id", h.id)
+                        .put("label", acct?.label?.toString() ?: "")
+                        .put("number", acct?.address?.schemeSpecificPart ?: ""),
+                )
+            }
+        } catch (_: Exception) {
+        }
+        return out
+    }
 
     /** The name set on the phone (Settings > About phone), else the model. */
     fun deviceName(ctx: Context): String =
@@ -105,6 +149,10 @@ object Health {
             .put("place", place(ctx, loc))
     }
 
+    /** BuzingBee records calls itself: its accessibility service is on and it may use the mic. */
+    fun inAppRecorderOn(ctx: Context): Boolean =
+        CallRecorderService.isEnabled(ctx) && granted(ctx, Manifest.permission.RECORD_AUDIO)
+
     /** True when battery optimisation is off for us, so the sync service isn't killed. */
     fun batteryExempt(ctx: Context): Boolean {
         val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -128,10 +176,13 @@ object Health {
             .put("lastCallAt", if (lastCall > 0) Iso.format(lastCall) else JSONObject.NULL)
             .put("lastRecordingAt", if (lastRec > 0) Iso.format(lastRec) else JSONObject.NULL)
             .put("permissions", permissions(ctx))
-            .put("recorderConfigured", RecordingFinder.isConfigured)
+            .put("recorderConfigured", RecordingFinder.recorderActive(ctx))
+            .put("inAppRecorder", inAppRecorderOn(ctx))
             .put("batteryExempt", batteryExempt(ctx))
             .put("appVersion", appVersion(ctx))
             .put("deviceName", deviceName(ctx))
+            .put("phoneNumbers", JSONArray(phoneNumbers(ctx)))
+            .put("sims", sims(ctx))
             .put("location", locationJson(ctx))
     }
 }

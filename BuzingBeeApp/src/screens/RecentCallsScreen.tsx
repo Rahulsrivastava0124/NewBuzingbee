@@ -1,12 +1,14 @@
-import React from "react";
+import React, { useCallback, useState } from "react";
 import { View, Text, SectionList, Pressable, Alert } from "react-native";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useFocusEffect } from "@react-navigation/native";
 import type { TabProps } from "../navigation";
 import { listCalls, convertCallToLead } from "../api/mobile";
 import type { CallRow } from "../types";
 import { EmptyState, Loader, Icon } from "../components/ui";
 import { colors } from "../theme";
 import { callSummary } from "../callResult";
+import { BBCapture } from "../capture/BBCapture";
 
 type Props = TabProps<"Calls">;
 
@@ -25,7 +27,7 @@ const dayTitle = (iso: string) => {
 
 export default function RecentCallsScreen({ navigation }: Props) {
   const qc = useQueryClient();
-  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage, refetch, isRefetching } =
+  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery({
       queryKey: ["calls"],
       initialPageParam: undefined as string | undefined,
@@ -34,6 +36,25 @@ export default function RecentCallsScreen({ navigation }: Props) {
     });
 
   const calls: CallRow[] = data?.pages.flatMap((p) => p.calls) ?? [];
+
+  // Send this phone's new calls first, then reload the list. Otherwise a call
+  // only shows up after the background sync, up to 15 minutes later.
+  const [syncing, setSyncing] = useState(false);
+  const syncAndReload = useCallback(async () => {
+    setSyncing(true);
+    try {
+      await BBCapture.syncNow();
+    } catch {
+      // Offline or not set up: still show what the server has.
+    }
+    await qc.invalidateQueries({ queryKey: ["calls"] });
+    setSyncing(false);
+  }, [qc]);
+  useFocusEffect(
+    useCallback(() => {
+      syncAndReload();
+    }, [syncAndReload]),
+  );
 
   // Newest first from the API, so consecutive calls share a day.
   const sections: { title: string; data: CallRow[] }[] = [];
@@ -79,13 +100,13 @@ export default function RecentCallsScreen({ navigation }: Props) {
       )}
       onEndReached={() => hasNextPage && fetchNextPage()}
       onEndReachedThreshold={0.4}
-      onRefresh={refetch}
-      refreshing={isRefetching}
+      onRefresh={syncAndReload}
+      refreshing={syncing}
       ListEmptyComponent={
         <EmptyState
           icon="phone"
           title="No calls yet"
-          subtitle="Calls made or received on this phone show up here after the next sync."
+          subtitle="Calls made or received on this phone in the last 30 days show up here. Pull down to check again."
         />
       }
       ListFooterComponent={isFetchingNextPage ? <Loader /> : undefined}

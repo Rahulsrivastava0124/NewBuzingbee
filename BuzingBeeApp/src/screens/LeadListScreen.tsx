@@ -14,7 +14,7 @@ type Props = TabProps<"Leads">;
 export default function LeadListScreen({ navigation }: Props) {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState(""); // debounced
-  const { call, sheet } = useCallFlow();
+  const { call } = useCallFlow();
   // Managers can switch between their own leads and everyone's; team members
   // only ever have their own (the server enforces that too).
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: getProfile, staleTime: Infinity });
@@ -122,7 +122,6 @@ export default function LeadListScreen({ navigation }: Props) {
         }
         ListFooterComponent={isFetchingNextPage ? <Loader /> : undefined}
       />
-      {sheet}
     </View>
   );
 }

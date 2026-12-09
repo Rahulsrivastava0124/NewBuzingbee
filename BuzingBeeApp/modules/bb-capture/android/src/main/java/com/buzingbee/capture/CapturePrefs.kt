@@ -20,6 +20,9 @@ object CapturePrefs {
     private const val KEY_UPLOADED = "uploadedSourceIds"
     private const val KEY_QUARANTINED = "quarantinedCount"
     private const val KEY_LAST_RECORDING = "lastRecordingMs"
+    private const val KEY_PENDING_RECORDINGS = "pendingRecordings"
+    private const val KEY_APP_CALLS = "appCalls"
+    private const val APP_CALL_KEEP_MS = 7L * 24 * 3600 * 1000
 
     private fun prefs(ctx: Context) =
         ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -64,6 +67,13 @@ object CapturePrefs {
         if (ms > lastRecordingAt(ctx)) prefs(ctx).edit().putLong(KEY_LAST_RECORDING, ms).apply()
     }
 
+    /** Calls whose recording file wasn't found yet (PendingRecording lines). */
+    fun pendingRecordings(ctx: Context): Set<String> =
+        prefs(ctx).getStringSet(KEY_PENDING_RECORDINGS, emptySet())?.toSet() ?: emptySet()
+    fun setPendingRecordings(ctx: Context, entries: Set<String>) {
+        prefs(ctx).edit().putStringSet(KEY_PENDING_RECORDINGS, HashSet(entries)).apply()
+    }
+
     fun quarantined(ctx: Context): Int = prefs(ctx).getInt(KEY_QUARANTINED, 0)
     fun bumpQuarantined(ctx: Context) {
         prefs(ctx).edit().putInt(KEY_QUARANTINED, quarantined(ctx) + 1).apply()
@@ -71,5 +81,29 @@ object CapturePrefs {
 
     fun clear(ctx: Context) {
         prefs(ctx).edit().clear().apply()
+    }
+
+    // Calls placed from the BuzingBee app ("last10|epochMs"), so the server can
+    // tell them from calls dialled outside the app.
+    private fun last10(phone: String) = phone.filter { it.isDigit() }.takeLast(10)
+
+    fun markAppCall(ctx: Context, phone: String) {
+        val now = System.currentTimeMillis()
+        val keep = (prefs(ctx).getStringSet(KEY_APP_CALLS, emptySet()) ?: emptySet())
+            .filter { (it.substringAfter('|').toLongOrNull() ?: 0L) > now - APP_CALL_KEEP_MS }
+            .toMutableSet()
+        keep.add("${last10(phone)}|$now")
+        prefs(ctx).edit().putStringSet(KEY_APP_CALLS, keep).apply()
+    }
+
+    /** An outgoing call to this number that started within 2 min of the app placing it. */
+    fun isAppCall(ctx: Context, phone: String, direction: String, startedAtMs: Long): Boolean {
+        if (direction != "outbound") return false
+        val digits = last10(phone)
+        if (digits.isEmpty()) return false
+        return (prefs(ctx).getStringSet(KEY_APP_CALLS, emptySet()) ?: emptySet()).any {
+            it.substringBefore('|') == digits &&
+                kotlin.math.abs(startedAtMs - (it.substringAfter('|').toLongOrNull() ?: 0L)) < 120_000
+        }
     }
 }

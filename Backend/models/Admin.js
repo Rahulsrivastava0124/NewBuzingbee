@@ -51,6 +51,22 @@ const adminSchema = new mongoose.Schema(
       bankIfsc: { type: String, trim: true, uppercase: true, default: "" },
       upiId: { type: String, trim: true, lowercase: true, default: "" },
     },
+    // Telecaller setup (set on the Telecallers page). Lead calls only count from
+    // the allotted phone and SIM; calls from any other phone/SIM are rejected.
+    telecaller: {
+      enabled: { type: Boolean, default: false },
+      salary: { type: Number, min: 0, default: 0 }, // per month, ₹
+      incentivePct: { type: Number, min: 0, max: 100, default: 0 }, // % of won deal value
+      device: { type: mongoose.Schema.Types.ObjectId, ref: "Device", default: null },
+      simId: { type: String, trim: true, default: "" }, // the phone's SIM (call-log phone account id)
+      appCallsOnly: { type: Boolean, default: false }, // only calls placed from the BuzingBee app are kept
+      empId: { type: String, trim: true, default: "" }, // "EMP001", given when they become a telecaller
+      designation: { type: String, trim: true, default: "" },
+      joinedOn: { type: Date, default: null },
+      salaryDay: { type: Number, min: 1, max: 28, default: 1 }, // last month's slip is made on this day
+      paidLeaves: { type: Number, min: 0, max: 31, default: 0 }, // free leave days per month
+      weekOffs: { type: [Number], default: [0] }, // weekly days off, 0 = Sunday … 6 = Saturday
+    },
     // Sign-ins issued before this are rejected (sign-in is by WhatsApp or email
     // code only; there are no passwords). Name kept for existing records.
     passwordChangedAt: { type: Date, default: null },

@@ -6,29 +6,9 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { PhoneIncoming, PhoneMissed, PhoneOutgoing, Play, Smartphone } from "lucide-react";
 import { mobileAPI } from "../../services/api";
-import { fmtDateTime } from "./labels";
+import { CALL_RESULTS as RESULT, callDetail as detail, fmtDateTime } from "./labels";
 
 const ICONS = { outbound: PhoneOutgoing, inbound: PhoneIncoming, missed: PhoneMissed };
-
-// What happened on the call, detected by the server from the phone's call log.
-// Android can't tell a declined outgoing call from one that rang out, so both
-// are "Not answered".
-const RESULT = {
-  connected: { label: "Connected", color: "#15803d" },
-  "not-answered": { label: "Not answered", color: "#b45309" },
-  missed: { label: "Missed", color: "#b91c1c" },
-  rejected: { label: "Declined", color: "#b91c1c" },
-  blocked: { label: "Blocked", color: "#64748b" },
-};
-const detail = (c) => {
-  if (c.result === "rejected") return "incoming call, rejected on the phone";
-  if (c.result === "connected" || !c.result) {
-    return `${c.direction === "inbound" ? "incoming" : "outgoing"}, ${duration(c.durationSec)}`;
-  }
-  return c.direction === "outbound" ? "outgoing call" : "incoming call";
-};
-
-const duration = (sec = 0) => (sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${sec % 60}s`);
 
 // SIM calls captured by the field app for this lead, with recording playback.
 // Hidden until the app has synced at least one call for the lead.

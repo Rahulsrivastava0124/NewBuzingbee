@@ -34,6 +34,7 @@ export async function ensureDeviceRegistered({ signedIn = false } = {}): Promise
   const deviceId = await getOrCreateDeviceId();
   const res = await registerDevice({
     deviceId,
+    hardwareId: BBCapture.hardwareId(),
     signedIn,
     model: (Platform.constants as { Model?: string }).Model || Platform.OS,
     osVersion: String(Platform.Version),
@@ -64,6 +65,8 @@ export async function requestAllPermissions(): Promise<void> {
       P.READ_PHONE_STATE,
       v >= 33 ? P.READ_MEDIA_AUDIO : P.READ_EXTERNAL_STORAGE,
       P.CALL_PHONE,
+      P.RECORD_AUDIO, // in-app call recording
+      P.READ_PHONE_NUMBERS, // this phone's SIM number, for the manager
       ...(v >= 33 ? [P.POST_NOTIFICATIONS] : []),
       P.ACCESS_FINE_LOCATION,
       P.ACCESS_COARSE_LOCATION,

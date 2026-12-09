@@ -54,6 +54,25 @@ export const toInputDateTime = (d) => {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 
+// A captured SIM call: what happened, detected by the server from the phone's
+// call log. Android can't tell a declined outgoing call from one that rang out,
+// so both are "Not answered".
+export const CALL_RESULTS = {
+  connected: { label: "Connected", color: "#15803d" },
+  "not-answered": { label: "Not answered", color: "#b45309" },
+  missed: { label: "Missed", color: "#b91c1c" },
+  rejected: { label: "Declined", color: "#b91c1c" },
+  blocked: { label: "Blocked", color: "#64748b" },
+};
+export const callDuration = (sec = 0) => (sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${sec % 60}s`);
+export const callDetail = (c) => {
+  if (c.result === "rejected") return "incoming call, rejected on the phone";
+  if (c.result === "connected" || !c.result) {
+    return `${c.direction === "inbound" ? "incoming" : "outgoing"}, ${callDuration(c.durationSec)}`;
+  }
+  return c.direction === "outbound" ? "outgoing call" : "incoming call";
+};
+
 export const fmtDateTime = (d) =>
   d
     ? new Date(d).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
@@ -83,3 +102,7 @@ export const handoverText = (l, { sources, products }) =>
     `Next Action: ${l.nextAction || "—"}`,
   ].join("\n");
 
+
+// Telecallers: this month in India ("2026-12") and a SIM as "airtel · 98…"
+export const thisMonth = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 7);
+export const simText = (s) => (s ? [s.label || "SIM", s.number].filter(Boolean).join(" · ") : "Any SIM");

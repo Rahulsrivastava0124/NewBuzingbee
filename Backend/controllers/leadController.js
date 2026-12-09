@@ -113,7 +113,9 @@ const getLeads = async (req, res) => {
 
 const getLead = async (req, res) => {
   try {
-    const lead = await findScoped(req)?.populate("owner", "username email phone");
+    const lead = await findScoped(req)
+      ?.populate("owner", "username email phone")
+      .populate("activities.callRecord", "recording"); // timeline calls: their recording, to play
     if (!lead) return notFound(res);
     return res.json({ success: true, lead });
   } catch (error) {

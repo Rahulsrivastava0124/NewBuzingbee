@@ -32,6 +32,9 @@ const Users = lazy(() => import("./pages/Users"));
 const Leads = lazy(() => import("./pages/crm/Leads"));
 const LeadDetail = lazy(() => import("./pages/crm/LeadDetail"));
 const Devices = lazy(() => import("./pages/crm/Devices"));
+const Telecallers = lazy(() => import("./pages/crm/Telecallers"));
+const TelecallerDetail = lazy(() => import("./pages/crm/TelecallerDetail"));
+const DeviceDetail = lazy(() => import("./pages/crm/DeviceDetail"));
 
 function PrivateRoute({ children }) {
   return authHelper.isAuthenticated() ? (
@@ -105,6 +108,9 @@ function App() {
             <Route path="crm/leads" element={<Leads />} />
             <Route path="crm/leads/:id" element={<LeadDetail />} />
             <Route path="crm/devices" element={<Devices />} />
+            <Route path="crm/devices/:id" element={<DeviceDetail />} />
+            <Route path="crm/telecallers" element={<Telecallers />} />
+            <Route path="crm/telecallers/:id" element={<TelecallerDetail />} />
           </Route>
           <Route path="/" element={<RootRedirect />} />
         </Routes>

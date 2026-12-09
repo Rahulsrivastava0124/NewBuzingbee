@@ -29,6 +29,7 @@ import {
   MessagesSquare,
   Phone,
   PhoneOff,
+  Play,
   RefreshCw,
   StickyNote,
   Tag,
@@ -38,7 +39,7 @@ import {
   Briefcase,
   X,
 } from "lucide-react";
-import { leadAPI } from "../../services/api";
+import { leadAPI, mobileAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState } from "../../components/common";
 import { dueLabel, fmtDate, money } from "../finance/format";
@@ -538,6 +539,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                               {a.note}
                             </Typography>
                           )}
+                          {a.callRecord?.recording && <CallRecording recordingId={a.callRecord.recording} />}
                         </Box>
                       </Stack>
                     );
@@ -637,5 +639,27 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
         </DialogActions>
       </Dialog>
     </Drawer>
+  );
+}
+
+// A synced call's recording in the timeline: Play fetches a short-lived link to
+// the file in cloud storage and plays it in place.
+function CallRecording({ recordingId }) {
+  const [src, setSrc] = useState(""); // url | "loading" | "error"
+  const play = async () => {
+    setSrc("loading");
+    try {
+      setSrc((await mobileAPI.recordingUrl(recordingId)).url);
+    } catch {
+      setSrc("error");
+    }
+  };
+  if (src.startsWith("http")) {
+    return <Box component="audio" controls autoPlay src={src} sx={{ width: "100%", height: 36, mt: 0.75, display: "block" }} />;
+  }
+  return (
+    <Button size="small" startIcon={<Play size={14} />} onClick={play} disabled={src === "loading"} sx={{ mt: 0.5, ml: -0.75 }}>
+      {src === "loading" ? "Loading…" : src === "error" ? "Retry recording" : "Play recording"}
+    </Button>
   );
 }
