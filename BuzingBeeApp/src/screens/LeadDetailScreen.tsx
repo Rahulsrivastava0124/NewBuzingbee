@@ -29,7 +29,7 @@ export default function LeadDetailScreen({ route }: Props) {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["lead", id], queryFn: () => getLead(id) });
   const { data: callsData } = useQuery({ queryKey: ["lead-calls", id], queryFn: () => listCalls({ leadId: id, limit: 20 }) });
-  const { call, sheet } = useCallFlow();
+  const { call } = useCallFlow();
   const [note, setNote] = useState("");
 
   const mutation = useMutation({
@@ -196,7 +196,6 @@ export default function LeadDetailScreen({ route }: Props) {
           </View>
         )}
       </ScrollView>
-      {sheet}
     </>
   );
 }

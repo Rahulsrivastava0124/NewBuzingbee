@@ -8,6 +8,7 @@ import { logout } from "../api/auth";
 import { stopCapture } from "../device";
 import { BBCapture } from "../capture/BBCapture";
 import { Avatar, Icon, Loader } from "../components/ui";
+import HrProfile from "../components/HrProfile";
 import { colors } from "../theme";
 
 const ROLE_LABEL = { super: "Super Admin", admin: "Admin", team: "Team Member" } as const;
@@ -59,6 +60,9 @@ export default function ProfileScreen({ navigation }: RootProps<"Profile">) {
           )}
         </View>
       </View>
+
+      {/* Telecallers: emp ID, salary, leaves, salary slips */}
+      <HrProfile />
 
       <Section title="Account">
         <Row label="Mobile" value={me?.phone || "Not added"} />

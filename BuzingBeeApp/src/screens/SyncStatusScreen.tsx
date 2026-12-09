@@ -1,8 +1,8 @@
-import React, { useState } from "react";
-import { View, Text, Alert, ScrollView } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, Alert, ScrollView, AppState, PermissionsAndroid } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { BBCapture, type LedgerStatus } from "../capture/BBCapture";
-import { Button, EmptyState } from "../components/ui";
+import { Button, EmptyState, Icon } from "../components/ui";
 import { colors } from "../theme";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -64,6 +64,8 @@ export default function SyncStatusScreen() {
       </View>
       <Text className="mt-1.5 text-[15px] leading-[21px] text-muted">{detail}</Text>
 
+      <RecordingCard />
+
       <View className="mt-7 overflow-hidden rounded-2xl bg-card">
         <CountRow label="Waiting to upload" value={pending} />
         <CountRow label="Uploaded" value={uploaded} />
@@ -108,6 +110,95 @@ function CountRow({
         </Text>
       </View>
       {note && <Text className="mt-1 text-[13px] leading-[18px] text-muted">{note}</Text>}
+    </View>
+  );
+}
+
+// In-app call recording: the app records calls itself (works with Google's Phone
+// app too) once the microphone is allowed and "BuzingBee call recording" is on
+// in Accessibility settings. Re-checked whenever the app comes back to the front.
+function RecordingCard() {
+  const { data, refetch } = useQuery({ queryKey: ["recorder"], queryFn: () => BBCapture.recorderStatus() });
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => s === "active" && refetch());
+    return () => sub.remove();
+  }, [refetch]);
+  if (!data) return null;
+
+  const allowMic = async () => {
+    const res = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
+    if (res === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) await BBCapture.openAppSettings();
+    refetch();
+  };
+
+  if (data.accessibility && data.microphone) {
+    return (
+      <View className="mt-7 flex-row items-center gap-3 rounded-2xl bg-card px-4 py-3.5">
+        <Icon name="mic" size={20} color={colors.success} />
+        <View className="flex-1">
+          <Text className="text-[15px] font-semibold text-ink">Call recording is on</Text>
+          <Text className="mt-0.5 text-[13px] leading-[18px] text-muted">
+            Calls are recorded from pick-up to hang-up and uploaded after each call.
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View className="mt-7 rounded-2xl bg-card px-4 py-4">
+      <View className="flex-row items-center gap-2">
+        <Icon name="alert-triangle" size={18} color={colors.danger} />
+        <Text className="text-[17px] font-bold text-ink">Turn on call recording</Text>
+      </View>
+      <Text className="mt-1.5 text-[14px] leading-[20px] text-muted">
+        Your manager needs your work calls recorded. This takes two steps, once.
+      </Text>
+
+      <Step done={data.microphone} n={1} title="Allow the microphone">
+        <Button label="Allow microphone" icon="mic" small onPress={allowMic} />
+      </Step>
+
+      <Step done={data.accessibility} n={2} title="Turn on BuzingBee call recording">
+        <Text className="text-[13px] leading-[19px] text-muted">
+          In Accessibility, open "Installed apps" (or "Downloaded apps"), tap "BuzingBee call recording" and turn it on.
+        </Text>
+        <Button
+          label="Open Accessibility settings"
+          icon="chevron-right"
+          small
+          style={{ marginTop: 10 }}
+          onPress={() => BBCapture.openAccessibilitySettings()}
+        />
+        <Text className="mt-3 text-[13px] leading-[19px] text-muted">
+          Switch greyed out? Open App info, tap the ⋮ menu at the top right, choose "Allow restricted settings", then try
+          again.
+        </Text>
+        <Button
+          label="Open App info"
+          variant="secondary"
+          small
+          style={{ marginTop: 10 }}
+          onPress={() => BBCapture.openAppSettings()}
+        />
+      </Step>
+    </View>
+  );
+}
+
+function Step({ done, n, title, children }: { done: boolean; n: number; title: string; children: React.ReactNode }) {
+  return (
+    <View className="mt-4 flex-row gap-3">
+      <View
+        className="h-6 w-6 items-center justify-center rounded-full"
+        style={{ backgroundColor: done ? colors.success : colors.brand }}
+      >
+        {done ? <Icon name="check" size={14} color="#fff" /> : <Text className="text-[12px] font-bold text-white">{n}</Text>}
+      </View>
+      <View className="flex-1">
+        <Text className={`text-[15px] font-semibold ${done ? "text-muted line-through" : "text-ink"}`}>{title}</Text>
+        {!done && <View className="mt-2 items-start">{children}</View>}
+      </View>
     </View>
   );
 }

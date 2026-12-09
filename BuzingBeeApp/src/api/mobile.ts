@@ -5,6 +5,7 @@ import type { Lead, CallRow, CallLogRow, CallTask } from "../types";
 // ---- Devices ----
 export const registerDevice = (body: {
   deviceId: string;
+  hardwareId?: string; // Android ID: the same phone across reinstalls
   model?: string;
   osVersion?: string;
   appVersion?: string;
@@ -99,3 +100,56 @@ export const confirmRecording = (body: { callRecordId: string; key: string }) =>
 
 export const getRecordingUrl = (recordingId: string) =>
   api<{ success: true; url: string; expiresIn: number }>(`/mobile/recordings/${recordingId}/url`);
+
+// ---- My stats + HR profile ----
+export type CallSplit = { inboundSec: number; outboundSec: number; calls: number; unanswered: number };
+export type MyStats = {
+  talk: { todaySec: number; avgSec: number };
+  periods: { today: CallSplit; week: CallSplit; month: CallSplit };
+  calls: { today: number; connected: number; avg: number };
+  followUps: { pending: number; doneToday: number };
+  newLeads: number;
+  incentive: { today: number; month: number; wonToday: number; pct: number } | null;
+};
+export const getMyStats = () => api<{ success: true } & MyStats>("/mobile/me/stats");
+
+export type LeaveStatus = "pending" | "approved" | "rejected";
+export type MyLeave = { id: string; date: string; half: boolean; reason: string; status: LeaveStatus };
+export type Payslip = {
+  id: string;
+  month: string;
+  salary: number;
+  daysInMonth: number;
+  leaveDays: number;
+  paidLeaves: number;
+  unpaidLeaves: number;
+  leaveDeduction: number;
+  incentivePct: number;
+  wonValue: number;
+  incentive: number;
+  net: number;
+  converted: { leadId: string; businessName: string; value: number }[];
+  leaves: { date: string; half: boolean }[];
+  generatedAt: string;
+};
+export type MyProfile = {
+  person: { username: string; email?: string; phone?: string; role: string };
+  telecaller: {
+    empId: string;
+    designation: string;
+    joinedOn: string | null;
+    salary: number;
+    incentivePct: number;
+    paidLeaves: number;
+    salaryDay: number;
+    weekOffs: number[];
+  } | null;
+  month?: { month: string; leaveDays: number; unpaidLeaves: number; leaveDeduction: number; incentive: number; net: number; converted: number };
+  leaves?: MyLeave[];
+  payslips?: Payslip[];
+  company?: { name: string; address: string };
+};
+export const getMyProfile = () => api<{ success: true } & MyProfile>("/mobile/me/profile");
+export const applyLeave = (body: { date: string; half: boolean; reason: string }) =>
+  api<{ success: true; leave: MyLeave }>("/mobile/me/leaves", { method: "POST", body });
+export const cancelLeave = (id: string) => api<{ success: true }>(`/mobile/me/leaves/${id}`, { method: "DELETE" });

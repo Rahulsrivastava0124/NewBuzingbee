@@ -36,7 +36,7 @@ import {
   canUseCrm,
   portalHost,
 } from "../services/api";
-import { Smartphone, Archive, ArrowLeft, CalendarClock, ChevronRight, Home, ListChecks, PhoneCall, Users, BookOpen, HandCoins, Wallet, ChevronDown, Briefcase, Contact, FileText, Inbox, LayoutDashboard, LogOut, Menu, ReceiptText, Search, Settings, ShieldCheck, Target, TrendingUp, UserRound } from "lucide-react";
+import { Smartphone, Headset, Archive, ArrowLeft, CalendarClock, ChevronRight, Home, ListChecks, PhoneCall, Users, BookOpen, HandCoins, Wallet, ChevronDown, Briefcase, Contact, FileText, Inbox, LayoutDashboard, LogOut, Menu, ReceiptText, Search, Settings, ShieldCheck, Target, TrendingUp, UserRound } from "lucide-react";
 import BrandMark from "../components/Brand";
 import CrmRail, { RAIL_WIDTH } from "../components/CrmRail";
 import SiteSwitcher from "../components/SiteSwitcher";
@@ -221,6 +221,12 @@ function Dashboard() {
               icon: <Smartphone />,
               selected: path.startsWith("/dashboard/crm/devices"),
             },
+            {
+              to: "/dashboard/crm/telecallers",
+              label: "Telecallers",
+              icon: <Headset />,
+              selected: path.startsWith("/dashboard/crm/telecallers"),
+            },
           ]
         : []),
     ],
@@ -380,6 +386,7 @@ function Dashboard() {
     }
     if (path.startsWith("/dashboard/crm/leads/")) return ["Sales", "Lead"];
     if (path.startsWith("/dashboard/crm/devices")) return ["Sales", "Field phones"];
+    if (path.startsWith("/dashboard/crm/telecallers")) return ["Sales", "Telecallers"];
     if (path.startsWith("/dashboard/crm")) {
       const views = { today: "Follow-ups", open: "All Leads", upcoming: "Upcoming", closed: "Closed" };
       return ["Sales", (IS_CRM_PORTAL && views[new URLSearchParams(location.search).get("view") || "today"]) || "Leads"];
@@ -409,6 +416,7 @@ function Dashboard() {
     ...(isManager
       ? [
           { to: "/dashboard/crm/devices", label: "Phones", icon: <Smartphone />, selected: path.startsWith("/dashboard/crm/devices") },
+          { to: "/dashboard/crm/telecallers", label: "Telecallers", icon: <Headset />, selected: path.startsWith("/dashboard/crm/telecallers") },
           { to: "/dashboard/settings?tab=fields", label: "Customize", icon: <ListChecks />, selected: path.startsWith("/dashboard/settings") && CRM_TABS.includes(statusTab) },
         ]
       : []),

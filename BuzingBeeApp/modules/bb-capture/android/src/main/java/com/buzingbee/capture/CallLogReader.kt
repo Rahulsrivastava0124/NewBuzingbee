@@ -36,7 +36,8 @@ object CallLogReader {
         val rows = ArrayList<CallRow>()
         val selection = "${CallLog.Calls.DATE} > ?"
         val args = arrayOf(sinceMs.toString())
-        val order = "${CallLog.Calls.DATE} ASC LIMIT $limit"
+        // No "LIMIT" in the sort order: newer Android rejects it there. The loop stops at limit.
+        val order = "${CallLog.Calls.DATE} ASC"
 
         val cursor: Cursor = ctx.contentResolver.query(
             CallLog.Calls.CONTENT_URI, PROJECTION, selection, args, order,
@@ -49,7 +50,7 @@ object CallLogReader {
             val dateIdx = c.getColumnIndexOrThrow(CallLog.Calls.DATE)
             val durIdx = c.getColumnIndexOrThrow(CallLog.Calls.DURATION)
             val simIdx = c.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
-            while (c.moveToNext()) {
+            while (rows.size < limit && c.moveToNext()) {
                 rows.add(
                     CallRow(
                         sourceCallId = c.getLong(idIdx).toString(),
@@ -85,7 +86,7 @@ object CallLogReader {
         else -> "other"
     }
 
-    fun toJson(rows: List<CallRow>): JSONArray {
+    fun toJson(ctx: android.content.Context, rows: List<CallRow>): JSONArray {
         val arr = JSONArray()
         for (r in rows) {
             arr.put(
@@ -96,7 +97,8 @@ object CallLogReader {
                     .put("callType", r.callType)
                     .put("startedAt", Iso.format(r.startedAtMs))
                     .put("durationSec", r.durationSec)
-                    .put("simId", r.simId),
+                    .put("simId", r.simId)
+                    .put("viaApp", CapturePrefs.isAppCall(ctx, r.phone, r.direction, r.startedAtMs)),
             )
         }
         return arr
