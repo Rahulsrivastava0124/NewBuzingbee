@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useState, useEffect } from "react";
-import { View, Text, TextInput, FlatList, Pressable, StyleSheet } from "react-native";
+import { View, Text, TextInput, FlatList, Pressable } from "react-native";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { TabProps } from "../navigation";
 import { listLeads, getProfile } from "../api/mobile";
@@ -7,7 +7,7 @@ import { useCallFlow } from "../useCallFlow";
 import type { Lead } from "../types";
 import { EmptyState, Loader, Icon } from "../components/ui";
 import LeadRow from "../components/LeadRow";
-import { colors, spacing, radius } from "../theme";
+import { colors } from "../theme";
 
 type Props = TabProps<"Leads">;
 
@@ -23,7 +23,7 @@ export default function LeadListScreen({ navigation }: Props) {
   const showAll = isManager && scope === "all";
 
   useEffect(() => {
-    navigation.setOptions({ title: showAll ? "All Leads" : "My Leads" });
+    navigation.setOptions({ title: showAll ? "All leads" : "My leads" });
   }, [navigation, showAll]);
 
   useEffect(() => {
@@ -55,9 +55,11 @@ export default function LeadListScreen({ navigation }: Props) {
     });
   }, [navigation]);
 
-  const renderItem = ({ item }: { item: Lead }) => (
+  const renderItem = ({ item, index }: { item: Lead; index: number }) => (
     <LeadRow
       lead={item}
+      first={index === 0}
+      last={index === leads.length - 1}
       onPress={() => navigation.navigate("LeadDetail", { id: item._id })}
       onCall={() => call({ id: item._id, label: item.businessName, phone: item.phone })}
     />
@@ -66,11 +68,11 @@ export default function LeadListScreen({ navigation }: Props) {
   if (isLoading) return <Loader />;
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.searchWrap}>
+    <View className="flex-1 bg-bg">
+      <View className="mx-5 mt-3 flex-row items-center gap-2 rounded-xl bg-card px-3">
         <Icon name="search" size={18} color={colors.textFaint} />
         <TextInput
-          style={styles.search}
+          className="flex-1 py-3 text-[15px] text-ink"
           placeholder="Search name, phone, lead ID…"
           placeholderTextColor={colors.textFaint}
           value={search}
@@ -81,7 +83,7 @@ export default function LeadListScreen({ navigation }: Props) {
       </View>
 
       {isManager && (
-        <View className="mx-4 mt-3 flex-row rounded-xl bg-hair p-1">
+        <View className="mx-5 mt-3 flex-row rounded-xl bg-hair p-1">
           {(["mine", "all"] as const).map((s) => (
             <Pressable
               key={s}
@@ -101,7 +103,7 @@ export default function LeadListScreen({ navigation }: Props) {
         data={leads}
         keyExtractor={(l) => l._id}
         renderItem={renderItem}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 }}
         onEndReached={() => hasNextPage && fetchNextPage()}
         onEndReachedThreshold={0.4}
         onRefresh={refetch}
@@ -124,21 +126,3 @@ export default function LeadListScreen({ navigation }: Props) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  searchWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    backgroundColor: colors.surface,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  search: { flex: 1, paddingVertical: 12, fontSize: 15, color: colors.text },
-  listContent: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.sm },
-});

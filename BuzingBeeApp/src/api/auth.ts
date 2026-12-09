@@ -1,7 +1,7 @@
 // Auth + token storage. The JWT lives in SecureStore (Android Keystore), not AsyncStorage.
 // Login reuses the existing /api/admin/login endpoint.
 import * as SecureStore from "expo-secure-store";
-import { API_BASE_URL } from "./client";
+import { API_BASE_URL } from "./config";
 import type { Admin } from "../types";
 
 const KEY = "buzingbee.auth";

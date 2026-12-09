@@ -3,10 +3,11 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Grid from "@mui/material/Grid";
+import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { AlertTriangle, CheckCircle2, CircleOff, RefreshCw, Smartphone, WifiOff } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleOff, MapPin, RefreshCw, Smartphone, WifiOff } from "lucide-react";
 import { mobileAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState, PageHeader, StatCard } from "../../components/common";
@@ -93,6 +94,11 @@ export default function Devices() {
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
             {d.owner?.username || "Unknown"}
           </Typography>
+          {d.deviceName && d.deviceName !== d.model && (
+            <Typography variant="body2" color="text.secondary">
+              {d.deviceName}
+            </Typography>
+          )}
           <Typography variant="caption" color="text.secondary">
             {[d.model, d.osVersion && `Android ${d.osVersion}`, d.appVersion && `app ${d.appVersion}`]
               .filter(Boolean)
@@ -130,6 +136,52 @@ export default function Devices() {
       ),
     },
     {
+      key: "lastLoginAt",
+      label: "Last sign-in",
+      value: (d) => (d.lastLoginAt ? new Date(d.lastLoginAt).getTime() : 0),
+      render: (d) => (
+        <Tooltip title={d.lastLoginAt ? fmtDateTime(d.lastLoginAt) : "No sign-in recorded since this was added"}>
+          <span>{ago(d.lastLoginAt)}</span>
+        </Tooltip>
+      ),
+    },
+    {
+      key: "location",
+      label: "Location",
+      value: (d) => (d.location?.at ? new Date(d.location.at).getTime() : 0),
+      render: (d) => {
+        const l = d.location;
+        if (!l) {
+          return (
+            <Typography variant="body2" color="text.secondary">
+              Not shared
+            </Typography>
+          );
+        }
+        const coords = `${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}`;
+        return (
+          <Stack spacing={0.25} sx={{ alignItems: "flex-start" }}>
+            <Link
+              href={`https://www.google.com/maps?q=${l.lat},${l.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              underline="hover"
+              sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, fontWeight: 600 }}
+            >
+              <MapPin size={14} />
+              {l.place || coords}
+            </Link>
+            <Tooltip title={`${fmtDateTime(l.at)} · ${coords}`}>
+              <Typography variant="caption" color="text.secondary">
+                {ago(l.at)}
+                {l.accuracyM != null ? `, within ${l.accuracyM} m` : ""}
+              </Typography>
+            </Tooltip>
+          </Stack>
+        );
+      },
+    },
+    {
       key: "lastRecording",
       label: "Last recording",
       value: (d) => (d.health?.lastRecordingAt ? new Date(d.health.lastRecordingAt).getTime() : 0),
@@ -155,7 +207,7 @@ export default function Devices() {
     <Box>
       <PageHeader
         title="Field phones"
-        subtitle="Phones running the BuzingBee field app, and whether each one is still syncing and recording calls."
+        subtitle="Phones running the BuzingBee field app: who uses each one, where it last checked in, and whether it is still syncing and recording calls."
         actions={
           <Button variant="outlined" startIcon={<RefreshCw size={16} />} onClick={load} disabled={loading}>
             Refresh
@@ -183,7 +235,7 @@ export default function Devices() {
         columns={columns}
         getRowId={(d) => d.id}
         loading={loading}
-        minWidth={820}
+        minWidth={1180}
         empty={{
           icon: <Smartphone />,
           title: "No phones yet",

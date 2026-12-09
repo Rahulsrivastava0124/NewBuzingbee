@@ -1,27 +1,27 @@
 import React, { useState } from "react";
-import { View, Text, ScrollView, Alert, StyleSheet } from "react-native";
+import { View, Text, ScrollView, Alert } from "react-native";
 import type { RootProps } from "../navigation";
 import { acceptRecordingConsent } from "../device";
-import { ScreenView, Button, IconCircle, Icon } from "../components/ui";
-import { colors, spacing, radius, font } from "../theme";
+import { ScreenView, Button } from "../components/ui";
 
 type Props = RootProps<"Consent">;
 
-const POINTS: { icon: React.ComponentProps<typeof Icon>["name"]; title: string; body: string }[] = [
+const POINTS: { title: string; body: string }[] = [
   {
-    icon: "mic",
-    title: "Calls are recorded",
-    body: "Business calls with leads are recorded and uploaded to BuzingBee for your team to review.",
+    title: "Your calls with leads are recorded",
+    body: "Recordings upload to BuzingBee so your team can review them.",
   },
   {
-    icon: "lock",
-    title: "Stored securely",
-    body: "Recordings are used only for sales quality, training and record-keeping.",
+    title: "Recordings stay private",
+    body: "They are used only for sales quality, training and records.",
   },
   {
-    icon: "info",
-    title: "You must inform the other party",
-    body: "By law, tell the person on the call that it is being recorded. By continuing you confirm you will.",
+    title: "Your location is shared",
+    body: "The phone sends its location to your manager with each check-in, about every 15 minutes, while the app runs.",
+  },
+  {
+    title: "Tell the other person",
+    body: "The law requires you to say the call is being recorded. Agreeing here confirms you will.",
   },
 ];
 
@@ -35,7 +35,7 @@ export default function ConsentScreen({ navigation }: Props) {
       await acceptRecordingConsent();
       navigation.reset({ index: 0, routes: [{ name: "Main" }] });
     } catch (e: any) {
-      Alert.alert("Could not save consent", e?.message || "Try again");
+      Alert.alert("Agreement not saved", e?.message || "Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -43,49 +43,30 @@ export default function ConsentScreen({ navigation }: Props) {
 
   return (
     <ScreenView edges={["top", "bottom"]}>
-      <ScrollView contentContainerStyle={styles.wrap}>
-        <View style={styles.header}>
-          <IconCircle name="phone-call" size={64} />
-          <Text style={styles.title}>Call recording consent</Text>
-          <Text style={styles.lead}>Please review how call recording works before you start.</Text>
-        </View>
+      <ScrollView contentContainerClassName="grow px-5 pb-6 pt-10">
+        <Text className="text-[30px] font-extrabold leading-[36px] tracking-tight text-ink">
+          Before your first call
+        </Text>
+        <Text className="mt-2 text-[15px] leading-[22px] text-muted">
+          This app records business calls and shares this phone's location. Read how it works, then agree to continue.
+        </Text>
 
-        <View style={styles.points}>
-          {POINTS.map((p) => (
-            <View key={p.title} style={styles.point}>
-              <IconCircle name={p.icon} size={40} bg={colors.surfaceAlt} fg={colors.brand} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.pointTitle}>{p.title}</Text>
-                <Text style={styles.pointBody}>{p.body}</Text>
-              </View>
+        <View className="mt-7 overflow-hidden rounded-2xl bg-card">
+          {POINTS.map((p, i) => (
+            <View key={p.title} className={`px-4 py-3.5 ${i < POINTS.length - 1 ? "border-b border-hair" : ""}`}>
+              <Text className="text-[15px] font-semibold text-ink">{p.title}</Text>
+              <Text className="mt-0.5 text-[14px] leading-[20px] text-muted">{p.body}</Text>
             </View>
           ))}
         </View>
 
-        <View style={{ flex: 1 }} />
+        <View className="flex-1" />
 
-        <Button label="I understand and agree" icon="check" onPress={accept} loading={busy} />
-        <Text style={styles.fine}>This consent is saved for this device.</Text>
+        <View className="mt-8">
+          <Button label="I agree" onPress={accept} loading={busy} />
+        </View>
+        <Text className="mt-2.5 text-center text-[13px] text-faint">You only need to agree once on this phone.</Text>
       </ScrollView>
     </ScreenView>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { flexGrow: 1, padding: spacing.xl, gap: spacing.xl },
-  header: { alignItems: "center", gap: spacing.sm, marginTop: spacing.lg },
-  title: { ...font.h1, color: colors.text, textAlign: "center", marginTop: spacing.sm },
-  lead: { ...font.body, color: colors.textMuted, textAlign: "center", lineHeight: 21 },
-  points: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    gap: spacing.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  point: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
-  pointTitle: { ...font.bodyStrong, color: colors.text, marginBottom: 3 },
-  pointBody: { ...font.small, color: colors.textMuted, lineHeight: 19 },
-  fine: { ...font.small, color: colors.textFaint, textAlign: "center", marginTop: spacing.sm },
-});

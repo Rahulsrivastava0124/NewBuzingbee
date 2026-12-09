@@ -37,21 +37,24 @@ const currentDevice = (req) => {
 
 const registerDevice = async (req, res) => {
   try {
-    const { deviceId, model, osVersion, appVersion, fcmToken, mdmEnrolled } = req.body || {};
+    const { deviceId, model, osVersion, appVersion, fcmToken, mdmEnrolled, signedIn } = req.body || {};
     if (!String(deviceId || "").trim()) return bad(res, "deviceId is required");
+
+    const now = new Date();
+    const set = {
+      model: model || "",
+      osVersion: osVersion || "",
+      appVersion: appVersion || "",
+      fcmToken: fcmToken || "",
+      mdmEnrolled: Boolean(mdmEnrolled),
+      lastSeenAt: now,
+    };
+    // The app sends signedIn right after an OTP sign-in (not on every start).
+    if (signedIn === true) set.lastLoginAt = now;
 
     const device = await Device.findOneAndUpdate(
       { admin: req.admin.id, deviceId: String(deviceId).trim() },
-      {
-        $set: {
-          model: model || "",
-          osVersion: osVersion || "",
-          appVersion: appVersion || "",
-          fcmToken: fcmToken || "",
-          mdmEnrolled: Boolean(mdmEnrolled),
-          lastSeenAt: new Date(),
-        },
-      },
+      { $set: set },
       { new: true, upsert: true, setDefaultsOnInsert: true },
     );
 
@@ -93,6 +96,25 @@ const when = (v) => {
 };
 const flag = (v) => v === true;
 
+// The phone's last location fix from a heartbeat, or null when missing or junk
+// (the device then keeps its previous location).
+const parseLocation = (v, now = new Date()) => {
+  if (!v || typeof v !== "object") return null;
+  const lat = Number(v.lat);
+  const lng = Number(v.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+  const acc = Number(v.accuracyM);
+  const at = when(v.at);
+  return {
+    lat,
+    lng,
+    accuracyM: Number.isFinite(acc) && acc >= 0 ? Math.round(acc) : null,
+    at: at && at <= now ? at : now, // phone clocks drift; never store a future fix
+    place: typeof v.place === "string" ? v.place.trim().slice(0, 120) : "",
+  };
+};
+
 // The phone's capture service posts this after every sync pass.
 const deviceHeartbeat = async (req, res) => {
   try {
@@ -106,6 +128,9 @@ const deviceHeartbeat = async (req, res) => {
     device.lastHeartbeatAt = new Date();
     device.lastSeenAt = device.lastHeartbeatAt;
     if (typeof b.appVersion === "string") device.appVersion = b.appVersion.slice(0, 40);
+    if (typeof b.deviceName === "string" && b.deviceName.trim()) device.deviceName = b.deviceName.trim().slice(0, 60);
+    const loc = parseLocation(b.location, device.lastHeartbeatAt);
+    if (loc) device.location = loc;
     device.health = {
       lastSyncOk: flag(b.lastSyncOk),
       pending: count(b.pending),
@@ -118,6 +143,8 @@ const deviceHeartbeat = async (req, res) => {
         audio: flag(p.audio),
         callPhone: flag(p.callPhone),
         notifications: flag(p.notifications),
+        location: flag(p.location),
+        backgroundLocation: flag(p.backgroundLocation),
       },
       recorderConfigured: flag(b.recorderConfigured),
       batteryExempt: flag(b.batteryExempt),
@@ -142,6 +169,8 @@ const deviceStatus = (d, now = Date.now()) => {
   const issues = [];
   if (!perms.callLog) issues.push("Call log permission off");
   if (!perms.audio) issues.push("Audio files permission off");
+  if (!perms.location) issues.push("Location permission off");
+  else if (!perms.backgroundLocation) issues.push("Location only while the app is open");
   if (!d.consentRecordingAt) issues.push("Recording consent not given");
   if (!h.recorderConfigured) issues.push("Recorder folder not set");
   if (!h.batteryExempt) issues.push("Battery optimisation on (may stop syncing)");
@@ -170,10 +199,13 @@ const listDevices = async (req, res) => {
         id: String(d._id),
         owner: d.admin ? { id: String(d.admin._id), username: d.admin.username } : null,
         model: d.model,
+        deviceName: d.deviceName || "",
         osVersion: d.osVersion,
         appVersion: d.appVersion,
         lastSeenAt: d.lastSeenAt,
         lastHeartbeatAt: d.lastHeartbeatAt,
+        lastLoginAt: d.lastLoginAt || null,
+        location: d.location || null,
         consentRecordingAt: d.consentRecordingAt,
         revokedAt: d.revokedAt,
         health: d.health || null,
@@ -509,15 +541,18 @@ const syncCallLogs = async (req, res) => {
       const leadId = matchLead(row?.phone);
       if (leadId) matched += 1;
 
+      const direction = CallRecord.DIRECTIONS.includes(row?.direction) ? row.direction : "outbound";
+      const durationSec = Math.max(0, Number(row?.durationSec) || 0);
       const rec = await CallRecord.create({
         admin: req.admin.id,
         device: device._id,
         lead: leadId,
-        direction: CallRecord.DIRECTIONS.includes(row?.direction) ? row.direction : "outbound",
+        direction,
+        result: CallRecord.callResult({ direction, callType: row?.callType, durationSec }),
         phone: String(row?.phone || "").trim(),
         phoneLast10: last10(row?.phone),
         startedAt,
-        durationSec: Math.max(0, Number(row?.durationSec) || 0),
+        durationSec,
         simId: String(row?.simId || "").trim(),
         sourceCallId,
       });
@@ -563,6 +598,7 @@ const getCalls = async (req, res) => {
       phone: c.phone,
       startedAt: c.startedAt,
       durationSec: c.durationSec,
+      result: c.result || CallRecord.callResult(c), // calls synced before results existed
       outcome: c.outcome,
       lead: c.lead ? { id: String(c.lead._id), leadId: c.lead.leadId, businessName: c.lead.businessName } : null,
       recording: c.recording ? { id: String(c.recording._id), ready: true } : null,
@@ -739,5 +775,5 @@ module.exports = {
   confirmRecording,
   getRecordingUrl,
   // exported for tests
-  _internals: { isManager, leadScope, callScope, last10, deviceStatus, followUpRange },
+  _internals: { isManager, leadScope, callScope, last10, deviceStatus, followUpRange, parseLocation },
 };

@@ -11,6 +11,7 @@ data class CallRow(
     val sourceCallId: String,
     val phone: String,
     val direction: String, // "outbound" | "inbound" | "missed"
+    val callType: String, // the call log's own type; the server turns it into a result
     val startedAtMs: Long,
     val durationSec: Int,
     val simId: String,
@@ -54,6 +55,7 @@ object CallLogReader {
                         sourceCallId = c.getLong(idIdx).toString(),
                         phone = c.getString(numIdx) ?: "",
                         direction = directionOf(c.getInt(typeIdx)),
+                        callType = callTypeOf(c.getInt(typeIdx)),
                         startedAtMs = c.getLong(dateIdx),
                         durationSec = c.getInt(durIdx),
                         simId = if (simIdx >= 0) (c.getString(simIdx) ?: "") else "",
@@ -70,6 +72,19 @@ object CallLogReader {
         else -> "inbound" // INCOMING_TYPE and the rest
     }
 
+    /** Android's call type, named. "rejected" = this phone declined an incoming
+     *  call. Android does not record why an outgoing call went unanswered. */
+    private fun callTypeOf(type: Int): String = when (type) {
+        CallLog.Calls.INCOMING_TYPE -> "incoming"
+        CallLog.Calls.OUTGOING_TYPE -> "outgoing"
+        CallLog.Calls.MISSED_TYPE -> "missed"
+        CallLog.Calls.VOICEMAIL_TYPE -> "voicemail"
+        CallLog.Calls.REJECTED_TYPE -> "rejected"
+        CallLog.Calls.BLOCKED_TYPE -> "blocked"
+        CallLog.Calls.ANSWERED_EXTERNALLY_TYPE -> "external"
+        else -> "other"
+    }
+
     fun toJson(rows: List<CallRow>): JSONArray {
         val arr = JSONArray()
         for (r in rows) {
@@ -78,6 +93,7 @@ object CallLogReader {
                     .put("sourceCallId", r.sourceCallId)
                     .put("phone", r.phone)
                     .put("direction", r.direction)
+                    .put("callType", r.callType)
                     .put("startedAt", Iso.format(r.startedAtMs))
                     .put("durationSec", r.durationSec)
                     .put("simId", r.simId),

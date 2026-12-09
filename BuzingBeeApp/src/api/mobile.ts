@@ -10,6 +10,7 @@ export const registerDevice = (body: {
   appVersion?: string;
   fcmToken?: string;
   mdmEnrolled?: boolean;
+  signedIn?: boolean; // true right after an OTP sign-in: sets "last sign-in"
 }) => api<{ success: true; device: { id: string; revoked: boolean; hasConsent: boolean } }>(
   "/mobile/devices/register",
   { method: "POST", body },

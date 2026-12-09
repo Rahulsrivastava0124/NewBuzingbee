@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { View, Text, Alert, StyleSheet, ScrollView } from "react-native";
+import { View, Text, Alert, ScrollView } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { BBCapture, type LedgerStatus } from "../capture/BBCapture";
-import { Card, Button, Badge, IconCircle, EmptyState, Icon } from "../components/ui";
-import { colors, spacing, radius, font } from "../theme";
+import { Button, EmptyState } from "../components/ui";
+import { colors } from "../theme";
 
-type IconName = React.ComponentProps<typeof Icon>["name"];
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // Shows the capture ledger so an agent (or ops) can tell the phone is actually
 // syncing. "Sync now" forces a pass. If capture isn't available (Expo Go / iOS /
@@ -23,7 +23,7 @@ export default function SyncStatusScreen() {
       await BBCapture.syncNow();
       await refetch();
     } catch (e: any) {
-      Alert.alert("Sync failed", e?.message || "Try again");
+      Alert.alert("Sync didn't finish", e?.message || "Check your connection and try again.");
     } finally {
       setSyncing(false);
     }
@@ -31,79 +31,83 @@ export default function SyncStatusScreen() {
 
   if (!BBCapture.available) {
     return (
-      <View style={styles.screen}>
+      <View className="flex-1 bg-bg">
         <EmptyState
           icon="smartphone"
-          title="Capture not active here"
-          subtitle="Call capture runs only on the managed Android build, not in Expo Go or on iOS."
+          title="Call capture is off here"
+          subtitle="Calls are captured only in the company Android app, not in Expo Go or on iPhone."
         />
       </View>
     );
   }
 
   const configured = data?.configured ?? false;
+  const pending = data?.pending ?? 0;
+  const uploaded = data?.uploaded ?? 0;
+  const failed = data?.quarantined ?? 0;
+
+  // One plain sentence about the state of this phone: the big thing on the screen.
+  const [headline, detail] = !configured
+    ? ["Not set up yet", "Sign in again to start sending calls from this phone."]
+    : pending > 0
+      ? [`${plural(pending, "call")} waiting`, "They upload in the background when the phone is online."]
+      : ["Up to date", "Every captured call from this phone has been uploaded."];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.wrap}>
-      <View style={styles.tiles}>
-        <Tile icon="upload-cloud" label="Pending" value={data?.pending ?? 0} tint={colors.infoTint} fg={colors.info} />
-        <Tile icon="check-circle" label="Uploaded" value={data?.uploaded ?? 0} tint={colors.successTint} fg={colors.success} />
-        <Tile
-          icon="alert-triangle"
-          label="Quarantined"
-          value={data?.quarantined ?? 0}
-          tint={colors.dangerTint}
-          fg={colors.danger}
+    <ScrollView className="flex-1 bg-bg" contentContainerClassName="px-5 pb-10 pt-6">
+      <View className="flex-row items-center gap-2">
+        <View
+          className="h-2.5 w-2.5 rounded-full"
+          style={{ backgroundColor: !configured ? colors.textFaint : pending > 0 ? colors.brand : colors.success }}
+        />
+        <Text className="text-[28px] font-extrabold leading-[34px] tracking-tight text-ink">{headline}</Text>
+      </View>
+      <Text className="mt-1.5 text-[15px] leading-[21px] text-muted">{detail}</Text>
+
+      <View className="mt-7 overflow-hidden rounded-2xl bg-card">
+        <CountRow label="Waiting to upload" value={pending} />
+        <CountRow label="Uploaded" value={uploaded} />
+        <CountRow
+          label="Couldn't upload"
+          value={failed}
+          note={failed > 0 ? "These failed several times. Your manager sees them on the Field phones page." : undefined}
+          alert={failed > 0}
+          last
         />
       </View>
 
-      <Card style={styles.statusCard}>
-        <IconCircle name={configured ? "wifi" : "wifi-off"} fg={configured ? colors.success : colors.textFaint} bg={configured ? colors.successTint : colors.surfaceAlt} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.statusTitle}>{configured ? "Syncing active" : "Not configured yet"}</Text>
-          <Text style={styles.statusSub}>
-            {configured
-              ? "This phone uploads captured calls in the background."
-              : "Sign in to start syncing captured calls."}
-          </Text>
-        </View>
-      </Card>
-
-      <Button label="Sync now" icon="refresh-cw" onPress={syncNow} loading={syncing} />
+      <View className="mt-6">
+        <Button label="Sync now" icon="refresh-cw" onPress={syncNow} loading={syncing} />
+      </View>
     </ScrollView>
   );
 }
 
-function Tile({ icon, label, value, tint, fg }: { icon: IconName; label: string; value: number; tint: string; fg: string }) {
+function CountRow({
+  label,
+  value,
+  note,
+  alert,
+  last,
+}: {
+  label: string;
+  value: number;
+  note?: string;
+  alert?: boolean;
+  last?: boolean;
+}) {
   return (
-    <View style={styles.tile}>
-      <View style={[styles.tileIcon, { backgroundColor: tint }]}>
-        <Icon name={icon} size={18} color={fg} />
+    <View className={`px-4 py-3.5 ${last ? "" : "border-b border-hair"}`}>
+      <View className="flex-row items-center">
+        <Text className="flex-1 text-[15px] text-ink">{label}</Text>
+        <Text
+          className="text-[17px] font-bold"
+          style={{ color: alert ? colors.danger : colors.text, fontVariant: ["tabular-nums"] }}
+        >
+          {value}
+        </Text>
       </View>
-      <Text style={styles.tileValue}>{value}</Text>
-      <Text style={styles.tileLabel}>{label}</Text>
+      {note && <Text className="mt-1 text-[13px] leading-[18px] text-muted">{note}</Text>}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  wrap: { padding: spacing.lg, gap: spacing.lg },
-  tiles: { flexDirection: "row", gap: spacing.md },
-  tile: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    alignItems: "center",
-    gap: 6,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  tileIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  tileValue: { ...font.h1, color: colors.text, fontSize: 24 },
-  tileLabel: { ...font.small, color: colors.textMuted },
-  statusCard: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  statusTitle: { ...font.h3, color: colors.text },
-  statusSub: { ...font.small, color: colors.textMuted, marginTop: 2, lineHeight: 18 },
-});

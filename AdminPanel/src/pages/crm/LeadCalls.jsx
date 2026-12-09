@@ -9,7 +9,24 @@ import { mobileAPI } from "../../services/api";
 import { fmtDateTime } from "./labels";
 
 const ICONS = { outbound: PhoneOutgoing, inbound: PhoneIncoming, missed: PhoneMissed };
-const DIRECTION = { outbound: "Outgoing", inbound: "Incoming", missed: "Missed" };
+
+// What happened on the call, detected by the server from the phone's call log.
+// Android can't tell a declined outgoing call from one that rang out, so both
+// are "Not answered".
+const RESULT = {
+  connected: { label: "Connected", color: "#15803d" },
+  "not-answered": { label: "Not answered", color: "#b45309" },
+  missed: { label: "Missed", color: "#b91c1c" },
+  rejected: { label: "Declined", color: "#b91c1c" },
+  blocked: { label: "Blocked", color: "#64748b" },
+};
+const detail = (c) => {
+  if (c.result === "rejected") return "incoming call, rejected on the phone";
+  if (c.result === "connected" || !c.result) {
+    return `${c.direction === "inbound" ? "incoming" : "outgoing"}, ${duration(c.durationSec)}`;
+  }
+  return c.direction === "outbound" ? "outgoing call" : "incoming call";
+};
 
 const duration = (sec = 0) => (sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${sec % 60}s`);
 
@@ -50,22 +67,29 @@ export default function LeadCalls({ leadId }) {
             Phone calls
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Captured by the field app
+            {Object.entries(RESULT)
+              .map(([key, r]) => [calls.filter((c) => (c.result || "connected") === key).length, r.label])
+              .filter(([n]) => n > 0)
+              .map(([n, label]) => `${n} ${label.toLowerCase()}`)
+              .join(", ")}
           </Typography>
         </Box>
       </Stack>
       <Box sx={{ "& > div + div": { borderTop: 1, borderColor: "divider" } }}>
         {calls.map((c) => {
           const Icon = ICONS[c.direction] || PhoneOutgoing;
+          const r = RESULT[c.result] || RESULT.connected;
           const src = audio[c.id];
           return (
             <Box key={c.id} sx={{ py: 1.25 }}>
               <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-                <Icon size={16} color={c.direction === "missed" ? "#b91c1c" : "#475569"} />
+                <Icon size={16} color={r.color} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                    {DIRECTION[c.direction]}
-                    {c.direction !== "missed" && `, ${duration(c.durationSec)}`}
+                  <Typography variant="body2" color="text.secondary">
+                    <Box component="span" sx={{ fontWeight: 600, color: r.color }}>
+                      {r.label}
+                    </Box>
+                    , {detail(c)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     {fmtDateTime(c.startedAt)}

@@ -104,7 +104,7 @@ const fakeRes = () => {
       consentRecordingAt: fresh,
       health: {
         lastSyncOk: true, quarantined: 0, recorderConfigured: true, batteryExempt: true,
-        permissions: { callLog: true, audio: true },
+        permissions: { callLog: true, audio: true, location: true, backgroundLocation: true },
         lastCallAt: fresh, lastRecordingAt: fresh,
       },
     };
@@ -126,6 +126,52 @@ const fakeRes = () => {
     assert.ok(notRecording.issues.includes("Calls syncing but not being recorded"));
     const failed = deviceStatus({ ...healthy, health: { ...healthy.health, quarantined: 2 } }, now);
     assert.ok(failed.issues.includes("2 recording upload(s) failed"));
+    const perms = healthy.health.permissions;
+    const noLoc = deviceStatus({ ...healthy, health: { ...healthy.health, permissions: { ...perms, location: false } } }, now);
+    assert.ok(noLoc.issues.includes("Location permission off"));
+    const fgOnly = deviceStatus(
+      { ...healthy, health: { ...healthy.health, permissions: { ...perms, backgroundLocation: false } } },
+      now,
+    );
+    assert.deepStrictEqual(fgOnly.issues, ["Location only while the app is open"]);
+  }
+
+  // ---- callResult: what happened on each captured call ----
+  {
+    const { callResult } = require("../models/CallRecord");
+    const r = (direction, callType, durationSec) => callResult({ direction, callType, durationSec });
+    assert.strictEqual(r("outbound", "outgoing", 95), "connected");
+    assert.strictEqual(r("outbound", "outgoing", 0), "not-answered", "rang out or declined by them");
+    assert.strictEqual(r("inbound", "incoming", 40), "connected");
+    assert.strictEqual(r("missed", "missed", 0), "missed");
+    assert.strictEqual(r("missed", "voicemail", 0), "missed");
+    assert.strictEqual(r("missed", "rejected", 0), "rejected", "this phone declined it");
+    assert.strictEqual(r("inbound", "blocked", 0), "blocked");
+    assert.strictEqual(r("inbound", "external", 30), "connected", "answered on another device");
+    // older app versions send no callType
+    assert.strictEqual(r("outbound", undefined, 0), "not-answered");
+    assert.strictEqual(r("outbound", undefined, 12), "connected");
+    assert.strictEqual(r("missed", undefined, 0), "missed");
+  }
+
+  // ---- parseLocation: a valid fix, else null (keep the old one) ----
+  {
+    const { parseLocation } = mobile._internals;
+    const now = new Date("2026-12-09T08:00:00Z");
+    const fix = parseLocation(
+      { lat: 19.1197, lng: 72.8468, accuracyM: 23.6, at: "2026-12-09T07:55:00Z", place: "  Andheri West, Mumbai " },
+      now,
+    );
+    assert.deepStrictEqual(fix, {
+      lat: 19.1197, lng: 72.8468, accuracyM: 24, at: new Date("2026-12-09T07:55:00Z"), place: "Andheri West, Mumbai",
+    });
+    assert.strictEqual(parseLocation(null, now), null);
+    assert.strictEqual(parseLocation({ lat: "x", lng: 1 }, now), null, "not a number");
+    assert.strictEqual(parseLocation({ lat: 91, lng: 1 }, now), null, "out of range");
+    assert.strictEqual(parseLocation({ lat: 0, lng: 0 }, now), null, "0,0 is a missing fix");
+    const future = parseLocation({ lat: 19, lng: 72, at: "2027-01-01T00:00:00Z" }, now);
+    assert.strictEqual(future.at.getTime(), now.getTime(), "future time clamped to now");
+    assert.strictEqual(parseLocation({ lat: 19, lng: 72, accuracyM: -5 }, now).accuracyM, null);
   }
 
   // ---- followUpRange: one valid window, else null ----

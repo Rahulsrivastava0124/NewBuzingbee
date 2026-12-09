@@ -7,10 +7,10 @@ import { getProfile } from "../api/mobile";
 import { logout } from "../api/auth";
 import { stopCapture } from "../device";
 import { BBCapture } from "../capture/BBCapture";
-import { Avatar, Icon, Loader, type IconName } from "../components/ui";
+import { Avatar, Icon, Loader } from "../components/ui";
 import { colors } from "../theme";
 
-const ROLE_LABEL = { super: "Super admin", admin: "Admin", team: "Team" } as const;
+const ROLE_LABEL = { super: "Super Admin", admin: "Admin", team: "Team Member" } as const;
 
 // Who is signed in, this phone's capture state, and sign out.
 export default function ProfileScreen({ navigation }: RootProps<"Profile">) {
@@ -36,45 +36,43 @@ export default function ProfileScreen({ navigation }: RootProps<"Profile">) {
   if (isLoading) return <Loader />;
 
   return (
-    <ScrollView className="flex-1 bg-bg" contentContainerClassName="p-5 pb-10 gap-5">
-      {/* Identity */}
-      <View className="items-center rounded-3xl border border-hair bg-card px-5 py-7" style={{ elevation: 1 }}>
-        <Avatar name={me?.username || "?"} size={76} />
-        <Text className="mt-3 text-[22px] font-extrabold text-ink">{me?.username || "Signed in"}</Text>
-        {me?.role && (
-          <View className="mt-2 rounded-full bg-brand-tint px-3 py-1">
-            <Text className="text-[12px] font-bold text-brand-dark">{ROLE_LABEL[me.role]}</Text>
-          </View>
-        )}
+    <ScrollView className="flex-1 bg-bg" contentContainerClassName="px-5 pb-10 pt-6">
+      {/* Who is signed in */}
+      <View className="flex-row items-center gap-4">
+        <Avatar name={me?.username || "?"} size={60} />
+        <View className="flex-1">
+          <Text className="text-[26px] font-extrabold leading-[32px] tracking-tight text-ink" numberOfLines={1}>
+            {me?.username || "Signed in"}
+          </Text>
+          {me?.role && (
+            // Super admin gets a dark badge with a shield so it stands apart.
+            <View
+              className={`mt-1.5 flex-row items-center gap-1 self-start rounded-full px-3 py-1 ${
+                me.role === "super" ? "bg-ink" : "bg-brand-tint"
+              }`}
+            >
+              {me.role === "super" && <Icon name="shield-check" size={13} color={colors.brand} />}
+              <Text className={`text-[12px] font-bold ${me.role === "super" ? "text-white" : "text-brand-dark"}`}>
+                {ROLE_LABEL[me.role]}
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
 
-      {/* Contact */}
       <Section title="Account">
-        <Row icon="phone" label="Mobile" value={me?.phone || "Not added"} />
-        <Row icon="mail" label="Email" value={me?.email || "Not added"} />
+        <Row label="Mobile" value={me?.phone || "Not added"} />
+        <Row label="Email" value={me?.email || "Not added"} last />
       </Section>
 
-      {/* This phone */}
       <Section title="This phone">
-        <Row
-          icon="shield-check"
-          label="Call capture"
-          value={BBCapture.available ? "On" : "Off in Expo Go"}
-        />
-        <Row icon="smartphone" label="App version" value={Constants.expoConfig?.version ?? "—"} />
-        <Row
-          icon="refresh-cw"
-          label="Sync status"
-          onPress={() => navigation.navigate("Main", { screen: "Sync" })}
-        />
+        <Row label="Call capture" value={BBCapture.available ? "On" : "Off in Expo Go"} />
+        <Row label="App version" value={Constants.expoConfig?.version ?? "Unknown"} />
+        <Row label="Sync status" onPress={() => navigation.navigate("Main", { screen: "Sync" })} last />
       </Section>
 
-      <Pressable
-        onPress={signOut}
-        className="flex-row items-center justify-center gap-2 rounded-2xl border border-hair bg-card py-4 active:opacity-80"
-      >
-        <Icon name="log-out" size={18} color={colors.danger} />
-        <Text className="text-[16px] font-bold" style={{ color: colors.danger }}>
+      <Pressable onPress={signOut} className="mt-7 items-center rounded-2xl bg-card py-3.5 active:bg-hair">
+        <Text className="text-[16px] font-semibold" style={{ color: colors.danger }}>
           Sign out
         </Text>
       </Pressable>
@@ -84,21 +82,20 @@ export default function ProfileScreen({ navigation }: RootProps<"Profile">) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <View>
-      <Text className="mb-2 ml-1 text-[12px] font-bold uppercase tracking-[1px] text-faint">{title}</Text>
-      <View className="overflow-hidden rounded-2xl border border-hair bg-card">{children}</View>
-    </View>
+    <>
+      <Text className="mb-2 mt-7 text-[15px] font-bold text-ink">{title}</Text>
+      <View className="overflow-hidden rounded-2xl bg-card">{children}</View>
+    </>
   );
 }
 
-// One line: icon, label, and either a value or a chevron when it opens something.
-function Row({ icon, label, value, onPress }: { icon: IconName; label: string; value?: string; onPress?: () => void }) {
+// Label on the left; a value, or a chevron when the row opens something.
+function Row({ label, value, onPress, last }: { label: string; value?: string; onPress?: () => void; last?: boolean }) {
   const body = (
-    <View className="flex-row items-center gap-3 border-b border-hair px-4 py-3.5">
-      <Icon name={icon} size={18} color={colors.textMuted} />
+    <View className={`flex-row items-center gap-3 px-4 py-3.5 ${last ? "" : "border-b border-hair"}`}>
       <Text className="flex-1 text-[15px] text-ink">{label}</Text>
       {value !== undefined && (
-        <Text className="text-[14px] text-muted" numberOfLines={1}>
+        <Text className="shrink text-[15px] text-muted" numberOfLines={1}>
           {value}
         </Text>
       )}

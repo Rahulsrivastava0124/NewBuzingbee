@@ -1,5 +1,18 @@
 const mongoose = require("mongoose");
 
+// Where the phone was at a check-in (Android location, plus the area name the
+// phone looked up). Kept until a newer fix arrives.
+const locationSchema = new mongoose.Schema(
+  {
+    lat: { type: Number, required: true },
+    lng: { type: Number, required: true },
+    accuracyM: { type: Number, default: null }, // radius in metres
+    at: { type: Date, required: true }, // when the phone got the fix
+    place: { type: String, trim: true, default: "" }, // e.g. "Andheri West, Mumbai"
+  },
+  { _id: false },
+);
+
 // One per installed field-app instance. Company-issued, MDM-managed phones.
 // Recording can only be uploaded after consentRecordingAt is set.
 const deviceSchema = new mongoose.Schema(
@@ -7,12 +20,15 @@ const deviceSchema = new mongoose.Schema(
     admin: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", required: true, index: true },
     deviceId: { type: String, required: true, trim: true },
     model: { type: String, trim: true, default: "" },
+    deviceName: { type: String, trim: true, default: "" }, // name set on the phone, e.g. "Rahul's S25"
     osVersion: { type: String, trim: true, default: "" },
     appVersion: { type: String, trim: true, default: "" },
     fcmToken: { type: String, trim: true, default: "" },
     mdmEnrolled: { type: Boolean, default: false },
     consentRecordingAt: { type: Date, default: null },
     lastSeenAt: { type: Date, default: Date.now },
+    lastLoginAt: { type: Date, default: null }, // last sign-in on this phone
+    location: { type: locationSchema, default: null },
     revokedAt: { type: Date, default: null },
 
     // Health reported by the phone's capture service after every sync pass, so
@@ -32,6 +48,8 @@ const deviceSchema = new mongoose.Schema(
         audio: { type: Boolean, default: false },
         callPhone: { type: Boolean, default: false },
         notifications: { type: Boolean, default: false },
+        location: { type: Boolean, default: false },
+        backgroundLocation: { type: Boolean, default: false }, // "Allow all the time"
       },
       recorderConfigured: { type: Boolean, default: false },
       batteryExempt: { type: Boolean, default: false },
