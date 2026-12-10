@@ -12,6 +12,7 @@ const {
   testSmtp,
   getWhatsApp,
   updateWhatsApp,
+  testWhatsApp,
 } = require("../controllers/settingsController");
 
 const router = express.Router();
@@ -47,5 +48,6 @@ router.put("/smtp", updateSmtp);
 router.post("/smtp/test", testSmtp);
 router.get("/whatsapp", getWhatsApp);
 router.put("/whatsapp", updateWhatsApp);
+router.post("/whatsapp/test", testWhatsApp);
 
 module.exports = router;

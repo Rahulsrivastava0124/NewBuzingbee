@@ -20,6 +20,7 @@ import { ChevronDown, Phone, RotateCcw, UserPlus } from "lucide-react";
 import { fmtDate } from "../finance/format";
 import { ACTIVITY_TYPES, TEMPERATURES } from "./labels";
 import StagePill from "./StagePill";
+import useDialOnPhone from "./useDialOnPhone";
 
 const digits = (phone = "") => phone.replace(/\D/g, "");
 const prettyPhone = (phone = "") => {
@@ -223,18 +224,19 @@ const WhatsAppIcon = () => (
 
 // Last column, always shown: call, WhatsApp and reschedule the follow-up
 function Actions({ lead: l, onReschedule }) {
+  const dial = useDialOnPhone();
   const off = l.doNotContact || !l.phone;
   const why = l.doNotContact ? "Do not contact" : "No phone number";
   return (
     <Stack direction="row" spacing={0.5} onClick={(e) => e.stopPropagation()} sx={{ alignItems: "center" }}>
-      <Tooltip title={off ? why : `Call ${prettyPhone(l.phone)}`}>
+      <Tooltip title={off ? why : `Call ${prettyPhone(l.phone)} from your phone`}>
         <span>
           <Button
             size="small"
             variant="contained"
             disableElevation
             disabled={off}
-            href={off ? undefined : `tel:${digits(l.phone)}`}
+            onClick={(e) => dial(l, e)}
             startIcon={<Phone size={14} />}
             aria-label={`Call ${l.businessName}`}
             sx={{ minWidth: 0, px: 1.25, py: 0.25, fontSize: 13, borderRadius: 1.5, textTransform: "none", whiteSpace: "nowrap" }}

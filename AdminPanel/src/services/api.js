@@ -704,6 +704,8 @@ export const settingsAPI = {
   // WhatsApp messages: on/off and template WID per message (super admin)
   getWhatsApp: () => settingsRequest("/whatsapp"),
   saveWhatsApp: (body) => settingsRequest("/whatsapp", { method: "PUT", body }),
+  // sample message to a number (default: your own), with the typed or saved WID
+  testWhatsApp: (body) => settingsRequest("/whatsapp/test", { method: "POST", body }),
 };
 
 // Finance API (clients, invoices, payments, expenses, wallet ledger)
@@ -894,6 +896,8 @@ export const leadAPI = {
 // Calls captured by the field app (same CRM access rule; team sees only its own)
 export const mobileAPI = {
   calls: (params) => leadRequest("/calls", { params, base: "/mobile" }),
+  // ring a lead from the BuzingBee app on my own phone
+  dial: (leadId) => leadRequest("/dial", { method: "POST", body: { leadId }, base: "/mobile" }),
   recordingUrl: (id) => leadRequest(`/recordings/${id}/url`, { base: "/mobile" }),
   // Managers: call tasks ("call this lead") for the field app
   leadTasks: (leadId) => leadRequest("/admin/tasks", { params: { leadId }, base: "/mobile" }),

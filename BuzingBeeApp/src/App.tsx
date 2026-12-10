@@ -33,7 +33,8 @@ const openFromPush = (data: PushData) => {
   if (!navRef.isReady()) return;
   const current = navRef.getCurrentRoute()?.name;
   if (current === "Login" || current === "Consent") return;
-  if (data.type === "lead" && data.leadId) navRef.navigate("LeadDetail", { id: data.leadId });
+  if (data.type === "dial" && data.leadId) navRef.navigate("LeadDetail", { id: data.leadId, dialAt: data.at || String(Date.now()) });
+  else if (data.type === "lead" && data.leadId) navRef.navigate("LeadDetail", { id: data.leadId });
   else navRef.navigate("Main", { screen: "Today" }); // call tasks + follow-ups live on Today
 };
 
@@ -88,9 +89,12 @@ export default function App() {
 
   // Push: refresh lists when one arrives, open the right screen when tapped.
   useEffect(() => {
-    const received = Notifications.addNotificationReceivedListener(() => {
+    const received = Notifications.addNotificationReceivedListener((n) => {
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       queryClient.invalidateQueries({ queryKey: ["leads"] });
+      // App open: a web "Call" request dials straight away. In the background Android
+      // won't start a call, so the notification waits for a tap (handled below).
+      if (pushData(n).type === "dial") openFromPush(pushData(n));
     });
     const tapped = Notifications.addNotificationResponseReceivedListener((r) => openFromPush(pushData(r.notification)));
     return () => {

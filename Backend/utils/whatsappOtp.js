@@ -16,6 +16,7 @@ const WHATSAPP_MESSAGES = {
     label: "Enquiry verification code",
     description: "Code a website visitor enters to verify their phone on the enquiry form",
     variables: "{{1}} code",
+    sample: () => ["123456"],
     env: "AUTHKEY_OTP_WID",
     fallback: "55580", // "sent_otp" (Authentication)
   },
@@ -23,6 +24,7 @@ const WHATSAPP_MESSAGES = {
     label: "Admin sign-in code",
     description: "Code for signing in to the admin panel with a phone number",
     variables: "{{1}} code",
+    sample: () => ["123456"],
     env: "AUTHKEY_LOGIN_OTP_WID",
     fallback: "55579", // "login_otp"
   },
@@ -30,6 +32,7 @@ const WHATSAPP_MESSAGES = {
     label: "New lead alert",
     description: "Tells the team about a new website enquiry",
     variables: "{{1}} service (website), {{2}} name, {{3}} phone, email, {{4}} budget",
+    sample: (name) => ["Test enquiry (BuzingBee)", name, "9999999999, test@example.com", "Not specified"],
     env: "AUTHKEY_LEAD_ALERT_WID",
     fallback: "55801", // "website leads"
   },
@@ -37,6 +40,8 @@ const WHATSAPP_MESSAGES = {
     label: "Invoice",
     description: "Sends the invoice PDF to the client (Send on WhatsApp)",
     variables: "{{1}} name, {{2}} invoice number, {{3}} amount due, {{4}} due date; PDF header",
+    document: true,
+    sample: (name, due) => [name, "TEST-001", "₹1", due],
     env: "AUTHKEY_INVOICE_WID",
     fallback: "",
   },
@@ -44,6 +49,8 @@ const WHATSAPP_MESSAGES = {
     label: "Payment receipt",
     description: "Sends the receipt PDF after a payment is recorded",
     variables: "{{1}} name, {{2}} amount received, {{3}} invoice number; PDF header",
+    document: true,
+    sample: (name) => [name, "₹1", "TEST-001"],
     env: "AUTHKEY_RECEIPT_WID",
     fallback: "57429", // "invoice_payment_successful_v2"
   },
@@ -51,6 +58,7 @@ const WHATSAPP_MESSAGES = {
     label: "Payment due reminder",
     description: "Automatic reminder to company clients 3 days before the due date, then 1 and 3 days after",
     variables: "{{1}} name, {{2}} invoice number, {{3}} amount due, {{4}} due date",
+    sample: (name, due) => [name, "TEST-001", "₹1", due],
     env: "AUTHKEY_OVERDUE_WID",
     fallback: "",
   },
@@ -63,12 +71,10 @@ const applyWhatsAppOverrides = (saved) => {
   overrides = saved || {};
 };
 const defaultWid = (key) => process.env[WHATSAPP_MESSAGES[key].env] || WHATSAPP_MESSAGES[key].fallback;
+// The message's template, whether or not it is switched on ("" = none)
+const templateWid = (key) => overrides[key]?.wid || defaultWid(key);
 // The WID to send a message with, or "" when it is switched off or has no template
-const widFor = (key) => {
-  const saved = overrides[key] || {};
-  if (saved.enabled === false) return "";
-  return saved.wid || defaultWid(key);
-};
+const widFor = (key) => (overrides[key]?.enabled === false ? "" : templateWid(key));
 
 // Can codes of this kind (enquiryOtp / loginOtp) go out right now?
 const isOtpEnabled = (key = "enquiryOtp") => Boolean(process.env.AUTHKEY_API_KEY && widFor(key));
@@ -201,6 +207,7 @@ module.exports = {
   WHATSAPP_KEYS,
   applyWhatsAppOverrides,
   defaultWid,
+  templateWid,
   widFor,
   isOtpEnabled,
   otpRequiredFor,

@@ -1,10 +1,22 @@
 const Settings = require("../models/Settings");
 const { encrypt, decrypt } = require("../utils/secretBox");
 const { errorDetail } = require("../utils/errors");
-const { uploadLogoAndGetUrl } = require("../services/storageService");
+const { uploadLogoAndGetUrl, uploadSharedFile } = require("../services/storageService");
+const Admin = require("../models/Admin");
+const { dayMonthYear } = require("../utils/invoiceText");
 const { sniffImageType } = require("../utils/imageSniff");
 const { PAYMENT_FIELDS, UPI_RE } = require("../utils/payment");
-const { WHATSAPP_MESSAGES, WHATSAPP_KEYS, applyWhatsAppOverrides, defaultWid, widFor } = require("../utils/whatsappOtp");
+const {
+  WHATSAPP_MESSAGES,
+  WHATSAPP_KEYS,
+  applyWhatsAppOverrides,
+  defaultWid,
+  templateWid,
+  widFor,
+  normalizeIndianMobile,
+  sendWhatsAppTemplate,
+  sendWhatsAppDocument,
+} = require("../utils/whatsappOtp");
 const {
   applySmtpOverrides,
   checkSmtpConnection,
@@ -354,7 +366,71 @@ const updateWhatsApp = async (req, res) => {
   }
 };
 
+// A one-page PDF saying "Test invoice", for test sends of the invoice and receipt templates
+const samplePdf = () => {
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+  ];
+  const text = "BT /F1 24 Tf 72 760 Td (Test invoice - BuzingBee WhatsApp test) Tj ET";
+  objects.push(`<< /Length ${text.length} >>\nstream\n${text}\nendstream`);
+  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  let pdf = "%PDF-1.4\n";
+  const offsets = objects.map((body, i) => {
+    const at = pdf.length;
+    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`;
+    return at;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  pdf += offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(pdf, "latin1");
+};
+// uploaded once per server start, so repeated tests don't fill storage
+let samplePdfUrl = null;
+
+// POST /settings/whatsapp/test { key, phone?, wid? }: sends the message with sample values
+// to the given number (default: the super admin's own). Uses the WID typed in the box if
+// given, else the saved one; works while the message is switched off, so it can be tried first.
+const testWhatsApp = async (req, res) => {
+  try {
+    const { key } = req.body || {};
+    const message = WHATSAPP_MESSAGES[key];
+    if (!message || !WHATSAPP_KEYS.includes(key)) return fail(res, 400, "Unknown WhatsApp message");
+    if (!process.env.AUTHKEY_API_KEY) return fail(res, 503, "No authkey.io API key on the server");
+
+    const wid = String(req.body.wid ?? "").trim() || templateWid(key);
+    if (!/^\d{1,12}$/.test(wid)) return fail(res, 400, "Set a WID for this message first");
+
+    const me = await Admin.findById(req.admin.id).select("username phone").lean();
+    const phone = normalizeIndianMobile(String(req.body.phone || me?.phone || ""));
+    if (!phone) return fail(res, 400, "Enter a valid 10-digit mobile number");
+
+    const values = message.sample(me?.username || "Test", dayMonthYear(Date.now() + 3 * 86400000));
+    let reply;
+    try {
+      if (message.document) {
+        if (!samplePdfUrl) {
+          samplePdfUrl = await uploadSharedFile(samplePdf(), "invoices", "test_invoice.pdf", "application/pdf");
+        }
+        reply = await sendWhatsAppDocument(phone, wid, values, { name: "test_invoice.pdf", url: samplePdfUrl });
+      } else {
+        reply = await sendWhatsAppTemplate(phone, wid, values);
+      }
+    } catch (error) {
+      if (error.status) return fail(res, error.status, error.message);
+      return fail(res, 502, `WhatsApp didn't take it: ${error.providerMessage || "no reply"}`);
+    }
+    return res.json({ success: true, phone: `••••••${phone.slice(-4)}`, wid, logId: reply?.logId || "" });
+  } catch (error) {
+    return fail(res, 500, "Failed to send the test message", error);
+  }
+};
+
 module.exports = {
+  testWhatsApp,
   getWhatsApp,
   updateWhatsApp,
   loadWhatsAppSettings,

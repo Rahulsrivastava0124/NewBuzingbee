@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { adminAPI, canUseCrm, hasAccess, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
+import useDialOnPhone from "./useDialOnPhone";
 import { LoadingState, SearchField } from "../../components/common";
 import { dueLabel, fmtDate } from "../finance/format";
 import LeadForm from "./LeadForm";
@@ -216,6 +217,7 @@ function LeadRow({ lead, onOpen }) {
   const late = /overdue/i.test(due);
   const today = /today/i.test(due);
   const stop = (e) => e.stopPropagation();
+  const dial = useDialOnPhone();
   return (
     <Box
       component="li"
@@ -265,8 +267,8 @@ function LeadRow({ lead, onOpen }) {
             <Typography sx={{ fontWeight: 600, mr: 0.5, display: { xs: "none", md: "block" }, whiteSpace: "nowrap" }}>
               {prettyPhone(lead.phone)}
             </Typography>
-            <Tooltip title={`Call ${prettyPhone(lead.phone)}`}>
-              <IconButton size="small" color="primary" href={`tel:${digits(lead.phone)}`} onClick={stop} aria-label={`Call ${lead.businessName}`}>
+            <Tooltip title={`Call ${prettyPhone(lead.phone)} from your phone`}>
+              <IconButton size="small" color="primary" onClick={(e) => dial(lead, e)} aria-label={`Call ${lead.businessName}`}>
                 <Phone size={16} />
               </IconButton>
             </Tooltip>

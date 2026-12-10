@@ -8,7 +8,8 @@ export type RootStackParamList = {
   Login: undefined;
   Consent: undefined;
   Main: NavigatorScreenParams<TabParamList> | undefined; // the bottom-tab navigator
-  LeadDetail: { id: string };
+  // dialAt: a web "Call" request (push) to call this lead as soon as it opens
+  LeadDetail: { id: string; dialAt?: string };
   NewLead: undefined;
   Profile: undefined;
 };

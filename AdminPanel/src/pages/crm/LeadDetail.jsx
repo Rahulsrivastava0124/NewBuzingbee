@@ -52,6 +52,7 @@ import {
 } from "lucide-react";
 import { adminAPI, canUseCrm, hasAccess, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
+import useDialOnPhone from "./useDialOnPhone";
 import { LoadingState } from "../../components/common";
 import { Modal } from "../finance/shared";
 import { dateToApi, dueLabel, fmtDate, money } from "../finance/format";
@@ -242,6 +243,7 @@ export default function LeadDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { notify, confirm } = useFeedback();
+  const dial = useDialOnPhone();
   const [lead, setLead] = useState(null);
   const [me, setMe] = useState(null);
   const [owners, setOwners] = useState([]);
@@ -525,7 +527,7 @@ export default function LeadDetail() {
             variant="contained"
             size="large"
             startIcon={<Phone size={18} />}
-            href={lead.phone ? `tel:${digits(lead.phone)}` : undefined}
+            onClick={(e) => dial(lead, e)}
             disabled={!lead.phone || lead.doNotContact}
             sx={DESK_DISABLED}
           >

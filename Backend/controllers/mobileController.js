@@ -5,7 +5,7 @@ const CallRecord = require("../models/CallRecord");
 const Recording = require("../models/Recording");
 const CallTask = require("../models/CallTask");
 const Admin = require("../models/Admin");
-const { notifyInBackground } = require("../services/pushService");
+const { isPushEnabled, notifyAdmin, notifyInBackground } = require("../services/pushService");
 const { nextSequence } = require("../models/Counter");
 const { pageByIdDesc } = require("../utils/paginate");
 const { escapeRegex } = require("../utils/validate");
@@ -403,6 +403,39 @@ const createTask = async (req, res) => {
     return created(res, { task: taskView(task) });
   } catch (error) {
     return fail(res, "Failed to create task", error);
+  }
+};
+
+// Web "Call" button: ring the lead from the signed-in user's own phone. Pushes to
+// every phone they have signed in on the field app; the app (open) dials at once,
+// or (in the background) shows "Tap to call", since Android won't start a call
+// from the background. The call is then logged by the app's usual call sync.
+const dialOnPhone = async (req, res) => {
+  try {
+    const { leadId } = req.body || {};
+    if (!mongoose.isValidObjectId(leadId)) return bad(res, "leadId is required");
+    const lead = await Lead.findOne({ _id: leadId, ...leadScope(req) }).select("businessName phone doNotContact");
+    if (!lead) return notFound(res, "Lead");
+    if (!last10(lead.phone)) return bad(res, "This lead has no phone number");
+    if (lead.doNotContact) return bad(res, "This lead is marked do not contact");
+    if (!isPushEnabled()) {
+      return res.status(503).json({ success: false, message: "Calling from your phone is not set up on the server" });
+    }
+    const reached = await notifyAdmin(req.admin.id, {
+      title: `Call ${lead.businessName}`,
+      body: "Tap to call now",
+      data: { type: "dial", leadId: lead._id, at: Date.now() },
+    });
+    if (!reached) {
+      return res.status(409).json({
+        success: false,
+        code: "NO_PHONE",
+        message: "No phone connected. Sign in to the BuzingBee app on your phone.",
+      });
+    }
+    return ok(res, { phones: reached });
+  } catch (error) {
+    return fail(res, "Failed to reach your phone", error);
   }
 };
 
@@ -921,6 +954,7 @@ module.exports = {
   listLeadTasks,
   createTask,
   cancelTask,
+  dialOnPhone,
   revokeDevice: setDeviceRevoked(true),
   restoreDevice: setDeviceRevoked(false),
   getLeads,

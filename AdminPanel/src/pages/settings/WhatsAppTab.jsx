@@ -9,13 +9,13 @@ import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { MessageCircle, Save } from "lucide-react";
+import { MessageCircle, Save, Send } from "lucide-react";
 import { settingsAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState } from "../../components/common";
 
 // One row per WhatsApp message the server sends: on/off switch and its authkey.io template WID
-function MessageRow({ message, busy, onSave }) {
+function MessageRow({ message, busy, onSave, onTest }) {
   const [wid, setWid] = useState(message.wid);
   const changed = wid.trim() !== message.wid;
   const valid = /^\d{0,12}$/.test(wid.trim());
@@ -55,6 +55,15 @@ function MessageRow({ message, busy, onSave }) {
           />
           <Button
             variant="outlined"
+            startIcon={<Send size={16} />}
+            disabled={!valid || !(wid.trim() || message.wid || message.defaultWid) || busy}
+            onClick={() => onTest(message, wid.trim())}
+            sx={{ height: 40, whiteSpace: "nowrap" }}
+          >
+            Test send
+          </Button>
+          <Button
+            variant="outlined"
             startIcon={<Save size={16} />}
             disabled={!changed || !valid || busy}
             onClick={() => onSave(message, { wid: wid.trim() }, `${message.label}: WID saved`)}
@@ -81,6 +90,8 @@ export default function WhatsAppTab() {
   const { notify } = useFeedback();
   const [data, setData] = useState(null);
   const [saving, setSaving] = useState("");
+  // number test messages go to; empty = the signed-in super admin's own
+  const [testPhone, setTestPhone] = useState("");
 
   useEffect(() => {
     settingsAPI
@@ -96,6 +107,18 @@ export default function WhatsAppTab() {
       notify(done, "success");
     } catch (err) {
       notify(err.message || "Could not save", "error");
+    } finally {
+      setSaving("");
+    }
+  };
+
+  const test = async (message, wid) => {
+    setSaving(message.key);
+    try {
+      const sent = await settingsAPI.testWhatsApp({ key: message.key, wid, phone: testPhone.trim() || undefined });
+      notify(`Test sent to ${sent.phone} with ${sent.wid}`, "success");
+    } catch (err) {
+      notify(err.message || "Test not sent", "error");
     } finally {
       setSaving("");
     }
@@ -118,11 +141,21 @@ export default function WhatsAppTab() {
           No authkey.io API key on the server (AUTHKEY_API_KEY), so no WhatsApp message is sent.
         </Alert>
       )}
+      <TextField
+        size="small"
+        label="Send tests to"
+        value={testPhone}
+        onChange={(e) => setTestPhone(e.target.value)}
+        placeholder="Your own number"
+        helperText="Empty: the number on your profile. Tests use sample values and a sample PDF."
+        slotProps={{ htmlInput: { inputMode: "tel" } }}
+        sx={{ width: { xs: "100%", sm: 360 }, mb: 1 }}
+      />
       {data.messages.map((m, i) => (
         <Box key={m.key}>
           {i > 0 && <Divider />}
           {/* keyed on the saved WID so the field resets after a save */}
-          <MessageRow key={m.wid} message={m} busy={saving === m.key} onSave={save} />
+          <MessageRow key={m.wid} message={m} busy={saving === m.key} onSave={save} onTest={test} />
         </Box>
       ))}
     </Paper>

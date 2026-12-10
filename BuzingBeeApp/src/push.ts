@@ -5,7 +5,9 @@ import { Platform } from "react-native";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Notifications from "expo-notifications";
 
-export type PushData = { type?: "task" | "lead" | "followups"; leadId?: string; taskId?: string };
+// "dial": the web panel's Call button asked this phone to call a lead now; `at` makes
+// each request distinct, so the same lead can be called again.
+export type PushData = { type?: "task" | "lead" | "followups" | "dial"; leadId?: string; taskId?: string; at?: string };
 
 // Show banners even while the app is open.
 Notifications.setNotificationHandler({

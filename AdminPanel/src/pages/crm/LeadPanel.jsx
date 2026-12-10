@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import { leadAPI, mobileAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
+import useDialOnPhone from "./useDialOnPhone";
 import { LoadingState } from "../../components/common";
 import { dueLabel, fmtDate, money } from "../finance/format";
 import { ACTIVITY_TYPES, BUDGET_TYPES, INTEREST_LEVELS, TEMPERATURES, fmtDateTime, stageTone } from "./labels";
@@ -104,6 +105,7 @@ const pillSelect = (tone) => ({
 export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDeleted, owners, isManager, me }) {
   const navigate = useNavigate();
   const { notify, confirm } = useFeedback();
+  const dial = useDialOnPhone();
   const options = useLeadOptions();
   const [lead, setLead] = useState(null);
   const [error, setError] = useState("");
@@ -578,7 +580,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
 
           {/* One-tap actions */}
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }, gap: { xs: 1, sm: 1.5 }, p: 2, borderTop: 1, borderColor: "divider", flexShrink: 0 }}>
-            <Button variant="outlined" startIcon={<Phone size={17} />} href={canReach ? `tel:${digits(lead.phone)}` : undefined} disabled={!canReach}>
+            <Button variant="outlined" startIcon={<Phone size={17} />} onClick={(e) => dial(lead, e)} disabled={!canReach}>
               Call
             </Button>
             <Button
