@@ -6,6 +6,7 @@ const {
   removeLogo,
   getSettings,
   getBrand,
+  getBrandLogo,
   updateCompany,
   updateSmtp,
   testSmtp,
@@ -14,6 +15,7 @@ const {
 const router = express.Router();
 
 router.get("/brand", getBrand);
+router.get("/brand/logo", getBrandLogo);
 
 router.use(protectAdmin);
 

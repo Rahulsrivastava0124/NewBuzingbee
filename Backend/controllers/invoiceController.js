@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Invoice = require("../models/Invoice");
 const Client = require("../models/Client");
 const Payment = require("../models/Payment");
@@ -8,7 +9,8 @@ const { invoiceScope, isScoped, clientScope } = require("../utils/billingScope")
 const { errorDetail } = require("../utils/errors");
 const { syncClientPayments } = require("../utils/paymentLedger");
 const { uploadSharedFile } = require("../services/storageService");
-const { INVOICE_WID, normalizeIndianMobile, sendWhatsAppDocument } = require("../utils/whatsappOtp");
+const { INVOICE_WID, RECEIPT_WID, normalizeIndianMobile, sendWhatsAppDocument } = require("../utils/whatsappOtp");
+const { rupees, dayMonthYear } = require("../utils/invoiceText");
 
 const fail = (res, message, error, code = 500) =>
   res.status(code).json({ success: false, message, error: errorDetail(error) });
@@ -415,17 +417,20 @@ const getNotifications = async (req, res) => {
   }
 };
 
-const rupees = (n) =>
-  `₹${Number(n).toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
-const dayMonthYear = (d) =>
-  new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
-
 // POST /finance/invoices/:id/whatsapp (multipart "file": the invoice PDF made in the panel)
-// Stores the PDF where authkey.io can fetch it, then sends the "invoice" template to the
-// client's mobile. The message text comes from the saved invoice, not from the request.
+// Stores the PDF where authkey.io can fetch it, then sends a template to the client's mobile:
+//   default:                       the invoice with its balance and due date
+//   payment=<id> (a payment on it): the receipt for that payment
+// The message text comes from the saved invoice and payment, not from the request.
 const sendInvoiceWhatsApp = async (req, res) => {
   try {
     if (req.file.mimetype !== "application/pdf") return bad(res, "The invoice must be a PDF");
+    const paymentId = req.body?.payment;
+    if (paymentId !== undefined && !mongoose.isValidObjectId(paymentId)) return bad(res, "Payment not found");
+    const wid = paymentId ? RECEIPT_WID : INVOICE_WID;
+    if (!wid) {
+      return res.status(503).json({ success: false, message: "No WhatsApp template is set up for invoices yet" });
+    }
     const invoice = await Invoice.findOne({ _id: req.params.id, ...(await invoiceScope(req)) }).populate(
       "client",
       "name company phone",
@@ -438,19 +443,23 @@ const sendInvoiceWhatsApp = async (req, res) => {
       return res.status(503).json({ success: false, message: "WhatsApp sending is not set up on the server" });
     }
 
+    const name = invoice.client.name || invoice.client.company || "there";
+    // invoice template: name, number, amount due, due date
+    let values = [name, invoice.number, rupees(round2(invoice.total - invoice.amountPaid)), dayMonthYear(invoice.dueDate)];
+    if (paymentId) {
+      const payment = await Payment.findOne({ _id: paymentId, invoice: invoice._id }, "amount paidAt").lean();
+      if (!payment) return res.status(404).json({ success: false, message: "Payment not found" });
+      // 57429: "Hello {{1}}, Your payment of {{2}} for invoice {{3}} was successful..."
+      values = [name, rupees(payment.amount), invoice.number];
+    }
+
     const fileName = `invoice_${invoice.number}.pdf`;
     const url = await uploadSharedFile(req.file.buffer, "invoices", fileName, "application/pdf");
-    const balance = round2(invoice.total - invoice.amountPaid);
     try {
       await sendWhatsAppDocument(
         phone,
-        INVOICE_WID,
-        [
-          invoice.client.name || invoice.client.company || "there",
-          invoice.number,
-          rupees(balance),
-          dayMonthYear(invoice.dueDate),
-        ],
+        wid,
+        values,
         { name: fileName, url },
       );
     } catch (error) {
@@ -459,7 +468,8 @@ const sendInvoiceWhatsApp = async (req, res) => {
         .status(502)
         .json({ success: false, message: `WhatsApp didn't take it: ${error.providerMessage || "no reply"}` });
     }
-    return res.json({ success: true, message: `Invoice sent on WhatsApp to +91 ••••••${phone.slice(-4)}.` });
+    const what = paymentId ? "Receipt" : "Invoice";
+    return res.json({ success: true, message: `${what} sent on WhatsApp to +91 ••••••${phone.slice(-4)}.` });
   } catch (error) {
     return fail(res, error.status === 503 ? "File storage is not set up" : "Failed to send the invoice", error);
   }

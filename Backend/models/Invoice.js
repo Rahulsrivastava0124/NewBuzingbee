@@ -42,6 +42,9 @@ const invoiceSchema = new mongoose.Schema(
     },
     notes: { type: String, default: "" },
     terms: { type: String, default: "" },
+    // Automatic WhatsApp payment reminders (company clients only, at most 3)
+    lastReminderAt: { type: Date, default: null },
+    remindersSent: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

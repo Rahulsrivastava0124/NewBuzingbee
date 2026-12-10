@@ -5,7 +5,9 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import DialogActions from "@mui/material/DialogActions";
+import Checkbox from "@mui/material/Checkbox";
 import Divider from "@mui/material/Divider";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import Grid from "@mui/material/Grid";
 import IconButton from "@mui/material/IconButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
@@ -138,6 +140,14 @@ export default function InvoiceDetails() {
   const sheetRef = useRef(null);
   const [capturing, setCapturing] = useState(false);
   const [sending, setSending] = useState(false);
+  // payment just recorded whose receipt goes out once the page shows it (the PDF includes it)
+  const [receiptFor, setReceiptFor] = useState(null);
+  const sendReceiptRef = useRef(null);
+  useEffect(() => {
+    if (!receiptFor || !invoice) return;
+    setReceiptFor(null);
+    sendReceiptRef.current?.(receiptFor);
+  }, [receiptFor, invoice]);
 
   const load = useCallback(async () => {
     try {
@@ -214,6 +224,8 @@ export default function InvoiceDetails() {
       reference: "",
       paidAt: toInputDate(),
       note: "",
+      // company clients get it by default; a personal client's admin opts in each time
+      sendReceipt: Boolean(waNumber(invoice.client?.phone)) && !invoice.client?.personal,
     });
     setPayError("");
     setPayOpen(true);
@@ -233,13 +245,15 @@ export default function InvoiceDetails() {
     setSaving(true);
     setPayError("");
     try {
-      await financeAPI.invoices.addPayment(id, {
-        ...pay,
-        paidAt: dateToApi(pay.paidAt),
+      const { sendReceipt, ...body } = pay;
+      const result = await financeAPI.invoices.addPayment(id, {
+        ...body,
+        paidAt: dateToApi(body.paidAt),
       });
       setPayOpen(false);
       notify("Payment recorded", "success");
       await load();
+      if (sendReceipt && result.payment?._id) setReceiptFor(result.payment._id);
     } catch (err) {
       setPayError(err.message);
     } finally {
@@ -381,10 +395,23 @@ export default function InvoiceDetails() {
     .join("\n");
   // Draws the printable invoice to an A4 PDF (more pages when it is taller than one)
   const makePdf = async () => {
-    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
+    const [{ default: html2canvas }, { jsPDF }, logo] = await Promise.all([
+      import("html2canvas-pro"),
+      import("jspdf"),
+      settingsAPI.getLogoBlob().catch(() => null),
+    ]);
+    // the logo's R2 address can't be drawn into a canvas; a local copy can
+    const logoUrl = logo && URL.createObjectURL(logo);
     flushSync(() => setCapturing(true)); // the sheet must be in the page before it is drawn
     try {
-      const canvas = await html2canvas(sheetRef.current, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+      const canvas = await html2canvas(sheetRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        onclone: (doc) => {
+          if (logoUrl) doc.querySelectorAll('img[alt="Company logo"]').forEach((img) => (img.src = logoUrl));
+        },
+      });
       const pdf = new jsPDF({ unit: "mm", format: "a4" });
       const width = 210;
       const height = (canvas.height * width) / canvas.width;
@@ -396,6 +423,7 @@ export default function InvoiceDetails() {
       return pdf.output("blob");
     } finally {
       setCapturing(false);
+      if (logoUrl) URL.revokeObjectURL(logoUrl);
     }
   };
   const sendInvoice = async () => {
@@ -412,6 +440,19 @@ export default function InvoiceDetails() {
       notify(result.message || "Invoice sent on WhatsApp", "success");
     } catch (e) {
       notify(e.message, "error");
+    } finally {
+      setSending(false);
+    }
+  };
+  // Receipt for a payment just recorded: the invoice PDF (now showing it) on WhatsApp
+  sendReceiptRef.current = async (paymentId) => {
+    setSending(true);
+    try {
+      const pdf = await makePdf();
+      const result = await financeAPI.invoices.sendWhatsApp(id, pdf, `invoice_${invoice.number}.pdf`, paymentId);
+      notify(result.message || "Receipt sent on WhatsApp", "success");
+    } catch (e) {
+      notify(`Receipt not sent: ${e.message}`, "error");
     } finally {
       setSending(false);
     }
@@ -786,6 +827,11 @@ export default function InvoiceDetails() {
               <Section title="Details">
                 <InfoRow label="Issued">{fmtDate(invoice.issueDate)}</InfoRow>
                 <InfoRow label="Due">{fmtDate(invoice.dueDate)}</InfoRow>
+                {invoice.remindersSent > 0 && (
+                  <InfoRow label="Auto reminders">
+                    {invoice.remindersSent} of 3 · last {fmtDate(invoice.lastReminderAt)}
+                  </InfoRow>
+                )}
                 {invoice.billedBy?.username && <InfoRow label="Billed by">{invoice.billedBy.username}</InfoRow>}
                 {payee.upiId && <InfoRow label="UPI ID">{payee.upiId}</InfoRow>}
                 {(invoice.notes || invoice.terms) && <Divider sx={{ my: 1 }} />}
@@ -1192,6 +1238,19 @@ export default function InvoiceDetails() {
               <Grid size={12}>
                 <TextField label="Note" value={pay.note} onChange={(e) => setPay({ ...pay, note: e.target.value })} />
               </Grid>
+              {phone && (
+                <Grid size={12}>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={pay.sendReceipt}
+                        onChange={(e) => setPay({ ...pay, sendReceipt: e.target.checked })}
+                      />
+                    }
+                    label={`Send receipt on WhatsApp to +91 ••••••${phone.slice(-4)}`}
+                  />
+                </Grid>
+              )}
               {payError && (
                 <Grid size={12}>
                   <Alert severity="error">{payError}</Alert>

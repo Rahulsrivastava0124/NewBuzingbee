@@ -3,6 +3,7 @@ const assert = require("assert");
 const express = require("express");
 const Client = require("../models/Client");
 const Invoice = require("../models/Invoice");
+const Payment = require("../models/Payment");
 const storage = require("../services/storageService");
 
 // stubs set before the controller reads them
@@ -12,12 +13,18 @@ storage.uploadSharedFile = async (buffer, folder, name, type) => {
   return `https://files.example/${folder}/abc/${name}`;
 };
 process.env.AUTHKEY_API_KEY = "test-key";
+process.env.AUTHKEY_INVOICE_WID = "57500";
 const { sendInvoiceWhatsApp } = require("./invoiceController");
 const { uploadDocument } = require("../middleware/uploadMiddleware");
 
 Client.distinct = async () => [];
 let invoice;
 Invoice.findOne = () => ({ populate: async () => invoice });
+const PAYMENT = "6b13b81a0a0bd9aeb8abc170";
+Payment.findOne = (q) => ({
+  lean: async () =>
+    String(q._id) === PAYMENT ? { amount: 9000, paidAt: new Date("2026-12-09T10:00:00+05:30") } : null,
+});
 
 const realFetch = fetch;
 let sent = null;
@@ -41,8 +48,9 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
 (async () => {
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
-  const post = (bytes, type) => {
+  const post = (bytes, type, payment) => {
     const form = new FormData();
+    if (payment) form.append("payment", payment);
     form.append("file", new Blob([bytes], { type }), "x.pdf");
     return realFetch(`${base}/i/6b13b81a0a0bd9aeb8abc169/whatsapp`, { method: "POST", body: form });
   };
@@ -67,14 +75,28 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
     assert.deepStrictEqual(sent.body, {
       country_code: "91",
       mobile: "9507981942",
-      wid: "57429",
+      wid: "57500",
       type: "media",
-      bodyValues: { var1: "Rahul", var2: "INV-2026-0008", var3: "₹9,000", var4: "20 December 2026" },
+      bodyValues: { 1: "Rahul", 2: "INV-2026-0008", 3: "₹9,000", 4: "20 December 2026" },
       headerValues: {
         headerFileName: "invoice_INV-2026-0008.pdf",
         headerData: "https://files.example/invoices/abc/invoice_INV-2026-0008.pdf",
       },
     });
+
+    // a receipt: template 57429 with the name, that payment's amount and the invoice number
+    res = await post(PDF, "application/pdf", PAYMENT);
+    assert.strictEqual(res.status, 200, await res.clone().text());
+    assert.match((await res.json()).message, /^Receipt sent/);
+    assert.strictEqual(sent.body.wid, "57429");
+    assert.deepStrictEqual(sent.body.bodyValues, { 1: "Rahul", 2: "₹9,000", 3: "INV-2026-0008" });
+    // a payment that isn't on this invoice (or isn't an id) sends nothing
+    sent = null;
+    res = await post(PDF, "application/pdf", "6b13b81a0a0bd9aeb8abc999");
+    assert.strictEqual(res.status, 404);
+    res = await post(PDF, "application/pdf", "nope");
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(sent, null);
 
     // an image is not an invoice PDF
     sent = null;

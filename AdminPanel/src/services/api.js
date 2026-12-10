@@ -666,6 +666,11 @@ const settingsRequest = async (path, { method = "GET", body } = {}) => {
 export const settingsAPI = {
   get: () => settingsRequest(""),
   getBrand: async () => handleResponse(await fetch(`${API_BASE_URL}/settings/brand`)),
+  // The logo's bytes through the API (R2 blocks other sites from reading it), for PDFs
+  getLogoBlob: async () => {
+    const response = await fetch(`${API_BASE_URL}/settings/brand/logo`);
+    return response.ok ? response.blob() : null;
+  },
   saveCompany: (body) => settingsRequest("/company", { method: "PUT", body }),
   saveSmtp: (body) => settingsRequest("/smtp", { method: "PUT", body }),
   uploadLogo: async (file) => {
@@ -757,9 +762,11 @@ export const financeAPI = {
     delete: (id) => financeRequest(`/invoices/${id}`, { method: "DELETE" }),
     addPayment: (id, body) =>
       financeRequest(`/invoices/${id}/payments`, { method: "POST", body }),
-    // Sends the invoice PDF (a Blob made in the panel) to the client on WhatsApp
-    sendWhatsApp: async (id, pdf, fileName) => {
+    // Sends the invoice PDF (a Blob made in the panel) to the client on WhatsApp;
+    // with a payment id it goes as the receipt for that payment
+    sendWhatsApp: async (id, pdf, fileName, payment) => {
       const formData = new FormData();
+      if (payment) formData.append("payment", payment);
       formData.append("file", pdf, fileName);
       const response = await fetch(`${API_BASE_URL}/finance/invoices/${id}/whatsapp`, {
         method: "POST",

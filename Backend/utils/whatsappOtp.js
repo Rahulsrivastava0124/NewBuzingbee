@@ -12,8 +12,15 @@ const TOKEN_PURPOSE = "enquiry-phone";
 const OTP_WID = process.env.AUTHKEY_OTP_WID || "55580";
 // approved template "login_otp" for admin panel sign-in codes; AUTHKEY_LOGIN_OTP_WID overrides it
 const LOGIN_OTP_WID = process.env.AUTHKEY_LOGIN_OTP_WID || "55579";
-// media template "invoice" (PDF header; {{1}} name, {{2}} number, {{3}} amount due, {{4}} due date)
-const INVOICE_WID = process.env.AUTHKEY_INVOICE_WID || "57429";
+// Media templates with the invoice PDF as header:
+//   invoice (not created yet; set AUTHKEY_INVOICE_WID): {{1}} name, {{2}} number, {{3}} amount due, {{4}} due date
+//   receipt 57429 "invoice_payment_successful_v2": {{1}} name, {{2}} amount received, {{3}} invoice number
+const INVOICE_WID = process.env.AUTHKEY_INVOICE_WID || "";
+const RECEIPT_WID = process.env.AUTHKEY_RECEIPT_WID || "57429";
+// text template for automatic payment reminders (company clients; 3 days before the
+// due date, then 1 and 3 days after); off until set.
+//   {{1}} name, {{2}} invoice number, {{3}} amount due, {{4}} due date
+const OVERDUE_WID = process.env.AUTHKEY_OVERDUE_WID || "";
 
 const isOtpEnabled = () =>
   Boolean(process.env.AUTHKEY_API_KEY && OTP_WID);
@@ -71,7 +78,7 @@ const sendWhatsAppTemplate = async (phone, wid, values = []) => {
 };
 
 // Sends an approved media template with a document header, e.g. an invoice PDF.
-// values[0] fills {{1}}... (sent as var1, var2..., the names the template page shows);
+// values[0] fills {{1}}... (keys "1", "2"...: var1/var2 keys are accepted but never delivered);
 // file.url must be a public link authkey.io can download.
 const sendWhatsAppDocument = async (phone, wid, values, file) => {
   const body = {
@@ -79,7 +86,7 @@ const sendWhatsAppDocument = async (phone, wid, values, file) => {
     mobile: phone,
     wid: String(wid),
     type: "media",
-    bodyValues: Object.fromEntries(values.map((v, i) => [`var${i + 1}`, String(v)])),
+    bodyValues: Object.fromEntries(values.map((v, i) => [String(i + 1), String(v)])),
     headerValues: { headerFileName: file.name, headerData: file.url },
   };
   const response = await fetch(SEND_JSON_URL, {
@@ -144,6 +151,8 @@ module.exports = {
   OTP_TTL_MS,
   LOGIN_OTP_WID,
   INVOICE_WID,
+  RECEIPT_WID,
+  OVERDUE_WID,
   isOtpEnabled,
   otpRequiredFor,
   normalizeIndianMobile,

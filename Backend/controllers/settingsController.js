@@ -35,9 +35,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FROM_RE = /^(?:[^<>]+<[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+)$/;
 
 const fail = (res, status, message, error) =>
-  res
-    .status(status)
-    .json({ success: false, message, ...(error ? { error: errorDetail(error) } : {}) });
+  res.status(status).json({ success: false, message, ...(error ? { error: errorDetail(error) } : {}) });
 
 const getDoc = async () => {
   let doc = await Settings.findOne({ key: "main" }).select("+smtp.passEncrypted");
@@ -108,6 +106,40 @@ const getBrand = async (_req, res) => {
     });
   } catch (error) {
     return fail(res, 500, "Failed to load brand", error);
+  }
+};
+
+// Public: the logo's bytes from this API's own address. The file lives in R2, which
+// doesn't let other sites read it, so the panel can't draw it into a PDF directly.
+// Kept in memory per logo address, so this public route never re-downloads it from R2
+let logoCache = { url: "", type: "", bytes: null };
+const getBrandLogo = async (_req, res) => {
+  try {
+    const url = (await getDoc()).company?.logoUrl || "";
+    let type;
+    let bytes;
+    if (url && logoCache.url === url) ({ type, bytes } = logoCache);
+    else {
+      const inline = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(url);
+      if (inline) {
+        [, type] = inline;
+        bytes = Buffer.from(inline[2], "base64");
+      } else if (/^https:\/\//.test(url)) {
+        const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+        type = response.headers.get("content-type") || "";
+        if (!response.ok || !/^image\/(png|jpeg|webp)$/.test(type)) {
+          return fail(res, 502, "Couldn't load the logo", new Error(`R2 replied ${response.status} ${type}`));
+        }
+        bytes = Buffer.from(await response.arrayBuffer());
+      } else {
+        return res.status(404).json({ success: false, message: "No logo uploaded" });
+      }
+      logoCache = { url, type, bytes };
+    }
+    res.set({ "Content-Type": type, "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" });
+    return res.send(bytes);
+  } catch (error) {
+    return fail(res, 500, "Failed to load logo", error);
   }
 };
 
@@ -234,11 +266,7 @@ const uploadLogo = async (req, res) => {
     await doc.save();
     return res.json({ success: true, logoUrl: url });
   } catch (error) {
-    return fail(
-      res,
-      error.status || 500,
-      error.message || "Failed to upload the logo",
-    );
+    return fail(res, error.status || 500, error.message || "Failed to upload the logo");
   }
 };
 
@@ -258,6 +286,7 @@ module.exports = {
   removeLogo,
   getSettings,
   getBrand,
+  getBrandLogo,
   updateCompany,
   updateSmtp,
   testSmtp,

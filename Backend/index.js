@@ -20,6 +20,7 @@ const settingsRoutes = require("./routes/settingsRoutes");
 const leadRoutes = require("./routes/leadRoutes");
 const mobileRoutes = require("./routes/mobileRoutes");
 const { runFollowUpDigest } = require("./services/followUpDigest");
+const { runOverdueReminders } = require("./services/overdueReminders");
 const { loadSmtpIntoMailer } = require("./controllers/settingsController");
 const { autoPublishScheduledBlogs } = require("./controllers/blogController");
 const { checkR2Connection } = require("./services/storageService");
@@ -213,6 +214,10 @@ connectionPromise
       // Morning "follow-ups due today" push (no-op until Firebase is configured)
       runFollowUpDigest().catch((error) => {
         console.error("[push] follow-up digest failed:", error.message);
+      });
+      // 10:30 am WhatsApp payment reminders for company-client invoices (off until AUTHKEY_OVERDUE_WID is set)
+      runOverdueReminders().catch((error) => {
+        console.error("[overdue] reminder run failed:", error.message);
       });
     }, 60000);
   })
