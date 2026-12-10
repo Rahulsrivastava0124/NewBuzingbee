@@ -20,6 +20,8 @@ const activitySchema = new mongoose.Schema({
   at: { type: Date, default: Date.now },
   by: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
   byName: { type: String, default: "" },
+  auto: { type: Boolean, default: false }, // logged from the synced call log, not by the agent
+  callRecord: { type: mongoose.Schema.Types.ObjectId, ref: "CallRecord", default: null }, // the SIM call, for its recording
 });
 
 const leadSchema = new mongoose.Schema(
@@ -52,6 +54,7 @@ const leadSchema = new mongoose.Schema(
     proposalValue: { type: Number, min: 0, default: null },
     // Follows the stage: won/lost close the deal, everything else is open
     dealStatus: { type: String, enum: ["open", "won", "lost"], default: "open", index: true },
+    wonAt: { type: Date, default: null }, // when it was won (telecaller incentive month)
     lostReason: { type: String, trim: true, default: "" },
     nextAction: { type: String, trim: true, default: "" },
 
@@ -114,6 +117,8 @@ leadSchema.pre("validate", async function () {
     this.invalidate("lostReason", "Choose why the deal was lost");
   }
   this.dealStatus = this.stage === "won" || this.stage === "lost" ? this.stage : "open";
+  if (this.dealStatus !== "won") this.wonAt = null;
+  else if (!this.wonAt) this.wonAt = new Date();
 
   const now = new Date();
   if (!this.qualifiedAt && reached(this.stage, "qualified", stages)) this.qualifiedAt = now;
@@ -125,9 +130,9 @@ leadSchema.pre("validate", async function () {
 });
 
 // Records a contact (call, message, meeting...) and moves the follow-up along the cadence
-leadSchema.methods.logActivity = function ({ type, note, at, by, byName }) {
+leadSchema.methods.logActivity = function ({ type, note, at, by, byName, auto = false, callRecord = null }) {
   const when = at ? new Date(at) : new Date();
-  this.activities.push({ type, note, at: when, by, byName });
+  this.activities.push({ type, note, at: when, by, byName, auto, callRecord });
   if (!CONTACT_TYPES.includes(type)) return;
   if (!this.firstContactAt) this.firstContactAt = when;
   if (!this.lastContactAt || when > this.lastContactAt) this.lastContactAt = when;

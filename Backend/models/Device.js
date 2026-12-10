@@ -1,18 +1,45 @@
 const mongoose = require("mongoose");
 
+// Where the phone was at a check-in (Android location, plus the area name the
+// phone looked up). Kept until a newer fix arrives.
+const locationSchema = new mongoose.Schema(
+  {
+    lat: { type: Number, required: true },
+    lng: { type: Number, required: true },
+    accuracyM: { type: Number, default: null }, // radius in metres
+    at: { type: Date, required: true }, // when the phone got the fix
+    place: { type: String, trim: true, default: "" }, // e.g. "Andheri West, Mumbai"
+  },
+  { _id: false },
+);
+
 // One per installed field-app instance. Company-issued, MDM-managed phones.
 // Recording can only be uploaded after consentRecordingAt is set.
 const deviceSchema = new mongoose.Schema(
   {
     admin: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", required: true, index: true },
     deviceId: { type: String, required: true, trim: true },
+    // Android ID: the same for this phone across reinstalls of the app (same
+    // signing key), so a reinstall reuses this row instead of adding a new phone.
+    hardwareId: { type: String, trim: true, default: "" },
+    phoneNumbers: { type: [String], default: [] }, // the SIM numbers, when the SIM card has them
+    // The phone's SIMs, as the call log names them (id = PHONE_ACCOUNT_ID)
+    sims: {
+      type: [{ _id: false, id: String, label: String, number: String }],
+      default: [],
+    },
+    rejectedCalls: { type: Number, default: 0 }, // calls refused: not the telecaller's allotted phone/SIM
+    lastRejectedAt: { type: Date, default: null },
     model: { type: String, trim: true, default: "" },
+    deviceName: { type: String, trim: true, default: "" }, // name set on the phone, e.g. "Rahul's S25"
     osVersion: { type: String, trim: true, default: "" },
     appVersion: { type: String, trim: true, default: "" },
     fcmToken: { type: String, trim: true, default: "" },
     mdmEnrolled: { type: Boolean, default: false },
     consentRecordingAt: { type: Date, default: null },
     lastSeenAt: { type: Date, default: Date.now },
+    lastLoginAt: { type: Date, default: null }, // last sign-in on this phone
+    location: { type: locationSchema, default: null },
     revokedAt: { type: Date, default: null },
 
     // Health reported by the phone's capture service after every sync pass, so
@@ -32,8 +59,12 @@ const deviceSchema = new mongoose.Schema(
         audio: { type: Boolean, default: false },
         callPhone: { type: Boolean, default: false },
         notifications: { type: Boolean, default: false },
+        location: { type: Boolean, default: false },
+        backgroundLocation: { type: Boolean, default: false }, // "Allow all the time"
+        microphone: { type: Boolean, default: false }, // for in-app call recording
       },
       recorderConfigured: { type: Boolean, default: false },
+      inAppRecorder: { type: Boolean, default: false }, // BuzingBee records calls itself (accessibility service on)
       batteryExempt: { type: Boolean, default: false },
     },
   },
@@ -43,6 +74,7 @@ const deviceSchema = new mongoose.Schema(
 // A phone belongs to one admin; the same physical id under a different admin is
 // a different row (re-assigned device).
 deviceSchema.index({ admin: 1, deviceId: 1 }, { unique: true });
+deviceSchema.index({ admin: 1, hardwareId: 1 });
 
 deviceSchema.virtual("revoked").get(function () {
   return Boolean(this.revokedAt);

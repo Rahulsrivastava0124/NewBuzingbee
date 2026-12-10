@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- This phone's own SIM number(s), shown to managers on the Field phones page -->
+    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
+    <!-- In-app call recording (CallRecorderService), for dialers that keep their recordings private -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
@@ -14,12 +18,32 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Location at each check-in, shown to managers on the Field phones page.
+         Background = "Allow all the time", so check-ins work with the app closed. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
     <application>
         <service
             android:name="com.buzingbee.capture.CaptureService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Records calls from pick-up to hang-up; the user turns it on once in
+             Settings > Accessibility. It reads nothing from the screen. -->
+        <service
+            android:name="com.buzingbee.capture.CallRecorderService"
+            android:exported="false"
+            android:label="@string/bb_call_recorder_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/bb_call_recorder" />
+        </service>
 
         <receiver
             android:name="com.buzingbee.capture.BootReceiver"

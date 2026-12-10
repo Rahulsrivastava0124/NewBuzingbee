@@ -11,6 +11,7 @@ export const normalizePhone = (phone: string) => phone.replace(/\s/g, "");
 export async function placeCall(phone: string): Promise<boolean> {
   const num = normalizePhone(phone);
   if (!num) return false;
+  BBCapture.markAppCall(num);
 
   if (Platform.OS === "android" && BBCapture.available) {
     try {

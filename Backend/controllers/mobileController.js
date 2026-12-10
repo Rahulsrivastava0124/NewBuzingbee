@@ -37,21 +37,39 @@ const currentDevice = (req) => {
 
 const registerDevice = async (req, res) => {
   try {
-    const { deviceId, model, osVersion, appVersion, fcmToken, mdmEnrolled } = req.body || {};
-    if (!String(deviceId || "").trim()) return bad(res, "deviceId is required");
+    const { deviceId, hardwareId, model, osVersion, appVersion, fcmToken, mdmEnrolled, signedIn } = req.body || {};
+    const id = String(deviceId || "").trim();
+    if (!id) return bad(res, "deviceId is required");
+    const hw = String(hardwareId || "").trim().slice(0, 64);
 
+    const now = new Date();
+    const set = {
+      model: model || "",
+      osVersion: osVersion || "",
+      appVersion: appVersion || "",
+      fcmToken: fcmToken || "",
+      mdmEnrolled: Boolean(mdmEnrolled),
+      lastSeenAt: now,
+    };
+    // The app sends signedIn right after an OTP sign-in (not on every start).
+    if (signedIn === true) set.lastLoginAt = now;
+    if (hw) set.hardwareId = hw;
+
+    // A reinstall gets a new deviceId but the phone keeps its Android ID: take
+    // over that phone's row (its consent, calls and revoked state) instead of
+    // adding the same phone again.
+    const known = await Device.exists({ admin: req.admin.id, deviceId: id });
+    if (!known && hw) {
+      const same = await Device.findOne({ admin: req.admin.id, hardwareId: hw }).sort({ lastSeenAt: -1 });
+      if (same) {
+        same.deviceId = id;
+        same.set(set);
+        await same.save();
+      }
+    }
     const device = await Device.findOneAndUpdate(
-      { admin: req.admin.id, deviceId: String(deviceId).trim() },
-      {
-        $set: {
-          model: model || "",
-          osVersion: osVersion || "",
-          appVersion: appVersion || "",
-          fcmToken: fcmToken || "",
-          mdmEnrolled: Boolean(mdmEnrolled),
-          lastSeenAt: new Date(),
-        },
-      },
+      { admin: req.admin.id, deviceId: id },
+      { $set: set },
       { new: true, upsert: true, setDefaultsOnInsert: true },
     );
 
@@ -93,6 +111,25 @@ const when = (v) => {
 };
 const flag = (v) => v === true;
 
+// The phone's last location fix from a heartbeat, or null when missing or junk
+// (the device then keeps its previous location).
+const parseLocation = (v, now = new Date()) => {
+  if (!v || typeof v !== "object") return null;
+  const lat = Number(v.lat);
+  const lng = Number(v.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+  const acc = Number(v.accuracyM);
+  const at = when(v.at);
+  return {
+    lat,
+    lng,
+    accuracyM: Number.isFinite(acc) && acc >= 0 ? Math.round(acc) : null,
+    at: at && at <= now ? at : now, // phone clocks drift; never store a future fix
+    place: typeof v.place === "string" ? v.place.trim().slice(0, 120) : "",
+  };
+};
+
 // The phone's capture service posts this after every sync pass.
 const deviceHeartbeat = async (req, res) => {
   try {
@@ -106,6 +143,22 @@ const deviceHeartbeat = async (req, res) => {
     device.lastHeartbeatAt = new Date();
     device.lastSeenAt = device.lastHeartbeatAt;
     if (typeof b.appVersion === "string") device.appVersion = b.appVersion.slice(0, 40);
+    if (typeof b.deviceName === "string" && b.deviceName.trim()) device.deviceName = b.deviceName.trim().slice(0, 60);
+    if (Array.isArray(b.phoneNumbers)) {
+      device.phoneNumbers = [...new Set(b.phoneNumbers.map((n) => String(n || "").trim().slice(0, 20)).filter(Boolean))].slice(0, 4);
+    }
+    if (Array.isArray(b.sims)) {
+      device.sims = b.sims
+        .slice(0, 4)
+        .map((x) => ({
+          id: String(x?.id || "").trim().slice(0, 64),
+          label: String(x?.label || "").trim().slice(0, 40),
+          number: String(x?.number || "").trim().slice(0, 20),
+        }))
+        .filter((x) => x.id);
+    }
+    const loc = parseLocation(b.location, device.lastHeartbeatAt);
+    if (loc) device.location = loc;
     device.health = {
       lastSyncOk: flag(b.lastSyncOk),
       pending: count(b.pending),
@@ -118,8 +171,12 @@ const deviceHeartbeat = async (req, res) => {
         audio: flag(p.audio),
         callPhone: flag(p.callPhone),
         notifications: flag(p.notifications),
+        location: flag(p.location),
+        backgroundLocation: flag(p.backgroundLocation),
+        microphone: flag(p.microphone),
       },
       recorderConfigured: flag(b.recorderConfigured),
+      inAppRecorder: flag(b.inAppRecorder),
       batteryExempt: flag(b.batteryExempt),
     };
     await device.save();
@@ -141,12 +198,19 @@ const deviceStatus = (d, now = Date.now()) => {
   const perms = h.permissions || {};
   const issues = [];
   if (!perms.callLog) issues.push("Call log permission off");
-  if (!perms.audio) issues.push("Audio files permission off");
+  // Audio files are only read for the phone's own recorder, not when BuzingBee records
+  if (!perms.audio && !h.inAppRecorder) issues.push("Audio files permission off");
+  if (!perms.location) issues.push("Location permission off");
+  else if (!perms.backgroundLocation) issues.push("Location only while the app is open");
   if (!d.consentRecordingAt) issues.push("Recording consent not given");
-  if (!h.recorderConfigured) issues.push("Recorder folder not set");
+  // Recorded either by BuzingBee itself or by the phone's own recorder
+  if (!h.inAppRecorder && !h.recorderConfigured) issues.push("Call recording off (turn on BuzingBee call recording in the app)");
   if (!h.batteryExempt) issues.push("Battery optimisation on (may stop syncing)");
   if (!h.lastSyncOk) issues.push("Last sync failed");
   if (h.quarantined > 0) issues.push(`${h.quarantined} recording upload(s) failed`);
+  if (d.lastRejectedAt && now - new Date(d.lastRejectedAt).getTime() < 7 * 86400000) {
+    issues.push(`${d.rejectedCalls} call(s) rejected: other phone/SIM or not placed from the app`);
+  }
   const lastCall = h.lastCallAt ? new Date(h.lastCallAt).getTime() : 0;
   const lastRec = h.lastRecordingAt ? new Date(h.lastRecordingAt).getTime() : 0;
   if (lastCall && lastCall - lastRec > RECORDING_STALE_MS) issues.push("Calls syncing but not being recorded");
@@ -170,10 +234,15 @@ const listDevices = async (req, res) => {
         id: String(d._id),
         owner: d.admin ? { id: String(d.admin._id), username: d.admin.username } : null,
         model: d.model,
+        deviceName: d.deviceName || "",
+        phoneNumbers: d.phoneNumbers || [],
+        sims: d.sims || [],
         osVersion: d.osVersion,
         appVersion: d.appVersion,
         lastSeenAt: d.lastSeenAt,
         lastHeartbeatAt: d.lastHeartbeatAt,
+        lastLoginAt: d.lastLoginAt || null,
+        location: d.location || null,
         consentRecordingAt: d.consentRecordingAt,
         revokedAt: d.revokedAt,
         health: d.health || null,
@@ -427,7 +496,10 @@ const logOutcome = async (req, res) => {
 
     const { outcome, note, stage, nextFollowUpAt, callRecordId } = req.body || {};
     const activityNote = [outcome, note].filter(Boolean).join(" — ");
-    lead.logActivity({ type: "call", note: activityNote, by: req.admin.id, byName: req.admin.username });
+    // The call log synced first and already logged this call: the agent's word replaces it
+    const autoCall = recentAutoCall(lead, req.admin.id);
+    if (autoCall) Object.assign(autoCall, { note: activityNote || autoCall.note, auto: false });
+    else lead.logActivity({ type: "call", note: activityNote, by: req.admin.id, byName: req.admin.username });
 
     if (stage) lead.stage = String(stage);
     if (nextFollowUpAt !== undefined) lead.nextFollowUpAt = nextFollowUpAt || null;
@@ -456,6 +528,65 @@ const logOutcome = async (req, res) => {
 // ---- Call-log sync ---------------------------------------------------------
 
 const SYNC_LIMIT = 200;
+const AUTO_MERGE_MS = 30 * 60000;
+
+const RESULT_LABEL = {
+  connected: "Connected",
+  "not-answered": "Not answered",
+  missed: "Missed call",
+  rejected: "Declined",
+  blocked: "Blocked call",
+};
+// Agent-facing outcome a detected result stands for ("" = leave it to the agent)
+const RESULT_OUTCOME = { connected: "connected", "not-answered": "no-answer" };
+const fmtDuration = (s) => (s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`);
+
+// The last activity, if it is a call this agent's call log logged in the last 30 minutes
+const recentAutoCall = (lead, by, now = Date.now()) => {
+  const last = lead.activities[lead.activities.length - 1];
+  return last?.auto && last.type === "call" && String(last.by) === String(by) && now - new Date(last.at) < AUTO_MERGE_MS
+    ? last
+    : null;
+};
+
+// Timeline text for a synced call, e.g. "Connected (outgoing, 2m 14s) · auto".
+const callNote = (call) => {
+  const way = call.direction === "outbound" ? "outgoing" : "incoming";
+  const len = call.result === "connected" ? `, ${fmtDuration(call.durationSec)}` : "";
+  return `${RESULT_LABEL[call.result] || "Call"} (${way}${len}) · auto`;
+};
+// Calls we made or picked up are contacts; missed / declined / blocked incoming
+// calls are only noted.
+const isContactCall = (call) => call.result === "connected" || call.result === "not-answered";
+
+// True when this agent already logged this call by hand: a call activity of
+// theirs between just before it started and 30 minutes after it ended.
+const agentLoggedCall = (lead, call, by) => {
+  const start = new Date(call.startedAt).getTime();
+  const end = start + (Number(call.durationSec) || 0) * 1000;
+  return lead.activities.some((a) => {
+    if (a.type !== "call" || a.auto || String(a.by) !== String(by)) return false;
+    const at = new Date(a.at).getTime();
+    return at >= start - 60000 && at <= end + AUTO_MERGE_MS;
+  });
+};
+
+// Logs a synced call on its lead without the agent doing anything: contacts
+// move the follow-up cadence (and new -> contacted). Skipped when the agent
+// already logged this call. Returns true if the lead changed.
+const autoLogCall = (lead, call, by, byName) => {
+  if (agentLoggedCall(lead, call, by)) return false;
+  lead.logActivity({
+    type: isContactCall(call) ? "call" : "note",
+    note: callNote(call),
+    at: new Date(call.startedAt),
+    by,
+    byName,
+    auto: true,
+    callRecord: call._id || null,
+  });
+  return true;
+};
 
 const getLeadMatcher = async (req) => {
   // Map last-10 -> leadId for the caller's scope (CRM size is small, same
@@ -471,6 +602,16 @@ const getLeadMatcher = async (req) => {
   return (phone) => byLast10.get(last10(phone)) || null;
 };
 
+// Why a telecaller's call is refused, or null if it is from their allotted
+// phone and SIM (or they have none allotted).
+const allotmentBlock = (tc, deviceId, row) => {
+  if (!tc?.enabled) return null;
+  if (tc.device && String(tc.device) !== String(deviceId)) return "not the allotted phone";
+  if (tc.device && tc.simId && String(row?.simId || "").trim() !== tc.simId) return "not the allotted SIM";
+  if (tc.appCallsOnly && row?.viaApp !== true) return "not placed from the app";
+  return null;
+};
+
 const syncCallLogs = async (req, res) => {
   try {
     const rows = req.body?.rows;
@@ -482,8 +623,10 @@ const syncCallLogs = async (req, res) => {
     if (device.revokedAt) return forbidden(res, "Device revoked");
 
     const matchLead = await getLeadMatcher(req);
+    const me = await Admin.findById(req.admin.id).select("telecaller").lean();
     const results = [];
     let createdCount = 0;
+    let rejected = 0;
     let duplicates = 0;
     let matched = 0;
 
@@ -499,37 +642,80 @@ const syncCallLogs = async (req, res) => {
         continue;
       }
 
-      const existing = await CallRecord.findOne({ device: device._id, sourceCallId }).select("_id lead");
+      // Same row from this device, or the same call sent again by this agent from a
+      // reinstalled app (new device id): one record either way.
+      const existing = await CallRecord.findOne({
+        $or: [
+          { device: device._id, sourceCallId },
+          { admin: req.admin.id, phoneLast10: last10(row?.phone), startedAt },
+        ],
+      }).select("_id lead");
       if (existing) {
         duplicates += 1;
         results.push({ sourceCallId, callRecordId: String(existing._id), duplicate: true });
         continue;
       }
 
+      // Telecallers: only calls from their allotted phone and SIM (and, if set, placed from the app)
+      const blocked = allotmentBlock(me?.telecaller, device._id, row);
+      if (blocked) {
+        rejected += 1;
+        results.push({ sourceCallId, rejected: blocked });
+        continue;
+      }
+
       const leadId = matchLead(row?.phone);
       if (leadId) matched += 1;
 
+      const direction = CallRecord.DIRECTIONS.includes(row?.direction) ? row.direction : "outbound";
+      const durationSec = Math.max(0, Number(row?.durationSec) || 0);
+      const result = CallRecord.callResult({ direction, callType: row?.callType, durationSec });
       const rec = await CallRecord.create({
         admin: req.admin.id,
         device: device._id,
         lead: leadId,
-        direction: CallRecord.DIRECTIONS.includes(row?.direction) ? row.direction : "outbound",
+        direction,
+        result,
+        outcome: RESULT_OUTCOME[result] || "",
         phone: String(row?.phone || "").trim(),
         phoneLast10: last10(row?.phone),
         startedAt,
-        durationSec: Math.max(0, Number(row?.durationSec) || 0),
+        durationSec,
         simId: String(row?.simId || "").trim(),
         sourceCallId,
       });
       createdCount += 1;
       results.push({ sourceCallId, callRecordId: String(rec._id), matched: Boolean(leadId) });
+
+      // Update the lead from the call itself. Best effort: a lead that fails
+      // validation (old data) must not fail the sync.
+      if (leadId) {
+        try {
+          const lead = await Lead.findById(leadId);
+          if (lead && autoLogCall(lead, rec, req.admin.id, req.admin.username)) await lead.save();
+        } catch (err) {
+          console.warn("auto-log call on lead failed", String(leadId), err.message);
+        }
+        // Calling the lead completes my open tasks to call them (made before this call)
+        if (direction === "outbound") {
+          await CallTask.updateMany(
+            { lead: leadId, assignee: req.admin.id, status: { $in: CallTask.OPEN }, createdAt: { $lte: startedAt } },
+            { $set: { status: "done", doneAt: new Date(), outcome: RESULT_OUTCOME[result] || result } },
+          );
+        }
+      }
     }
 
     device.lastSeenAt = new Date();
+    if (rejected) {
+      device.rejectedCalls = (device.rejectedCalls || 0) + rejected;
+      device.lastRejectedAt = device.lastSeenAt;
+    }
     await device.save();
 
     return ok(res, {
       created: createdCount,
+      rejected,
       duplicates,
       matched,
       unmatched: createdCount - matched,
@@ -550,6 +736,7 @@ const getCalls = async (req, res) => {
     const filter = { ...callScope(req) };
     if (req.query.unmatched === "1") filter.lead = null;
     else if (req.query.leadId && mongoose.isValidObjectId(req.query.leadId)) filter.lead = req.query.leadId;
+    if (req.query.device && mongoose.isValidObjectId(req.query.device)) filter.device = req.query.device;
 
     const { items, nextCursor } = await pageByIdDesc(CallRecord, filter, {
       cursor: req.query.cursor,
@@ -563,6 +750,7 @@ const getCalls = async (req, res) => {
       phone: c.phone,
       startedAt: c.startedAt,
       durationSec: c.durationSec,
+      result: c.result || CallRecord.callResult(c), // calls synced before results existed
       outcome: c.outcome,
       lead: c.lead ? { id: String(c.lead._id), leadId: c.lead.leadId, businessName: c.lead.businessName } : null,
       recording: c.recording ? { id: String(c.recording._id), ready: true } : null,
@@ -739,5 +927,8 @@ module.exports = {
   confirmRecording,
   getRecordingUrl,
   // exported for tests
-  _internals: { isManager, leadScope, callScope, last10, deviceStatus, followUpRange },
+  _internals: {
+    isManager, leadScope, callScope, last10, deviceStatus, followUpRange, parseLocation,
+    autoLogCall, recentAutoCall, agentLoggedCall, callNote, isContactCall, allotmentBlock,
+  },
 };

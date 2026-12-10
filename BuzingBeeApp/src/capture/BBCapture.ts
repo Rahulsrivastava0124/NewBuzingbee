@@ -11,12 +11,22 @@ export interface LedgerStatus {
   configured?: boolean;
 }
 
+export interface RecorderStatus {
+  accessibility: boolean; // "BuzingBee call recording" on in Accessibility settings
+  microphone: boolean;
+}
+
 interface BBCaptureNative {
   start(baseUrl: string, token: string, deviceId: string): Promise<boolean>;
   stop(): Promise<boolean>;
   syncNow(): Promise<LedgerStatus>;
   getLedgerStatus(): Promise<LedgerStatus>;
   call(phone: string): Promise<boolean>;
+  markAppCall(phone: string): void;
+  recorderStatus(): Promise<RecorderStatus>;
+  hardwareId(): string;
+  openAccessibilitySettings(): Promise<boolean>;
+  openAppSettings(): Promise<boolean>;
 }
 
 const native = requireOptionalNativeModule<BBCaptureNative>("BBCapture") ?? undefined;
@@ -42,6 +52,24 @@ export const BBCapture = {
   async getLedgerStatus(): Promise<LedgerStatus> {
     if (!native) return EMPTY;
     return native.getLedgerStatus();
+  },
+  // Same across reinstalls of the app; "" where the native module isn't present.
+  hardwareId(): string {
+    return native?.hardwareId() ?? "";
+  },
+  async recorderStatus(): Promise<RecorderStatus> {
+    if (!native) return { accessibility: false, microphone: false };
+    return native.recorderStatus();
+  },
+  async openAccessibilitySettings(): Promise<void> {
+    if (native) await native.openAccessibilitySettings();
+  },
+  async openAppSettings(): Promise<void> {
+    if (native) await native.openAppSettings();
+  },
+  // Remember that the app placed this call (for "app calls only" telecallers)
+  markAppCall(phone: string): void {
+    native?.markAppCall(phone);
   },
   // Place a call directly (ACTION_CALL). false if unavailable → caller uses the dialer.
   async call(phone: string): Promise<boolean> {

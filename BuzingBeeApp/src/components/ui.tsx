@@ -4,13 +4,11 @@ import React from "react";
 import {
   View,
   Text,
-  TextInput,
   Pressable,
   ActivityIndicator,
   StyleSheet,
   ViewStyle,
   TextStyle,
-  TextInputProps,
   StyleProp,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -51,7 +49,7 @@ import UserPlus from "lucide-react-native/icons/user-plus";
 import Wifi from "lucide-react-native/icons/wifi";
 import WifiOff from "lucide-react-native/icons/wifi-off";
 import Zap from "lucide-react-native/icons/zap";
-import { colors, radius, spacing, font, shadow } from "../theme";
+import { colors, radius, spacing, font } from "../theme";
 
 // One registry for every icon the app uses. Keys are the names screens pass to
 // <Icon name=…>; swapping an icon library means editing only this map.
@@ -130,11 +128,6 @@ export function ScreenView({
   );
 }
 
-// ---- Card -------------------------------------------------------------------
-export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.card, style]}>{children}</View>;
-}
-
 // ---- Button -----------------------------------------------------------------
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -193,28 +186,6 @@ const BTN: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
   danger: { bg: colors.dangerTint, fg: colors.danger, border: colors.dangerTint },
 };
 
-// ---- Badge / Chip -----------------------------------------------------------
-export function Badge({
-  label,
-  fg = colors.textMuted,
-  bg = colors.surfaceAlt,
-  icon,
-  style,
-}: {
-  label: string;
-  fg?: string;
-  bg?: string;
-  icon?: IconName;
-  style?: StyleProp<ViewStyle>;
-}) {
-  return (
-    <View style={[styles.badge, { backgroundColor: bg }, style]}>
-      {icon && <Icon name={icon} size={11} color={fg} />}
-      <Text style={[styles.badgeText, { color: fg }]}>{label}</Text>
-    </View>
-  );
-}
-
 // ---- Avatar (initials) ------------------------------------------------------
 export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
   const initials = (name || "?")
@@ -245,39 +216,6 @@ export function IconCircle({
   return (
     <View style={[styles.iconCircle, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg }]}>
       <Icon name={name} size={size * 0.46} color={fg} />
-    </View>
-  );
-}
-
-// ---- Input ------------------------------------------------------------------
-export function Input({
-  label,
-  error,
-  style,
-  ...props
-}: {
-  label?: string;
-  error?: string;
-} & TextInputProps) {
-  return (
-    <View>
-      {label ? <Text style={styles.inputLabel}>{label}</Text> : null}
-      <TextInput
-        placeholderTextColor={colors.textFaint}
-        style={[styles.input, error ? styles.inputError : null, style]}
-        {...props}
-      />
-      {error ? <Text style={styles.inputErrorText}>{error}</Text> : null}
-    </View>
-  );
-}
-
-// ---- Section header ---------------------------------------------------------
-export function SectionHeader({ title, action }: { title: string; action?: React.ReactNode }) {
-  return (
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      {action}
     </View>
   );
 }
@@ -313,14 +251,6 @@ export function Loader() {
 // Icon is exported above.
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    ...shadow.card,
-  },
   btn: {
     overflow: "hidden", // clip the press ripple to the rounded shape
     flexDirection: "row",
@@ -334,39 +264,9 @@ const styles = StyleSheet.create({
   },
   btnSmall: { paddingVertical: 9, paddingHorizontal: spacing.md, borderRadius: radius.sm },
   btnText: { fontSize: 16, fontWeight: "700" },
-  badge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    alignSelf: "flex-start",
-  },
-  badgeText: { fontSize: 12, fontWeight: "700", letterSpacing: 0.2 },
   avatar: { backgroundColor: colors.brandTint, alignItems: "center", justifyContent: "center" },
   avatarText: { color: colors.brandDark, fontWeight: "800" },
   iconCircle: { alignItems: "center", justifyContent: "center" },
-  inputLabel: { ...font.bodyStrong, color: colors.text, marginBottom: 6 },
-  input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 13,
-    fontSize: 16,
-    color: colors.text,
-  },
-  inputError: { borderColor: colors.danger },
-  inputErrorText: { color: colors.danger, fontSize: 13, marginTop: 5, fontWeight: "500" },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: spacing.md,
-  },
-  sectionTitle: { ...font.h3, color: colors.text },
   empty: { alignItems: "center", justifyContent: "center", paddingVertical: 64, paddingHorizontal: spacing.xl, gap: spacing.md },
   emptyTitle: { ...font.h3, color: colors.text, textAlign: "center" },
   emptySub: { ...font.body, color: colors.textMuted, textAlign: "center", lineHeight: 21 },

@@ -30,7 +30,6 @@ const whatsappLink = (phone = "") => {
   const d = digits(phone);
   return `https://wa.me/${d.length === 10 ? `91${d}` : d}`;
 };
-const time = (d) => new Date(d).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 // Whole days from today to a date: 0 today, negative when past
 const daysFromToday = (date) => {
   const day = (d) => new Date(d).setHours(0, 0, 0, 0);
@@ -176,18 +175,7 @@ export const COLUMNS = [
     key: "created",
     label: "Created",
     sort: (l) => new Date(l.createdAt).getTime(),
-    render: (l) =>
-      l.createdAt ? (
-        <span>
-          {fmtDate(l.createdAt)}
-          <Box component="span" sx={{ color: "text.secondary", fontSize: 13 }}>
-            {" "}
-            · {time(l.createdAt)}
-          </Box>
-        </span>
-      ) : (
-        muted("—")
-      ),
+    render: (l) => (l.createdAt ? fmtDate(l.createdAt) : muted("—")),
   },
 ];
 // A custom field value as text ("—" handled by the caller)

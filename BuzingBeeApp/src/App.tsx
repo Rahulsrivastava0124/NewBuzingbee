@@ -7,7 +7,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { getToken } from "./api/auth";
-import { ensureDeviceRegistered, startCapture } from "./device";
+import { ensureDeviceRegistered, requestAllPermissions, startCapture } from "./device";
 import { pushData, type PushData } from "./push";
 import { colors, navTheme } from "./theme";
 import { Loader } from "./components/ui";
@@ -51,9 +51,9 @@ function MainTabs() {
   return (
     <Tab.Navigator tabBar={(props) => <TabBar {...props} />} screenOptions={tabHeader}>
       <Tab.Screen name="Today" component={TodayScreen} options={{ headerShown: false }} />
-      <Tab.Screen name="Leads" component={LeadListScreen} options={{ title: "My Leads" }} />
-      <Tab.Screen name="Calls" component={RecentCallsScreen} options={{ title: "Recent Calls" }} />
-      <Tab.Screen name="Sync" component={SyncStatusScreen} options={{ title: "Sync Status" }} />
+      <Tab.Screen name="Leads" component={LeadListScreen} options={{ title: "My leads" }} />
+      <Tab.Screen name="Calls" component={RecentCallsScreen} options={{ title: "Recent calls" }} />
+      <Tab.Screen name="Sync" component={SyncStatusScreen} options={{ title: "Sync status" }} />
     </Tab.Navigator>
   );
 }
@@ -64,6 +64,9 @@ export default function App() {
 
   useEffect(() => {
     (async () => {
+      // Ask for every permission up front, before sign-in, so capture,
+      // calling, notifications and location all work from the first call.
+      await requestAllPermissions();
       const token = await getToken();
       if (!token) {
         setInitialRoute("Login");
@@ -125,7 +128,7 @@ export default function App() {
             <Stack.Screen name="Consent" component={ConsentScreen} options={{ headerShown: false }} />
             <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
             <Stack.Screen name="LeadDetail" component={LeadDetailScreen} options={{ title: "Lead", headerBackTitle: "Back" }} />
-            <Stack.Screen name="NewLead" component={NewLeadScreen} options={{ title: "New Lead", presentation: "modal" }} />
+            <Stack.Screen name="NewLead" component={NewLeadScreen} options={{ title: "New lead", presentation: "modal" }} />
             <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: "Profile", headerBackTitle: "Back" }} />
           </Stack.Navigator>
         </NavigationContainer>

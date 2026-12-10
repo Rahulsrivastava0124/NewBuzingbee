@@ -21,6 +21,7 @@ const leadRoutes = require("./routes/leadRoutes");
 const mobileRoutes = require("./routes/mobileRoutes");
 const { runFollowUpDigest } = require("./services/followUpDigest");
 const { runOverdueReminders } = require("./services/overdueReminders");
+const { runPayslipSchedule } = require("./services/payslips");
 const { loadSmtpIntoMailer } = require("./controllers/settingsController");
 const { autoPublishScheduledBlogs } = require("./controllers/blogController");
 const { checkR2Connection } = require("./services/storageService");
@@ -210,6 +211,10 @@ connectionPromise
     schedulerTimer = setInterval(() => {
       autoPublishScheduledBlogs().catch((error) => {
         console.error("Error auto-publishing scheduled blogs:", error);
+      });
+      // Telecaller salary slips, made on each one's salary date
+      runPayslipSchedule().catch((error) => {
+        console.error("[payslips] auto salary slips failed:", error.message);
       });
       // Morning "follow-ups due today" push (no-op until Firebase is configured)
       runFollowUpDigest().catch((error) => {

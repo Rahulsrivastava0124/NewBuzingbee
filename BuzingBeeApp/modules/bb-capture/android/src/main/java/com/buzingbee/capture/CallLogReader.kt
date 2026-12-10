@@ -11,6 +11,7 @@ data class CallRow(
     val sourceCallId: String,
     val phone: String,
     val direction: String, // "outbound" | "inbound" | "missed"
+    val callType: String, // the call log's own type; the server turns it into a result
     val startedAtMs: Long,
     val durationSec: Int,
     val simId: String,
@@ -35,7 +36,8 @@ object CallLogReader {
         val rows = ArrayList<CallRow>()
         val selection = "${CallLog.Calls.DATE} > ?"
         val args = arrayOf(sinceMs.toString())
-        val order = "${CallLog.Calls.DATE} ASC LIMIT $limit"
+        // No "LIMIT" in the sort order: newer Android rejects it there. The loop stops at limit.
+        val order = "${CallLog.Calls.DATE} ASC"
 
         val cursor: Cursor = ctx.contentResolver.query(
             CallLog.Calls.CONTENT_URI, PROJECTION, selection, args, order,
@@ -48,12 +50,13 @@ object CallLogReader {
             val dateIdx = c.getColumnIndexOrThrow(CallLog.Calls.DATE)
             val durIdx = c.getColumnIndexOrThrow(CallLog.Calls.DURATION)
             val simIdx = c.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
-            while (c.moveToNext()) {
+            while (rows.size < limit && c.moveToNext()) {
                 rows.add(
                     CallRow(
                         sourceCallId = c.getLong(idIdx).toString(),
                         phone = c.getString(numIdx) ?: "",
                         direction = directionOf(c.getInt(typeIdx)),
+                        callType = callTypeOf(c.getInt(typeIdx)),
                         startedAtMs = c.getLong(dateIdx),
                         durationSec = c.getInt(durIdx),
                         simId = if (simIdx >= 0) (c.getString(simIdx) ?: "") else "",
@@ -70,7 +73,20 @@ object CallLogReader {
         else -> "inbound" // INCOMING_TYPE and the rest
     }
 
-    fun toJson(rows: List<CallRow>): JSONArray {
+    /** Android's call type, named. "rejected" = this phone declined an incoming
+     *  call. Android does not record why an outgoing call went unanswered. */
+    private fun callTypeOf(type: Int): String = when (type) {
+        CallLog.Calls.INCOMING_TYPE -> "incoming"
+        CallLog.Calls.OUTGOING_TYPE -> "outgoing"
+        CallLog.Calls.MISSED_TYPE -> "missed"
+        CallLog.Calls.VOICEMAIL_TYPE -> "voicemail"
+        CallLog.Calls.REJECTED_TYPE -> "rejected"
+        CallLog.Calls.BLOCKED_TYPE -> "blocked"
+        CallLog.Calls.ANSWERED_EXTERNALLY_TYPE -> "external"
+        else -> "other"
+    }
+
+    fun toJson(ctx: android.content.Context, rows: List<CallRow>): JSONArray {
         val arr = JSONArray()
         for (r in rows) {
             arr.put(
@@ -78,9 +94,11 @@ object CallLogReader {
                     .put("sourceCallId", r.sourceCallId)
                     .put("phone", r.phone)
                     .put("direction", r.direction)
+                    .put("callType", r.callType)
                     .put("startedAt", Iso.format(r.startedAtMs))
                     .put("durationSec", r.durationSec)
-                    .put("simId", r.simId),
+                    .put("simId", r.simId)
+                    .put("viaApp", CapturePrefs.isAppCall(ctx, r.phone, r.direction, r.startedAtMs)),
             )
         }
         return arr

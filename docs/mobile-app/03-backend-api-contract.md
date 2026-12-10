@@ -23,8 +23,15 @@ X-BB-Client: android
 
 ## 1. Device
 ### `POST /api/mobile/devices/register`
-`{ deviceId, model, osVersion, appVersion, fcmToken, mdmEnrolled }` → upsert `Device` for
-`req.admin.id`. Res `{ success, device:{ id, revoked } }`. Revoked → 403.
+`{ deviceId, model, osVersion, appVersion, fcmToken, mdmEnrolled, signedIn? }` → upsert `Device` for
+`req.admin.id`. `signedIn:true` (sent right after an OTP sign-in) sets `lastLoginAt`.
+Res `{ success, device:{ id, revoked } }`. Revoked → 403.
+### `POST /api/mobile/devices/heartbeat`
+Sent by the capture service after every sync pass (~15 min): ledger counts, permissions
+(`callLog`, `audio`, `callPhone`, `notifications`, `location`, `backgroundLocation`),
+`deviceName` (name set on the phone) and `location`
+`{ lat, lng, accuracyM, at, place }` (null without permission; a bad fix keeps the old one).
+Revoked → 403 (phone stops capture). Managers see it all on `GET /api/mobile/admin/devices`.
 ### `POST /api/mobile/devices/consent`
 `{ accepted:true }` → `Device.consentRecordingAt = now`. Recording upload rejected without it.
 
@@ -42,12 +49,17 @@ Bulk-push newly discovered SIM call-log rows. **Idempotent** (unique `{device,so
 - **Req:**
 ```json
 { "rows": [
-  { "sourceCallId":"4412", "phone":"+9199...", "direction":"outbound",
+  { "sourceCallId":"4412", "phone":"+9199...", "direction":"outbound", "callType":"outgoing",
     "startedAt":"2026-12-05T10:15:00Z", "durationSec":92, "simId":"sim1" } ] }
 ```
-  Cap length (e.g. 200), like `importLeads`.
+  Cap length (e.g. 200), like `importLeads`. `callType` is Android's call-log type
+  (`incoming|outgoing|missed|voicemail|rejected|blocked|external|other`).
 - **Server:** per row → `phoneLast10` → match `Lead` (last-10, scoped) → upsert `CallRecord`
-  (skip if `{device,sourceCallId}` exists) → if matched, append `call` activity to the lead.
+  (skip if `{device,sourceCallId}` exists) with `result` from `callResult()`:
+  `connected | not-answered | missed | rejected | blocked`. Android can't tell a declined
+  outgoing call from one that rang out, so both are `not-answered`. No lead activity is
+  added here; the agent's logged outcome (`/leads/:id/outcome`) does that, so a call is
+  never counted twice.
 - **Res (ledger-style, mirrors `importLeads`):**
 ```json
 { "success":true, "created":7, "duplicates":3, "matched":5, "unmatched":2,

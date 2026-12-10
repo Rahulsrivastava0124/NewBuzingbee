@@ -38,6 +38,8 @@ export interface CallRow {
   phone: string;
   startedAt: string;
   durationSec: number;
+  // Detected from the call log: connected | not-answered | missed | rejected | blocked
+  result?: "connected" | "not-answered" | "missed" | "rejected" | "blocked";
   outcome: string;
   lead: { id: string; leadId: string; businessName: string } | null;
   recording: { id: string; ready: boolean } | null;

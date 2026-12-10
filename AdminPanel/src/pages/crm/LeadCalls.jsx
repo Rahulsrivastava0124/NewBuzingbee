@@ -6,12 +6,9 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { PhoneIncoming, PhoneMissed, PhoneOutgoing, Play, Smartphone } from "lucide-react";
 import { mobileAPI } from "../../services/api";
-import { fmtDateTime } from "./labels";
+import { CALL_RESULTS as RESULT, callDetail as detail, fmtDateTime } from "./labels";
 
 const ICONS = { outbound: PhoneOutgoing, inbound: PhoneIncoming, missed: PhoneMissed };
-const DIRECTION = { outbound: "Outgoing", inbound: "Incoming", missed: "Missed" };
-
-const duration = (sec = 0) => (sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${sec % 60}s`);
 
 // SIM calls captured by the field app for this lead, with recording playback.
 // Hidden until the app has synced at least one call for the lead.
@@ -50,22 +47,29 @@ export default function LeadCalls({ leadId }) {
             Phone calls
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Captured by the field app
+            {Object.entries(RESULT)
+              .map(([key, r]) => [calls.filter((c) => (c.result || "connected") === key).length, r.label])
+              .filter(([n]) => n > 0)
+              .map(([n, label]) => `${n} ${label.toLowerCase()}`)
+              .join(", ")}
           </Typography>
         </Box>
       </Stack>
       <Box sx={{ "& > div + div": { borderTop: 1, borderColor: "divider" } }}>
         {calls.map((c) => {
           const Icon = ICONS[c.direction] || PhoneOutgoing;
+          const r = RESULT[c.result] || RESULT.connected;
           const src = audio[c.id];
           return (
             <Box key={c.id} sx={{ py: 1.25 }}>
               <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-                <Icon size={16} color={c.direction === "missed" ? "#b91c1c" : "#475569"} />
+                <Icon size={16} color={r.color} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                    {DIRECTION[c.direction]}
-                    {c.direction !== "missed" && `, ${duration(c.durationSec)}`}
+                  <Typography variant="body2" color="text.secondary">
+                    <Box component="span" sx={{ fontWeight: 600, color: r.color }}>
+                      {r.label}
+                    </Box>
+                    , {detail(c)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     {fmtDateTime(c.startedAt)}

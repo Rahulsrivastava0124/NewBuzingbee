@@ -1,7 +1,7 @@
+import process from "node:process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import process from "node:process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
