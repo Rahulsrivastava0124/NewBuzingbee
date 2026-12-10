@@ -8,22 +8,70 @@ const SEND_JSON_URL = "https://console.authkey.io/restapi/requestjson.php";
 const OTP_TTL_MS = 10 * 60 * 1000;
 const TOKEN_TTL = "60m";
 const TOKEN_PURPOSE = "enquiry-phone";
-// approved authkey.io template "sent_otp" (Authentication, {{1}} = code); AUTHKEY_OTP_WID overrides it
-const OTP_WID = process.env.AUTHKEY_OTP_WID || "55580";
-// approved template "login_otp" for admin panel sign-in codes; AUTHKEY_LOGIN_OTP_WID overrides it
-const LOGIN_OTP_WID = process.env.AUTHKEY_LOGIN_OTP_WID || "55579";
-// Media templates with the invoice PDF as header:
-//   invoice (not created yet; set AUTHKEY_INVOICE_WID): {{1}} name, {{2}} number, {{3}} amount due, {{4}} due date
-//   receipt 57429 "invoice_payment_successful_v2": {{1}} name, {{2}} amount received, {{3}} invoice number
-const INVOICE_WID = process.env.AUTHKEY_INVOICE_WID || "";
-const RECEIPT_WID = process.env.AUTHKEY_RECEIPT_WID || "57429";
-// text template for automatic payment reminders (company clients; 3 days before the
-// due date, then 1 and 3 days after); off until set.
-//   {{1}} name, {{2}} invoice number, {{3}} amount due, {{4}} due date
-const OVERDUE_WID = process.env.AUTHKEY_OVERDUE_WID || "";
+// Every WhatsApp message the server sends, each an approved authkey.io template (numeric WID).
+// The WID comes from the admin panel (Settings > WhatsApp) if saved there, else the
+// environment variable, else the built-in default; a message switched off there is not sent.
+const WHATSAPP_MESSAGES = {
+  enquiryOtp: {
+    label: "Enquiry verification code",
+    description: "Code a website visitor enters to verify their phone on the enquiry form",
+    variables: "{{1}} code",
+    env: "AUTHKEY_OTP_WID",
+    fallback: "55580", // "sent_otp" (Authentication)
+  },
+  loginOtp: {
+    label: "Admin sign-in code",
+    description: "Code for signing in to the admin panel with a phone number",
+    variables: "{{1}} code",
+    env: "AUTHKEY_LOGIN_OTP_WID",
+    fallback: "55579", // "login_otp"
+  },
+  leadAlert: {
+    label: "New lead alert",
+    description: "Tells the team about a new website enquiry",
+    variables: "{{1}} service (website), {{2}} name, {{3}} phone, email, {{4}} budget",
+    env: "AUTHKEY_LEAD_ALERT_WID",
+    fallback: "55801", // "website leads"
+  },
+  invoice: {
+    label: "Invoice",
+    description: "Sends the invoice PDF to the client (Send on WhatsApp)",
+    variables: "{{1}} name, {{2}} invoice number, {{3}} amount due, {{4}} due date; PDF header",
+    env: "AUTHKEY_INVOICE_WID",
+    fallback: "",
+  },
+  receipt: {
+    label: "Payment receipt",
+    description: "Sends the receipt PDF after a payment is recorded",
+    variables: "{{1}} name, {{2}} amount received, {{3}} invoice number; PDF header",
+    env: "AUTHKEY_RECEIPT_WID",
+    fallback: "57429", // "invoice_payment_successful_v2"
+  },
+  overdue: {
+    label: "Payment due reminder",
+    description: "Automatic reminder to company clients 3 days before the due date, then 1 and 3 days after",
+    variables: "{{1}} name, {{2}} invoice number, {{3}} amount due, {{4}} due date",
+    env: "AUTHKEY_OVERDUE_WID",
+    fallback: "",
+  },
+};
+const WHATSAPP_KEYS = Object.keys(WHATSAPP_MESSAGES);
 
-const isOtpEnabled = () =>
-  Boolean(process.env.AUTHKEY_API_KEY && OTP_WID);
+// Saved in the admin panel: { [key]: { enabled, wid } }; loaded on boot and on save
+let overrides = {};
+const applyWhatsAppOverrides = (saved) => {
+  overrides = saved || {};
+};
+const defaultWid = (key) => process.env[WHATSAPP_MESSAGES[key].env] || WHATSAPP_MESSAGES[key].fallback;
+// The WID to send a message with, or "" when it is switched off or has no template
+const widFor = (key) => {
+  const saved = overrides[key] || {};
+  if (saved.enabled === false) return "";
+  return saved.wid || defaultWid(key);
+};
+
+// Can codes of this kind (enquiryOtp / loginOtp) go out right now?
+const isOtpEnabled = (key = "enquiryOtp") => Boolean(process.env.AUTHKEY_API_KEY && widFor(key));
 
 // Sites whose enquiries must carry a verified phone (default: the BuzingBee website only)
 const otpRequiredFor = (site) =>
@@ -126,7 +174,7 @@ const readAuthkeyReply = (text) => {
 };
 
 // Sends a one-time code; the template's {{1}} is the code
-const sendWhatsAppOtp = (phone, code, wid = OTP_WID) => sendWhatsAppTemplate(phone, wid, [code]);
+const sendWhatsAppOtp = (phone, code, wid = widFor("enquiryOtp")) => sendWhatsAppTemplate(phone, wid, [code]);
 
 // Returned after an enquiry is saved: lets that visitor (and only for that phone)
 // send and check an OTP for this one enquiry.
@@ -149,10 +197,11 @@ const readEnquiryToken = (token) => {
 
 module.exports = {
   OTP_TTL_MS,
-  LOGIN_OTP_WID,
-  INVOICE_WID,
-  RECEIPT_WID,
-  OVERDUE_WID,
+  WHATSAPP_MESSAGES,
+  WHATSAPP_KEYS,
+  applyWhatsAppOverrides,
+  defaultWid,
+  widFor,
   isOtpEnabled,
   otpRequiredFor,
   normalizeIndianMobile,

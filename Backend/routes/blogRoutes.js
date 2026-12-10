@@ -9,13 +9,15 @@ const {
   getBlogStats,
   getBlogViewsDaily,
 } = require("../controllers/blogController");
-const { protectAdmin, optionalAdmin } = require("../middleware/authMiddleware");
+const { protectAdmin, optionalAdmin, requireAccess } = require("../middleware/authMiddleware");
 const { uploadBlogImage } = require("../middleware/uploadMiddleware");
 const { uploadBlogImageAndGetUrl } = require("../services/storageService");
 
 const router = express.Router();
+// Blogs are public content: only users with the Content feature may write them
+const contentEditor = [protectAdmin, requireAccess("content")];
 
-router.post("/add", protectAdmin, uploadBlogImage.single("image"), addBlog);
+router.post("/add", contentEditor, uploadBlogImage.single("image"), addBlog);
 router.get("/all", optionalAdmin, getAllBlogs);
 
 // REST-style endpoints used by frontend
@@ -24,7 +26,7 @@ router.get("/stats", protectAdmin, getBlogStats);
 router.get("/views/daily", protectAdmin, getBlogViewsDaily);
 router.post(
   "/upload-image",
-  protectAdmin,
+  contentEditor,
   uploadBlogImage.single("image"),
   async (req, res) => {
     try {
@@ -54,8 +56,8 @@ router.post(
 router.get("/", optionalAdmin, getAllBlogs); // Public: published only unless an admin token is sent
 router.get("/slug/:slug", optionalAdmin, getBlogBySlug); // Public endpoint for fetching single blog by slug
 router.get("/:id", optionalAdmin, getBlogById); // Public endpoint for fetching single blog
-router.post("/", protectAdmin, uploadBlogImage.single("image"), addBlog);
-router.put("/:id", protectAdmin, uploadBlogImage.single("image"), updateBlog);
-router.delete("/:id", protectAdmin, deleteBlog);
+router.post("/", contentEditor, uploadBlogImage.single("image"), addBlog);
+router.put("/:id", contentEditor, uploadBlogImage.single("image"), updateBlog);
+router.delete("/:id", contentEditor, deleteBlog);
 
 module.exports = router;

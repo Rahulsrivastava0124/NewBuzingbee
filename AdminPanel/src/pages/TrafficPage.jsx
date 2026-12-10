@@ -249,11 +249,14 @@ function TrafficPage() {
                   return (
                     <TableRow key={item._id || index} hover>
                       <TableCell data-primary>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                          {date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
+                        <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                          {date.toLocaleString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
                         </Typography>
                       </TableCell>
                       <TableCell data-label="Page">

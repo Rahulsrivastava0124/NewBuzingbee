@@ -13,7 +13,7 @@ const loadAdmin = async (id) => {
   const cached = adminCache.get(id);
   if (cached && cached.until > Date.now()) return cached.admin;
 
-  const doc = await Admin.findById(id).select("role username email showBills showCrm passwordChangedAt");
+  const doc = await Admin.findById(id).select("role username email showBills showCrm access passwordChangedAt");
   let admin = null;
   if (doc) {
     // Accounts that pre-date the role column (or are already signed in) get
@@ -22,12 +22,14 @@ const loadAdmin = async (id) => {
       await Admin.updateOne({ _id: doc._id }, { role: "super" });
       doc.role = "super";
     }
+    const access = Admin.accessFor(doc);
     admin = {
       id: String(doc._id),
       username: doc.username,
       role: doc.role,
-      showBills: doc.role === "super" || doc.showBills !== false,
-      canCrm: Admin.canUseCrm(doc),
+      access,
+      showBills: access.finance,
+      canCrm: access.crm,
       passwordChangedAt: doc.passwordChangedAt ? doc.passwordChangedAt.getTime() : 0,
     };
   }
@@ -99,6 +101,14 @@ const requireRole = (...roles) => (req, res, next) => {
   return next();
 };
 
+// Feature switch set per user on the Users page (see Admin.FEATURES)
+const requireAccess = (feature) => (req, res, next) => {
+  if (!Admin.can(req.admin, feature)) {
+    return res.status(403).json({ success: false, message: "You don't have access to this feature" });
+  }
+  return next();
+};
+
 const requireBills = (req, res, next) => {
   if (!req.admin?.showBills) {
     return res.status(403).json({ success: false, message: "You don't have access to bills" });
@@ -119,6 +129,7 @@ module.exports = {
   forgetAdmin,
   requireRole,
   requireSuper: requireRole("super"),
+  requireAccess,
   requireBills,
   requireCrm,
 };

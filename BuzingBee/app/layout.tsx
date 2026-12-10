@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import PageViewTracker from "@/components/PageViewTracker";
 import { SITE_CONFIG } from "@/lib/constants";
+import { jsonLd } from "@/lib/seo";
 
 // General Sans, self-hosted from app/fonts (the regular weights the site uses)
 const generalSans = localFont({
@@ -213,7 +214,7 @@ export default function RootLayout({
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+          dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }}
         />
         <Navbar />
         <main className="min-h-screen">{children}</main>

@@ -293,12 +293,17 @@ export default function Expenses() {
       render: (x) => (
         <Box sx={{ minWidth: 0 }}>
           <Typography sx={{ fontWeight: 600 }}>{x.title}</Typography>
-          {x.note && (
-            <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 280 }}>
-              {x.note}
-            </Typography>
-          )}
         </Box>
+      ),
+    },
+    {
+      key: "note",
+      label: "Note",
+      value: (x) => x.note || "",
+      render: (x) => (
+        <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 280 }} title={x.note || ""}>
+          {x.note || "—"}
+        </Typography>
       ),
     },
     {
@@ -386,7 +391,7 @@ export default function Expenses() {
       <DataTable
         columns={columns}
         rows={rows}
-        minWidth={900}
+        minWidth={1080}
         pageSize={50}
         empty={{ icon: <Receipt />, title: "No expenses", text: "No expenses match these filters." }}
         toolbar={

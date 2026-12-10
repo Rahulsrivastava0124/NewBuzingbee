@@ -9,7 +9,9 @@ const {
   getEnquiryStats,
 } = require("../controllers/enquiryController");
 const { sendOtp, verifyOtp } = require("../controllers/otpController");
-const { protectAdmin } = require("../middleware/authMiddleware");
+const { protectAdmin, requireAccess } = require("../middleware/authMiddleware");
+
+const enquiryReader = [protectAdmin, requireAccess("enquiries")];
 
 const router = express.Router();
 
@@ -47,10 +49,10 @@ router.post("/otp/verify", otpVerifyLimiter, verifyOtp);
 router.post("/submit", submitLimiter, submitEnquiry);
 
 // Admin-protected
-router.get("/stats", protectAdmin, getEnquiryStats);
-router.get("/", protectAdmin, getAllEnquiries);
-router.get("/:id", protectAdmin, getEnquiryById);
-router.put("/:id", protectAdmin, updateEnquiry);
-router.delete("/:id", protectAdmin, deleteEnquiry);
+router.get("/stats", enquiryReader, getEnquiryStats);
+router.get("/", enquiryReader, getAllEnquiries);
+router.get("/:id", enquiryReader, getEnquiryById);
+router.put("/:id", enquiryReader, updateEnquiry);
+router.delete("/:id", enquiryReader, deleteEnquiry);
 
 module.exports = router;

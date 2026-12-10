@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import CaseStudyCard from "@/components/CaseStudyCard";
 import { fetchCaseStudyCards } from "@/lib/caseStudy";
 import { SITE_CONFIG } from "@/lib/constants";
+import { jsonLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -73,7 +74,7 @@ export default async function CaseStudiesPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaData) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(schemaData) }}
       />
 
       {/* Hero */}

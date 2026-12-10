@@ -20,7 +20,7 @@ import Typography from "@mui/material/Typography";
 import { Pencil, Plus, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import Checkbox from "@mui/material/Checkbox";
 import ListItemText from "@mui/material/ListItemText";
-import { SERVICE_LABELS, adminAPI, financeAPI, portalHost } from "../services/api";
+import { SERVICE_LABELS, adminAPI, financeAPI, hasAccess, portalHost } from "../services/api";
 import { useFeedback } from "../components/Feedback";
 import { LoadingState, PageHeader } from "../components/common";
 import DataTable from "../components/DataTable";
@@ -172,8 +172,8 @@ export default function Users() {
   const [editError, setEditError] = useState("");
 
   const isSuper = me?.role === "super";
-  const isAdmin = me?.role === "admin";
-  // admins manage their team: team members only, edit only (no roles, bills, pay or delete)
+  // the Users feature: manage the team (team members only, edit only: no roles, bills, pay or delete)
+  const canManageTeam = hasAccess(me, "users");
   const rows = isSuper ? users : users.filter((u) => u.role === "team");
 
   useEffect(() => {
@@ -182,7 +182,7 @@ export default function Users() {
       .then((res) =>
         setMe(
           res?.admin
-            ? { id: String(res.admin._id || res.admin.id), role: res.admin.role }
+            ? { id: String(res.admin._id || res.admin.id), role: res.admin.role, access: res.admin.access }
             : null,
         ),
       )
@@ -242,20 +242,6 @@ export default function Users() {
   const handleRoleChange = (user, nextRole) => {
     if (nextRole !== user.role) updateUser(user, { role: nextRole }, "Role updated");
   };
-
-  const handleBillsChange = (user, showBills) =>
-    updateUser(
-      user,
-      { showBills },
-      showBills ? `${user.username} can now see bills` : `Bills hidden from ${user.username}`,
-    );
-
-  const handleCrmChange = (user, showCrm) =>
-    updateUser(
-      user,
-      { showCrm },
-      showCrm ? `${user.username} can now use the CRM` : `CRM hidden from ${user.username}`,
-    );
 
   const handleDelete = async (user) => {
     const ok = await confirm({
@@ -350,12 +336,12 @@ export default function Users() {
     render: (u) => (wallets[u._id] ? render(wallets[u._id]) : "—"),
   });
 
-  if (!isSuper && !isAdmin) {
+  if (!canManageTeam) {
     return (
       <Box>
         <PageHeader title="User management" />
         <Alert severity="info">
-          Only the super admin and admins can manage users.
+          You don't have access to user management. Ask the super admin to turn on the Users feature.
         </Alert>
       </Box>
     );
@@ -393,7 +379,7 @@ export default function Users() {
       ) : (
         <DataTable
           rows={rows}
-          minWidth={860}
+          minWidth={1100}
           initialSort={{ key: "role", dir: "asc" }}
           empty={
             isSuper
@@ -416,14 +402,12 @@ export default function Users() {
                       {u.username}
                       {me?.id === u._id && <Chip size="small" label="you" sx={{ ml: 1 }} />}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" noWrap>
-                      {u.email}
-                      {u.phone ? ` · ${u.phone}` : ""}
-                    </Typography>
                   </Box>
                 </Stack>
               ),
             },
+            { key: "email", label: "Email", value: (u) => u.email || "" },
+            { key: "phone", label: "Phone", value: (u) => u.phone || "", render: (u) => u.phone || "—" },
             {
               key: "role",
               label: "Role",
@@ -448,66 +432,6 @@ export default function Users() {
                     <MenuItem value="team">{ROLE_LABELS.team}</MenuItem>
                   </Select>
                 ),
-            },
-            {
-              key: "showBills",
-              label: "Show bills",
-              sortable: false,
-              render: (u) => {
-                const pinned = u.role === "super";
-                if (!isSuper) return u.showBills !== false ? "Yes" : "No";
-                return (
-                  <Tooltip
-                    title={
-                      pinned
-                        ? "Super admin always sees bills"
-                        : u.showBills !== false
-                          ? "Can see invoices, payments and other finance pages"
-                          : "Finance pages are hidden"
-                    }
-                  >
-                    <span>
-                      <Switch
-                        checked={pinned || u.showBills !== false}
-                        disabled={pinned}
-                        onChange={(e) => handleBillsChange(u, e.target.checked)}
-                        slotProps={{ input: { "aria-label": `Show bills to ${u.username}` } }}
-                      />
-                    </span>
-                  </Tooltip>
-                );
-              },
-            },
-            {
-              key: "showCrm",
-              label: "CRM",
-              sortable: false,
-              render: (u) => {
-                // super admin and admins always have the CRM; only team access is a choice
-                const pinned = u.role !== "team";
-                const on = pinned || u.showCrm === true;
-                if (!isSuper) return on ? "Yes" : "No";
-                return (
-                  <Tooltip
-                    title={
-                      pinned
-                        ? "Super admin and admins always have the CRM"
-                        : on
-                          ? `Sees the Leads tab and can sign in at ${portalHost("crm")} (their own leads only)`
-                          : "CRM is hidden"
-                    }
-                  >
-                    <span>
-                      <Switch
-                        checked={on}
-                        disabled={pinned}
-                        onChange={(e) => handleCrmChange(u, e.target.checked)}
-                        slotProps={{ input: { "aria-label": `CRM access for ${u.username}` } }}
-                      />
-                    </span>
-                  </Tooltip>
-                );
-              },
             },
             // every approved expense they entered, whichever wallet paid it
             walletCol("expenses", "Expenses", (w) => money(w.expenses || 0)),

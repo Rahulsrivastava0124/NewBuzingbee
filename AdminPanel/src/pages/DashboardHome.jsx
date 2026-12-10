@@ -377,6 +377,7 @@ function DashboardHome() {
                 <TableHead>
                   <TableRow>
                     <TableCell>Name</TableCell>
+                    <TableCell>Email</TableCell>
                     <TableCell>Service</TableCell>
                     <TableCell>Status</TableCell>
                     <TableCell>Date</TableCell>
@@ -385,17 +386,15 @@ function DashboardHome() {
                 <TableBody>
                   {recentEnquiries.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={4}>No enquiries yet.</TableCell>
+                      <TableCell colSpan={5}>No enquiries yet.</TableCell>
                     </TableRow>
                   ) : (
                     recentEnquiries.map((enq) => (
                       <TableRow key={enq._id} hover>
                         <TableCell data-primary>
                           <Typography sx={{ fontWeight: 600 }}>{enq.name}</Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {enq.email}
-                          </Typography>
                         </TableCell>
+                        <TableCell data-label="Email">{enq.email || "—"}</TableCell>
                         <TableCell data-label="Service">{enq.service || "—"}</TableCell>
                         <TableCell data-label="Status">
                           <Chip

@@ -50,7 +50,7 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { adminAPI, canUseCrm, leadAPI } from "../../services/api";
+import { adminAPI, canUseCrm, hasAccess, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState } from "../../components/common";
 import { Modal } from "../finance/shared";
@@ -258,7 +258,8 @@ export default function LeadDetail() {
   const [saving, setSaving] = useState(false);
   // a change that needs a reason first: { field: "stage", value: "lost" } or temperature not-qualified
   const [asking, setAsking] = useState(null);
-  const isManager = me?.role === "super" || me?.role === "admin";
+  // everyone's leads (reassign, bulk edit, delete): the All leads feature
+  const isManager = hasAccess(me, "allLeads");
 
   const load = useCallback(async () => {
     try {

@@ -6,7 +6,7 @@
 // Called every minute by the scheduler in index.js; does real work once a day.
 const Client = require("../models/Client");
 const Invoice = require("../models/Invoice");
-const { OVERDUE_WID, normalizeIndianMobile, sendWhatsAppTemplate } = require("../utils/whatsappOtp");
+const { widFor, normalizeIndianMobile, sendWhatsAppTemplate } = require("../utils/whatsappOtp");
 const { rupees, dayMonthYear } = require("../utils/invoiceText");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -31,7 +31,8 @@ const reminderDue = (invoice, today) => {
 let ranOn = -1;
 
 const runOverdueReminders = async (now = new Date()) => {
-  if (!OVERDUE_WID || !process.env.AUTHKEY_API_KEY) return { skipped: "not set up" };
+  const wid = widFor("overdue");
+  if (!wid || !process.env.AUTHKEY_API_KEY) return { skipped: "not set up" };
   const today = istDay(now);
   if (istMinutes(now) < RUN_AT_MIN || ranOn === today) return { skipped: "not due" };
   ranOn = today;
@@ -61,7 +62,7 @@ const runOverdueReminders = async (now = new Date()) => {
     );
     if (claimed.modifiedCount !== 1) continue;
     try {
-      await sendWhatsAppTemplate(phone, OVERDUE_WID, [
+      await sendWhatsAppTemplate(phone, wid, [
         invoice.client.name || invoice.client.company || "there",
         invoice.number,
         rupees(Math.round((invoice.total - invoice.amountPaid) * 100) / 100),

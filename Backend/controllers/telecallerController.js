@@ -19,8 +19,11 @@ const ensureEmpId = async (user) => {
   if (!user.telecaller?.empId) user.telecaller.empId = `EMP${String(await nextSequence("empId")).padStart(3, "0")}`;
 };
 
-const isManager = (req) => req.admin.role === "super" || req.admin.role === "admin";
-const canManage = (req, user) => req.admin.role === "super" || user.role === "team";
+// Managing telecallers (setup, leaves, payslips) is the HR feature switch
+const isManager = (req) => Admin.can(req.admin, "hr");
+// Super admin: anyone. Others: team members only, never their own pay or leaves
+const canManage = (req, user) =>
+  req.admin.role === "super" || (user.role === "team" && String(user._id) !== String(req.admin.id));
 
 const callStats = async (ids, from, to) =>
   CallRecord.aggregate([

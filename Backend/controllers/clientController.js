@@ -47,6 +47,16 @@ const ownPersonal = (data, req) => {
   return data;
 };
 
+// A user without the "Company clients" or "Personal clients" switch may not save that kind
+const kindNotAllowed = (data, req, creating) => {
+  if (req.admin?.role === "super") return null;
+  if (!creating && data.personal === undefined) return null;
+  const personal = data.personal === true;
+  if (personal && !Admin.can(req.admin, "personalClients")) return "You don't have access to personal clients";
+  if (!personal && !Admin.can(req.admin, "companyClients")) return "You don't have access to company clients";
+  return null;
+};
+
 // Must be filled in on every client (the add form marks them with a red *)
 const REQUIRED = {
   name: "Contact name",
@@ -194,6 +204,8 @@ const getClients = async (req, res) => {
 const createClient = async (req, res) => {
   try {
     const data = ownPersonal(pick(req.body), req);
+    const denied = kindNotAllowed(data, req, true);
+    if (denied) return res.status(403).json({ success: false, message: denied });
     const invalid = validateClient(data, true) || (await validateManager(data.managedBy, req));
     if (invalid) {
       return res.status(400).json({ success: false, message: invalid });
@@ -209,6 +221,8 @@ const createClient = async (req, res) => {
 const updateClient = async (req, res) => {
   try {
     const data = ownPersonal(pick(req.body), req);
+    const denied = kindNotAllowed(data, req, false);
+    if (denied) return res.status(403).json({ success: false, message: denied });
     // admin/team may keep a manager someone else set, so look up the current one
     const existing =
       data.managedBy && req.admin?.role !== "super" && mongoose.isValidObjectId(req.params.id)

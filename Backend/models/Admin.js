@@ -1,6 +1,33 @@
 const mongoose = require("mongoose");
 
 const ROLES = ["super", "admin", "team"];
+// Features the super admin can switch on or off per user (Finance and CRM keep their
+// own showBills / showCrm switches). A null switch means "the role's default".
+const FEATURES = [
+  "content", // blogs and case studies
+  "enquiries", // website enquiries
+  "analytics", // site traffic
+  "users", // edit team members
+  "hr", // telecallers, their leaves and payslips
+  "devices", // field phones: list, revoke, restore
+  "allLeads", // every user's leads, calls, recordings and tasks; reassign, bulk edit, delete
+  "crmSettings", // lead fields, stages and sources
+  "companyClients", // company clients and their bills (inside Finance)
+  "personalClients", // the user's own personal clients and their bills (inside Finance)
+];
+const ADMIN_DEFAULTS = Object.fromEntries(FEATURES.map((f) => [f, true]));
+const ROLE_DEFAULTS = {
+  admin: ADMIN_DEFAULTS,
+  team: {
+    ...ADMIN_DEFAULTS,
+    content: false,
+    users: false,
+    hr: false,
+    devices: false,
+    allLeads: false,
+    crmSettings: false,
+  },
+};
 const SUPER_EMAIL = "team@buzingbee.com";
 // Services a user handles; same keys as the website's enquiry forms
 const SERVICES = [
@@ -43,6 +70,8 @@ const adminSchema = new mongoose.Schema(
     // Team members only get the sales CRM (crm.buzingbee.com and the Leads tab)
     // when the super admin allows it; super admin and admins always have it
     showCrm: { type: Boolean, default: false },
+    // One switch per FEATURES entry (see the list above for what each covers)
+    access: Object.fromEntries(FEATURES.map((f) => [f, { type: Boolean, default: null }])),
     // Printed on invoices for this admin's personal clients
     payment: {
       bankAccountName: { type: String, trim: true, default: "" },
@@ -85,4 +114,22 @@ module.exports = mongoose.model("Admin", adminSchema);
 module.exports.ROLES = ROLES;
 module.exports.SERVICES = SERVICES;
 module.exports.SUPER_EMAIL = SUPER_EMAIL;
-module.exports.canUseCrm = (admin) => Boolean(admin) && (admin.role !== "team" || admin.showCrm === true);
+module.exports.FEATURES = FEATURES;
+const canUseCrm = (admin) => Boolean(admin) && (admin.role !== "team" || admin.showCrm === true);
+module.exports.canUseCrm = canUseCrm;
+// What a user may actually use: the super admin everything, others their own
+// switches, falling back to their role's default
+module.exports.accessFor = (admin) => {
+  const all = admin?.role === "super";
+  const defaults = ROLE_DEFAULTS[admin?.role] || ROLE_DEFAULTS.team;
+  const access = Object.fromEntries(
+    FEATURES.map((f) => [f, all || (admin?.access?.[f] ?? defaults[f]) === true]),
+  );
+  access.finance = all || admin?.showBills !== false;
+  access.crm = canUseCrm(admin);
+  return access;
+};
+// May this signed-in user use a feature? req.admin carries `access` from sign-in;
+// without it (internal callers) the role's defaults apply.
+module.exports.can = (admin, feature) =>
+  (admin?.access || module.exports.accessFor(admin))[feature] === true;

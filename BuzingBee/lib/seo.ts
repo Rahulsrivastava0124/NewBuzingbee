@@ -1,5 +1,9 @@
 import { SITE_CONFIG } from "@/lib/constants";
 
+// JSON-LD goes inside <script>: escape "<" so a CMS title holding "</script>" cannot close the tag
+export const jsonLd = (data: unknown) =>
+  JSON.stringify(data).replace(/</g, "\\u003c");
+
 const BASE_URL = SITE_CONFIG.url.replace(/\/$/, "");
 
 export const canonicalForPath = (path: string) => {

@@ -6,7 +6,9 @@ const {
   getHourlyAnalytics,
   getDetailedAnalytics,
 } = require("../controllers/analyticsController");
-const { protectAdmin } = require("../middleware/authMiddleware");
+const { protectAdmin, requireAccess } = require("../middleware/authMiddleware");
+
+const analyticsReader = [protectAdmin, requireAccess("analytics")];
 
 const router = express.Router();
 
@@ -23,8 +25,8 @@ const trackLimiter = rateLimit({
 router.post("/track", trackLimiter, trackAnalyticsEvent);
 
 // Admin dashboard analytics
-router.get("/overview", protectAdmin, getAnalyticsOverview);
-router.get("/hourly", protectAdmin, getHourlyAnalytics);
-router.get("/detailed", protectAdmin, getDetailedAnalytics);
+router.get("/overview", analyticsReader, getAnalyticsOverview);
+router.get("/hourly", analyticsReader, getHourlyAnalytics);
+router.get("/detailed", analyticsReader, getDetailedAnalytics);
 
 module.exports = router;

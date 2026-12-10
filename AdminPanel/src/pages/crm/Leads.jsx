@@ -40,7 +40,7 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
-import { adminAPI, canUseCrm, leadAPI } from "../../services/api";
+import { adminAPI, canUseCrm, hasAccess, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState, SearchField } from "../../components/common";
 import { dueLabel, fmtDate } from "../finance/format";
@@ -57,7 +57,7 @@ import { useLeadOptions } from "./useLeadOptions";
 
 const INK = "#111827";
 const PER_PAGE = [25, 50, 100];
-const COLUMNS_KEY = "crm.leadColumns.v3"; // v3: Contact person column, Assigned to replaced Lead owner
+const COLUMNS_KEY = "crm.leadColumns.v4"; // v4: follow-up due and last contacted date got their own columns
 const PER_PAGE_KEY = "crm.leadsPerPage";
 const stored = (key, fallback, ok) => {
   try {
@@ -388,7 +388,8 @@ export default function Leads() {
   const [importing, setImporting] = useState(Boolean(location.state?.importing));
   const [csvMenu, setCsvMenu] = useState(null);
   const leadOptions = useLeadOptions();
-  const isManager = me?.role === "super" || me?.role === "admin";
+  // everyone's leads (reassign, bulk edit, delete): the All leads feature
+  const isManager = hasAccess(me, "allLeads");
 
   useEffect(() => {
     adminAPI

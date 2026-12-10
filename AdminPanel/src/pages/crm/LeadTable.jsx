@@ -136,12 +136,20 @@ export const COLUMNS = [
     render: (l) => {
       if (isClosed(l)) return muted("Closed");
       if (!l.nextFollowUpAt) return muted("Not set");
+      return <Box component="span" sx={{ whiteSpace: "nowrap" }}>{fmtDate(l.nextFollowUpAt)}</Box>;
+    },
+  },
+  {
+    key: "followUpDue",
+    label: "Due",
+    sort: (l) => (l.nextFollowUpAt && !isClosed(l) ? new Date(l.nextFollowUpAt).getTime() : Infinity),
+    render: (l) => {
+      if (isClosed(l) || !l.nextFollowUpAt) return muted("—");
       const days = daysFromToday(l.nextFollowUpAt);
       const due = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days > 1 ? `In ${days}d` : `${-days}d overdue`;
       return (
-        <Box sx={{ lineHeight: 1.3, whiteSpace: "nowrap" }}>
-          <div>{fmtDate(l.nextFollowUpAt)}</div>
-          <Box sx={{ fontSize: 12, fontWeight: days <= 0 ? 600 : 400, color: days < 0 ? "error.main" : days === 0 ? "#b45309" : "text.secondary" }}>{due}</Box>
+        <Box component="span" sx={{ whiteSpace: "nowrap", fontWeight: days <= 0 ? 600 : 400, color: days < 0 ? "error.main" : days === 0 ? "#b45309" : "text.secondary" }}>
+          {due}
         </Box>
       );
     },
@@ -163,12 +171,17 @@ export const COLUMNS = [
       return (
         <Box component="span" title={last.note || ""} sx={{ display: "block", maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis" }}>
           {last.note || ACTIVITY_TYPES[last.type]}
-          <Box component="span" sx={{ color: "text.secondary", fontSize: 13 }}>
-            {" "}
-            · {fmtDate(last.at)}
-          </Box>
         </Box>
       );
+    },
+  },
+  {
+    key: "lastActivityAt",
+    label: "Last contacted",
+    sort: (l) => -new Date(l.activities?.[l.activities.length - 1]?.at || 0).getTime(),
+    render: (l) => {
+      const last = l.activities?.[l.activities.length - 1];
+      return last ? fmtDate(last.at) : muted("—");
     },
   },
   {
@@ -197,7 +210,7 @@ export const columnsFor = (options) => [
     })),
 ];
 // eslint-disable-next-line react-refresh/only-export-components
-export const DEFAULT_COLUMNS = ["contact", "assigned", "phone", "stage", "temperature", "followUp", "lastActivity", "created"];
+export const DEFAULT_COLUMNS = ["contact", "assigned", "phone", "stage", "temperature", "followUp", "followUpDue", "lastActivity", "lastActivityAt", "created"];
  
 export const NAME_SORT = (l) => l.businessName?.toLowerCase() || "";
 

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { fetchCaseStudyBySlug, fetchCaseStudyCards } from "@/lib/caseStudy";
 import type { CaseStudyCardItem } from "@/lib/caseStudy";
 import { SITE_CONFIG } from "@/lib/constants";
-import { canonicalForPath, resolveCmsCanonical } from "@/lib/seo";
+import { canonicalForPath, jsonLd, resolveCmsCanonical } from "@/lib/seo";
 
 const toTitleFromSlug = (slug = "") =>
   slug
@@ -38,7 +38,10 @@ export async function generateMetadata({
   const canonicalUrl = resolveCmsCanonical(cs?.canonicalUrl, canonicalPath);
 
   return {
-    title,
+    // a CMS SEO title that already names the brand skips the " | BuzingBee" suffix, so the brand shows once
+    title: title.toLowerCase().includes(SITE_CONFIG.name.toLowerCase())
+      ? { absolute: title }
+      : title,
     description,
     keywords: cs?.seoKeywords,
     alternates: { canonical: canonicalUrl },
@@ -113,7 +116,7 @@ export default async function CaseStudyDetailPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(articleSchema) }}
       />
 
       <section className="pt-32 pb-20 px-4 sm:px-6 lg:px-8">

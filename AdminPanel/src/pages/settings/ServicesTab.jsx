@@ -115,12 +115,17 @@ export default function ServicesTab() {
       render: (s) => (
         <Box sx={{ minWidth: 0 }}>
           <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{s.name}</Typography>
-          {s.description && (
-            <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 320 }}>
-              {s.description}
-            </Typography>
-          )}
         </Box>
+      ),
+    },
+    {
+      key: "description",
+      label: "Description",
+      value: (s) => s.description || "",
+      render: (s) => (
+        <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 320 }} title={s.description || ""}>
+          {s.description || "—"}
+        </Typography>
       ),
     },
     { key: "sac", label: "SAC", value: (s) => s.sac || "—" },
@@ -129,17 +134,9 @@ export default function ServicesTab() {
       label: "Rate",
       align: "right",
       value: (s) => s.rate,
-      render: (s) => (
-        <>
-          {money(s.rate)}
-          {s.unit && (
-            <Typography component="span" color="text.secondary" sx={{ fontSize: 12.5, ml: 0.5 }}>
-              {s.unit}
-            </Typography>
-          )}
-        </>
-      ),
+      render: (s) => money(s.rate),
     },
+    { key: "unit", label: "Unit", value: (s) => s.unit || "—" },
     {
       key: "active",
       label: "Status",
@@ -159,7 +156,7 @@ export default function ServicesTab() {
       <DataTable
         columns={columns}
         rows={rows}
-        minWidth={640}
+        minWidth={820}
         countLabel="services"
         onRowClick={open}
         empty={{

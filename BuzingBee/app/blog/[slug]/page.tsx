@@ -8,7 +8,7 @@ import BlogShareButtons from "@/components/BlogShareButtons";
 import { fetchBlogBySlug } from "@/lib/blog";
 import { fetchBlogCards, type BlogCardItem } from "@/lib/blog";
 import { SITE_CONFIG } from "@/lib/constants";
-import { canonicalForPath, resolveCmsCanonical } from "@/lib/seo";
+import { canonicalForPath, jsonLd, resolveCmsCanonical } from "@/lib/seo";
 
 const toTitleFromSlug = (slug = "") =>
   slug
@@ -224,7 +224,7 @@ export default async function BlogDetailPage({
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{
-              __html: JSON.stringify({
+              __html: jsonLd({
                 "@context": "https://schema.org",
                 "@type": "BlogPosting",
                 "@id": articleUrl,

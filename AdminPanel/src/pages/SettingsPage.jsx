@@ -9,10 +9,11 @@ import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { adminAPI } from "../services/api";
+import { adminAPI, hasAccess } from "../services/api";
 import { IconTile, LoadingState, PageHeader } from "../components/common";
 import CompanyTab from "./settings/CompanyTab";
 import EmailTab from "./settings/EmailTab";
+import WhatsAppTab from "./settings/WhatsAppTab";
 import ActivityTab from "./settings/ActivityTab";
 import PaymentTab from "./settings/PaymentTab";
 import CrmListsTab from "./settings/CrmListsTab";
@@ -202,6 +203,7 @@ const TABS = [
   { key: "payment", label: "Payment details", icon: <Landmark size={18} />, notSuper: true, group: "Account" },
   { key: "company", label: "Company", icon: <Building2 size={18} />, superOnly: true, group: "Workspace" },
   { key: "email", label: "Email (SMTP)", icon: <Mail size={18} />, superOnly: true, group: "Workspace" },
+  { key: "whatsapp", label: "WhatsApp", icon: <MessageCircle size={18} />, superOnly: true, group: "Workspace" },
   // what BuzingBee sells; invoice line items pick from it
   { key: "services", label: "Services", icon: <BriefcaseBusiness size={18} />, superOnly: true, group: "Workspace" },
   { key: "activity", label: "Activity log", icon: <ScrollText size={18} />, superOnly: true, group: "Workspace" },
@@ -218,7 +220,8 @@ export default function SettingsPage() {
   const [params, setParams] = useSearchParams();
   const { admin } = useOutletContext() || {};
   const isSuper = admin?.role === "super";
-  const isManager = isSuper || admin?.role === "admin";
+  // CRM customization tabs: the CRM settings feature
+  const isManager = hasAccess(admin, "crmSettings");
   const tabs = TABS.filter((t) => (t.superOnly ? isSuper : t.notSuper ? !isSuper : t.managers ? isManager : true));
   const current = tabs.some((t) => t.key === params.get("tab"))
     ? params.get("tab")
@@ -294,6 +297,7 @@ export default function SettingsPage() {
           {current === "payment" && <PaymentTab />}
           {current === "company" && <CompanyTab />}
           {current === "email" && <EmailTab />}
+          {current === "whatsapp" && <WhatsAppTab />}
           {current === "services" && <ServicesTab />}
           {current === "activity" && <ActivityTab />}
           {current === "fields" && <LeadFieldsTab />}

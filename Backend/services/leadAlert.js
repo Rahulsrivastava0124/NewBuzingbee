@@ -11,7 +11,7 @@
 const Admin = require("../models/Admin");
 const Settings = require("../models/Settings");
 const { sendMail } = require("./mailService");
-const { normalizeIndianMobile, sendWhatsAppTemplate } = require("../utils/whatsappOtp");
+const { normalizeIndianMobile, sendWhatsAppTemplate, widFor } = require("../utils/whatsappOtp");
 
 const SERVICE_LABELS = {
   "web-development": "Web Development",
@@ -37,8 +37,6 @@ const BUDGET_LABELS = {
 
 const SITE_LABELS = { buzingbee: "BuzingBee", hustlershive: "Hustlers Hive" };
 
-// approved template "website leads"; AUTHKEY_LEAD_ALERT_WID overrides it
-const leadAlertWid = () => process.env.AUTHKEY_LEAD_ALERT_WID || "55801";
 
 // WhatsApp rejects template values with line breaks, tabs or long runs of spaces,
 // and empty values; visitor text is flattened and shortened
@@ -80,7 +78,7 @@ const findRecipients = async (service) => {
 
 // Never throws; returns how many alerts went out
 const sendLeadAlert = async (enquiry) => {
-  const wid = leadAlertWid();
+  const wid = widFor("leadAlert");
   if (!wid || !process.env.AUTHKEY_API_KEY) return 0;
 
   const recipients = await findRecipients(enquiry.service);

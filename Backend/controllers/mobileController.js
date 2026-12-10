@@ -17,7 +17,8 @@ const {
 } = require("../services/storageService");
 
 // Managers (super/admin) see everyone; team members see only their own.
-const isManager = (req) => req.admin.role === "super" || req.admin.role === "admin";
+// Every user's leads, calls, recordings and tasks: the "All leads" switch
+const isManager = (req) => Admin.can(req.admin, "allLeads");
 const leadScope = (req) => (isManager(req) ? {} : { owner: req.admin.id });
 const callScope = (req) => (isManager(req) ? {} : { admin: req.admin.id });
 
@@ -217,16 +218,17 @@ const deviceStatus = (d, now = Date.now()) => {
   return { status: issues.length ? "attention" : "ok", issues };
 };
 
-const requireManager = (req, res) => {
-  if (isManager(req)) return true;
-  forbidden(res, "Only admins can manage devices");
+// devices: the "Field phones" switch; tasks for other people's leads: "All leads"
+const requireManager = (req, res, feature = "allLeads") => {
+  if (Admin.can(req.admin, feature)) return true;
+  forbidden(res, feature === "devices" ? "You don't have access to field phones" : "You don't have access to everyone's leads");
   return false;
 };
 
 // Managers: every registered phone with its owner and health status.
 const listDevices = async (req, res) => {
   try {
-    if (!requireManager(req, res)) return;
+    if (!requireManager(req, res, "devices")) return;
     const devices = await Device.find({}).populate("admin", "username phone").sort({ lastSeenAt: -1 }).lean();
     const now = Date.now();
     return ok(res, {
@@ -257,7 +259,7 @@ const listDevices = async (req, res) => {
 // Managers: revoke (stop capture on that phone) or restore a device.
 const setDeviceRevoked = (revoked) => async (req, res) => {
   try {
-    if (!requireManager(req, res)) return;
+    if (!requireManager(req, res, "devices")) return;
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res, "Device");
     const device = await Device.findByIdAndUpdate(
       req.params.id,
@@ -865,7 +867,12 @@ const confirmRecording = async (req, res) => {
     const call = await ownsCall(req, callRecordId);
     if (!call) return notFound(res, "Call");
 
-    const head = await confirmUpload({ kind: "recording", key });
+    const head = await confirmUpload({
+      kind: "recording",
+      scope: req.admin.id,
+      ref: String(call._id),
+      key,
+    });
 
     const recording = await Recording.findOneAndUpdate(
       { call: call._id },

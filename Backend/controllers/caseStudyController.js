@@ -27,6 +27,9 @@ const parseMetrics = (metrics) => {
   }
 };
 
+// Visitors see the published content only, never which admin wrote it
+const publicFields = (req) => (req.admin ? "" : "-createdBy");
+
 const buildImageUrlFromFile = async (req) => {
   if (!req.file) return "";
   return uploadBlogImageAndGetUrl(req, req.file);
@@ -127,7 +130,9 @@ const getAllCaseStudies = async (req, res) => {
       ];
     }
 
-    const caseStudies = await CaseStudy.find(query).sort({ createdAt: -1 });
+    const caseStudies = await CaseStudy.find(query)
+      .select(publicFields(req))
+      .sort({ createdAt: -1 });
 
     return res.status(200).json({
       success: true,
@@ -165,7 +170,7 @@ const getCaseStudyById = async (req, res) => {
       await CaseStudy.updateOne({ _id: id }, { $inc: { views: 1 } });
     }
 
-    const caseStudy = await CaseStudy.findById(id);
+    const caseStudy = await CaseStudy.findById(id).select(publicFields(req));
     if (!caseStudy) {
       return res
         .status(404)
@@ -194,7 +199,7 @@ const getCaseStudyBySlug = async (req, res) => {
     const caseStudy = await CaseStudy.findOne({
       slug,
       ...(req.admin ? {} : { status: "published" }),
-    });
+    }).select(publicFields(req));
 
     if (!caseStudy) {
       return res

@@ -11,6 +11,22 @@ export const IS_CRM_PORTAL = PORTAL === "crm";
 export const PORTAL_LABELS = { super: "Super admin", admin: "Admin", team: "Team", crm: "CRM" };
 // Same rule as the server: super admin and admins always, team members when allowed
 export const canUseCrm = (admin) => Boolean(admin) && (admin.role !== "team" || admin.showCrm === true);
+// Feature switches the super admin sets per user (Admin.FEATURES on the server);
+// the server sends what each user may actually use in `access` and enforces it
+export const FEATURES = [
+  { key: "companyClients", group: "Finance", label: "Company clients", hint: "Company clients and their invoices and payments" },
+  { key: "personalClients", group: "Finance", label: "Personal clients", hint: "Their own personal clients (private to them) and those bills" },
+  { key: "allLeads", group: "CRM", label: "All leads", hint: "Everyone's leads, calls, recordings and tasks: reassign, bulk edit, delete" },
+  { key: "crmSettings", group: "CRM", label: "CRM settings", hint: "Lead fields, stages, call outcomes, products and sources" },
+  { key: "devices", group: "CRM", label: "Field phones", hint: "See every field phone's health; revoke or restore a phone" },
+  { key: "hr", group: "CRM", label: "HR", hint: "Telecallers: setup, salary, leaves and payslips" },
+  { key: "content", group: "Website", label: "Content", hint: "Write and publish blogs and case studies" },
+  { key: "enquiries", group: "Website", label: "Enquiries", hint: "Read and manage website enquiries" },
+  { key: "analytics", group: "Website", label: "Analytics", hint: "Site traffic and lead charts" },
+  { key: "users", group: "Team", label: "Users", hint: "Edit team members' names, emails and phones" },
+];
+export const hasAccess = (admin, feature) =>
+  Boolean(admin) && (admin.role === "super" || admin.access?.[feature] === true);
 
 // Where a role signs in, on the current domain: team -> team.buzingbee.com
 export const portalHost = (role) => {
@@ -252,7 +268,7 @@ export const adminAPI = {
     return handleResponse(response);
   },
 
-  // changes: { role?, showBills? }
+  // changes: { role?, showBills?, showCrm?, access?: { [feature]: true | false | null } }
   updateUser: async (id, changes) => {
     const response = await fetch(`${API_BASE_URL}/admin/users/${id}`, {
       method: "PATCH",
@@ -685,6 +701,9 @@ export const settingsAPI = {
   },
   removeLogo: () => settingsRequest("/company/logo", { method: "DELETE" }),
   testSmtp: (body) => settingsRequest("/smtp/test", { method: "POST", body }),
+  // WhatsApp messages: on/off and template WID per message (super admin)
+  getWhatsApp: () => settingsRequest("/whatsapp"),
+  saveWhatsApp: (body) => settingsRequest("/whatsapp", { method: "PUT", body }),
 };
 
 // Finance API (clients, invoices, payments, expenses, wallet ledger)

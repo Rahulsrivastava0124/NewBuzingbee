@@ -72,34 +72,21 @@ export default function Telecallers() {
       mobile: "title",
       value: (t) => t.username,
       render: (t) => (
-        <Box>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>
-            {t.username}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {[t.designation, `${t.calls} calls · ${t.connected} connected`].filter(Boolean).join(" · ")}
-          </Typography>
-        </Box>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          {t.username}
+        </Typography>
       ),
     },
+    { key: "designation", label: "Designation", value: (t) => t.designation || "", render: (t) => t.designation || "—" },
+    { key: "calls", label: "Calls", align: "right", value: (t) => t.calls },
+    { key: "connected", label: "Connected", align: "right", value: (t) => t.connected },
+    { key: "device", label: "Phone", value: (t) => t.device?.name || "", render: (t) => t.device?.name || "Any phone" },
+    { key: "sim", label: "SIM", value: (t) => (t.device ? simText(t.sim) : ""), render: (t) => (t.device ? simText(t.sim) : "—") },
     {
-      key: "device",
-      label: "Phone & SIM",
-      value: (t) => t.device?.name || "",
-      render: (t) =>
-        t.device ? (
-          <Box>
-            <Typography variant="body2">{t.device.name}</Typography>
-            <Typography variant="caption" color="text.secondary">
-              {simText(t.sim)}
-              {t.appCallsOnly ? " · app calls only" : ""}
-            </Typography>
-          </Box>
-        ) : (
-          <Typography variant="body2" color="text.secondary">
-            Any phone{t.appCallsOnly ? " · app calls only" : ""}
-          </Typography>
-        ),
+      key: "appCallsOnly",
+      label: "Counts",
+      value: (t) => (t.appCallsOnly ? 1 : 0),
+      render: (t) => (t.appCallsOnly ? "App calls only" : "All calls"),
     },
     { key: "salary", label: "Salary", align: "right", value: (t) => t.salary, render: (t) => money(t.salary) },
     {
@@ -107,45 +94,36 @@ export default function Telecallers() {
       label: "Leaves",
       align: "right",
       value: (t) => t.leaveDays,
-      render: (t) => (
-        <Box>
-          <Typography variant="body2">{t.leaveDays}</Typography>
-          {t.leaveDeduction > 0 && (
-            <Typography variant="caption" color="error.main">
-              −{money(t.leaveDeduction)}
-            </Typography>
-          )}
-        </Box>
-      ),
+    },
+    {
+      key: "leaveDeduction",
+      label: "Leave cut",
+      align: "right",
+      value: (t) => t.leaveDeduction,
+      render: (t) =>
+        t.leaveDeduction > 0 ? (
+          <Box component="span" sx={{ color: "error.main" }}>
+            −{money(t.leaveDeduction)}
+          </Box>
+        ) : (
+          "—"
+        ),
     },
     {
       key: "converted",
       label: "Converted",
       align: "right",
       value: (t) => t.converted.length,
-      render: (t) => (
-        <Box>
-          <Typography variant="body2">{t.converted.length}</Typography>
-          <Typography variant="caption" color="text.secondary">
-            {money(t.wonValue)}
-          </Typography>
-        </Box>
-      ),
     },
+    { key: "wonValue", label: "Won value", align: "right", value: (t) => t.wonValue, render: (t) => money(t.wonValue) },
     {
       key: "incentive",
       label: "Incentive",
       align: "right",
       value: (t) => t.incentive,
-      render: (t) => (
-        <Box>
-          <Typography variant="body2">{money(t.incentive)}</Typography>
-          <Typography variant="caption" color="text.secondary">
-            {t.incentivePct}% of won
-          </Typography>
-        </Box>
-      ),
+      render: (t) => money(t.incentive),
     },
+    { key: "incentivePct", label: "Incentive %", align: "right", value: (t) => t.incentivePct, render: (t) => `${t.incentivePct}%` },
     {
       key: "net",
       label: "Net pay",

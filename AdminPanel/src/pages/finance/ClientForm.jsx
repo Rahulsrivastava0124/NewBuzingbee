@@ -14,7 +14,7 @@ import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { ArrowLeft, Info, Save } from "lucide-react";
-import { adminAPI, financeAPI } from "../../services/api";
+import { adminAPI, financeAPI, hasAccess } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState } from "../../components/common";
 import ClientDocuments from "./ClientDocuments";
@@ -94,7 +94,10 @@ export default function ClientForm() {
   const { notify } = useFeedback();
   // Personal clients are for admin/team members; the super admin doesn't get the option
   const { admin } = useOutletContext() || {};
-  const canMarkPersonal = admin?.role !== "super";
+  // the super admin never has personal clients; others need the Personal clients feature,
+  // and someone without Company clients may only add personal ones
+  const canMarkPersonal = admin?.role !== "super" && hasAccess(admin, "personalClients");
+  const personalOnly = canMarkPersonal && !hasAccess(admin, "companyClients");
   const [team, setTeam] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [savedManager, setSavedManager] = useState("");
@@ -171,7 +174,7 @@ export default function ClientForm() {
         navigate(`/dashboard/finance/clients/${id}`);
         return;
       }
-      const { client } = await financeAPI.clients.create(form);
+      const { client } = await financeAPI.clients.create(personalOnly ? { ...form, personal: true } : form);
       // files picked before the client existed go up now
       const failed = [];
       for (const p of pending) {
@@ -269,7 +272,14 @@ export default function ClientForm() {
             <Grid size={cell}>
               <FormControlLabel
                 sx={{ height: 40, ml: 0 }}
-                control={<Checkbox size="small" checked={form.personal} onChange={(e) => setForm((f) => ({ ...f, personal: e.target.checked }))} />}
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={form.personal || personalOnly}
+                    disabled={personalOnly}
+                    onChange={(e) => setForm((f) => ({ ...f, personal: e.target.checked }))}
+                  />
+                }
                 label={
                   <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
                     <span>Personal client</span>

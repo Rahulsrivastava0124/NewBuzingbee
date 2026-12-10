@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import AppBar from "@mui/material/AppBar";
 import Avatar from "@mui/material/Avatar";
+import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
 import Breadcrumbs from "@mui/material/Breadcrumbs";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -21,6 +22,7 @@ import ListItemText from "@mui/material/ListItemText";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Toolbar from "@mui/material/Toolbar";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
@@ -34,9 +36,10 @@ import {
   PORTAL_LABELS,
   IS_CRM_PORTAL,
   canUseCrm,
+  hasAccess,
   portalHost,
 } from "../services/api";
-import { Smartphone, Headset, Archive, ArrowLeft, CalendarClock, ChevronRight, Home, ListChecks, PhoneCall, Users, BookOpen, HandCoins, Wallet, ChevronDown, Briefcase, Contact, FileText, Inbox, LayoutDashboard, LogOut, Menu, ReceiptText, Search, Settings, ShieldCheck, Target, TrendingUp, UserRound } from "lucide-react";
+import { Smartphone, Headset, Archive, ArrowLeft, CalendarClock, ChevronRight, Home, ListChecks, PhoneCall, Users, BookOpen, HandCoins, Wallet, ChevronDown, Briefcase, Contact, FileText, Inbox, LayoutDashboard, LogOut, Menu, KeyRound, PanelLeftClose, PanelLeftOpen, ReceiptText, Search, Settings, ShieldCheck, Target, TrendingUp, UserRound } from "lucide-react";
 import BrandMark from "../components/Brand";
 import CrmRail, { RAIL_WIDTH } from "../components/CrmRail";
 import SiteSwitcher from "../components/SiteSwitcher";
@@ -45,6 +48,9 @@ import { useFeedback } from "../components/Feedback";
 import NotificationBell from "../components/NotificationBell";
 
 const DRAWER_WIDTH = 280;
+// Desktop sidebar closed down to icons only; the choice is remembered per browser
+const COLLAPSED_WIDTH = 72;
+const COLLAPSED_KEY = "adminSidebarCollapsed";
 const TOPBAR_HEIGHT = 64;
 const SIDEBAR_BG = "background.paper";
 const SIDEBAR_KEY = "adminSidebarSections";
@@ -73,6 +79,12 @@ function Dashboard() {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
+  const toggleCollapsed = () =>
+    setCollapsed((was) => {
+      localStorage.setItem(COLLAPSED_KEY, was ? "0" : "1");
+      return !was;
+    });
   const [site, setSite] = useState(getBlogSite);
 
   // Persist the choice, then remount the page content so it reloads that site's data
@@ -212,8 +224,8 @@ function Dashboard() {
         icon: <Target />,
         selected: path.startsWith("/dashboard/crm/leads"),
       },
-      // Managers see which field phones are syncing/recording
-      ...(admin?.role === "super" || admin?.role === "admin"
+      // which field phones are syncing/recording: the Field phones feature
+      ...(hasAccess(admin, "devices")
         ? [
             {
               to: "/dashboard/crm/devices",
@@ -221,6 +233,11 @@ function Dashboard() {
               icon: <Smartphone />,
               selected: path.startsWith("/dashboard/crm/devices"),
             },
+          ]
+        : []),
+      // Telecallers, their leaves and payslips: the HR feature
+      ...(hasAccess(admin, "hr")
+        ? [
             {
               to: "/dashboard/crm/telecallers",
               label: "Telecallers",
@@ -250,6 +267,9 @@ function Dashboard() {
         },
       ],
     },
+    // Blogs and case studies: users with the Content feature (the API enforces it too)
+    ...(hasAccess(admin, "content")
+      ? [
     {
       label: "Content",
       items: [
@@ -270,6 +290,8 @@ function Dashboard() {
         },
       ],
     },
+        ]
+      : []),
     // Team members only see the CRM when the super admin allows it
     ...(canUseCrm(admin) ? [salesSection] : []),
     ...(canSeeBills
@@ -319,27 +341,46 @@ function Dashboard() {
     {
       label: "Manage",
       items: [
-        {
-          to: "/dashboard/enquiries",
-          label: "Enquiries",
-          icon: <Inbox />,
-          badge: newEnqCount,
-          badgeColor: "error",
-          selected: path.startsWith("/dashboard/enquiries"),
-        },
-        {
-          to: "/dashboard/traffic",
-          label: "Traffic & Leads",
-          icon: <TrendingUp />,
-          selected: path.startsWith("/dashboard/traffic"),
-        },
-        ...(admin?.role === "super" || admin?.role === "admin"
+        ...(hasAccess(admin, "enquiries")
+          ? [
+              {
+                to: "/dashboard/enquiries",
+                label: "Enquiries",
+                icon: <Inbox />,
+                badge: newEnqCount,
+                badgeColor: "error",
+                selected: path.startsWith("/dashboard/enquiries"),
+              },
+            ]
+          : []),
+        ...(hasAccess(admin, "analytics")
+          ? [
+              {
+                to: "/dashboard/traffic",
+                label: "Traffic & Leads",
+                icon: <TrendingUp />,
+                selected: path.startsWith("/dashboard/traffic"),
+              },
+            ]
+          : []),
+        ...(hasAccess(admin, "users")
           ? [
               {
                 to: "/dashboard/users",
                 label: admin?.role === "super" ? "Users" : "Team",
                 icon: <ShieldCheck />,
                 selected: path.startsWith("/dashboard/users"),
+              },
+            ]
+          : []),
+        // only the super admin changes roles and permissions
+        ...(admin?.role === "super"
+          ? [
+              {
+                to: "/dashboard/permissions",
+                label: "Roles & Permissions",
+                icon: <KeyRound />,
+                selected: path.startsWith("/dashboard/permissions"),
               },
             ]
           : []),
@@ -394,6 +435,7 @@ function Dashboard() {
     if (path.startsWith("/dashboard/enquiries")) return ["Manage", "Enquiries"];
     if (path.startsWith("/dashboard/traffic")) return ["Analytics", "Traffic & Leads"];
     if (path.startsWith("/dashboard/users")) return ["Manage", "Users"];
+    if (path.startsWith("/dashboard/permissions")) return ["Manage", "Roles & Permissions"];
     if (path.startsWith("/dashboard/settings")) return ["Manage", "Settings"];
     return ["Dashboard", "Overview"];
   };
@@ -407,16 +449,20 @@ function Dashboard() {
   // The views are the Leads page's tabs, opened by ?view=
   const view = new URLSearchParams(location.search).get("view") || "today";
   const onLeads = path === "/dashboard/crm/leads";
-  const isManager = admin?.role === "super" || admin?.role === "admin";
+  const isManager = hasAccess(admin, "crmSettings");
   const crmItems = [
     { to: "/dashboard/crm/leads?view=today", label: "Follow-ups", icon: <PhoneCall />, selected: onLeads && view === "today" },
     { to: "/dashboard/crm/leads?view=open", label: "All Leads", icon: <Users />, selected: (onLeads && view === "open") || path.startsWith("/dashboard/crm/leads/") },
     { to: "/dashboard/crm/leads?view=upcoming", label: "Upcoming", icon: <CalendarClock />, selected: onLeads && view === "upcoming" },
     { to: "/dashboard/crm/leads?view=closed", label: "Closed", icon: <Archive />, selected: onLeads && view === "closed" },
+    ...(hasAccess(admin, "devices")
+      ? [{ to: "/dashboard/crm/devices", label: "Phones", icon: <Smartphone />, selected: path.startsWith("/dashboard/crm/devices") }]
+      : []),
+    ...(hasAccess(admin, "hr")
+      ? [{ to: "/dashboard/crm/telecallers", label: "Telecallers", icon: <Headset />, selected: path.startsWith("/dashboard/crm/telecallers") }]
+      : []),
     ...(isManager
       ? [
-          { to: "/dashboard/crm/devices", label: "Phones", icon: <Smartphone />, selected: path.startsWith("/dashboard/crm/devices") },
-          { to: "/dashboard/crm/telecallers", label: "Telecallers", icon: <Headset />, selected: path.startsWith("/dashboard/crm/telecallers") },
           { to: "/dashboard/settings?tab=fields", label: "Customize", icon: <ListChecks />, selected: path.startsWith("/dashboard/settings") && CRM_TABS.includes(statusTab) },
         ]
       : []),
@@ -437,23 +483,61 @@ function Dashboard() {
         .map((s) => ({ ...s, items: s.items.filter((i) => !hiddenForSite.includes(i.label)) }))
         .filter((s) => s.items.length);
 
+  // Desktop sidebar closed to icons: every page as an icon with its name in a tooltip
+  const narrow = isDesktop && collapsed && !IS_CRM_PORTAL;
+  const sidebarWidth = IS_CRM_PORTAL ? RAIL_WIDTH : narrow ? COLLAPSED_WIDTH : DRAWER_WIDTH;
+
+  const iconRail = (
+    <List disablePadding sx={{ display: "grid", gap: 0.5, pt: 1 }}>
+      {visibleSections.flatMap((section) => section.items).map((item) => (
+        <Tooltip key={item.to} title={item.label} placement="right">
+          <ListItemButton
+            selected={item.selected}
+            onClick={() => go(item.to)}
+            aria-label={item.label}
+            aria-current={item.selected ? "page" : undefined}
+            sx={(t) => ({
+              justifyContent: "center",
+              minHeight: 40,
+              borderRadius: 1,
+              color: "text.primary",
+              "&.Mui-selected, &.Mui-selected:hover": {
+                bgcolor: `color-mix(in srgb, ${t.vars.palette.primary.main} 16%, transparent)`,
+                color: "primary.dark",
+              },
+              "& svg": { width: 20, height: 20 },
+            })}
+          >
+            <Badge variant="dot" color={item.badgeColor || "primary"} invisible={!(item.badge > 0)}>
+              {item.icon}
+            </Badge>
+          </ListItemButton>
+        </Tooltip>
+      ))}
+    </List>
+  );
+
   const drawerContent = (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", bgcolor: SIDEBAR_BG }}>
       <Stack
         direction="row"
-        sx={{ height: TOPBAR_HEIGHT, flexShrink: 0, px: 2, alignItems: "center" }}
+        sx={{ height: TOPBAR_HEIGHT, flexShrink: 0, px: narrow ? 0 : 2, alignItems: "center", justifyContent: narrow ? "center" : "flex-start" }}
       >
         <ButtonBase
           onClick={() => go("/dashboard")}
           aria-label="Go to dashboard"
           sx={{ borderRadius: 1, p: 0.25, "&.Mui-focusVisible": { boxShadow: "0 0 0 3px rgba(161,161,170,.5)" } }}
         >
-          <BrandMark size={58} site={site} />
+          {narrow ? (
+            <Box component="img" src="/android-chrome-192x192.png" alt="BuzingBee" sx={{ width: 36, height: 36 }} />
+          ) : (
+            <BrandMark size={58} site={site} />
+          )}
         </ButtonBase>
       </Stack>
 
-      <Box component="nav" aria-label="Main" sx={{ flex: 1, overflowY: "auto", px: 1.5, pb: 2 }}>
-        {visibleSections.map((section) => {
+      <Box component="nav" aria-label="Main" sx={{ flex: 1, overflowY: "auto", px: narrow ? 1 : 1.5, pb: 2 }}>
+        {narrow ? iconRail : visibleSections.map((section) => {
           const single = section.items.length === 1;
           // Groups never toggled before (e.g. newly added ones) start open
           const isOpen = single || openSections[section.label] !== false;
@@ -534,7 +618,7 @@ function Dashboard() {
       </Box>
 
       {/* pinned footer: stays put while the menu above scrolls (the CRM has one website) */}
-      {!IS_CRM_PORTAL && (
+      {!IS_CRM_PORTAL && !narrow && (
         <Box sx={{ flexShrink: 0, px: 1.5, py: 1.5, borderTop: 1, borderColor: "divider" }}>
           <SiteSwitcher site={site} onChange={switchSite} />
         </Box>
@@ -551,7 +635,7 @@ function Dashboard() {
 
       <Box
         className="app-sidebar"
-        sx={{ width: { md: IS_CRM_PORTAL ? RAIL_WIDTH : DRAWER_WIDTH }, flexShrink: { md: 0 } }}
+        sx={{ width: { md: sidebarWidth }, flexShrink: { md: 0 }, transition: "width .2s ease" }}
       >
         {isDesktop && IS_CRM_PORTAL ? (
           <Box sx={{ width: RAIL_WIDTH, height: "100%", borderRight: 1, borderColor: "divider", overflow: "hidden" }}>
@@ -567,7 +651,8 @@ function Dashboard() {
         ) : isDesktop ? (
           <Box
             sx={{
-              width: DRAWER_WIDTH,
+              width: sidebarWidth,
+              transition: "width .2s ease",
               height: "100%",
               borderRight: 1,
               borderColor: "divider",
@@ -623,6 +708,22 @@ function Dashboard() {
                   <IconButton aria-label="Open menu" onClick={() => setMobileOpen(true)} size="small">
                     <Menu />
                   </IconButton>
+                  <Divider orientation="vertical" flexItem sx={{ my: 2 }} />
+                </>
+              )}
+              {isDesktop && !IS_CRM_PORTAL && (
+                <>
+                  <Tooltip title={collapsed ? "Open sidebar" : "Close sidebar"}>
+                    <IconButton
+                      aria-label={collapsed ? "Open sidebar" : "Close sidebar"}
+                      aria-expanded={!collapsed}
+                      onClick={toggleCollapsed}
+                      size="small"
+                      className="no-print"
+                    >
+                      {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+                    </IconButton>
+                  </Tooltip>
                   <Divider orientation="vertical" flexItem sx={{ my: 2 }} />
                 </>
               )}

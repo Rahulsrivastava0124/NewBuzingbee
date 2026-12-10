@@ -226,7 +226,7 @@ export default function Loans() {
 
       <DataTable
         rows={loans}
-        minWidth={900}
+        minWidth={1060}
         empty={{ icon: <HandCoins />, title: "No loans", text: "Add one when you borrow or lend money." }}
         toolbar={
           <ToggleButtonGroup exclusive size="small" value={direction} onChange={(_, v) => v && setDirection(v)}>
@@ -241,14 +241,13 @@ export default function Loans() {
             label: "With",
             mobile: "title",
             value: (l) => l.party,
-            render: (l) => (
-              <Box>
-                <Typography sx={{ fontWeight: 600 }}>{l.party}</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {fmtDate(l.startDate)}
-                </Typography>
-              </Box>
-            ),
+            render: (l) => <Typography sx={{ fontWeight: 600 }}>{l.party}</Typography>,
+          },
+          {
+            key: "startDate",
+            label: "Started",
+            value: (l) => (l.startDate ? new Date(l.startDate).getTime() : null),
+            render: (l) => (l.startDate ? fmtDate(l.startDate) : "—"),
           },
           {
             key: "direction",
@@ -286,16 +285,17 @@ export default function Loans() {
             key: "dueDate",
             label: "Due",
             value: (l) => (l.dueDate ? new Date(l.dueDate).getTime() : null),
+            render: (l) => (l.dueDate ? fmtDate(l.dueDate) : "—"),
+          },
+          {
+            key: "dueIn",
+            label: "Due in",
+            value: (l) => (l.dueDate && l.status === "open" ? new Date(l.dueDate).getTime() : null),
             render: (l) =>
-              l.dueDate ? (
-                <Box>
-                  <Typography>{fmtDate(l.dueDate)}</Typography>
-                  {l.status === "open" && (
-                    <Typography variant="body2" color={new Date(l.dueDate) < new Date() ? "error" : "text.secondary"}>
-                      {dueLabel(l.dueDate)}
-                    </Typography>
-                  )}
-                </Box>
+              l.dueDate && l.status === "open" ? (
+                <Typography variant="body2" color={new Date(l.dueDate) < new Date() ? "error" : "text.secondary"}>
+                  {dueLabel(l.dueDate)}
+                </Typography>
               ) : (
                 "—"
               ),

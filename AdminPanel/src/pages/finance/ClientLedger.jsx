@@ -208,12 +208,15 @@ export default function ClientLedger() {
           <Typography variant="h6" sx={{ p: 2.5, pb: 1 }}>
             Statement of account
           </Typography>
-          <Table size="small" sx={[{ minWidth: 760 }, stackOnPhone]}>
+          <Table size="small" sx={[{ minWidth: 1040 }, stackOnPhone]}>
             <TableHead>
               <TableRow>
                 <TableCell>Date</TableCell>
                 <TableCell>Particulars</TableCell>
-                <TableCell>Reference</TableCell>
+                <TableCell>Due date</TableCell>
+                <TableCell>Method</TableCell>
+                <TableCell>Payment ref</TableCell>
+                <TableCell>Invoice</TableCell>
                 <TableCell align="right">Debit</TableCell>
                 <TableCell align="right">Credit</TableCell>
                 <TableCell align="right">Balance</TableCell>
@@ -223,23 +226,13 @@ export default function ClientLedger() {
               {entries.map((e, i) => (
                 <TableRow key={`${e.type}-${e.paymentId || e.invoiceId}-${i}`} hover>
                   <TableCell data-primary sx={{ whiteSpace: "nowrap" }}>{fmtDate(e.date)}</TableCell>
-                  <TableCell data-label="Particulars">
-                    <Box>
-                    {e.description}
-                    {e.type === "invoice" && e.dueDate && (
-                      <Typography variant="caption" color="text.secondary" component="div">
-                        Due {fmtDate(e.dueDate)}
-                      </Typography>
-                    )}
-                    {e.type === "payment" && (
-                      <Typography variant="caption" color="text.secondary" component="div">
-                        {methodLabel(e.method)}
-                        {e.reference ? ` · ${e.reference}` : ""}
-                      </Typography>
-                    )}
-                    </Box>
+                  <TableCell data-label="Particulars">{e.description}</TableCell>
+                  <TableCell data-label="Due date" sx={{ whiteSpace: "nowrap" }}>
+                    {e.type === "invoice" && e.dueDate ? fmtDate(e.dueDate) : "—"}
                   </TableCell>
-                  <TableCell data-label="Reference">
+                  <TableCell data-label="Method">{e.type === "payment" ? methodLabel(e.method) : "—"}</TableCell>
+                  <TableCell data-label="Payment ref">{(e.type === "payment" && e.reference) || "—"}</TableCell>
+                  <TableCell data-label="Invoice">
                     <Link
                       component="button"
                       underline="hover"
@@ -264,7 +257,7 @@ export default function ClientLedger() {
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell data-primary colSpan={3} sx={{ fontWeight: 600 }}>
+                <TableCell data-primary colSpan={6} sx={{ fontWeight: 600 }}>
                   Totals
                 </TableCell>
                 <TableCell data-label="Debit" align="right" sx={{ fontWeight: 600 }}>

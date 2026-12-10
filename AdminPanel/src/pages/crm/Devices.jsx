@@ -93,23 +93,36 @@ export default function Devices() {
   const columns = [
     {
       key: "owner",
-      label: "Phone",
+      label: "User",
       mobile: "title",
-      value: (d) => `${d.owner?.username || ""} ${(d.phoneNumbers || []).join(" ")} ${d.deviceName || d.model || ""}`,
+      value: (d) => d.owner?.username || "",
+      render: (d) => (
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          {d.owner?.username || "Unknown"}
+        </Typography>
+      ),
+    },
+    {
+      key: "numbers",
+      label: "Number",
+      value: (d) => (d.phoneNumbers || []).join(", "),
+      render: (d) => (
+        <Box component="span" sx={{ fontVariantNumeric: "tabular-nums" }}>
+          {(d.phoneNumbers || []).join(", ") || "—"}
+        </Box>
+      ),
+    },
+    {
+      key: "device",
+      label: "Device",
+      value: (d) => d.deviceName || d.model || "",
       render: (d) => (
         <Tooltip
           title={[d.model, d.osVersion && `Android ${d.osVersion}`, d.appVersion && `app ${d.appVersion}`]
             .filter(Boolean)
             .join(" · ")}
         >
-          <Box>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {d.owner?.username || "Unknown"}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
-              {[d.phoneNumbers?.join(", "), d.deviceName || d.model].filter(Boolean).join(" · ") || "No device details"}
-            </Typography>
-          </Box>
+          <span>{d.deviceName || d.model || "—"}</span>
         </Tooltip>
       ),
     },
@@ -119,18 +132,22 @@ export default function Devices() {
       value: (d) => RANK[d.status],
       render: (d) => {
         const s = STATUS[d.status] || STATUS.never;
+        return <Chip size="small" label={s.label} color={s.color} variant={d.status === "ok" ? "filled" : "outlined"} />;
+      },
+    },
+    {
+      key: "issues",
+      label: "Issues",
+      value: (d) => (d.status === "never" ? "" : (d.issues || []).join(" ")),
+      render: (d) => {
         const issues = d.status === "never" ? [] : d.issues || [];
+        if (!issues.length) return "—";
         return (
           <Tooltip title={issues.join(" · ")}>
-            <Stack spacing={0.5} sx={{ alignItems: "flex-start" }}>
-              <Chip size="small" label={s.label} color={s.color} variant={d.status === "ok" ? "filled" : "outlined"} />
-              {issues.length > 0 && (
-                <Typography variant="caption" color="text.secondary" noWrap sx={{ maxWidth: 260 }}>
-                  {short(issues[0])}
-                  {issues.length > 1 ? ` +${issues.length - 1} more` : ""}
-                </Typography>
-              )}
-            </Stack>
+            <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 260 }}>
+              {short(issues[0])}
+              {issues.length > 1 ? ` +${issues.length - 1} more` : ""}
+            </Typography>
           </Tooltip>
         );
       },
@@ -150,22 +167,24 @@ export default function Devices() {
       ),
     },
     {
-      key: "lastRecording",
+      key: "recordings",
       label: "Recordings",
-      value: (d) => (d.health?.lastRecordingAt ? new Date(d.health.lastRecordingAt).getTime() : 0),
+      align: "right",
+      value: (d) => d.health?.uploaded ?? -1,
       render: (d) =>
         d.health ? (
           <Tooltip title={`${d.health.pending} pending · ${d.health.quarantined} failed`}>
-            <Box>
-              <Typography variant="body2">{d.health.uploaded} uploaded</Typography>
-              <Typography variant="caption" color="text.secondary">
-                last {ago(d.health.lastRecordingAt).toLowerCase()}
-              </Typography>
-            </Box>
+            <span>{d.health.uploaded}</span>
           </Tooltip>
         ) : (
           "—"
         ),
+    },
+    {
+      key: "lastRecording",
+      label: "Last recording",
+      value: (d) => (d.health?.lastRecordingAt ? new Date(d.health.lastRecordingAt).getTime() : 0),
+      render: (d) => (d.health ? ago(d.health.lastRecordingAt) : "—"),
     },
     {
       key: "location",
@@ -228,7 +247,7 @@ export default function Devices() {
         getRowId={(d) => d.id}
         loading={loading}
         onRowClick={open}
-        minWidth={900}
+        minWidth={1240}
         empty={{
           icon: <Smartphone />,
           title: "No phones yet",

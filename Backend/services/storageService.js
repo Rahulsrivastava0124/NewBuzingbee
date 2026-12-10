@@ -308,10 +308,14 @@ const presignUpload = async ({ kind, scope, ref, contentType, bytes }) => {
 
 // Confirm the object actually landed and matches the kind's rules before any
 // document stores its key. Throws { status:404 } if the client skipped the PUT.
-const confirmUpload = async ({ kind, key }) => {
+// The key must be one presignUpload would issue for this scope and ref, so a caller
+// can never attach (and then read) an object uploaded by someone else.
+const confirmUpload = async ({ kind, scope, ref, key }) => {
   const rule = UPLOAD_KINDS[kind];
   if (!rule) throw bad("Unknown upload kind");
   if (!String(key || "").startsWith(`${rule.folder}/`)) throw bad("Key does not match kind");
+  const issued = rule.types.map((type) => buildUploadKey(kind, scope, ref, type));
+  if (!issued.includes(key)) throw bad("Key does not match this upload");
   if (!isR2Configured()) throw S3_UNCONFIGURED();
 
   let head;

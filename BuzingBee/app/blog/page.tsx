@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import BlogCard from "@/components/BlogCard";
 import { fetchBlogCards } from "@/lib/blog";
 import { SITE_CONFIG } from "@/lib/constants";
+import { jsonLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -83,7 +84,7 @@ export default async function BlogPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(itemListSchema) }}
       />
 
       {/* Hero */}

@@ -13,6 +13,7 @@ const FOOTER_GROUPS = [
     title: "Company",
     links: [
       { label: "About Us", href: "/about" },
+      { label: "Case Studies", href: "/case-studies" },
       { label: "Contact Us", href: "/contact" },
     ],
   },

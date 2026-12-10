@@ -4,6 +4,7 @@ const { errorDetail } = require("../utils/errors");
 const { uploadLogoAndGetUrl } = require("../services/storageService");
 const { sniffImageType } = require("../utils/imageSniff");
 const { PAYMENT_FIELDS, UPI_RE } = require("../utils/payment");
+const { WHATSAPP_MESSAGES, WHATSAPP_KEYS, applyWhatsAppOverrides, defaultWid, widFor } = require("../utils/whatsappOtp");
 const {
   applySmtpOverrides,
   checkSmtpConnection,
@@ -281,7 +282,82 @@ const removeLogo = async (_req, res) => {
   }
 };
 
+// ---- WhatsApp messages: on/off and template WID per message ----
+
+const savedWhatsApp = (doc) =>
+  Object.fromEntries(
+    WHATSAPP_KEYS.map((key) => {
+      const saved = doc.whatsapp?.[key] || {};
+      return [key, { enabled: saved.enabled ?? null, wid: saved.wid || "" }];
+    }),
+  );
+
+// Push the saved switches and WIDs into the sender (called on boot and on save)
+const loadWhatsAppSettings = async () => {
+  const doc = await getDoc();
+  applyWhatsAppOverrides(savedWhatsApp(doc));
+};
+
+const whatsappView = (doc) => {
+  const saved = savedWhatsApp(doc);
+  return {
+    apiKeySet: Boolean(process.env.AUTHKEY_API_KEY),
+    messages: WHATSAPP_KEYS.map((key) => {
+      const { label, description, variables } = WHATSAPP_MESSAGES[key];
+      return {
+        key,
+        label,
+        description,
+        variables,
+        enabled: saved[key].enabled !== false,
+        wid: saved[key].wid,
+        defaultWid: defaultWid(key),
+        // what actually goes out now ("" = nothing is sent)
+        activeWid: widFor(key),
+      };
+    }),
+  };
+};
+
+const getWhatsApp = async (_req, res) => {
+  try {
+    return res.json({ success: true, ...whatsappView(await getDoc()) });
+  } catch (error) {
+    return fail(res, 500, "Failed to load WhatsApp settings", error);
+  }
+};
+
+// PUT /settings/whatsapp { [key]: { enabled?: boolean, wid?: "57645" | "" } }
+const updateWhatsApp = async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const doc = await getDoc();
+    for (const [key, change] of Object.entries(body)) {
+      if (!WHATSAPP_KEYS.includes(key) || !change || typeof change !== "object") {
+        return fail(res, 400, "Unknown WhatsApp message");
+      }
+      if (change.enabled !== undefined) {
+        if (typeof change.enabled !== "boolean") return fail(res, 400, "On/off must be true or false");
+        doc.set(`whatsapp.${key}.enabled`, change.enabled);
+      }
+      if (change.wid !== undefined) {
+        const wid = String(change.wid ?? "").trim();
+        if (wid && !/^\d{1,12}$/.test(wid)) return fail(res, 400, "The WID is the template's number, like 57645");
+        doc.set(`whatsapp.${key}.wid`, wid);
+      }
+    }
+    await doc.save();
+    applyWhatsAppOverrides(savedWhatsApp(doc));
+    return res.json({ success: true, ...whatsappView(doc) });
+  } catch (error) {
+    return fail(res, 500, "Failed to save WhatsApp settings", error);
+  }
+};
+
 module.exports = {
+  getWhatsApp,
+  updateWhatsApp,
+  loadWhatsAppSettings,
   uploadLogo,
   removeLogo,
   getSettings,

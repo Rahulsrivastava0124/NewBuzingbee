@@ -22,7 +22,7 @@ const mobileRoutes = require("./routes/mobileRoutes");
 const { runFollowUpDigest } = require("./services/followUpDigest");
 const { runOverdueReminders } = require("./services/overdueReminders");
 const { runPayslipSchedule } = require("./services/payslips");
-const { loadSmtpIntoMailer } = require("./controllers/settingsController");
+const { loadSmtpIntoMailer, loadWhatsAppSettings } = require("./controllers/settingsController");
 const { autoPublishScheduledBlogs } = require("./controllers/blogController");
 const { checkR2Connection } = require("./services/storageService");
 const {
@@ -193,6 +193,12 @@ connectionPromise
     } catch (error) {
       console.error("[SMTP] Could not load saved settings:", error.message);
     }
+    // WhatsApp on/off switches and template WIDs saved in the admin panel
+    try {
+      await loadWhatsAppSettings();
+    } catch (error) {
+      console.error("[WhatsApp] Could not load saved settings:", error.message);
+    }
     checkSmtpConnection()
       .then(logSmtpStatus)
       .catch((error) => {
@@ -220,7 +226,7 @@ connectionPromise
       runFollowUpDigest().catch((error) => {
         console.error("[push] follow-up digest failed:", error.message);
       });
-      // 10:30 am WhatsApp payment reminders for company-client invoices (off until AUTHKEY_OVERDUE_WID is set)
+      // 10:30 am WhatsApp payment reminders for company-client invoices (off until a template WID is set: Settings > WhatsApp or AUTHKEY_OVERDUE_WID)
       runOverdueReminders().catch((error) => {
         console.error("[overdue] reminder run failed:", error.message);
       });

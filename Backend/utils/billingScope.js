@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const Admin = require("../models/Admin");
 const Client = require("../models/Client");
 const Invoice = require("../models/Invoice");
 const Payment = require("../models/Payment");
@@ -9,12 +10,16 @@ const isSuper = (req) => req.admin?.role === "super";
 
 // Clients the signed-in user may see:
 // - everyone: never another person's personal client (super admin included)
-// - admin/team: only clients they added or manage
+// - admin/team: only clients they added or manage, and only the kinds their
+//   "Company clients" / "Personal clients" switches allow
 const clientScope = (req) => {
   const me = toId(req.admin.id);
   const notOthersPersonal = { $or: [{ personal: { $ne: true } }, { managedBy: me }] };
   if (isSuper(req)) return notOthersPersonal;
-  return { $and: [notOthersPersonal, { $or: [{ createdBy: me }, { managedBy: me }] }] };
+  const conditions = [notOthersPersonal, { $or: [{ createdBy: me }, { managedBy: me }] }];
+  if (!Admin.can(req.admin, "companyClients")) conditions.push({ personal: true });
+  if (!Admin.can(req.admin, "personalClients")) conditions.push({ personal: { $ne: true } });
+  return { $and: conditions };
 };
 
 // Everything outside clientScope, so invoices and payments follow the same rule

@@ -76,6 +76,20 @@ const fakeRes = () => {
     /exceeds/,
   );
   await assert.rejects(() => storage.confirmUpload({ kind: "recording", key: "blogs/x.mp3" }), /does not match kind/);
+  // someone else's recording key cannot be attached to your own call
+  await assert.rejects(
+    () => storage.confirmUpload({ kind: "recording", scope: "me", ref: "myCall", key: "recordings/victim/theirCall.m4a" }),
+    /does not match this upload/,
+  );
+  await assert.rejects(
+    () => storage.confirmUpload({ kind: "recording", scope: "me", ref: "myCall", key: "recordings/me/otherCall.m4a" }),
+    /does not match this upload/,
+  );
+  // the key presign issued for this caller and call passes the key check (then 503: no R2 here)
+  await assert.rejects(
+    () => storage.confirmUpload({ kind: "recording", scope: "me", ref: "myCall", key: "recordings/me/myCall.m4a" }),
+    (e) => e.status === 503,
+  );
   // A valid request with no R2 configured must fail cleanly as 503, not crash.
   await assert.rejects(
     () => storage.presignUpload({ kind: "recording", scope: "a", ref: "b", contentType: "audio/mpeg", bytes: 1000 }),

@@ -103,13 +103,15 @@ export default function ActivityTab() {
       ) : (
         <Paper>
           <TableContainer>
-            <Table size="small" sx={[{ minWidth: 720 }, stackOnPhone]}>
+            <Table size="small" sx={[{ minWidth: 960 }, stackOnPhone]}>
               <TableHead>
                 <TableRow>
                   <TableCell>When</TableCell>
                   <TableCell>Who</TableCell>
                   <TableCell>Action</TableCell>
+                  <TableCell>Result</TableCell>
                   <TableCell>What</TableCell>
+                  <TableCell>ID</TableCell>
                   <TableCell>From</TableCell>
                 </TableRow>
               </TableHead>
@@ -121,28 +123,31 @@ export default function ActivityTab() {
                     </TableCell>
                     <TableCell data-label="Who">{e.username || "—"}</TableCell>
                     <TableCell data-label="Action">
-                      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                      <Chip
+                        size="small"
+                        color={ACTION_COLOR[e.action] || "default"}
+                        label={ACTION_LABEL[e.action] || e.action}
+                      />
+                    </TableCell>
+                    <TableCell data-label="Result">
+                      {e.success ? (
+                        "OK"
+                      ) : (
                         <Chip
                           size="small"
-                          color={ACTION_COLOR[e.action] || "default"}
-                          label={ACTION_LABEL[e.action] || e.action}
+                          color="error"
+                          variant="outlined"
+                          label={e.action === "login_failed" ? "Failed" : `Failed ${e.status}`}
                         />
-                        {!e.success && e.action !== "login_failed" && (
-                          <Chip size="small" color="error" variant="outlined" label={`Failed ${e.status}`} />
-                        )}
-                      </Stack>
+                      )}
                     </TableCell>
                     <TableCell data-label="What">
-                      <Box>
-                        <Box component="code" sx={{ fontSize: 12.5 }}>
-                          {e.resource || e.path}
-                        </Box>
-                        {e.resourceId && (
-                          <Typography variant="caption" color="text.secondary" component="div">
-                            {e.resourceId}
-                          </Typography>
-                        )}
+                      <Box component="code" sx={{ fontSize: 12.5 }}>
+                        {e.resource || e.path}
                       </Box>
+                    </TableCell>
+                    <TableCell data-label="ID" sx={{ fontFamily: "monospace", fontSize: 12.5 }}>
+                      {e.resourceId || "—"}
                     </TableCell>
                     <TableCell data-label="From" sx={{ fontFamily: "monospace", fontSize: 12.5 }}>
                       {e.ip || "—"}

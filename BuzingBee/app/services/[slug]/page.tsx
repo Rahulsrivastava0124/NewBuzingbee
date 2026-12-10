@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowUpRight, Check } from "lucide-react";
 import { SERVICE_PAGES, getServicePage } from "@/lib/servicePages";
 import { SITE_CONFIG } from "@/lib/constants";
-import { canonicalForPath } from "@/lib/seo";
+import { canonicalForPath, jsonLd } from "@/lib/seo";
 
 // only the slugs listed in lib/servicePages.ts exist; anything else is a 404
 export const dynamicParams = false;
@@ -94,7 +94,7 @@ export default async function ServiceLandingPage({ params }: Params) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }}
       />
 
       {/* Hero */}

@@ -9,7 +9,7 @@ const { invoiceScope, isScoped, clientScope } = require("../utils/billingScope")
 const { errorDetail } = require("../utils/errors");
 const { syncClientPayments } = require("../utils/paymentLedger");
 const { uploadSharedFile } = require("../services/storageService");
-const { INVOICE_WID, RECEIPT_WID, normalizeIndianMobile, sendWhatsAppDocument } = require("../utils/whatsappOtp");
+const { widFor, normalizeIndianMobile, sendWhatsAppDocument } = require("../utils/whatsappOtp");
 const { rupees, dayMonthYear } = require("../utils/invoiceText");
 
 const fail = (res, message, error, code = 500) =>
@@ -427,9 +427,12 @@ const sendInvoiceWhatsApp = async (req, res) => {
     if (req.file.mimetype !== "application/pdf") return bad(res, "The invoice must be a PDF");
     const paymentId = req.body?.payment;
     if (paymentId !== undefined && !mongoose.isValidObjectId(paymentId)) return bad(res, "Payment not found");
-    const wid = paymentId ? RECEIPT_WID : INVOICE_WID;
+    const wid = widFor(paymentId ? "receipt" : "invoice");
     if (!wid) {
-      return res.status(503).json({ success: false, message: "No WhatsApp template is set up for invoices yet" });
+      return res.status(503).json({
+        success: false,
+        message: `WhatsApp ${paymentId ? "receipts are" : "invoices are"} off, or have no template. Set it in Settings > WhatsApp.`,
+      });
     }
     const invoice = await Invoice.findOne({ _id: req.params.id, ...(await invoiceScope(req)) }).populate(
       "client",

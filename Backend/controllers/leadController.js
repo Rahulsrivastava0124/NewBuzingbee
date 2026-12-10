@@ -25,7 +25,8 @@ const fail = (res, message, error) => {
 const bad = (res, message) => res.status(400).json({ success: false, message });
 const notFound = (res) => res.status(404).json({ success: false, message: "Lead not found" });
 
-const isManager = (req) => req.admin.role === "super" || req.admin.role === "admin";
+// Managing every user's leads (not only your own) is the "All leads" switch
+const isManager = (req) => Admin.can(req.admin, "allLeads");
 // Team members only ever see the leads assigned to them
 const scope = (req) => (isManager(req) ? {} : { owner: req.admin.id });
 

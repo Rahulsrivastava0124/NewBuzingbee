@@ -96,28 +96,19 @@ export default function DeviceDetail() {
     },
     {
       key: "who",
-      label: "Number / lead",
+      label: "Lead",
       mobile: "title",
-      value: (c) => c.lead?.businessName || c.phone,
-      render: (c) => (
-        <Box>
-          {c.lead ? (
-            <Link component={RouterLink} to={`/dashboard/crm/leads/${c.lead.id}`} underline="hover" sx={{ fontWeight: 600 }}>
-              {c.lead.businessName}
-            </Link>
-          ) : (
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {c.phone || "Unknown number"}
-            </Typography>
-          )}
-          {c.lead && (
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-              {c.phone}
-            </Typography>
-          )}
-        </Box>
-      ),
+      value: (c) => c.lead?.businessName || "",
+      render: (c) =>
+        c.lead ? (
+          <Link component={RouterLink} to={`/dashboard/crm/leads/${c.lead.id}`} underline="hover" sx={{ fontWeight: 600 }}>
+            {c.lead.businessName}
+          </Link>
+        ) : (
+          "—"
+        ),
     },
+    { key: "phone", label: "Number", value: (c) => c.phone || "", render: (c) => c.phone || "Unknown number" },
     {
       key: "result",
       label: "Call",
@@ -128,17 +119,18 @@ export default function DeviceDetail() {
         return (
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <Icon size={16} color={r.color} />
-            <Box>
-              <Typography variant="body2" sx={{ fontWeight: 600, color: r.color }}>
-                {r.label}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {c.direction === "outbound" ? "Outgoing" : "Incoming"}
-              </Typography>
-            </Box>
+            <Typography variant="body2" sx={{ fontWeight: 600, color: r.color }}>
+              {r.label}
+            </Typography>
           </Stack>
         );
       },
+    },
+    {
+      key: "direction",
+      label: "Direction",
+      value: (c) => c.direction || "",
+      render: (c) => (c.direction === "outbound" ? "Outgoing" : "Incoming"),
     },
     {
       key: "durationSec",
@@ -263,7 +255,7 @@ export default function DeviceDetail() {
         columns={columns}
         getRowId={(c) => c.id}
         loading={loading && !calls}
-        minWidth={880}
+        minWidth={1040}
         pageSize={25}
         countLabel="calls"
         empty={{

@@ -111,7 +111,7 @@ export default function CaseStudyList() {
 
       <DataTable
         rows={filtered}
-        minWidth={820}
+        minWidth={1000}
         onRowClick={(item) => navigate(`/dashboard/edit-case-study/${item._id}`)}
         empty={{
           icon: <Briefcase />,
@@ -145,13 +145,18 @@ export default function CaseStudyList() {
                   <Typography sx={{ fontWeight: 600 }} noWrap>
                     {item.title}
                   </Typography>
-                  {item.summary && (
-                    <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 320 }}>
-                      {item.summary}
-                    </Typography>
-                  )}
                 </Box>
               </Stack>
+            ),
+          },
+          {
+            key: "summary",
+            label: "Summary",
+            value: (item) => item.summary || "",
+            render: (item) => (
+              <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 320 }} title={item.summary || ""}>
+                {item.summary || "—"}
+              </Typography>
             ),
           },
           { key: "client", label: "Client", mobile: "subtitle", value: (item) => item.client || "", render: (item) => item.client || "—" },

@@ -1,5 +1,20 @@
 const Admin = require("../models/Admin");
-const { ROLES, SUPER_EMAIL, SERVICES } = Admin;
+const { ROLES, SUPER_EMAIL, SERVICES, FEATURES, accessFor } = Admin;
+
+// { content: true, hr: false, ... } from the request: each known feature set to
+// true, false or null (back to the role default). Returns null when malformed.
+const readAccess = (value) => {
+  if (value === undefined) return {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const out = {};
+  for (const [feature, on] of Object.entries(value)) {
+    if (!FEATURES.includes(feature) || !(on === true || on === false || on === null)) return null;
+    out[feature] = on;
+  }
+  return out;
+};
+// A user as the panel lists it: the stored fields plus what they may actually use
+const withAccess = (doc) => ({ ...doc.toObject(), access: accessFor(doc) });
 
 // Optional phone: digits with an optional leading +, spaces/dashes allowed (7-15 digits)
 const cleanPhone = (value) => String(value ?? "").trim();
@@ -41,6 +56,10 @@ const generateToken = (admin) => {
 const adminRegister = async (req, res) => {
   try {
     const { username, email, role, showBills, showCrm } = req.body;
+    const access = readAccess(req.body.access);
+    if (!access) {
+      return res.status(400).json({ success: false, message: "Unknown feature access" });
+    }
     const phone = cleanPhone(req.body.phone);
     const services = cleanServices(req.body.services);
     if (!isValidPhone(phone)) {
@@ -98,6 +117,7 @@ const adminRegister = async (req, res) => {
       // Bill access is opt-in: the super admin turns it on per person
       showBills: showBills === true,
       showCrm: showCrm === true,
+      access,
       phone,
       services,
     });
@@ -191,7 +211,7 @@ const finishLogin = async (req, res, admin) => {
 const getAdminProfile = async (req, res) => {
   try {
     const admin = await Admin.findById(req.admin.id).select(
-      "username email phone services role showBills showCrm payment createdAt updatedAt",
+      "username email phone services role showBills showCrm access payment createdAt updatedAt",
     );
 
     if (!admin) {
@@ -203,7 +223,7 @@ const getAdminProfile = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      admin,
+      admin: withAccess(admin),
     });
   } catch (_error) {
     return res.status(500).json({
@@ -340,7 +360,7 @@ const listAdmins = async (req, res) => {
   try {
     // Only the super admin (who pays expense wallets) also gets each person's UPI
     // ID and account name, to show a pay-by-UPI QR code
-    const fields = "username email phone services role showBills showCrm createdAt";
+    const fields = "username email phone services role showBills showCrm access createdAt";
     const admins = await Admin.find(
       {},
       req.admin?.role === "super" ? `${fields} payment.upiId payment.bankAccountName` : fields,
@@ -348,7 +368,7 @@ const listAdmins = async (req, res) => {
       role: 1,
       username: 1,
     });
-    return res.json({ success: true, admins });
+    return res.json({ success: true, admins: admins.map(withAccess) });
   } catch (_error) {
     return res.status(500).json({ success: false, message: "Server error" });
   }
@@ -358,6 +378,10 @@ const listAdmins = async (req, res) => {
 const updateAdminRole = async (req, res) => {
   try {
     const { role, showBills, showCrm } = req.body || {};
+    const access = readAccess(req.body?.access);
+    if (!access) {
+      return res.status(400).json({ success: false, message: "Unknown feature access" });
+    }
     if (role !== undefined && (!ROLES.includes(role) || role === "super")) {
       return res
         .status(400)
@@ -369,7 +393,7 @@ const updateAdminRole = async (req, res) => {
     if (showCrm !== undefined && typeof showCrm !== "boolean") {
       return res.status(400).json({ success: false, message: "showCrm must be true or false" });
     }
-    if (role === undefined && showBills === undefined && showCrm === undefined) {
+    if (role === undefined && showBills === undefined && showCrm === undefined && !Object.keys(access).length) {
       return res.status(400).json({ success: false, message: "No changes submitted" });
     }
 
@@ -386,6 +410,7 @@ const updateAdminRole = async (req, res) => {
     if (role !== undefined) admin.role = role;
     if (showBills !== undefined) admin.showBills = showBills;
     if (showCrm !== undefined) admin.showCrm = showCrm;
+    for (const [feature, on] of Object.entries(access)) admin.set(`access.${feature}`, on);
     await admin.save();
     forgetAdmin(admin._id);
     return res.json({
@@ -398,6 +423,7 @@ const updateAdminRole = async (req, res) => {
         role: admin.role,
         showBills: admin.showBills,
         showCrm: admin.showCrm,
+        access: accessFor(admin),
       },
     });
   } catch (_error) {
@@ -406,7 +432,7 @@ const updateAdminRole = async (req, res) => {
 };
 
 // Edit a user's username / email / phone. Super admin: anyone (the super
-// admin's own email stays pinned). Admin: only users with the "team" role.
+// admin's own email stays pinned). Others with the Users feature: team members only.
 const editAdmin = async (req, res) => {
   try {
     const { username, email, phone, services } = req.body || {};

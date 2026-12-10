@@ -10,7 +10,7 @@ const { finishLogin } = require("./adminController");
 const { sendMail } = require("../services/mailService");
 const {
   OTP_TTL_MS,
-  LOGIN_OTP_WID,
+  widFor,
   isOtpEnabled,
   normalizeIndianMobile,
   generateCode,
@@ -44,7 +44,7 @@ const badPhone = (res) =>
 // authkey.io answered) so the person signing in knows why a code didn't come.
 const sendLoginOtp = async (req, res) => {
   try {
-    if (!isOtpEnabled()) {
+    if (!isOtpEnabled("loginOtp")) {
       return res
         .status(503)
         .json({ success: false, message: "WhatsApp sign-in is not available right now. Use email instead." });
@@ -84,7 +84,7 @@ const sendLoginOtp = async (req, res) => {
     const code = generateCode();
     let sent;
     try {
-      sent = await sendWhatsAppOtp(phone, code, LOGIN_OTP_WID);
+      sent = await sendWhatsAppOtp(phone, code, widFor("loginOtp"));
     } catch (error) {
       console.error("[admin-otp] WhatsApp send failed:", error.message);
       return res.status(502).json({
