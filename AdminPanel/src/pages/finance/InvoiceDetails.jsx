@@ -28,7 +28,7 @@ import { useFeedback } from "../../components/Feedback";
 import { LoadingState, SummaryCard, stackOnPhone } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { Modal, StatusBadge } from "./shared";
-import { PAYMENT_METHODS, dateToApi, fmtDate, methodLabel, money, toInputDate } from "./format";
+import { PAYMENT_METHODS, billingText, dateToApi, fmtDate, isRepeat, methodLabel, money, periodWord, toInputDate } from "./format";
 import {
   ArrowLeft,
   Ban,
@@ -270,6 +270,22 @@ export default function InvoiceDetails() {
     }
   };
 
+  const stopRepeat = async () => {
+    const ok = await confirm({
+      title: "Stop repeat billing",
+      message: `No more invoices will be made after ${invoice.number} for its monthly / yearly services.`,
+      confirmLabel: "Stop",
+    });
+    if (!ok) return;
+    try {
+      await financeAPI.invoices.stopRepeat(id);
+      notify("Repeat billing stopped", "success");
+      await load();
+    } catch (e) {
+      notify(e.message, "error");
+    }
+  };
+
   const cancelInvoice = async () => {
     const ok = await confirm({
       title: "Cancel invoice",
@@ -381,6 +397,8 @@ export default function InvoiceDetails() {
   );
   const editable = !["cancelled", "paid"].includes(invoice.status);
   const overdue = canPay && new Date(invoice.dueDate) < new Date(new Date().toDateString());
+  // monthly / yearly line items get a Billing column on the printed invoice
+  const repeats = invoice.items.some((it) => isRepeat(it.billing));
   const clientName = c.billingName || c.company || c.name || "Client";
   const phone = waNumber(c.phone);
   // Payment reminder the admin sends from their own WhatsApp
@@ -621,6 +639,17 @@ export default function InvoiceDetails() {
                     value: (it) => it.description,
                   },
                   {
+                    key: "billing",
+                    label: "Billing",
+                    value: (it) => billingText(it),
+                  },
+                  {
+                    key: "nextBillAt",
+                    label: "Next invoice",
+                    value: (it) => (it.nextBillAt ? new Date(it.nextBillAt).getTime() : null),
+                    render: (it) => (it.nextBillAt ? fmtDate(it.nextBillAt) : "—"),
+                  },
+                  {
                     key: "quantity",
                     label: "Qty",
                     align: "right",
@@ -646,9 +675,18 @@ export default function InvoiceDetails() {
                   },
                 ]}
                 rows={invoice.items.map((it, i) => ({ ...it, _id: String(i) }))}
-                minWidth={520}
+                minWidth={760}
                 countLabel="services"
-                toolbar={<Typography sx={{ fontWeight: 600, fontSize: 16, px: 1 }}>Services</Typography>}
+                toolbar={
+                  <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 1, flexWrap: "wrap" }} useFlexGap>
+                    <Typography sx={{ fontWeight: 600, fontSize: 16 }}>Services</Typography>
+                    {invoice.items.some((it) => it.nextBillAt) && invoice.status !== "cancelled" && (
+                      <Button size="small" color="error" onClick={stopRepeat} sx={{ ml: "auto" }}>
+                        Stop repeat billing
+                      </Button>
+                    )}
+                  </Stack>
+                }
                 empty={{
                   icon: <Receipt />,
                   title: "No services",
@@ -988,6 +1026,7 @@ export default function InvoiceDetails() {
               <TableHead>
                 <TableRow>
                   <TableCell>Description</TableCell>
+                  {repeats && <TableCell>Billing</TableCell>}
                   <TableCell align="right">Qty</TableCell>
                   <TableCell align="right">Rate</TableCell>
                   <TableCell align="right">Amount</TableCell>
@@ -997,6 +1036,11 @@ export default function InvoiceDetails() {
                 {invoice.items.map((it, i) => (
                   <TableRow key={i}>
                     <TableCell data-primary>{it.description}</TableCell>
+                    {repeats && (
+                      <TableCell data-label="Billing" sx={{ whiteSpace: "nowrap" }}>
+                        {isRepeat(it.billing) ? `${billingText(it)} ${periodWord(it.billing, it.periods)}` : "One-time"}
+                      </TableCell>
+                    )}
                     <TableCell data-label="Qty" align="right">
                       {it.quantity}
                     </TableCell>

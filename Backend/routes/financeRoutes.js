@@ -41,6 +41,7 @@ router.post("/invoices", invoice.createInvoice);
 router.get("/invoices/:id", invoice.getInvoiceById);
 router.put("/invoices/:id", invoice.updateInvoice);
 router.delete("/invoices/:id", invoice.deleteInvoice);
+router.post("/invoices/:id/stop-repeat", invoice.stopRepeatBilling);
 router.post("/invoices/:id/payments", invoice.addPayment);
 router.post("/invoices/:id/whatsapp", uploadDocument("file", "Invoice PDF"), invoice.sendInvoiceWhatsApp);
 router.get("/payments", invoice.getPayments);

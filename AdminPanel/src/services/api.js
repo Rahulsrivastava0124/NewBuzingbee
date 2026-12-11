@@ -781,6 +781,8 @@ export const financeAPI = {
     update: (id, body) =>
       financeRequest(`/invoices/${id}`, { method: "PUT", body }),
     delete: (id) => financeRequest(`/invoices/${id}`, { method: "DELETE" }),
+    // no more monthly / yearly invoices after this one
+    stopRepeat: (id) => financeRequest(`/invoices/${id}/stop-repeat`, { method: "POST" }),
     addPayment: (id, body) =>
       financeRequest(`/invoices/${id}/payments`, { method: "POST", body }),
     // Sends the invoice PDF (a Blob made in the panel) to the client on WhatsApp;

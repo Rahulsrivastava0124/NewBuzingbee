@@ -16,9 +16,9 @@ import { useFeedback } from "../../components/Feedback";
 import DataTable from "../../components/DataTable";
 import { LoadingState, SearchField } from "../../components/common";
 import { Modal } from "../finance/shared";
-import { money } from "../finance/format";
+import { BILLING_OPTIONS, money } from "../finance/format";
 
-const EMPTY = { name: "", description: "", sac: "", rate: "", unit: "", active: true };
+const EMPTY = { name: "", description: "", sac: "", rate: "", unit: "", billing: "one-time", active: true };
 const UNITS = ["one-time", "per month", "per year", "per hour", "per post", "per page"];
 
 // Same rules the server checks
@@ -138,6 +138,11 @@ export default function ServicesTab() {
     },
     { key: "unit", label: "Unit", value: (s) => s.unit || "—" },
     {
+      key: "billing",
+      label: "Billing",
+      value: (s) => Object.fromEntries(BILLING_OPTIONS)[s.billing] || "One-time",
+    },
+    {
       key: "active",
       label: "Status",
       value: (s) => (s.active ? "Active" : "Hidden"),
@@ -156,7 +161,7 @@ export default function ServicesTab() {
       <DataTable
         columns={columns}
         rows={rows}
-        minWidth={820}
+        minWidth={940}
         countLabel="services"
         onRowClick={open}
         empty={{
@@ -243,6 +248,22 @@ export default function ServicesTab() {
                   {UNITS.map((u) => (
                     <option key={u} value={u}>
                       {u}
+                    </option>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  select
+                  label="Billing"
+                  value={editing.billing || "one-time"}
+                  onChange={set("billing")}
+                  helperText="Monthly and yearly services make a new invoice each period"
+                  slotProps={{ select: { native: true } }}
+                >
+                  {BILLING_OPTIONS.map(([v, label]) => (
+                    <option key={v} value={v}>
+                      {label}
                     </option>
                   ))}
                 </TextField>

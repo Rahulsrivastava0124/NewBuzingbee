@@ -11,6 +11,7 @@ const { syncClientPayments } = require("../utils/paymentLedger");
 const { uploadSharedFile } = require("../services/storageService");
 const { widFor, normalizeIndianMobile, sendWhatsAppDocument } = require("../utils/whatsappOtp");
 const { rupees, dayMonthYear } = require("../utils/invoiceText");
+const { BILLING } = require("../utils/billingCycle");
 
 const fail = (res, message, error, code = 500) =>
   res.status(code).json({ success: false, message, error: errorDetail(error) });
@@ -28,14 +29,39 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const formatNumber = (seq, date = new Date()) =>
   `INV-${date.getFullYear()}-${String(seq).padStart(4, "0")}`;
 
-const sanitizeItems = (items) =>
+// Line items from the request. Billing and duration (periods) come from the form;
+// which period an item covers, and whether its next one is already made, are the
+// server's: on an edit they carry over from the item in the same place.
+const sanitizeItems = (items, previous = []) =>
   (Array.isArray(items) ? items : [])
     .filter((i) => i && String(i.description || "").trim())
-    .map((i) => ({
-      description: String(i.description).trim(),
-      quantity: Math.max(Number(i.quantity) || 0, 0),
-      rate: Math.max(Number(i.rate) || 0, 0),
-    }));
+    .map((i, index) => {
+      const billing = BILLING.includes(i.billing) ? i.billing : "one-time";
+      const before = previous[index];
+      const kept = before && before.billing === billing;
+      return {
+        description: String(i.description).trim(),
+        quantity: Math.max(Number(i.quantity) || 0, 0),
+        rate: Math.max(Number(i.rate) || 0, 0),
+        billing,
+        periods: billing === "one-time" ? 1 : Math.min(Math.max(Math.round(Number(i.periods) || 1), 1), 120),
+        period: kept ? before.period : 1,
+        renewed: kept ? before.renewed : false,
+      };
+    });
+
+// The next number for an invoice issued on `issued`. Numbers restart each calendar
+// year: INV-2027-0001. Seeded from numbers already issued that year so they never collide.
+const issueNumber = async (issued) => {
+  const year = issued.getFullYear();
+  const prefix = `INV-${year}-`;
+  const last = await Invoice.findOne({ number: new RegExp(`^${prefix}\\d+$`) })
+    .sort({ number: -1 })
+    .select("number")
+    .lean();
+  const floor = last ? Number(last.number.slice(prefix.length)) || 0 : 0;
+  return formatNumber(await nextSequence(`invoice-${year}`, floor), issued);
+};
 
 // Re-sync stored paid amount + status from the payment history.
 const recalculateInvoice = async (invoiceId) => {
@@ -154,18 +180,8 @@ const createInvoice = async (req, res) => {
     }
 
     const issued = issueDate ? new Date(issueDate) : new Date();
-    // Numbers restart each calendar year: INV-2027-0001. Seed from any numbers
-    // already issued for that year so existing invoices never collide.
-    const year = issued.getFullYear();
-    const prefix = `INV-${year}-`;
-    const last = await Invoice.findOne({ number: new RegExp(`^${prefix}\\d+$`) })
-      .sort({ number: -1 })
-      .select("number")
-      .lean();
-    const floor = last ? Number(last.number.slice(prefix.length)) || 0 : 0;
-    const seq = await nextSequence(`invoice-${year}`, floor);
     const invoice = await Invoice.create({
-      number: formatNumber(seq, issued),
+      number: await issueNumber(issued),
       client,
       billedBy: req.admin.id,
       issueDate: issued,
@@ -208,7 +224,7 @@ const updateInvoice = async (req, res) => {
     if (notes !== undefined) invoice.notes = notes;
     if (terms !== undefined) invoice.terms = terms;
     if (req.body.items !== undefined) {
-      const items = sanitizeItems(req.body.items);
+      const items = sanitizeItems(req.body.items, invoice.items);
       if (items.length === 0) return bad(res, "Add at least one line item");
       invoice.items = items;
     }
@@ -251,6 +267,23 @@ const updateInvoice = async (req, res) => {
     return res.json({ success: true, invoice });
   } catch (error) {
     return fail(res, "Failed to update invoice", error);
+  }
+};
+
+// POST /finance/invoices/:id/stop-repeat: no further period invoices from this one
+const stopRepeatBilling = async (req, res) => {
+  try {
+    const invoice = await Invoice.findOne({ _id: req.params.id, ...(await invoiceScope(req)) });
+    if (!invoice) return notFound(res);
+    const repeating = invoice.items.filter((item) => item.nextBillAt);
+    if (!repeating.length) return bad(res, "Nothing on this invoice bills again");
+    repeating.forEach((item) => {
+      item.renewed = true;
+    });
+    await invoice.save();
+    return res.json({ success: true, invoice: withLiveStatus(invoice) });
+  } catch (error) {
+    return fail(res, "Failed to stop repeat billing", error);
   }
 };
 
@@ -486,6 +519,9 @@ module.exports = {
   createInvoice,
   updateInvoice,
   deleteInvoice,
+  stopRepeatBilling,
+  issueNumber,
+  _internals: { sanitizeItems },
   addPayment,
   getPayments,
   deletePayment,
