@@ -21,6 +21,7 @@ const leadRoutes = require("./routes/leadRoutes");
 const mobileRoutes = require("./routes/mobileRoutes");
 const { runFollowUpDigest } = require("./services/followUpDigest");
 const { runOverdueReminders } = require("./services/overdueReminders");
+const { runRecurringInvoices } = require("./services/recurringInvoices");
 const { runPayslipSchedule } = require("./services/payslips");
 const { loadSmtpIntoMailer, loadWhatsAppSettings } = require("./controllers/settingsController");
 const { autoPublishScheduledBlogs } = require("./controllers/blogController");
@@ -229,6 +230,10 @@ connectionPromise
       // 10:30 am WhatsApp payment reminders for company-client invoices (off until a template WID is set: Settings > WhatsApp or AUTHKEY_OVERDUE_WID)
       runOverdueReminders().catch((error) => {
         console.error("[overdue] reminder run failed:", error.message);
+      });
+      // Next period's invoice for monthly / yearly line items
+      runRecurringInvoices().catch((error) => {
+        console.error("[recurring] run failed:", error.message);
       });
     }, 60000);
   })

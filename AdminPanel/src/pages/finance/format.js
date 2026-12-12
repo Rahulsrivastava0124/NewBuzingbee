@@ -81,3 +81,18 @@ export const dueLabel = (dueDate, now = new Date()) => {
   if (days === -1) return "1 day overdue";
   return `${Math.abs(days)} days overdue`;
 };
+
+// Line item billing: one-time, or a new invoice each month / year for `periods` periods
+export const BILLING_OPTIONS = [
+  ["one-time", "One-time"],
+  ["monthly", "Monthly"],
+  ["yearly", "Yearly"],
+];
+export const isRepeat = (billing) => billing === "monthly" || billing === "yearly";
+export const periodWord = (billing, n = 1) =>
+  `${billing === "yearly" ? "year" : "month"}${Number(n) === 1 ? "" : "s"}`;
+// "Monthly · 2 of 12" for a repeating item, "One-time" otherwise
+export const billingText = (item) =>
+  isRepeat(item?.billing)
+    ? `${item.billing === "yearly" ? "Yearly" : "Monthly"} · ${item.period || 1} of ${item.periods || 1}`
+    : "One-time";

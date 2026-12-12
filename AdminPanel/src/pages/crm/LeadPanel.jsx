@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
@@ -17,7 +16,6 @@ import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import {
-  ArrowUpRight,
   CalendarCheck,
   CalendarClock,
   ChevronDown,
@@ -103,7 +101,6 @@ const pillSelect = (tone) => ({
 // Side panel for one lead: opens over the list, Prev/Next walks the list. The full
 // page (call desk, editing every field, handover) stays one click away.
 export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDeleted, owners, isManager, me }) {
-  const navigate = useNavigate();
   const { notify, confirm } = useFeedback();
   const dial = useDialOnPhone();
   const options = useLeadOptions();
@@ -267,14 +264,6 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
             <RefreshCw size={17} />
           </IconButton>
         </Tooltip>
-        <Button
-          color="inherit"
-          startIcon={<ArrowUpRight size={17} />}
-          onClick={() => navigate(`/dashboard/crm/leads/${id}`)}
-          sx={{ display: { xs: "none", sm: "inline-flex" } }}
-        >
-          Full page
-        </Button>
         {isManager && lead && (
           <Tooltip title="Delete lead">
             <IconButton onClick={remove} aria-label="Delete lead" color="error">

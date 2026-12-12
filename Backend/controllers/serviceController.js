@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Service = require("../models/Service");
 const { errorDetail } = require("../utils/errors");
+const { BILLING } = require("../utils/billingCycle");
 
 const fail = (res, message, error, code = 500) =>
   res.status(code).json({ success: false, message, error: errorDetail(error) });
@@ -15,6 +16,10 @@ const read = (body, creating) => {
   }
   if (body.rate !== undefined) data.rate = Number(body.rate);
   if (body.active !== undefined) data.active = body.active === true;
+  if (body.billing !== undefined) {
+    if (!BILLING.includes(body.billing)) return { error: "Billing is one-time, monthly or yearly" };
+    data.billing = body.billing;
+  }
 
   if ((creating || data.name !== undefined) && !data.name) return { error: "Service name is required" };
   if (data.name && data.name.length > 120) return { error: "Service name is too long" };

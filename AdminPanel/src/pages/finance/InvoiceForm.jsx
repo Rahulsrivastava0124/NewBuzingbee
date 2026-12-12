@@ -14,11 +14,11 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { financeAPI } from "../../services/api";
 import { LoadingState, PageHeader } from "../../components/common";
-import { dateToApi, money, toInputDate } from "./format";
+import { BILLING_OPTIONS, dateToApi, isRepeat, money, periodWord, toInputDate } from "./format";
 import { Plus, Trash2 } from "lucide-react";
 import DateField from "../../components/DateField";
 
-const blankItem = () => ({ description: "", quantity: 1, rate: 0 });
+const blankItem = () => ({ description: "", quantity: 1, rate: 0, billing: "one-time", periods: 1 });
 
 function TotalRow({ label, value, strong }) {
   return (
@@ -81,10 +81,13 @@ export default function InvoiceForm() {
           client: invoice.client?._id || "",
           issueDate: toInputDate(invoice.issueDate),
           dueDate: toInputDate(invoice.dueDate),
-          items: invoice.items.map(({ description, quantity, rate }) => ({
+          items: invoice.items.map(({ description, quantity, rate, billing, periods, period }) => ({
             description,
             quantity,
             rate,
+            billing: billing || "one-time",
+            periods: periods || 1,
+            period: period || 1,
           })),
           taxRate: invoice.taxRate,
           discount: invoice.discount,
@@ -180,7 +183,7 @@ export default function InvoiceForm() {
         <Stack spacing={1.5}>
           {form.items.map((it, idx) => (
             <Grid container spacing={1.5} key={idx} sx={{ alignItems: "center" }}>
-              <Grid size={{ xs: 12, sm: 5 }}>
+              <Grid size={{ xs: 12, lg: 4 }}>
                 {/* pick from the services master list (fills the rate) or type anything */}
                 <Autocomplete
                   freeSolo
@@ -189,7 +192,16 @@ export default function InvoiceForm() {
                   inputValue={it.description}
                   onInputChange={(_, v, reason) => reason !== "reset" && setItem(idx, "description", v)}
                   onChange={(_, o) => {
-                    if (o && typeof o === "object") setItemFields(idx, { description: o.name, rate: o.rate });
+                    if (o && typeof o === "object") {
+                      // a monthly / yearly service starts at 12 months or 1 year
+                      const billing = o.billing || "one-time";
+                      setItemFields(idx, {
+                        description: o.name,
+                        rate: o.rate,
+                        billing,
+                        periods: billing === it.billing ? it.periods : billing === "monthly" ? 12 : 1,
+                      });
+                    }
                   }}
                   filterOptions={(opts, { inputValue }) => {
                     const q = inputValue.trim().toLowerCase();
@@ -216,7 +228,37 @@ export default function InvoiceForm() {
                   )}
                 />
               </Grid>
-              <Grid size={{ xs: 4, sm: 2 }}>
+              <Grid size={{ xs: 6, sm: 3, lg: 2 }}>
+                <TextField
+                  select
+                  label="Billing"
+                  value={it.billing}
+                  onChange={(e) =>
+                    setItemFields(idx, {
+                      billing: e.target.value,
+                      periods: e.target.value === "monthly" ? 12 : 1,
+                    })
+                  }
+                >
+                  {BILLING_OPTIONS.map(([v, label]) => (
+                    <MenuItem key={v} value={v}>
+                      {label}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 6, sm: 2, lg: 1 }}>
+                <TextField
+                  type="number"
+                  label={isRepeat(it.billing) ? (it.billing === "yearly" ? "Years" : "Months") : "Duration"}
+                  value={isRepeat(it.billing) ? it.periods : ""}
+                  disabled={!isRepeat(it.billing)}
+                  placeholder="—"
+                  onChange={(e) => setItem(idx, "periods", e.target.value)}
+                  slotProps={{ htmlInput: { min: it.period || 1, max: 120, step: 1 } }}
+                />
+              </Grid>
+              <Grid size={{ xs: 4, sm: 2, lg: 1 }}>
                 <TextField
                   type="number"
                   label="Qty"
@@ -225,7 +267,7 @@ export default function InvoiceForm() {
                   slotProps={{ htmlInput: { min: 0, step: "any" } }}
                 />
               </Grid>
-              <Grid size={{ xs: 5, sm: 2 }}>
+              <Grid size={{ xs: 5, sm: 2, lg: 2 }}>
                 <TextField
                   type="number"
                   label="Rate (₹)"
@@ -234,7 +276,7 @@ export default function InvoiceForm() {
                   slotProps={{ htmlInput: { min: 0, step: "any" } }}
                 />
               </Grid>
-              <Grid size={{ xs: 3, sm: 2 }}>
+              <Grid size={{ xs: 3, sm: 2, lg: 1 }}>
                 <Typography sx={{ fontWeight: 600, textAlign: "right" }}>
                   {money((Number(it.quantity) || 0) * (Number(it.rate) || 0))}
                 </Typography>
@@ -251,6 +293,22 @@ export default function InvoiceForm() {
                   <Trash2 />
                 </IconButton>
               </Grid>
+              {isRepeat(it.billing) && (
+                <Grid size={12}>
+                  <Typography variant="caption" color="text.secondary">
+                    {(() => {
+                      const n = Math.max(Number(it.periods) || 1, 1);
+                      const at = it.period || 1;
+                      const each = money((Number(it.quantity) || 0) * (Number(it.rate) || 0));
+                      const word = periodWord(it.billing);
+                      if (at >= n) return `${each} a ${word}: this invoice is the last, ${word} ${at} of ${n}.`;
+                      return `${each} a ${word} for ${n} ${periodWord(it.billing, n)}. This invoice is ${word} ${at}; the next ${
+                        n - at === 1 ? "invoice is" : `${n - at} invoices are`
+                      } made automatically, one each ${word}, with the same days to pay.`;
+                    })()}
+                  </Typography>
+                </Grid>
+              )}
             </Grid>
           ))}
           <Box>

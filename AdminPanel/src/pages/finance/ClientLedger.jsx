@@ -19,7 +19,7 @@ import { financeAPI } from "../../services/api";
 import { EmptyState, LoadingState, PageHeader, stackOnPhone } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { StatusBadge } from "./shared";
-import { dueLabel, fmtDate, methodLabel, money } from "./format";
+import { billingText, dueLabel, fmtDate, isRepeat, methodLabel, money } from "./format";
 
 function Stat({ label, value, sub, color }) {
   return (
@@ -45,6 +45,18 @@ function Stat({ label, value, sub, color }) {
 
 // money still owed on an invoice
 const balanceOf = (inv) => Math.max(Math.round(((inv.total || 0) - (inv.amountPaid || 0)) * 100) / 100, 0);
+
+// "Monthly · 2 of 12" for an invoice with repeating services, "One-time" otherwise
+const repeatText = (inv) => {
+  const repeating = (inv.items || []).filter((it) => isRepeat(it.billing));
+  return repeating.length ? [...new Set(repeating.map(billingText))].join(", ") : "One-time";
+};
+
+// When this invoice's monthly / yearly services are billed next, if still running
+const nextBillOf = (inv) => {
+  const dates = (inv.items || []).filter((it) => it.nextBillAt).map((it) => new Date(it.nextBillAt));
+  return dates.length ? new Date(Math.min(...dates)) : null;
+};
 
 export default function ClientLedger() {
   const { id } = useParams();
@@ -173,6 +185,18 @@ export default function ClientLedger() {
                 </Typography>
               ),
             },
+            {
+              key: "billing",
+              label: "Billing",
+              // which period of a monthly / yearly service this invoice is
+              value: (inv) => repeatText(inv),
+            },
+            {
+              key: "nextBill",
+              label: "Next invoice",
+              value: (inv) => nextBillOf(inv)?.getTime() ?? null,
+              render: (inv) => (nextBillOf(inv) && inv.status !== "cancelled" ? fmtDate(nextBillOf(inv)) : "—"),
+            },
             { key: "issueDate", label: "Issued", value: (inv) => new Date(inv.issueDate).getTime(), render: (inv) => fmtDate(inv.issueDate) },
             { key: "dueDate", label: "Due", value: (inv) => new Date(inv.dueDate).getTime(), render: (inv) => fmtDate(inv.dueDate) },
             { key: "status", label: "Status", value: (inv) => inv.status, render: (inv) => <StatusBadge status={inv.status} /> },
@@ -190,7 +214,7 @@ export default function ClientLedger() {
             },
           ]}
           rows={invoices || []}
-          minWidth={860}
+          minWidth={1120}
           countLabel="invoices"
           onRowClick={(inv) => openInvoice(inv._id)}
           toolbar={<Typography sx={{ fontWeight: 600, fontSize: 17, px: 1 }}>Invoices</Typography>}
