@@ -15,7 +15,10 @@ import { caseStudyAPI } from "../services/api";
 import { useFeedback } from "../components/Feedback";
 import { LoadingState, PageHeader, SearchField, TableToolbar } from "../components/common";
 import DataTable from "../components/DataTable";
-import { Briefcase, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Briefcase, Pencil, Plus, Trash2 } from "lucide-react";
+
+// Cut text to n lines with an ellipsis
+const clamp = (n) => ({ display: "-webkit-box", WebkitLineClamp: n, WebkitBoxOrient: "vertical", overflow: "hidden" });
 
 export default function CaseStudyList() {
   const navigate = useNavigate();
@@ -111,7 +114,7 @@ export default function CaseStudyList() {
 
       <DataTable
         rows={filtered}
-        minWidth={1000}
+        minWidth={760}
         onRowClick={(item) => navigate(`/dashboard/edit-case-study/${item._id}`)}
         empty={{
           icon: <Briefcase />,
@@ -133,34 +136,45 @@ export default function CaseStudyList() {
         columns={[
           {
             key: "title",
-            label: "Title",
+            label: "Case study",
             mobile: "title",
             value: (item) => item.title,
             render: (item) => (
-              <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minWidth: 0 }}>
-                <Avatar variant="rounded" src={item.image} alt="" sx={{ borderRadius: 1 }}>
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minWidth: 0, maxWidth: 560 }}>
+                <Avatar variant="rounded" src={item.image} alt="" sx={{ width: 56, height: 56, borderRadius: 1.5 }}>
                   <Briefcase />
                 </Avatar>
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 600 }} noWrap>
+                  <Typography sx={{ fontWeight: 600, lineHeight: 1.35, ...clamp(2) }} title={item.title}>
                     {item.title}
                   </Typography>
+                  {item.summary && (
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, ...clamp(1) }} title={item.summary}>
+                      {item.summary}
+                    </Typography>
+                  )}
                 </Box>
               </Stack>
             ),
           },
           {
-            key: "summary",
-            label: "Summary",
-            value: (item) => item.summary || "",
+            key: "client",
+            label: "Client",
+            mobile: "subtitle",
+            value: (item) => item.client || "",
             render: (item) => (
-              <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 320 }} title={item.summary || ""}>
-                {item.summary || "—"}
-              </Typography>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: "nowrap" }}>
+                  {item.client || "—"}
+                </Typography>
+                {item.industry && (
+                  <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
+                    {item.industry}
+                  </Typography>
+                )}
+              </Box>
             ),
           },
-          { key: "client", label: "Client", mobile: "subtitle", value: (item) => item.client || "", render: (item) => item.client || "—" },
-          { key: "industry", label: "Industry", value: (item) => item.industry || "", render: (item) => item.industry || "—" },
           {
             key: "status",
             label: "Status",
@@ -177,7 +191,7 @@ export default function CaseStudyList() {
             key: "createdAt",
             label: "Created",
             value: (item) => new Date(item.createdAt).getTime(),
-            render: (item) => formatDate(item.createdAt),
+            render: (item) => <Box sx={{ whiteSpace: "nowrap" }}>{formatDate(item.createdAt)}</Box>,
           },
         ]}
         actions={(item) => (
