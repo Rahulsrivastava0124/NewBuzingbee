@@ -38,8 +38,8 @@ export default function CaseStudyCard({
       className="bg-card border border-border rounded-[14px] overflow-hidden
                  transition-all duration-300 hover:border-borderHover group"
     >
-      {/* Image */}
-      <div className="h-48 bg-bgSection relative overflow-hidden">
+      {/* Image: 16:9 like the banners, so the whole image shows */}
+      <div className="aspect-video bg-bgSection relative overflow-hidden">
         {image ? (
           <img
             src={image}
@@ -54,16 +54,18 @@ export default function CaseStudyCard({
             </span>
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-bgPrimary/60 via-transparent to-transparent" />
-        <div className="absolute top-4 left-4 bg-accent text-bgPrimary text-xs font-bold px-3 py-1 rounded-full">
-          {category}
-        </div>
       </div>
 
       {/* Content */}
       <div className="p-6">
         {/* Client & Industry */}
         <div className="flex flex-wrap items-center gap-3 text-xs text-textMuted mb-3">
+          {/* Several categories can be set ("SEO, Ads, …"): the badge shows the first */}
+          {category && (
+            <span className="max-w-full truncate rounded-full bg-accent px-2.5 py-0.5 font-bold text-bgPrimary">
+              {category.split(",")[0].trim().replace(/\.$/, "")}
+            </span>
+          )}
           {client && (
             <div className="flex items-center gap-1">
               <Building2 className="w-3 h-3" />

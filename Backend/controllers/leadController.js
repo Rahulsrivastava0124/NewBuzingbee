@@ -115,7 +115,7 @@ const getLeads = async (req, res) => {
 const getLead = async (req, res) => {
   try {
     const lead = await findScoped(req)
-      ?.populate("owner", "username email phone")
+      ?.populate("owner", "username email phone telecaller.callingNumber")
       .populate("activities.callRecord", "recording"); // timeline calls: their recording, to play
     if (!lead) return notFound(res);
     return res.json({ success: true, lead });
@@ -261,7 +261,7 @@ const addActivity = async (req, res) => {
     if (type === "note" && !String(note || "").trim()) return bad(res, "Write the note");
     lead.logActivity({ type, note, at, by: req.admin.id, byName: req.admin.username });
     await lead.save();
-    await lead.populate("owner", "username email phone");
+    await lead.populate("owner", "username email phone telecaller.callingNumber");
     return res.status(201).json({ success: true, lead });
   } catch (error) {
     return fail(res, "Failed to log activity", error);
@@ -280,7 +280,7 @@ const deleteActivity = async (req, res) => {
     }
     activity.deleteOne();
     await lead.save();
-    await lead.populate("owner", "username email phone");
+    await lead.populate("owner", "username email phone telecaller.callingNumber");
     return res.json({ success: true, lead });
   } catch (error) {
     return fail(res, "Failed to remove activity", error);

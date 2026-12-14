@@ -83,4 +83,21 @@ deviceSchema.virtual("hasConsent").get(function () {
   return Boolean(this.consentRecordingAt);
 });
 
+const last10 = (n) => String(n || "").replace(/\D/g, "").slice(-10);
+
+// The SIM in one of these phones whose number is the calling number, as
+// { device, simId }; a phone that only lists the number (SIM not named) binds
+// the phone alone. Null when nothing matches or the number is unknown.
+// ponytail: many SIMs don't report their number; then the manager picks by hand.
+deviceSchema.statics.matchCallingNumber = (devices, callingNumber) => {
+  const want = last10(callingNumber);
+  if (want.length < 10) return null;
+  for (const d of devices) {
+    const sim = (d.sims || []).find((s) => last10(s.number) === want);
+    if (sim) return { device: d._id, simId: sim.id };
+  }
+  const d = devices.find((x) => (x.phoneNumbers || []).some((n) => last10(n) === want));
+  return d ? { device: d._id, simId: "" } : null;
+};
+
 module.exports = mongoose.model("Device", deviceSchema);

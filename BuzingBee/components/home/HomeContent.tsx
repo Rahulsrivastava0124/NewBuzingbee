@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Target, ArrowUpRight, PlayCircle, Layers, BarChart3, Headphones } from "lucide-react";
 import HeroStories from "@/components/HeroStories";
@@ -136,7 +136,9 @@ function RollingWord({ words }: { words: string[] }) {
   );
 }
 
-export default function HomePage() {
+// The whole homepage; app/page.tsx (a server page) passes in the parts it
+// fetches on the server, like the latest case studies.
+export default function HomeContent({ caseStudies }: { caseStudies?: ReactNode }) {
   return (
     <>
       {/* ══════════════════════════════════════════
@@ -239,6 +241,9 @@ export default function HomePage() {
 
       {/* 10. Results & impact */}
       <Results />
+
+      {/* Latest case studies (from the admin panel) */}
+      {caseStudies}
 
       {/* 11. Industries we serve */}
       <Industries />

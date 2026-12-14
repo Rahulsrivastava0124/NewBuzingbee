@@ -8,13 +8,13 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { Headset, IndianRupee, Trophy, UserMinus, UserPlus } from "lucide-react";
+import { Eye, Headset, IndianRupee, Pencil, Trophy, UserPlus } from "lucide-react";
 import { mobileAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState, PageHeader, StatCard } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { money } from "../finance/format";
-import { simText, thisMonth } from "./labels";
+import { thisMonth } from "./labels";
 
 // Telecallers with the month's pay. Adding or opening one goes to its own page
 // (details, salary, leaves, salary slips).
@@ -45,26 +45,30 @@ export default function Telecallers() {
     load();
   }, [load]);
 
-  const remove = async (t) => {
-    const ok = await confirm({
-      title: "Remove telecaller",
-      message: `${t.username} stays a user (their leaves and salary slips are kept), but stops being a telecaller and calls from any phone are accepted again.`,
-      confirmLabel: "Remove",
-    });
-    if (!ok) return;
-    try {
-      await mobileAPI.removeTelecaller(t.id);
-      notify("Telecaller removed", "success");
-      await load();
-    } catch (err) {
-      notify(err.message || "Could not remove", "error");
-    }
-  };
-
   if (!rows) return <LoadingState text="Loading telecallers..." />;
 
   const sum = (k) => rows.reduce((s, t) => s + (t[k] || 0), 0);
 
+  const monthName = (m) => new Date(`${m}-01T00:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+
+  const pay = async (t) => {
+    const d = t.payDue;
+    const ok = await confirm({
+      title: "Pay salary",
+      message: `Pay ${money(d.net)} to ${t.username} for ${monthName(d.month)}? Their salary slip is made now.`,
+      confirmLabel: "Pay",
+    });
+    if (!ok) return;
+    try {
+      await mobileAPI.paySalary(t.id, d.month);
+      notify(`${t.username}'s ${monthName(d.month)} salary paid; slip made`, "success");
+      await load();
+    } catch (err) {
+      notify(err.message || "Could not mark as paid", "error");
+    }
+  };
+
+  // The essentials; everything else is on the telecaller's page
   const columns = [
     {
       key: "username",
@@ -77,53 +81,25 @@ export default function Telecallers() {
         </Typography>
       ),
     },
-    { key: "designation", label: "Designation", value: (t) => t.designation || "", render: (t) => t.designation || "—" },
-    { key: "calls", label: "Calls", align: "right", value: (t) => t.calls },
-    { key: "connected", label: "Connected", align: "right", value: (t) => t.connected },
-    { key: "device", label: "Phone", value: (t) => t.device?.name || "", render: (t) => t.device?.name || "Any phone" },
-    { key: "sim", label: "SIM", value: (t) => (t.device ? simText(t.sim) : ""), render: (t) => (t.device ? simText(t.sim) : "—") },
+    { key: "callingNumber", label: "Calling number", value: (t) => t.callingNumber || "", render: (t) => t.callingNumber || "—" },
     {
-      key: "appCallsOnly",
-      label: "Counts",
-      value: (t) => (t.appCallsOnly ? 1 : 0),
-      render: (t) => (t.appCallsOnly ? "App calls only" : "All calls"),
-    },
-    { key: "salary", label: "Salary", align: "right", value: (t) => t.salary, render: (t) => money(t.salary) },
-    {
-      key: "leaveDays",
-      label: "Leaves",
+      key: "calls",
+      label: "Calls",
       align: "right",
-      value: (t) => t.leaveDays,
+      value: (t) => t.calls,
+      render: (t) => (
+        <Tooltip title={`${t.connected} connected`}>
+          <span>
+            {t.calls}
+            <Box component="span" sx={{ color: "text.secondary" }}>
+              {" "}
+              / {t.connected}
+            </Box>
+          </span>
+        </Tooltip>
+      ),
     },
-    {
-      key: "leaveDeduction",
-      label: "Leave cut",
-      align: "right",
-      value: (t) => t.leaveDeduction,
-      render: (t) =>
-        t.leaveDeduction > 0 ? (
-          <Box component="span" sx={{ color: "error.main" }}>
-            −{money(t.leaveDeduction)}
-          </Box>
-        ) : (
-          "—"
-        ),
-    },
-    {
-      key: "converted",
-      label: "Converted",
-      align: "right",
-      value: (t) => t.converted.length,
-    },
-    { key: "wonValue", label: "Won value", align: "right", value: (t) => t.wonValue, render: (t) => money(t.wonValue) },
-    {
-      key: "incentive",
-      label: "Incentive",
-      align: "right",
-      value: (t) => t.incentive,
-      render: (t) => money(t.incentive),
-    },
-    { key: "incentivePct", label: "Incentive %", align: "right", value: (t) => t.incentivePct, render: (t) => `${t.incentivePct}%` },
+    { key: "converted", label: "Converted", align: "right", value: (t) => t.converted.length },
     {
       key: "net",
       label: "Net pay",
@@ -189,18 +165,37 @@ export default function Telecallers() {
         getRowId={(t) => t.id}
         loading={loading}
         onRowClick={open}
-        minWidth={900}
+        minWidth={720}
         empty={{
           icon: <Headset />,
           title: "No telecallers yet",
           text: "Add a telecaller to set their salary, leaves, incentive and allotted phone.",
         }}
         actions={(t) => (
-          <Tooltip title="Remove as telecaller">
-            <IconButton size="small" color="error" aria-label={`Remove ${t.username}`} onClick={() => remove(t)}>
-              <UserMinus size={16} />
-            </IconButton>
-          </Tooltip>
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", justifyContent: "flex-end" }}>
+            {t.payDue && (
+              <Button
+                size="small"
+                variant="contained"
+                color="success"
+                startIcon={<IndianRupee size={14} />}
+                onClick={() => pay(t)}
+                sx={{ whiteSpace: "nowrap" }}
+              >
+                Pay {money(t.payDue.net)}
+              </Button>
+            )}
+            <Tooltip title="View">
+              <IconButton size="small" aria-label={`View ${t.username}`} onClick={() => open(t)}>
+                <Eye size={16} />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Edit">
+              <IconButton size="small" aria-label={`Edit ${t.username}`} onClick={() => navigate(`/dashboard/crm/telecallers/${t.id}#details`)}>
+                <Pencil size={16} />
+              </IconButton>
+            </Tooltip>
+          </Stack>
         )}
       />
     </Box>

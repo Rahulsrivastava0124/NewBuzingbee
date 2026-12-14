@@ -520,6 +520,11 @@ export default function LeadDetail() {
           >
             {lead.phone ? prettyPhone(lead.phone) : "No phone number"}
           </Typography>
+          {lead.owner?.telecaller?.callingNumber && (
+            <Typography sx={{ color: "rgba(255,255,255,0.65)", fontSize: 13, mt: 0.5 }}>
+              Call from {lead.owner.username}&apos;s work number {prettyPhone(lead.owner.telecaller.callingNumber)}
+            </Typography>
+          )}
         </Box>
 
         <Stack direction="row" sx={{ gap: 1, flexWrap: "wrap", justifyContent: { md: "flex-end" } }}>

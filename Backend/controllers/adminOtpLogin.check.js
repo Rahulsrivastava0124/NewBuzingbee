@@ -95,6 +95,13 @@ global.fetch = async (url) => {
   await verifyLoginOtp(fakeReq({ phone: "9507981942", code, portal: "team" }), res);
   assert.strictEqual(res.statusCode, 403);
 
+  // The field app is for telecallers only, even for the super admin
+  await OtpCode.create({ phone: "admin-login:9507981942", codeHash: hashCode("admin-login:9507981942", code), expiresAt: new Date(Date.now() + 60000) });
+  res = fakeRes();
+  await verifyLoginOtp(fakeReq({ phone: "9507981942", code, portal: "app" }), res);
+  assert.strictEqual(res.statusCode, 403);
+  assert.match(res.body.message, /Only telecallers/);
+
   // Right code on the super portal signs in
   codes = [];
   await OtpCode.create({ phone: "admin-login:9507981942", codeHash: hashCode("admin-login:9507981942", code), expiresAt: new Date(Date.now() + 60000) });

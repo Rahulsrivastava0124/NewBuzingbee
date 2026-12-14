@@ -132,6 +132,19 @@ const parseLocation = (v, now = new Date()) => {
 };
 
 // The phone's capture service posts this after every sync pass.
+// A telecaller who isn't bound to a phone yet gets this one, with the SIM whose
+// number is their calling number. Never moves an existing binding.
+const bindCallingSim = async (adminId, device) => {
+  const me = await Admin.findById(adminId).select("telecaller");
+  const tc = me?.telecaller;
+  if (!tc?.enabled || tc.bindPhone === false || tc.device || !tc.callingNumber) return;
+  const match = Device.matchCallingNumber([device], tc.callingNumber);
+  if (!match) return;
+  tc.device = match.device;
+  tc.simId = match.simId;
+  await me.save();
+};
+
 const deviceHeartbeat = async (req, res) => {
   try {
     const device = await currentDevice(req);
@@ -181,6 +194,7 @@ const deviceHeartbeat = async (req, res) => {
       batteryExempt: flag(b.batteryExempt),
     };
     await device.save();
+    await bindCallingSim(req.admin.id, device);
     return ok(res, { revoked: false });
   } catch (error) {
     return fail(res, "Failed to record heartbeat", error);

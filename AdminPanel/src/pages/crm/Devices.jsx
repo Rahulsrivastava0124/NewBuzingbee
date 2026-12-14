@@ -87,9 +87,6 @@ export default function Devices() {
   const tally = (s) => devices.filter((d) => d.status === s).length;
   const rows = [...devices].sort((a, b) => RANK[a.status] - RANK[b.status]);
 
-  // Short form of an issue for the table ("Call recording off"); the full text is in the tooltip
-  const short = (issue) => issue.replace(/\s*\(.*\)\s*$/, "");
-
   const columns = [
     {
       key: "owner",
@@ -132,24 +129,10 @@ export default function Devices() {
       value: (d) => RANK[d.status],
       render: (d) => {
         const s = STATUS[d.status] || STATUS.never;
-        return <Chip size="small" label={s.label} color={s.color} variant={d.status === "ok" ? "filled" : "outlined"} />;
-      },
-    },
-    {
-      key: "issues",
-      label: "Issues",
-      value: (d) => (d.status === "never" ? "" : (d.issues || []).join(" ")),
-      render: (d) => {
         const issues = d.status === "never" ? [] : d.issues || [];
-        if (!issues.length) return "—";
-        return (
-          <Tooltip title={issues.join(" · ")}>
-            <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 260 }}>
-              {short(issues[0])}
-              {issues.length > 1 ? ` +${issues.length - 1} more` : ""}
-            </Typography>
-          </Tooltip>
-        );
+        const chip = <Chip size="small" label={s.label} color={s.color} variant={d.status === "ok" ? "filled" : "outlined"} />;
+        // The issues themselves are on hover (and on the phone's page)
+        return issues.length ? <Tooltip title={issues.join(" · ")}>{chip}</Tooltip> : chip;
       },
     },
     {

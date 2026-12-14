@@ -87,11 +87,10 @@ const adminRegister = async (req, res) => {
       });
     }
 
-    const usernameRegex = /^[a-zA-Z0-9_]+$/;
-    if (!usernameRegex.test(username)) {
+    if (!Admin.validName(String(username).trim())) {
       return res.status(400).json({
         success: false,
-        message: "Username can only contain letters, numbers, and underscore",
+        message: "Name can only use letters, numbers, spaces, dots and hyphens (2 to 60 characters)",
       });
     }
 
@@ -155,7 +154,7 @@ const finishLogin = async (req, res, admin) => {
   // crm. is shared: anyone with CRM access may sign in there.
   const { portal } = req.body;
   if (portal) {
-    if (![...ROLES, "crm"].includes(portal)) {
+    if (![...ROLES, "crm", "app"].includes(portal)) {
       return res.status(400).json({ success: false, message: "Unknown sign-in portal" });
     }
     const role = admin.role || "admin";
@@ -171,7 +170,15 @@ const finishLogin = async (req, res, admin) => {
         message: `This account doesn't have CRM access. Ask the super admin, or sign in at ${portalUrl(role)}`,
       });
     }
-    if (portal !== "crm" && role !== portal) {
+    // The BuzingBee field app: telecallers only
+    if (portal === "app" && !(admin.telecaller?.enabled && Admin.canUseCrm(admin))) {
+      logAuthEvent(req, { action: "login_failed", username: admin.username, admin: admin._id, success: false });
+      return res.status(403).json({
+        success: false,
+        message: "Only telecallers can sign in to the BuzingBee app. Ask your admin to add you as a telecaller.",
+      });
+    }
+    if (portal !== "crm" && portal !== "app" && role !== portal) {
       logAuthEvent(req, {
         action: "login_failed",
         username: admin.username,
@@ -251,10 +258,10 @@ const updateAdminProfile = async (req, res) => {
 
     let profileChanged = false;
 
-    if (trimmedUsername && !/^[a-zA-Z0-9_]+$/.test(trimmedUsername)) {
+    if (trimmedUsername && !Admin.validName(trimmedUsername)) {
       return res.status(400).json({
         success: false,
-        message: "Username can only contain letters, numbers, and underscore",
+        message: "Name can only use letters, numbers, spaces, dots and hyphens (2 to 60 characters)",
       });
     }
     if (trimmedEmail && trimmedEmail !== admin.email) {
@@ -449,10 +456,10 @@ const editAdmin = async (req, res) => {
     const nextUsername = username === undefined ? admin.username : String(username).trim();
     const nextEmail = email === undefined ? admin.email : String(email).trim().toLowerCase();
 
-    if (!/^[a-zA-Z0-9_]+$/.test(nextUsername)) {
+    if (!Admin.validName(nextUsername)) {
       return res.status(400).json({
         success: false,
-        message: "Username can only contain letters, numbers, and underscore",
+        message: "Name can only use letters, numbers, spaces, dots and hyphens (2 to 60 characters)",
       });
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {

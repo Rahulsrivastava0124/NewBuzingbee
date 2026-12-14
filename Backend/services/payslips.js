@@ -1,10 +1,10 @@
 // Telecaller salary: the month's numbers and the salary slip.
 // Net = salary − (leave days beyond the free leaves × one day's salary) + incentive,
 // where incentive = incentive % × the deal value of the leads they won that month.
-const Admin = require("../models/Admin");
 const Lead = require("../models/Lead");
 const Leave = require("../models/Leave");
 const Payslip = require("../models/Payslip");
+const CallRecord = require("../models/CallRecord");
 
 const IST_MS = 5.5 * 3600000;
 
@@ -18,6 +18,45 @@ const monthRange = (month, now = new Date()) => {
   const to = new Date(Date.UTC(y, mo + 1, 1) - IST_MS);
   const days = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
   return { month: `${y}-${String(mo + 1).padStart(2, "0")}`, from, to, days };
+};
+
+// India-time "YYYY-MM" of a date
+const monthOf = (date) => new Date(new Date(date).getTime() + IST_MS).toISOString().slice(0, 7);
+
+// First month they can be paid for: the joining month (or when the account was made)
+const firstMonth = (user) => monthOf(user.telecaller?.joinedOn || user.createdAt || Date.now());
+const beforeJoining = (user, month) => month < firstMonth(user);
+
+// The month's calls and leads for the slip
+const workStats = async (adminId, from, to) => {
+  const [c] = await CallRecord.aggregate([
+    { $match: { admin: adminId, startedAt: { $gte: from, $lt: to } } },
+    {
+      $group: {
+        _id: null,
+        calls: { $sum: 1 },
+        connected: { $sum: { $cond: [{ $eq: ["$result", "connected"] }, 1, 0] } },
+        talkSec: { $sum: { $cond: [{ $eq: ["$result", "connected"] }, "$durationSec", 0] } },
+        leads: { $addToSet: "$lead" },
+      },
+    },
+  ]);
+  const [newLeads, lost, open] = await Promise.all([
+    Lead.countDocuments({ owner: adminId, createdAt: { $gte: from, $lt: to } }),
+    Lead.countDocuments({ owner: adminId, dealStatus: "lost", updatedAt: { $gte: from, $lt: to } }),
+    Lead.countDocuments({ owner: adminId, dealStatus: "open" }),
+  ]);
+  const connected = c?.connected || 0;
+  return {
+    calls: c?.calls || 0,
+    connected,
+    talkSec: c?.talkSec || 0,
+    avgSec: connected ? Math.round(c.talkSec / connected) : 0,
+    leadsCalled: (c?.leads || []).filter(Boolean).length,
+    newLeads,
+    lost,
+    open,
+  };
 };
 
 // "2026-12-13" falls on one of the telecaller's weekly days off
@@ -70,10 +109,14 @@ const monthLeaves = (adminIds, month) =>
     .sort({ date: 1 })
     .lean();
 
-// Make (or remake) the user's slip for the month
-const generatePayslip = async (user, month, { auto = false } = {}) => {
+// The salary slip, made when the salary is paid (paidAt), with the month's numbers
+const generatePayslip = async (user, month, { paidAt = new Date() } = {}) => {
   const r = monthRange(month);
-  const [leaves, won] = await Promise.all([monthLeaves([user._id], r.month), wonLeads([user._id], r.from, r.to)]);
+  const [leaves, won, stats] = await Promise.all([
+    monthLeaves([user._id], r.month),
+    wonLeads([user._id], r.from, r.to),
+    workStats(user._id, r.from, r.to),
+  ]);
   const pay = computePay(user.telecaller || {}, r.days, leaves, won);
   return Payslip.findOneAndUpdate(
     { admin: user._id, month: r.month },
@@ -82,7 +125,9 @@ const generatePayslip = async (user, month, { auto = false } = {}) => {
         ...pay,
         converted: won.map(({ leadId, businessName, value }) => ({ leadId, businessName, value })),
         leaves: leaves.map(({ date, half, reason }) => ({ date, half, reason })),
-        auto,
+        stats: { ...stats, won: won.length },
+        paidAt,
+        auto: false,
         generatedAt: new Date(),
       },
     },
@@ -97,19 +142,6 @@ const previousMonth = (now = new Date()) => {
   return { month: d.toISOString().slice(0, 7), today: ist.getUTCDate() };
 };
 
-// Runs every minute: on each telecaller's salary date, make last month's slip
-// once (a slip a manager already made is left as it is).
-const runPayslipSchedule = async (now = new Date()) => {
-  const { month, today } = previousMonth(now);
-  const due = await Admin.find({ "telecaller.enabled": true, "telecaller.salaryDay": { $lte: today } })
-    .select("username telecaller")
-    .lean();
-  for (const user of due) {
-    if (await Payslip.exists({ admin: user._id, month })) continue;
-    await generatePayslip(user, month, { auto: true });
-  }
-};
-
 module.exports = {
   isWeekOff,
   monthRange,
@@ -118,6 +150,8 @@ module.exports = {
   wonLeads,
   monthLeaves,
   generatePayslip,
+  firstMonth,
+  beforeJoining,
+  workStats,
   previousMonth,
-  runPayslipSchedule,
 };

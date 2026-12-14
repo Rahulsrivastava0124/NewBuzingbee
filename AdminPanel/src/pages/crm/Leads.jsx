@@ -58,7 +58,7 @@ import { useLeadOptions } from "./useLeadOptions";
 
 const INK = "#111827";
 const PER_PAGE = [25, 50, 100];
-const COLUMNS_KEY = "crm.leadColumns.v4"; // v4: follow-up due and last contacted date got their own columns
+const COLUMNS_KEY = "crm.leadColumns.v5"; // v5: contact person off by default
 const PER_PAGE_KEY = "crm.leadsPerPage";
 const stored = (key, fallback, ok) => {
   try {

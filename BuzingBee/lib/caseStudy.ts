@@ -160,11 +160,14 @@ const mapToDetail = (
   canonicalUrl: raw.seo?.canonicalUrl || "",
 });
 
-export const fetchCaseStudies = async (): Promise<CaseStudyDetail[]> => {
+// init: how to cache the request (default: always fresh)
+export const fetchCaseStudies = async (
+  init: RequestInit = { cache: "no-store" },
+): Promise<CaseStudyDetail[]> => {
   const apiUrl = resolvedCsApiUrl();
   const apiOrigin = readApiOrigin(apiUrl);
 
-  const response = await fetch(apiUrl, { cache: "no-store" });
+  const response = await fetch(apiUrl, init);
 
   if (!response.ok) {
     throw new Error(

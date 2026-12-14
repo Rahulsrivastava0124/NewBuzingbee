@@ -17,6 +17,30 @@ const fakeRes = () => {
   return res;
 };
 
+// No salary slip for a month before they joined (India time)
+{
+  const { firstMonth, beforeJoining } = require("../services/payslips");
+  const joined = { telecaller: { joinedOn: new Date("2026-11-30T20:00:00Z") }, createdAt: new Date("2025-01-01") }; // 1 Dec, 01:30 IST
+  assert.strictEqual(firstMonth(joined), "2026-12");
+  assert.strictEqual(beforeJoining(joined, "2026-11"), true);
+  assert.strictEqual(beforeJoining(joined, "2026-12"), false);
+  assert.strictEqual(firstMonth({ telecaller: {}, createdAt: new Date("2026-10-05") }), "2026-10");
+}
+
+// Calling number -> the phone and SIM it binds to (any number format)
+{
+  const Device = require("../models/Device");
+  const phones = [
+    { _id: "p1", sims: [{ id: "s1", number: "" }], phoneNumbers: [] },
+    { _id: "p2", sims: [{ id: "a", number: "+91 70000 11111" }, { id: "b", number: "919153283031" }], phoneNumbers: [] },
+    { _id: "p3", sims: [], phoneNumbers: ["8888899999"] },
+  ];
+  assert.deepStrictEqual(Device.matchCallingNumber(phones, "09153283031"), { device: "p2", simId: "b" });
+  assert.deepStrictEqual(Device.matchCallingNumber(phones, "+91 88888 99999"), { device: "p3", simId: "" });
+  assert.strictEqual(Device.matchCallingNumber(phones, "9000000000"), null);
+  assert.strictEqual(Device.matchCallingNumber(phones, ""), null);
+}
+
 (async () => {
   // ---- respond.fail: Mongoose ValidationError -> 400 + per-field map ----
   {

@@ -18,6 +18,23 @@ const payslipSchema = new mongoose.Schema(
     net: { type: Number, default: 0 },
     converted: { type: [{ _id: false, leadId: String, businessName: String, value: Number }], default: [] },
     leaves: { type: [{ _id: false, date: String, half: Boolean, reason: String }], default: [] },
+    // The month's work, for the slip's view (slips made before this was added have none)
+    stats: {
+      type: {
+        _id: false,
+        calls: Number, // every call captured by the app
+        connected: Number,
+        talkSec: Number, // total talk time of connected calls
+        avgSec: Number, // average connected call
+        leadsCalled: Number, // different leads called
+        newLeads: Number, // leads they got that month
+        won: Number,
+        lost: Number,
+        open: Number, // their open leads when the slip was made
+      },
+      default: null,
+    },
+    paidAt: { type: Date, default: null }, // null = not paid yet
     auto: { type: Boolean, default: false }, // made on the salary date (not by a manager)
     generatedAt: { type: Date, default: Date.now },
   },

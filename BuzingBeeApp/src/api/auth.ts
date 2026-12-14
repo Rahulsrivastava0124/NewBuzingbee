@@ -70,9 +70,9 @@ async function post<T>(path: string, body: object): Promise<T> {
 export const sendLoginOtp = (phone: string) =>
   post<{ resendAfterSeconds: number; expiresInSeconds: number }>("/admin/login/otp/send", { phone });
 
-// `portal: "crm"` makes the server refuse accounts without CRM access.
+// `portal: "app"` makes the server refuse anyone who isn't a telecaller.
 export async function verifyLoginOtp(phone: string, code: string): Promise<LoginResult> {
-  const data = await post<{ token?: string; data: Admin }>("/admin/login/otp/verify", { phone, code, portal: "crm" });
+  const data = await post<{ token?: string; data: Admin }>("/admin/login/otp/verify", { phone, code, portal: "app" });
   if (!data.token) throw new Error("No token returned");
   await storeToken(data.token);
   return { admin: data.data };

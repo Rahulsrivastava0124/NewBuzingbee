@@ -42,7 +42,7 @@ router.get("/admin/telecallers/:id", t.getTelecaller);
 router.post("/admin/telecallers/:id/leaves", t.addLeave);
 router.delete("/admin/telecallers/:id/leaves/:leaveId", t.removeLeave);
 router.patch("/admin/telecallers/:id/leaves/:leaveId", t.setLeaveStatus);
-router.post("/admin/telecallers/:id/payslips", t.makePayslip);
+router.post("/admin/telecallers/:id/pay", t.paySalary);
 
 // Leads (cursor-paged)
 router.get("/leads", m.getLeads);

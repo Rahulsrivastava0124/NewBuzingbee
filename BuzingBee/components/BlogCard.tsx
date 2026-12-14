@@ -34,7 +34,8 @@ export default function BlogCard({
       className="bg-card border border-border rounded-[14px] overflow-hidden
                  transition-all duration-300 hover:border-borderHover group"
     >
-      <div className="h-48 bg-bgSection relative overflow-hidden">
+      {/* 16:9 like the blog banners, so the whole image shows instead of a cropped strip */}
+      <div className="aspect-video bg-bgSection relative overflow-hidden">
         {image ? (
           <img
             src={image}
@@ -42,22 +43,20 @@ export default function BlogCard({
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             loading="lazy"
           />
-        ) : null}
-        <div className="absolute inset-0 bg-gradient-to-br from-accent/20 to-transparent" />
-        <div className="absolute top-4 left-4 bg-accent text-bgPrimary text-xs font-bold px-3 py-1 rounded-full">
-          {category}
-        </div>
-        {!image ? (
-          <div className="absolute inset-0 flex items-center justify-center text-accent/50">
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-accent/20 to-transparent text-accent/50">
             <span className="text-sm font-semibold">BuzingBee Blog</span>
           </div>
-        ) : null}
+        )}
       </div>
       <div className="p-6">
         <div className="flex items-center justify-between gap-2 text-textMuted text-xs mb-3">
-          <div className="flex items-center gap-2">
-            <Calendar className="w-3 h-3" />
-            {date}
+          <div className="flex min-w-0 items-center gap-2">
+            {category && (
+              <span className="truncate rounded-full bg-accent px-2.5 py-0.5 font-bold text-bgPrimary">{category}</span>
+            )}
+            <Calendar className="w-3 h-3 shrink-0" />
+            <span className="shrink-0">{date}</span>
           </div>
           {views != null && (
             <div className="flex shrink-0 items-center gap-1" title="Unique visitors">

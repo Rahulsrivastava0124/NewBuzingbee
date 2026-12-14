@@ -483,11 +483,11 @@ export default function Users() {
           <Box component="form" onSubmit={submitEdit}>
             <Box sx={FORM_GRID}>
               <TextField
-                label="Username"
+                label="Name"
                 required
                 value={editing.username}
                 onChange={(e) => setEditing({ ...editing, username: e.target.value })}
-                helperText="Letters, numbers and underscore"
+                helperText="Full name, e.g. Shivani Kumari"
                 autoFocus
               />
               <TextField
@@ -584,11 +584,11 @@ export default function Users() {
               </Alert>
             )}
             <TextField
-              label="Username"
+              label="Name"
               required
               value={form.username}
               onChange={(e) => setForm({ ...form, username: e.target.value })}
-              helperText="Letters, numbers and underscore"
+              helperText="Full name, e.g. Shivani Kumari"
               autoFocus
             />
             <TextField

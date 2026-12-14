@@ -917,8 +917,8 @@ export const mobileAPI = {
     leadRequest(`/admin/telecallers/${id}/leaves/${leaveId}`, { method: "DELETE", base: "/mobile" }),
   setLeaveStatus: (id, leaveId, status) =>
     leadRequest(`/admin/telecallers/${id}/leaves/${leaveId}`, { method: "PATCH", body: { status }, base: "/mobile" }),
-  makePayslip: (id, month) =>
-    leadRequest(`/admin/telecallers/${id}/payslips`, { method: "POST", body: { month }, base: "/mobile" }),
+  // Pay a finished month's salary: makes its salary slip
+  paySalary: (id, month) => leadRequest(`/admin/telecallers/${id}/pay`, { method: "POST", body: { month }, base: "/mobile" }),
   createTelecaller: (body) => leadRequest("/admin/telecallers", { method: "POST", body, base: "/mobile" }),
   setTelecaller: (id, body) => leadRequest(`/admin/telecallers/${id}`, { method: "PUT", body, base: "/mobile" }),
   removeTelecaller: (id) => leadRequest(`/admin/telecallers/${id}`, { method: "DELETE", base: "/mobile" }),

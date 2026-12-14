@@ -8,9 +8,20 @@ const Device = require("../models/Device");
 const CallRecord = require("../models/CallRecord");
 const Leave = require("../models/Leave");
 const Payslip = require("../models/Payslip");
+const Lead = require("../models/Lead");
 const { ok, created, bad, notFound, forbidden, fail } = require("../utils/respond");
 const { forgetAdmin } = require("../middleware/authMiddleware");
-const { monthRange, computePay, wonLeads, monthLeaves, generatePayslip } = require("../services/payslips");
+const {
+  monthRange,
+  computePay,
+  wonLeads,
+  monthLeaves,
+  generatePayslip,
+  firstMonth,
+  beforeJoining,
+  previousMonth,
+  workStats,
+} = require("../services/payslips");
 const { nextSequence } = require("../models/Counter");
 const { isWeekOff } = require("../services/payslips");
 
@@ -49,6 +60,7 @@ const view = (u, { device, won, leaves, calls, days }) => {
     username: u.username,
     email: u.email,
     phone: u.phone,
+    callingNumber: tc.callingNumber || "",
     designation: tc.designation || "",
     joinedOn: tc.joinedOn || null,
     salaryDay: tc.salaryDay || 1,
@@ -57,6 +69,7 @@ const view = (u, { device, won, leaves, calls, days }) => {
     salary: tc.salary || 0,
     incentivePct: tc.incentivePct || 0,
     appCallsOnly: Boolean(tc.appCallsOnly),
+    bindPhone: tc.bindPhone !== false,
     device: device
       ? { id: String(device._id), name: device.deviceName || device.model, phoneNumbers: device.phoneNumbers || [] }
       : null,
@@ -68,32 +81,60 @@ const view = (u, { device, won, leaves, calls, days }) => {
   };
 };
 
+// Last month's salary, once their salary date has come and it isn't paid yet:
+// { [userId]: { month, net } }. Paying it makes the salary slip.
+const payDues = async (users, now = new Date()) => {
+  const prev = previousMonth(now);
+  const r = monthRange(prev.month);
+  const due = users.filter((u) => prev.today >= (u.telecaller?.salaryDay || 1) && !beforeJoining(u, prev.month));
+  if (!due.length) return {};
+  const ids = due.map((u) => u._id);
+  const [paid, won, leaves] = await Promise.all([
+    Payslip.find({ admin: { $in: ids }, month: prev.month, paidAt: { $ne: null } }).select("admin").lean(),
+    wonLeads(ids, r.from, r.to),
+    monthLeaves(ids, prev.month),
+  ]);
+  const out = {};
+  for (const u of due) {
+    const id = String(u._id);
+    if (paid.some((p) => String(p.admin) === id)) continue;
+    const myLeaves = leaves.filter((l) => String(l.admin) === id);
+    const pay = computePay(u.telecaller, r.days, myLeaves, won.filter((l) => l.owner === id));
+    out[id] = { month: prev.month, net: pay.net };
+  }
+  return out;
+};
+
 // GET /mobile/admin/telecallers?month=YYYY-MM
 const listTelecallers = async (req, res) => {
   try {
     if (!isManager(req)) return forbidden(res, "Only admins can see telecallers");
     const r = monthRange(req.query.month);
     const users = await Admin.find({ "telecaller.enabled": true })
-      .select("username email phone role telecaller")
+      .select("username email phone role telecaller createdAt")
       .lean();
     const ids = users.map((u) => u._id);
-    const [won, leaves, calls, devices] = await Promise.all([
+    const [won, leaves, calls, devices, dues] = await Promise.all([
       wonLeads(ids, r.from, r.to),
       monthLeaves(ids, r.month),
       callStats(ids, r.from, r.to),
       Device.find({ _id: { $in: users.map((u) => u.telecaller.device).filter(Boolean) } })
         .select("model deviceName phoneNumbers sims")
         .lean(),
+      payDues(users),
     ]);
-    const telecallers = users.map((u) =>
-      view(u, {
-        device: devices.find((d) => String(d._id) === String(u.telecaller.device)),
-        won,
-        leaves,
-        calls,
-        days: r.days,
-      }),
-    );
+    const telecallers = users.map((u) => {
+      return {
+        ...view(u, {
+          device: devices.find((d) => String(d._id) === String(u.telecaller.device)),
+          won,
+          leaves,
+          calls,
+          days: r.days,
+        }),
+        payDue: dues[String(u._id)] || null,
+      };
+    });
     return ok(res, { month: r.month, telecallers });
   } catch (error) {
     return fail(res, "Failed to fetch telecallers", error);
@@ -109,6 +150,40 @@ const loadUser = async (req, res) => {
   return user;
 };
 
+// Their CRM: the month's calls and leads, every lead of theirs by stage, follow-ups
+// due, conversion rate and the leads they converted (newest first)
+const crmData = async (userId, r) => {
+  const IST_MS = 5.5 * 3600000;
+  const endOfToday = new Date(Math.floor((Date.now() + IST_MS) / 864e5 + 1) * 864e5 - IST_MS); // next IST midnight
+  const [groups, conversions, followUpsDue, month] = await Promise.all([
+    Lead.aggregate([{ $match: { owner: userId } }, { $group: { _id: { stage: "$stage", deal: "$dealStatus" }, n: { $sum: 1 } } }]),
+    Lead.find({ owner: userId, dealStatus: "won" })
+      .sort({ wonAt: -1, updatedAt: -1 })
+      .limit(50)
+      .select("leadId businessName budget.amount wonAt updatedAt")
+      .lean(),
+    Lead.countDocuments({ owner: userId, dealStatus: "open", nextFollowUpAt: { $ne: null, $lt: endOfToday } }),
+    workStats(userId, r.from, r.to),
+  ]);
+  const count = (deal) => groups.filter((g) => g._id.deal === deal).reduce((s, g) => s + g.n, 0);
+  const total = groups.reduce((s, g) => s + g.n, 0);
+  const won = count("won");
+  const stages = {};
+  for (const g of groups) stages[g._id.stage] = (stages[g._id.stage] || 0) + g.n;
+  return {
+    month,
+    leads: { total, open: count("open"), won, lost: count("lost"), followUpsDue, stages },
+    conversionRate: total ? Math.round((won / total) * 1000) / 10 : 0,
+    conversions: conversions.map((l) => ({
+      id: String(l._id),
+      leadId: l.leadId,
+      businessName: l.businessName,
+      value: l.budget?.amount || 0,
+      wonAt: l.wonAt || l.updatedAt,
+    })),
+  };
+};
+
 // GET /mobile/admin/telecallers/:id?month=YYYY-MM — the page: setup, the month's
 // pay, its leaves and every salary slip
 const getTelecaller = async (req, res) => {
@@ -116,6 +191,8 @@ const getTelecaller = async (req, res) => {
     const user = await loadUser(req, res);
     if (!user || res.headersSent) return;
     const r = monthRange(req.query.month);
+    // A slip is made when the salary is paid; unpaid ones are leftovers from before
+    await Payslip.deleteMany({ admin: user._id, paidAt: null });
     const [won, leaves, calls, device, payslips] = await Promise.all([
       wonLeads([user._id], r.from, r.to),
       monthLeaves([user._id], r.month),
@@ -128,7 +205,10 @@ const getTelecaller = async (req, res) => {
       telecaller: {
         ...view(user.toObject(), { device, won, leaves, calls, days: r.days }),
         enabled: Boolean(user.telecaller?.enabled),
+        firstMonth: firstMonth(user),
+        payDue: (await payDues([user]))[String(user._id)] || null,
       },
+      crm: await crmData(user._id, r),
       leaves: (
         await Leave.find({ admin: user._id, date: { $regex: `^${r.month}-` } })
           .sort({ date: 1 })
@@ -155,13 +235,13 @@ const applyPerson = async (user, b) => {
     .trim()
     .toLowerCase();
   const phone = String(b.phone ?? user.phone ?? "").trim();
-  if (!/^[a-zA-Z0-9_]+$/.test(username)) return "Username can only contain letters, numbers, and underscore";
+  if (!Admin.validName(username)) return "Name can only use letters, numbers, spaces, dots and hyphens (2 to 60 characters)";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Enter a valid email address";
   if (email === Admin.SUPER_EMAIL && user.email !== Admin.SUPER_EMAIL) return "That email is reserved";
   const digits = phone.replace(/\D/g, "").length;
   if (phone && !(/^\+?[\d\s-]+$/.test(phone) && digits >= 7 && digits <= 15)) return "Enter a valid phone number";
   const taken = await Admin.exists({ _id: { $ne: user._id }, $or: [{ username }, { email }] });
-  if (taken) return "Username or email already exists";
+  if (taken) return "Someone with this name or email already exists";
   Object.assign(user, { username, email, phone });
   return null;
 };
@@ -184,10 +264,15 @@ const applyTelecaller = async (user, b) => {
   if (weekOffs.some((d) => !Number.isInteger(d) || d < 0 || d > 6) || new Set(weekOffs).size > 6) {
     return "Choose the week-off days";
   }
+  const callingNumber = String(b.callingNumber ?? user.telecaller?.callingNumber ?? "").trim();
+  const callingDigits = callingNumber.replace(/\D/g, "").length;
+  if (callingNumber && !(/^\+?[\d\s-]+$/.test(callingNumber) && callingDigits >= 7 && callingDigits <= 15)) {
+    return "Enter a valid calling number";
+  }
   const joinedOn = b.joinedOn ? new Date(b.joinedOn) : null;
   if (joinedOn && Number.isNaN(joinedOn.getTime())) return "Enter a valid joining date";
   let device = null;
-  const simId = String(b.simId || "").trim();
+  let simId = String(b.simId || "").trim();
   if (b.device) {
     if (!mongoose.isValidObjectId(b.device)) return "Choose a phone";
     device = await Device.findOne({ _id: b.device, admin: user._id, revokedAt: null }).select("_id sims").lean();
@@ -195,10 +280,18 @@ const applyTelecaller = async (user, b) => {
     if (simId && !(device.sims || []).some((s) => s.id === simId)) return "That SIM isn't in this phone";
   } else if (simId) {
     return "Choose the phone before the SIM";
+  } else if (b.bind !== false && callingNumber && user._id) {
+    const phones = await Device.find({ admin: user._id, revokedAt: null }).select("_id sims phoneNumbers").lean();
+    const match = Device.matchCallingNumber(phones, callingNumber);
+    if (match) {
+      device = { _id: match.device };
+      simId = match.simId;
+    }
   }
   user.telecaller = {
     empId: user.telecaller?.empId || "",
     enabled: true,
+    callingNumber,
     salary,
     incentivePct,
     salaryDay,
@@ -208,6 +301,7 @@ const applyTelecaller = async (user, b) => {
       .trim()
       .slice(0, 60),
     joinedOn,
+    bindPhone: b.bind !== false,
     device: device?._id || null,
     simId,
     appCallsOnly: b.appCallsOnly === true,
@@ -223,7 +317,7 @@ const createTelecaller = async (req, res) => {
     const user = new Admin({ role: "team", showCrm: true, showBills: false });
     const b = req.body || {};
     if (!String(b.username || "").trim() || !String(b.email || "").trim()) {
-      return bad(res, "Username and email are required");
+      return bad(res, "Name and email are required");
     }
     const err = (await applyPerson(user, b)) || (await applyTelecaller(user, { ...b, device: null, simId: "" }));
     if (err) return bad(res, err);
@@ -231,7 +325,7 @@ const createTelecaller = async (req, res) => {
     await user.save();
     return created(res, { id: String(user._id) });
   } catch (error) {
-    if (error?.code === 11000) return bad(res, "Username or email already exists");
+    if (error?.code === 11000) return bad(res, "Someone with this name or email already exists");
     return fail(res, "Failed to add telecaller", error);
   }
 };
@@ -250,7 +344,7 @@ const setTelecaller = async (req, res) => {
     forgetAdmin(user._id);
     return ok(res, { id: String(user._id) });
   } catch (error) {
-    if (error?.code === 11000) return bad(res, "Username or email already exists");
+    if (error?.code === 11000) return bad(res, "Someone with this name or email already exists");
     return fail(res, "Failed to save telecaller", error);
   }
 };
@@ -330,17 +424,24 @@ const setLeaveStatus = async (req, res) => {
   }
 };
 
-// POST /mobile/admin/telecallers/:id/payslips { month } — make or remake the slip
-const makePayslip = async (req, res) => {
+// POST /mobile/admin/telecallers/:id/pay { month } — pay a finished month's
+// salary: makes its salary slip, marked paid now. Once per month.
+const paySalary = async (req, res) => {
   try {
     const user = await loadUser(req, res);
     if (!user || res.headersSent) return;
     if (!user.telecaller?.enabled) return bad(res, "Not a telecaller");
-    if (!/^\d{4}-\d{2}$/.test(String(req.body?.month || ""))) return bad(res, "Choose the month");
-    const slip = await generatePayslip(user, req.body.month);
-    return ok(res, { id: String(slip._id) });
+    const month = String(req.body?.month || "");
+    if (!/^\d{4}-\d{2}$/.test(month)) return bad(res, "Choose the month");
+    if (month >= monthRange().month) return bad(res, "That month isn't over yet");
+    if (beforeJoining(user, month)) return bad(res, "They hadn't joined yet in that month");
+    if (await Payslip.exists({ admin: user._id, month, paidAt: { $ne: null } })) {
+      return bad(res, "That month's salary is already paid");
+    }
+    const slip = await generatePayslip(user, month);
+    return ok(res, { id: String(slip._id), net: slip.net });
   } catch (error) {
-    return fail(res, "Failed to make salary slip", error);
+    return fail(res, "Failed to pay salary", error);
   }
 };
 
@@ -353,5 +454,5 @@ module.exports = {
   addLeave,
   removeLeave,
   setLeaveStatus,
-  makePayslip,
+  paySalary,
 };

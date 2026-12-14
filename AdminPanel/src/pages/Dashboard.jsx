@@ -521,19 +521,31 @@ function Dashboard() {
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", bgcolor: SIDEBAR_BG }}>
       <Stack
         direction="row"
-        sx={{ height: TOPBAR_HEIGHT, flexShrink: 0, px: narrow ? 0 : 2, alignItems: "center", justifyContent: narrow ? "center" : "flex-start" }}
+        sx={{ height: TOPBAR_HEIGHT, flexShrink: 0, px: narrow ? 0 : 2, alignItems: "center", justifyContent: narrow ? "center" : "space-between" }}
       >
-        <ButtonBase
-          onClick={() => go("/dashboard")}
-          aria-label="Go to dashboard"
-          sx={{ borderRadius: 1, p: 0.25, "&.Mui-focusVisible": { boxShadow: "0 0 0 3px rgba(161,161,170,.5)" } }}
-        >
-          {narrow ? (
-            <Box component="img" src="/android-chrome-192x192.png" alt="BuzingBee" sx={{ width: 36, height: 36 }} />
-          ) : (
+        {!narrow && (
+          <ButtonBase
+            onClick={() => go("/dashboard")}
+            aria-label="Go to dashboard"
+            sx={{ borderRadius: 1, p: 0.25, "&.Mui-focusVisible": { boxShadow: "0 0 0 3px rgba(161,161,170,.5)" } }}
+          >
             <BrandMark size={58} site={site} />
-          )}
-        </ButtonBase>
+          </ButtonBase>
+        )}
+        {/* Close/open the sidebar; closed, it takes the small logo's place */}
+        {isDesktop && !IS_CRM_PORTAL && (
+          <Tooltip title={collapsed ? "Open sidebar" : "Close sidebar"} placement="right">
+            <IconButton
+              aria-label={collapsed ? "Open sidebar" : "Close sidebar"}
+              aria-expanded={!collapsed}
+              onClick={toggleCollapsed}
+              size="small"
+              className="no-print"
+            >
+              {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+            </IconButton>
+          </Tooltip>
+        )}
       </Stack>
 
       <Box component="nav" aria-label="Main" sx={{ flex: 1, overflowY: "auto", px: narrow ? 1 : 1.5, pb: 2 }}>
@@ -708,22 +720,6 @@ function Dashboard() {
                   <IconButton aria-label="Open menu" onClick={() => setMobileOpen(true)} size="small">
                     <Menu />
                   </IconButton>
-                  <Divider orientation="vertical" flexItem sx={{ my: 2 }} />
-                </>
-              )}
-              {isDesktop && !IS_CRM_PORTAL && (
-                <>
-                  <Tooltip title={collapsed ? "Open sidebar" : "Close sidebar"}>
-                    <IconButton
-                      aria-label={collapsed ? "Open sidebar" : "Close sidebar"}
-                      aria-expanded={!collapsed}
-                      onClick={toggleCollapsed}
-                      size="small"
-                      className="no-print"
-                    >
-                      {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
-                    </IconButton>
-                  </Tooltip>
                   <Divider orientation="vertical" flexItem sx={{ my: 2 }} />
                 </>
               )}

@@ -211,7 +211,7 @@ export const columnsFor = (options) => [
     })),
 ];
 // eslint-disable-next-line react-refresh/only-export-components
-export const DEFAULT_COLUMNS = ["contact", "assigned", "phone", "stage", "temperature", "followUp", "followUpDue", "lastActivity", "lastActivityAt", "created"];
+export const DEFAULT_COLUMNS = ["assigned", "phone", "stage", "temperature", "followUp", "followUpDue", "lastActivity", "lastActivityAt", "created"];
  
 export const NAME_SORT = (l) => l.businessName?.toLowerCase() || "";
 

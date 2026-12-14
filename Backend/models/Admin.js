@@ -84,8 +84,10 @@ const adminSchema = new mongoose.Schema(
     // the allotted phone and SIM; calls from any other phone/SIM are rejected.
     telecaller: {
       enabled: { type: Boolean, default: false },
+      callingNumber: { type: String, trim: true, default: "" }, // the work SIM they call leads from (phone = personal)
       salary: { type: Number, min: 0, default: 0 }, // per month, ₹
       incentivePct: { type: Number, min: 0, max: 100, default: 0 }, // % of won deal value
+      bindPhone: { type: Boolean, default: true }, // off: any phone; on: the allotted one (set itself from the calling number)
       device: { type: mongoose.Schema.Types.ObjectId, ref: "Device", default: null },
       simId: { type: String, trim: true, default: "" }, // the phone's SIM (call-log phone account id)
       appCallsOnly: { type: Boolean, default: false }, // only calls placed from the BuzingBee app are kept
@@ -115,6 +117,8 @@ module.exports.ROLES = ROLES;
 module.exports.SERVICES = SERVICES;
 module.exports.SUPER_EMAIL = SUPER_EMAIL;
 module.exports.FEATURES = FEATURES;
+// Names are display only (sign-in is by code): letters in any script, digits, spaces, . ' - _
+module.exports.validName = (name) => /^[\p{L}\p{N}_ .'-]{2,60}$/u.test(name);
 const canUseCrm = (admin) => Boolean(admin) && (admin.role !== "team" || admin.showCrm === true);
 module.exports.canUseCrm = canUseCrm;
 // What a user may actually use: the super admin everything, others their own
