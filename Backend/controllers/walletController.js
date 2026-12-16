@@ -2,6 +2,7 @@ const LedgerEntry = require("../models/LedgerEntry");
 const Invoice = require("../models/Invoice");
 const Expense = require("../models/Expense");
 const Payment = require("../models/Payment");
+const ExpensePayout = require("../models/ExpensePayout");
 const { invoiceScope, isScoped, ledgerScope } = require("../utils/billingScope");
 const { errorDetail } = require("../utils/errors");
 const { loadOwnLedger } = require("./expenseWalletController");
@@ -91,6 +92,16 @@ const getLedger = async (req, res) => {
       .map((e) => ({ ...e, balanceAfter: withBalance.get(String(e._id)) }))
       .reverse()
       .slice(0, 500);
+    // Invoice payments show their transaction number (UTR / reference) from the payment
+    const paymentIds = entries.filter((e) => e.refType === "payment").map((e) => e.refId);
+    if (paymentIds.length) {
+      const refs = new Map(
+        (await Payment.find({ _id: { $in: paymentIds } }, "reference").lean()).map((p) => [String(p._id), p.reference]),
+      );
+      entries.forEach((e) => {
+        if (e.refType === "payment") e.reference = refs.get(String(e.refId)) || "";
+      });
+    }
 
     const totals = await sumByType(scope);
     return res.json({
@@ -142,6 +153,12 @@ const deleteManualEntry = async (req, res) => {
       return res
         .status(404)
         .json({ success: false, message: "Entry not found" });
+    }
+    // A payout to someone's expense wallet goes with its wallet entry, so their wallet drops it too
+    if (entry.refType === "payout") {
+      await ExpensePayout.deleteOne({ _id: entry.refId });
+      await entry.deleteOne();
+      return res.json({ success: true, message: "Payout removed" });
     }
     if (entry.refType !== "manual") {
       return res.status(400).json({
