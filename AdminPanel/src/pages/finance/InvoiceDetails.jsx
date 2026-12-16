@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
@@ -65,53 +65,45 @@ import companyStamp from "../../assets/invoice-stamp.png";
 const SITE_URL = "https://buzingbee.com";
 
 // Printed invoice colours: fixed, so the PDF looks the same whatever the panel theme
-const SHEET_INK = "#111111";
+const SHEET_INK = "#111827";
 const SHEET_MUTED = "#6b7280";
-const SHEET_LINE = "#d9d9d9";
-const SHEET_TINT = "#f2f2f2";
+const SHEET_LINE = "#e5e7eb";
+const SHEET_TINT = "#f8f8f6";
+const SHEET_HONEY_TINT = "#fff7e8";
+const SHEET_HONEY_LINE = "#f8d79a";
 
-// Small bold caps heading on the printed invoice; `dot` puts a square bullet before it
-function SheetLabel({ children, dot }) {
+// Small caps heading over a block of the printed invoice
+function SheetLabel({ children }) {
   return (
-    <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mb: "2px" }}>
-      {dot && <Box sx={{ width: 5, height: 5, bgcolor: SHEET_INK, flexShrink: 0 }} />}
-      <Typography sx={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>
-        {children}
-      </Typography>
+    <Typography
+      sx={{
+        fontSize: 10,
+        fontWeight: 700,
+        letterSpacing: "0.1em",
+        textTransform: "uppercase",
+        color: SHEET_MUTED,
+        mb: "4px",
+      }}
+    >
+      {children}
+    </Typography>
+  );
+}
+
+// One line of the printed totals; `line` draws a rule above it
+function SheetSum({ label, value, strong, line }) {
+  return (
+    <Stack
+      direction="row"
+      sx={{
+        justifyContent: "space-between",
+        py: "4px",
+        ...(line && { mt: "4px", pt: "8px", borderTop: `1px solid ${SHEET_LINE}` }),
+      }}
+    >
+      <Typography sx={{ fontSize: strong ? 13.5 : 12.5, fontWeight: strong ? 700 : 400 }}>{label}</Typography>
+      <Typography sx={{ fontSize: strong ? 13.5 : 12.5, fontWeight: strong ? 700 : 500 }}>{value}</Typography>
     </Stack>
-  );
-}
-
-// "Date Invoice / Wednesday, 21 Oct 2026" pair in the printed header
-function SheetDate({ label, value }) {
-  return (
-    <Box sx={{ mb: "6px" }}>
-      <Typography sx={{ fontSize: 11.5, fontWeight: 700 }}>{label}</Typography>
-      <Typography sx={{ fontSize: 11.5 }}>
-        {new Date(value).toLocaleDateString("en-IN", { weekday: "long" })}, {fmtDate(value)}
-      </Typography>
-    </Box>
-  );
-}
-
-// One line of the printed totals box
-function SheetSum({ label, value, strong }) {
-  return (
-    <Stack direction="row" sx={{ justifyContent: "space-between", py: "5px" }}>
-      <Typography sx={{ fontSize: strong ? 13.5 : 11.5, fontWeight: strong ? 800 : 400 }}>{label} :</Typography>
-      <Typography sx={{ fontSize: strong ? 13.5 : 11.5, fontWeight: strong ? 800 : 500 }}>{value}</Typography>
-    </Stack>
-  );
-}
-
-// 2 × 10 dots over the title, a print-design touch
-function DotGrid() {
-  return (
-    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(10, 4px)", gap: "4px" }}>
-      {Array.from({ length: 20 }, (_, i) => (
-        <Box key={i} sx={{ width: 4, height: 4, borderRadius: "50%", bgcolor: SHEET_INK }} />
-      ))}
-    </Box>
   );
 }
 
@@ -933,369 +925,387 @@ export default function InvoiceDetails() {
         <Paper
           ref={sheetRef}
           sx={{
-            display: "flex",
-            flexDirection: "column",
-            // one A4 page (794 × 1123 px); the dark band then sits at the foot of the page
-            minHeight: 1122,
-            p: 0,
+            // fixed sizes only: the PDF is drawn from a copy of the page that drops responsive values
+            p: "36px 44px 28px",
             border: 0,
+            borderTop: (t) => `8px solid ${t.palette.primary.main}`,
             borderRadius: 0,
             boxShadow: "none",
             color: SHEET_INK,
             bgcolor: "#fff",
             "@media print": {
-              minHeight: 0,
+              border: 0,
+              p: 0,
               printColorAdjust: "exact",
               WebkitPrintColorAdjust: "exact",
             },
           }}
         >
-          {/* Grey header: title, number and contact (left); brand and dates (right) */}
-          <Box sx={{ bgcolor: SHEET_TINT, px: "44px", pb: "22px", position: "relative" }}>
-            <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-              <Box sx={{ pt: "36px", minWidth: 0 }}>
-                <DotGrid />
-                <Typography
-                  component="h2"
-                  sx={{ fontSize: 42, fontWeight: 800, letterSpacing: "0.06em", lineHeight: 1, mt: "14px" }}
-                >
-                  {company.gstin && invoice.taxRate > 0 ? "TAX INVOICE" : "INVOICE"}
-                </Typography>
-                <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mt: "8px" }}>
-                  <Typography sx={{ fontSize: 13.5 }}>
-                    <b>NO:</b>{" "}
-                    <Box component="span" sx={{ color: SHEET_MUTED }}>
-                      {invoice.number}
-                    </Box>
-                  </Typography>
-                  {invoice.status === "paid" && (
-                    <Box
-                      component="span"
-                      sx={{
-                        px: 1,
-                        py: 0.1,
-                        border: "1.5px solid #15803d",
-                        color: "#15803d",
-                        borderRadius: 0.5,
-                        fontSize: 10.5,
-                        fontWeight: 700,
-                        letterSpacing: "0.12em",
-                      }}
-                    >
-                      PAID
-                    </Box>
-                  )}
-                </Stack>
-              </Box>
-              <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-                {/* dark tab on the top edge, over the logo, as on letterheads */}
-                <Box sx={{ width: 64, height: 12, bgcolor: SHEET_INK, ml: "auto", mr: "10px" }} />
-                <Stack
-                  direction="row"
-                  spacing={1.5}
-                  sx={{ alignItems: "center", justifyContent: "flex-end", mt: "14px" }}
-                >
-                  <Box>
-                    <Typography sx={{ fontSize: 14, fontWeight: 800, letterSpacing: "0.04em" }}>
-                      {(company.legalName || company.name || "BuzingBee").toUpperCase()}
-                    </Typography>
-                    <Typography sx={{ fontSize: 9.5, letterSpacing: "0.12em", color: SHEET_MUTED }}>
-                      DIGITAL MARKETING &amp; AI
-                    </Typography>
-                  </Box>
-                  <Box sx={{ p: "6px", bgcolor: "#fff", border: `1px solid ${SHEET_LINE}` }}>
-                    <BrandMark size={44} />
-                  </Box>
-                </Stack>
-                <Box sx={{ mt: "18px" }}>
-                  <SheetDate label="Date Invoice" value={invoice.issueDate} />
-                  <SheetDate label="Due Date" value={invoice.dueDate} />
-                </Box>
-              </Box>
-            </Stack>
-            <Stack direction="row" spacing={3} sx={{ mt: "14px" }}>
+          {/* Header: logo and who bills (left); title, number and dates (right) */}
+          <Stack direction="row" spacing={3} sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+            <Box sx={{ minWidth: 0 }}>
+              <BrandMark size={50} />
+              <Typography sx={{ fontWeight: 700, fontSize: 14.5, mt: "12px" }}>
+                {company.legalName || company.name || "BuzingBee"}
+              </Typography>
               {[
-                ["Phone", company.phone],
-                ["Email", company.email],
-                [
-                  "Address",
-                  [company.address, company.city, [company.state, company.postalCode].filter(Boolean).join(" ")]
-                    .filter(Boolean)
-                    .join(", "),
-                ],
-                ["GSTIN", company.gstin],
+                [company.address, company.city, [company.state, company.postalCode].filter(Boolean).join(" ")]
+                  .filter(Boolean)
+                  .join(", "),
+                [company.phone, company.email].filter(Boolean).join("  ·  "),
+                [company.gstin && `GSTIN: ${company.gstin}`, company.pan && `PAN: ${company.pan}`]
+                  .filter(Boolean)
+                  .join("  ·  "),
               ]
-                .filter(([, v]) => v)
-                .map(([label, value]) => (
-                  <Box key={label} sx={{ minWidth: 0 }}>
-                    <SheetLabel dot>{label}</SheetLabel>
-                    <Typography sx={{ fontSize: 11, pl: "11px" }}>{value}</Typography>
-                  </Box>
+                .filter(Boolean)
+                .map((line) => (
+                  <Typography key={line} sx={{ fontSize: 12, color: SHEET_MUTED, lineHeight: 1.6 }}>
+                    {line}
+                  </Typography>
                 ))}
-            </Stack>
+            </Box>
+            <Box sx={{ textAlign: "right", flexShrink: 0 }}>
+              <Typography
+                component="h2"
+                sx={{ fontSize: 30, fontWeight: 800, letterSpacing: "0.14em", lineHeight: 1, color: "primary.dark" }}
+              >
+                {company.gstin && invoice.taxRate > 0 ? "TAX INVOICE" : "INVOICE"}
+              </Typography>
+              <Typography sx={{ fontWeight: 700, fontSize: 14, mt: "8px" }}>{invoice.number}</Typography>
+              <Box
+                sx={{
+                  mt: "14px",
+                  display: "inline-grid",
+                  gridTemplateColumns: "auto auto",
+                  columnGap: "16px",
+                  rowGap: "4px",
+                }}
+              >
+                {[
+                  ["Invoice date", fmtDate(invoice.issueDate)],
+                  ["Due date", fmtDate(invoice.dueDate)],
+                ].map(([label, value]) => (
+                  <Fragment key={label}>
+                    <Typography sx={{ fontSize: 12, color: SHEET_MUTED, textAlign: "left" }}>{label}</Typography>
+                    <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{value}</Typography>
+                  </Fragment>
+                ))}
+              </Box>
+              {invoice.status === "paid" && (
+                <Box
+                  sx={{
+                    mt: "10px",
+                    ml: "auto",
+                    width: "fit-content",
+                    px: 1.25,
+                    py: 0.25,
+                    border: "1.5px solid #15803d",
+                    color: "#15803d",
+                    borderRadius: 1,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    letterSpacing: "0.12em",
+                  }}
+                >
+                  PAID
+                </Box>
+              )}
+            </Box>
+          </Stack>
+
+          {/* Who is billed (left), what they owe and by when (right): one height */}
+          <Stack direction="row" spacing={2} sx={{ mt: "26px", alignItems: "stretch" }}>
+            <Box sx={{ flex: 1, minWidth: 0, p: "14px 16px", borderRadius: 1.5, bgcolor: SHEET_TINT }}>
+              <SheetLabel>Bill to</SheetLabel>
+              {/* billing name (or company) is the party billed; the contact goes under it */}
+              <Typography sx={{ fontWeight: 700, fontSize: 15 }}>{c.billingName || c.company || c.name}</Typography>
+              {[
+                (c.billingName || c.company) && c.name && `Attn: ${c.name}`,
+                [c.address, [c.city, [c.state, c.pincode].filter(Boolean).join(" ")].filter(Boolean).join(", ")]
+                  .filter(Boolean)
+                  .join(", "),
+                [c.phone, c.email].filter(Boolean).join("  ·  "),
+                [c.gstin && `GSTIN: ${c.gstin}`, c.pan && `PAN: ${c.pan}`].filter(Boolean).join("  ·  "),
+              ]
+                .filter(Boolean)
+                .map((line) => (
+                  <Typography key={line} sx={{ fontSize: 12, lineHeight: 1.6 }}>
+                    {line}
+                  </Typography>
+                ))}
+            </Box>
             <Box
               sx={{
-                position: "absolute",
-                left: "44px",
-                right: "44px",
-                bottom: 0,
-                borderBottom: `1px solid ${SHEET_LINE}`,
+                width: 230,
+                flexShrink: 0,
+                p: "14px 16px",
+                borderRadius: 1.5,
+                bgcolor: SHEET_HONEY_TINT,
+                border: `1px solid ${SHEET_HONEY_LINE}`,
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                textAlign: "right",
               }}
-            />
-          </Box>
+            >
+              <SheetLabel>Amount due</SheetLabel>
+              <Typography sx={{ fontSize: 24, fontWeight: 800, lineHeight: 1.2 }}>{money(invoice.balance)}</Typography>
+              <Typography sx={{ fontSize: 12, mt: "4px", color: SHEET_MUTED }}>
+                {invoice.balance > 0 ? `Due by ${fmtDate(invoice.dueDate)}` : "Nothing due"}
+              </Typography>
+            </Box>
+          </Stack>
 
-          <Box sx={{ px: "44px", pt: "26px", flex: 1, display: "flex", flexDirection: "column" }}>
-            {/* Who is billed (left), how to pay (right) */}
-            <Stack direction="row" spacing={4} sx={{ justifyContent: "space-between" }}>
-              <Box sx={{ minWidth: 0 }}>
-                <Typography sx={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.04em" }}>INVOICE TO :</Typography>
-                {/* billing name (or company) is the party billed; the contact goes under it */}
-                <Typography sx={{ fontSize: 17, fontWeight: 700, mt: "2px", mb: "6px" }}>
-                  {c.billingName || c.company || c.name}
-                </Typography>
-                {[
-                  ["Attn", (c.billingName || c.company) && c.name],
-                  [
-                    "A",
-                    [c.address, [c.city, [c.state, c.pincode].filter(Boolean).join(" ")].filter(Boolean).join(", ")]
-                      .filter(Boolean)
-                      .join(", "),
-                  ],
-                  ["P", c.phone],
-                  ["E", c.email],
-                  ["GSTIN", c.gstin],
-                ]
-                  .filter(([, v]) => v)
-                  .map(([label, value]) => (
-                    <Stack key={label} direction="row" spacing={1} sx={{ py: "1px" }}>
-                      <Typography sx={{ fontSize: 11, fontWeight: 700, width: 40, flexShrink: 0 }}>
-                        {label} :
+          {/* What was billed */}
+          <Table
+            size="small"
+            sx={{
+              mt: "24px",
+              // the dark band sits on the row, so no seams show between cells
+              "& thead tr": { bgcolor: SHEET_INK },
+              "& th": {
+                bgcolor: "transparent",
+                color: "#fff",
+                fontSize: 10.5,
+                fontWeight: 700,
+                letterSpacing: "0.06em",
+                textTransform: "uppercase",
+                borderBottom: 0,
+                py: "9px",
+                px: "12px",
+              },
+              "& td": { fontSize: 12.5, borderColor: SHEET_LINE, py: "10px", px: "12px", verticalAlign: "top" },
+              "& tbody tr:nth-of-type(even) td": { bgcolor: SHEET_TINT },
+            }}
+          >
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ width: 28 }}>#</TableCell>
+                <TableCell>Description</TableCell>
+                <TableCell align="right">Qty</TableCell>
+                <TableCell align="right">Rate</TableCell>
+                <TableCell align="right">Amount</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {invoice.items.map((it, i) => (
+                <TableRow key={i}>
+                  <TableCell sx={{ color: SHEET_MUTED }}>{i + 1}</TableCell>
+                  <TableCell>
+                    <Typography sx={{ fontSize: 12.5, fontWeight: 600 }}>{it.description}</Typography>
+                    {isRepeat(it.billing) && (
+                      <Typography sx={{ fontSize: 10.5, color: SHEET_MUTED, mt: "2px" }}>
+                        {billingText(it)} {periodWord(it.billing, it.periods)}
                       </Typography>
-                      <Typography sx={{ fontSize: 11 }}>{value}</Typography>
-                    </Stack>
-                  ))}
+                    )}
+                  </TableCell>
+                  <TableCell align="right">{it.quantity}</TableCell>
+                  <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                    {money(it.rate)}
+                  </TableCell>
+                  <TableCell align="right" sx={{ whiteSpace: "nowrap", fontWeight: 600 }}>
+                    {money(it.amount)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+
+          {/* Amount in words, notes and terms (left); the totals (right) */}
+          <Stack direction="row" spacing={4} sx={{ mt: "18px", justifyContent: "space-between", breakInside: "avoid" }}>
+            <Stack spacing="14px" sx={{ flex: 1, minWidth: 0 }}>
+              <Box>
+                <SheetLabel>Amount in words</SheetLabel>
+                <Typography sx={{ fontSize: 12, fontWeight: 500, fontStyle: "italic" }}>
+                  {amountInWords(invoice.total)}
+                </Typography>
               </Box>
-              {showPayment && (
-                <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-                  <Typography sx={{ fontSize: 14, fontWeight: 600, mb: "6px" }}>Payment Method :</Typography>
+              {invoice.notes && (
+                <Box>
+                  <SheetLabel>Notes</SheetLabel>
+                  <Typography sx={{ fontSize: 12, whiteSpace: "pre-line" }}>{invoice.notes}</Typography>
+                </Box>
+              )}
+              {invoice.terms && (
+                <Box>
+                  <SheetLabel>Terms &amp; conditions</SheetLabel>
+                  <Typography sx={{ fontSize: 12, whiteSpace: "pre-line", color: SHEET_MUTED }}>
+                    {invoice.terms}
+                  </Typography>
+                </Box>
+              )}
+              {company.invoiceFooter && (
+                <Typography sx={{ fontSize: 12, whiteSpace: "pre-line", color: SHEET_MUTED }}>
+                  {company.invoiceFooter}
+                </Typography>
+              )}
+            </Stack>
+            <Box sx={{ width: 260, flexShrink: 0 }}>
+              <SheetSum label="Subtotal" value={money(invoice.subtotal)} />
+              {invoice.discount > 0 && <SheetSum label="Discount" value={`− ${money(invoice.discount)}`} />}
+              {invoice.taxRate > 0 && <SheetSum label={`GST (${invoice.taxRate}%)`} value={money(invoice.taxAmount)} />}
+              <SheetSum strong label="Total" value={money(invoice.total)} line />
+              {invoice.amountPaid > 0 && <SheetSum label="Paid" value={`− ${money(invoice.amountPaid)}`} />}
+              <Stack
+                direction="row"
+                sx={{
+                  mt: "8px",
+                  px: "12px",
+                  py: "8px",
+                  borderRadius: 1,
+                  bgcolor: "primary.main",
+                  justifyContent: "space-between",
+                  alignItems: "baseline",
+                }}
+              >
+                <Typography sx={{ fontWeight: 700, fontSize: 13.5 }}>Balance due</Typography>
+                <Typography sx={{ fontWeight: 800, fontSize: 15.5 }}>{money(invoice.balance)}</Typography>
+              </Stack>
+            </Box>
+          </Stack>
+
+          {/* Partly paid: the invoice lists what has been received so far */}
+          {canPay && payments.length > 0 && (
+            <Box sx={{ mt: "22px", breakInside: "avoid" }}>
+              <SheetLabel>Payments received</SheetLabel>
+              <Table
+                size="small"
+                sx={{
+                  "& th": {
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    color: SHEET_MUTED,
+                    bgcolor: "transparent",
+                    borderColor: SHEET_LINE,
+                    px: "12px",
+                  },
+                  "& td": { fontSize: 12, borderColor: SHEET_LINE, px: "12px" },
+                }}
+              >
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Date</TableCell>
+                    <TableCell>Method</TableCell>
+                    <TableCell>Reference</TableCell>
+                    <TableCell align="right">Amount</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {payments.map((p) => (
+                    <TableRow key={p._id}>
+                      <TableCell>{fmtDate(p.paidAt)}</TableCell>
+                      <TableCell>{methodLabel(p.method)}</TableCell>
+                      <TableCell>{p.reference || "—"}</TableCell>
+                      <TableCell align="right">{money(p.amount)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Box>
+          )}
+
+          {/* How to pay (left) and the signatory with the company stamp (right), bottoms aligned */}
+          <Stack direction="row" spacing={3} sx={{ mt: "24px", alignItems: "flex-end", breakInside: "avoid" }}>
+            {showPayment && (
+              <Stack
+                direction="row"
+                spacing={3}
+                sx={{
+                  flex: 1,
+                  minWidth: 0,
+                  p: "14px 16px",
+                  border: `1px solid ${SHEET_LINE}`,
+                  borderRadius: 1.5,
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <SheetLabel>Payment details</SheetLabel>
                   {[
                     ["Account name", payee.bankAccountName],
                     ["Bank", payee.bankName],
                     ["Account no.", payee.bankAccountNumber],
                     ["IFSC", payee.bankIfsc],
-                    ["UPI", payee.upiId],
+                    ["UPI ID", payee.upiId],
                   ]
                     .filter(([, v]) => v)
                     .map(([label, v]) => (
-                      <Typography key={label} sx={{ fontSize: 11, py: "1px" }}>
-                        {label} : <b>{v}</b>
-                      </Typography>
-                    ))}
-                </Box>
-              )}
-            </Stack>
-
-            {/* What was billed */}
-            <Table
-              size="small"
-              sx={{
-                mt: "22px",
-                "& th": {
-                  bgcolor: SHEET_INK,
-                  color: "#fff",
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  borderBottom: 0,
-                  py: "8px",
-                  px: "12px",
-                },
-                "& th:last-of-type": { bgcolor: "#4b5563" },
-                "& td": { fontSize: 12, borderBottom: 0, py: "10px", px: "12px", verticalAlign: "top" },
-                "& tbody tr:nth-of-type(even) td": { bgcolor: SHEET_TINT },
-                "& tbody tr:last-of-type td": { borderBottom: `1px solid ${SHEET_LINE}` },
-              }}
-            >
-              <TableHead>
-                <TableRow>
-                  <TableCell>Description</TableCell>
-                  <TableCell align="center">Unit Price</TableCell>
-                  <TableCell align="center">Quantity</TableCell>
-                  <TableCell align="center" sx={{ width: 130 }}>
-                    Total
-                  </TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {invoice.items.map((it, i) => (
-                  <TableRow key={i}>
-                    <TableCell>
-                      <Typography sx={{ fontSize: 12.5, fontWeight: 700 }}>{it.description}</Typography>
-                      {isRepeat(it.billing) && (
-                        <Typography sx={{ fontSize: 10.5, color: SHEET_MUTED, mt: "2px" }}>
-                          {billingText(it)} {periodWord(it.billing, it.periods)}
+                      <Stack key={label} direction="row" sx={{ py: "2px" }}>
+                        <Typography sx={{ fontSize: 12, width: 96, flexShrink: 0, color: SHEET_MUTED }}>
+                          {label}
                         </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell align="center" sx={{ whiteSpace: "nowrap" }}>
-                      {money(it.rate)}
-                    </TableCell>
-                    <TableCell align="center">{it.quantity}</TableCell>
-                    <TableCell align="center" sx={{ whiteSpace: "nowrap", fontWeight: 600 }}>
-                      {money(it.amount)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-
-            {/* Balance due with the QR (left), the totals box (right) */}
-            <Stack direction="row" spacing={4} sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-              <Stack direction="row" spacing={2} sx={{ pt: "22px", alignItems: "center", minWidth: 0 }}>
+                        <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{v}</Typography>
+                      </Stack>
+                    ))}
+                  {upiLink && (
+                    <Box
+                      component="a"
+                      href={upiLink}
+                      sx={{ display: "inline-block", mt: "8px", fontSize: 12, color: "primary.dark", fontWeight: 600 }}
+                    >
+                      Pay {money(invoice.balance)} via UPI
+                    </Box>
+                  )}
+                </Box>
                 {qrUrl && (
                   <Box sx={{ textAlign: "center", flexShrink: 0 }}>
                     <Box
                       component="img"
                       src={qrUrl}
                       alt="UPI payment QR code"
-                      sx={{ width: 84, height: 84, display: "block" }}
+                      sx={{ width: 100, height: 100, display: "block", mx: "auto" }}
                     />
-                    <Typography sx={{ fontSize: 9, color: SHEET_MUTED }}>Scan to pay</Typography>
+                    <Typography sx={{ fontSize: 10.5, color: SHEET_MUTED, mt: "4px" }}>Scan to pay</Typography>
                   </Box>
                 )}
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontSize: 11.5, fontWeight: 600, letterSpacing: "0.04em" }}>
-                    TOTAL BALANCE DUE
-                  </Typography>
-                  <Typography sx={{ fontSize: 24, fontWeight: 500, lineHeight: 1.3 }}>
-                    {money(invoice.balance)}/-
-                  </Typography>
-                  <Typography sx={{ fontSize: 10.5, fontStyle: "italic", color: SHEET_MUTED }}>
-                    {amountInWords(invoice.balance)}
-                  </Typography>
-                  {upiLink && (
-                    <Box
-                      component="a"
-                      href={upiLink}
-                      sx={{ fontSize: 10.5, color: SHEET_INK, fontWeight: 600, display: "inline-block", mt: "2px" }}
-                    >
-                      Pay via UPI
-                    </Box>
-                  )}
-                </Box>
               </Stack>
-              <Box
-                sx={{
-                  width: 230,
-                  flexShrink: 0,
-                  borderLeft: `1.5px solid ${SHEET_INK}`,
-                  borderRight: `1.5px solid ${SHEET_INK}`,
-                  borderBottom: `1.5px solid ${SHEET_INK}`,
-                  px: "14px",
-                  pt: "8px",
-                }}
-              >
-                <SheetSum label="Sub Total" value={money(invoice.subtotal)} />
-                {invoice.discount > 0 && <SheetSum label="Discount" value={`− ${money(invoice.discount)}`} />}
-                <SheetSum label={`Tax ${invoice.taxRate || 0}%`} value={money(invoice.taxAmount)} />
-                <Box sx={{ mx: "-14px", mt: "6px", px: "14px", borderTop: `1.5px solid ${SHEET_INK}` }}>
-                  <SheetSum strong label="Total" value={money(invoice.total)} />
-                  {invoice.amountPaid > 0 && (
-                    <>
-                      <SheetSum label="Paid" value={`− ${money(invoice.amountPaid)}`} />
-                      <SheetSum strong label="Balance due" value={money(invoice.balance)} />
-                    </>
-                  )}
-                </Box>
-              </Box>
-            </Stack>
-
-            {/* Partly paid: the invoice lists what has been received so far */}
-            {canPay && payments.length > 0 && (
-              <Box sx={{ mt: "20px", breakInside: "avoid" }}>
-                <SheetLabel>Payments received</SheetLabel>
-                {payments.map((p) => (
-                  <Typography key={p._id} sx={{ fontSize: 11 }}>
-                    {fmtDate(p.paidAt)} · {methodLabel(p.method)}
-                    {p.reference ? ` · ${p.reference}` : ""} · <b>{money(p.amount)}</b>
-                  </Typography>
-                ))}
-              </Box>
             )}
-
-            {/* Thanks, notes and terms (left), the signatory with the company stamp (right) */}
-            <Stack
-              direction="row"
-              spacing={4}
-              sx={{ mt: "26px", justifyContent: "space-between", alignItems: "flex-end", breakInside: "avoid" }}
-            >
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.03em" }}>
-                  THANK YOU FOR YOUR BUSINESS
-                </Typography>
-                {invoice.notes && (
-                  <Typography sx={{ fontSize: 11, mt: "8px", whiteSpace: "pre-line" }}>{invoice.notes}</Typography>
-                )}
-                {invoice.terms && (
-                  <>
-                    <Typography sx={{ fontSize: 11.5, fontWeight: 600, mt: "8px" }}>Terms &amp; Conditions</Typography>
-                    <Typography sx={{ fontSize: 10.5, color: SHEET_MUTED, whiteSpace: "pre-line" }}>
-                      {invoice.terms}
-                    </Typography>
-                  </>
-                )}
-                {company.invoiceFooter && (
-                  <Typography sx={{ fontSize: 10.5, mt: "6px", color: SHEET_MUTED, whiteSpace: "pre-line" }}>
-                    {company.invoiceFooter}
-                  </Typography>
-                )}
+            <Box sx={{ width: 170, flexShrink: 0, ml: "auto", textAlign: "center" }}>
+              <Typography sx={{ fontSize: 12, fontWeight: 600 }}>
+                For {company.legalName || company.name || "BuzingBee"}
+              </Typography>
+              <Box
+                component="img"
+                src={companyStamp}
+                alt={`${company.name || "BuzingBee"} company stamp`}
+                sx={{
+                  width: 90,
+                  height: 90,
+                  display: "block",
+                  mx: "auto",
+                  my: "4px",
+                  transform: "rotate(-8deg)",
+                  mixBlendMode: "multiply",
+                  opacity: 0.92,
+                }}
+              />
+              <Box sx={{ borderTop: `1px solid ${SHEET_INK}`, pt: "4px" }}>
+                <Typography sx={{ fontSize: 11, color: SHEET_MUTED }}>Authorised signatory</Typography>
               </Box>
-              <Box sx={{ width: 180, flexShrink: 0, textAlign: "center" }}>
-                <Box
-                  component="img"
-                  src={companyStamp}
-                  alt={`${company.name || "BuzingBee"} company stamp`}
-                  sx={{
-                    width: 88,
-                    height: 88,
-                    display: "block",
-                    mx: "auto",
-                    transform: "rotate(-8deg)",
-                    mixBlendMode: "multiply",
-                    opacity: 0.92,
-                  }}
-                />
-                <Typography sx={{ fontSize: 12, fontWeight: 700, mt: "4px" }}>
-                  {company.legalName || company.name || "BuzingBee"}
-                </Typography>
-                <Typography sx={{ fontSize: 10.5, color: SHEET_MUTED }}>Authorised signatory</Typography>
-              </Box>
-            </Stack>
-
-            {/* Payment-gateway (PhonePe) disclosure; personal clients pay their admin, not BuzingBee */}
-            <Box sx={{ mt: "auto", pt: "18px", pb: "14px" }}>
-              {!invoice.client?.personal && (
-                <Typography
-                  component="p"
-                  sx={{
-                    fontSize: 9,
-                    lineHeight: 1.5,
-                    color: SHEET_MUTED,
-                    textAlign: "center",
-                    "& a": { color: "inherit" },
-                  }}
-                >
-                  Payment is collected by BuzingBee for its own digital services and may be processed through PhonePe or
-                  other authorised payment gateways. By paying, you agree to our{" "}
-                  <a href={`${SITE_URL}/terms-and-conditions`}>Terms &amp; Conditions</a> and{" "}
-                  <a href={`${SITE_URL}/privacy-policy`}>Privacy Policy</a>. Refunds follow our Refund &amp;
-                  Cancellation Policy: <a href={`${SITE_URL}/refund-policy`}>buzingbee.com/refund-policy</a>. This is a
-                  computer-generated invoice.
-                </Typography>
-              )}
             </Box>
+          </Stack>
+
+          {/* Footer: thanks, and the payment-gateway (PhonePe) disclosure; personal clients pay
+            their admin, not BuzingBee, so they don't get it */}
+          <Box sx={{ mt: "24px", pt: "14px", borderTop: `1px solid ${SHEET_LINE}`, textAlign: "center" }}>
+            <Typography sx={{ fontSize: 13, fontWeight: 600 }}>Thank you for your business!</Typography>
+            {!invoice.client?.personal && (
+              <Typography
+                component="p"
+                sx={{ fontSize: 10, lineHeight: 1.55, mt: "6px", color: SHEET_MUTED, "& a": { color: "inherit" } }}
+              >
+                Payment is collected by BuzingBee for its own digital services and may be processed through PhonePe or
+                other authorised payment gateways. By paying, you agree to our{" "}
+                <a href={`${SITE_URL}/terms-and-conditions`}>Terms &amp; Conditions</a> and{" "}
+                <a href={`${SITE_URL}/privacy-policy`}>Privacy Policy</a>. Refunds follow our Refund &amp; Cancellation
+                Policy: <a href={`${SITE_URL}/refund-policy`}>buzingbee.com/refund-policy</a>.
+              </Typography>
+            )}
+            <Typography sx={{ fontSize: 10, mt: "4px", color: SHEET_MUTED }}>
+              This is a computer-generated invoice.
+            </Typography>
           </Box>
-          {/* dark band along the foot of the page */}
-          <Box sx={{ height: 10, bgcolor: SHEET_INK, mx: "44px" }} />
         </Paper>
       </Box>
 
