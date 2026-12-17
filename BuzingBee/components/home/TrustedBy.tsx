@@ -1,9 +1,8 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
 import { PROJECTS } from "@/components/ProjectsMarquee";
 import { testimonials } from "@/lib/data";
-import { WRAP, staggerList, riseItem } from "./shared";
+import { WRAP } from "./shared";
 
 /*
  * 2. Trusted By: the clients named in our projects and testimonials (no logo files
@@ -31,36 +30,45 @@ const PLATFORMS = [
 ];
 
 export default function TrustedBy() {
-  const reduce = useReducedMotion();
   return (
     <section aria-labelledby="trusted-heading" className="bg-paper">
-      <div className={`${WRAP} pt-6 pb-10 lg:pt-10`}>
-        <h2 id="trusted-heading" className="text-center text-[15px] font-medium text-slate">
-          Trusted by growing brands
-        </h2>
-        <motion.ul
-          variants={staggerList}
-          initial={reduce ? false : "hidden"}
-          whileInView="show"
-          viewport={{ once: true, amount: 0.5 }}
-          className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-4"
-        >
-          {CLIENTS.map((name) => (
-            <motion.li
-              key={name}
-              variants={riseItem}
-              className="text-[20px] font-bold tracking-[-0.02em] text-ink/70 transition-colors hover:text-ink sm:text-[22px]"
-            >
-              {name}
-            </motion.li>
-          ))}
-        </motion.ul>
+      {/* clients: same full-bleed lined marquee row as the platforms row */}
+      <div className="border-y border-ink/10">
+        <div className={`${WRAP} flex flex-col lg:flex-row lg:items-stretch`}>
+          <h2 id="trusted-heading" className="flex shrink-0 items-center pt-6 text-[15px] font-normal text-slate lg:w-[260px] lg:py-8 lg:pr-10">
+            Trusted by businesses across industries
+          </h2>
+          {/* marquee: list rendered twice and slid -50% so the loop is seamless */}
+          <div className="min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+            <div className="marquee flex h-full w-max">
+              {[0, 1].map((copy) => (
+                <ul key={copy} className="flex" aria-hidden={copy === 1}>
+                  {CLIENTS.map((name) => (
+                    <li
+                      key={name}
+                      className="flex shrink-0 items-center border-l border-ink/10 px-8 py-6 text-lg font-semibold whitespace-nowrap text-ink lg:py-8 xl:px-10"
+                    >
+                      {name}
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
+    </section>
+  );
+}
 
+// shown separately, further down the page
+export function Platforms() {
+  return (
+    <section aria-label="Platforms we build and grow on" className="bg-paper">
       {/* full-bleed top/bottom lines; content stays on the page grid */}
       <div className="border-y border-ink/10">
         <div className={`${WRAP} flex flex-col lg:flex-row lg:items-stretch`}>
-          <p className="flex shrink-0 items-center pt-6 text-[15px] text-slate lg:py-8 lg:pr-10">
+          <p className="flex shrink-0 items-center pt-6 text-[15px] text-slate lg:w-[260px] lg:py-8 lg:pr-10">
             Platforms we build and grow on
           </p>
           {/* marquee: list rendered twice and slid -50% so the loop is seamless */}

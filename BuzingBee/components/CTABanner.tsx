@@ -20,8 +20,8 @@ export default function CTABanner() {
           Ready to Grow Your Business?
         </h2>
         <p className="text-textBody text-base md:text-lg max-w-xl mx-auto mb-8 leading-relaxed">
-          Partner with BuzingBee and let&apos;s build something extraordinary
-          together. Your success story starts here.
+          Tell us about your business and we&apos;ll suggest a clear plan for
+          your marketing, website or automation.
         </p>
         <Link href="/contact" className="btn-primary gap-2">
           Start Your Project <ArrowRight className="w-5 h-5" />

@@ -32,18 +32,18 @@ export default function OurStory() {
           />
           <div className="space-y-5 text-textBody leading-relaxed">
             <p>
-              BuzingBee started with a simple belief: ambitious businesses
+              BuzingBee started with a simple belief: growing businesses
               should not have to manage separate vendors for marketing, design,
               development, and automation just to get real momentum.
             </p>
             <p>
-              We brought those capabilities together into one agile team that
-              can move from idea to launch quickly, while keeping strategy,
-              execution, and measurement tightly aligned.
+              So we put all of that in one small team that can go from idea to
+              launch quickly, with the plan, the work and the reporting handled
+              by the same people.
             </p>
             <p>
               Today, we help clients launch modern websites, run performance
-              campaigns, improve SEO, and deploy AI-powered systems that save
+              campaigns, improve SEO, and set up AI automation that saves
               time and increase conversion.
             </p>
           </div>

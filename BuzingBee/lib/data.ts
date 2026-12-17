@@ -75,7 +75,7 @@ export const serviceCategories = [
       {
         title: "API Development & Integration",
         items: [
-          "Connecting different software systems for seamless data exchange.",
+          "Connecting your software so data moves between systems automatically.",
         ],
       },
     ],
@@ -125,7 +125,7 @@ export const serviceCategories = [
       "Next-generation services that use machine learning to automate and optimize marketing.",
     services: [
       {
-        title: "AI-Powered SEO",
+        title: "AI-Assisted SEO",
         items: [
           "Using tools to analyze search intent and predict trending keywords.",
         ],
@@ -259,7 +259,7 @@ export const servicePlansByCategory = [
         name: "Enterprise",
         price: "Custom",
         period: "",
-        description: "Scalable architecture for high-volume operations.",
+        description: "Built to handle high traffic and large catalogues.",
         features: [
           "Microservice-ready architecture",
           "Team augmentation",
@@ -326,7 +326,7 @@ export const servicePlansByCategory = [
         name: "AI Growth",
         price: "₹59,999",
         period: "starting",
-        description: "AI-powered operations for higher efficiency and ROI.",
+        description: "AI automation across sales and support to save time and money.",
         features: [
           "Multiple automation flows",
           "Predictive analytics setup",
@@ -416,7 +416,7 @@ export const services = [
     icon: "Smartphone",
     title: "Mobile App Development",
     description:
-      "Native and cross-platform mobile apps that deliver seamless experiences on every device.",
+      "Native and cross-platform mobile apps that work smoothly on Android and iOS.",
     items: [
       "Android & iOS Development",
       "Cross-Platform (React Native / Flutter)",
@@ -430,7 +430,7 @@ export const services = [
     icon: "Brain",
     title: "AI & ML Development",
     description:
-      "Leverage artificial intelligence and machine learning to automate, predict, and grow smarter.",
+      "Use AI and machine learning to automate tasks and forecast demand.",
     items: [
       "Predictive Analytics",
       "Natural Language Processing",
@@ -472,7 +472,7 @@ export const services = [
     icon: "ShoppingCart",
     title: "E-Commerce Solutions",
     description:
-      "End-to-end e-commerce platforms that drive sales, manage inventory, and delight customers.",
+      "Online stores with product pages, payments, inventory and order management set up.",
     items: [
       "Custom eCommerce Development",
       "eCommerce Mobile Apps",
@@ -490,7 +490,7 @@ export const digitalMarketingServices = [
     icon: "Search",
     title: "SEO Optimization",
     description:
-      "Dominate search engine rankings with our proven on-page, off-page, and technical SEO strategies.",
+      "Rank higher on Google with on-page, off-page and technical SEO.",
     items: [
       "Keyword Research & Strategy",
       "On-Page SEO Optimization",
@@ -518,7 +518,7 @@ export const digitalMarketingServices = [
     icon: "Target",
     title: "Google & Meta Ads (PPC)",
     description:
-      "Maximize your ROI with data-driven paid advertising campaigns across Google and Meta platforms.",
+      "Paid campaigns on Google and Meta, tracked to the leads and sales they bring.",
     items: [
       "Google Ads Campaigns",
       "Meta (Facebook & Instagram) Ads",
@@ -577,7 +577,7 @@ export const processSteps = [
     step: 1,
     title: "Discovery",
     description:
-      "We dive deep into your business goals, target audience, and competitive landscape.",
+      "We learn your business goals, your customers and your competitors.",
   },
   {
     step: 2,
@@ -589,7 +589,7 @@ export const processSteps = [
     step: 3,
     title: "Develop",
     description:
-      "Our developers bring designs to life with clean, scalable, and high-performance code.",
+      "Our developers build the designs with clean, fast code.",
   },
   {
     step: 4,
@@ -745,7 +745,7 @@ export const portfolioItems = [
     title: "TechNova SaaS Dashboard",
     category: "Web Design",
     description:
-      "A modern analytics dashboard with AI-powered insights and interactive data visualization.",
+      "An analytics dashboard with interactive charts and AI-generated summaries.",
     image: "/images/portfolio2.jpg",
   },
   {

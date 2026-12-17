@@ -4,8 +4,8 @@ import { Fragment, useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import { BarChart3, Compass, Eye, Zap } from "lucide-react";
-import { MISSION, VISION } from "@/components/about/MissionVision";
+import { Palette, Cpu, Eye, TrendingUp } from "lucide-react";
+import { HOME_MISSION as MISSION, HOME_VISION as VISION } from "@/lib/home";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -18,13 +18,12 @@ gsap.registerPlugin(ScrollTrigger);
  */
 
 // phrases of the mission that get the drawn underline (must appear in MISSION)
-const KEY_PHRASES = ["clear strategy", "fast execution", "measurable digital systems"];
+const KEY_PHRASES = ["more customers online", "honest marketing", "useful automation"];
 
-// the three pillars are the mission's own key phrases
 const PILLARS = [
-  { label: "Clear strategy", icon: Compass },
-  { label: "Fast execution", icon: Zap },
-  { label: "Measurable systems", icon: BarChart3 },
+  { label: "Honest marketing", icon: Palette },
+  { label: "Good websites", icon: Cpu },
+  { label: "Useful automation", icon: TrendingUp },
 ];
 
 type Word = { text: string; key: boolean };
@@ -97,7 +96,7 @@ export default function MissionSection() {
         <h2
           id="mission-heading"
           ref={textRef}
-          className="mx-auto mt-8 max-w-[24ch] text-center text-[30px] font-semibold leading-[1.3] tracking-[-0.02em] text-ink sm:text-[42px] lg:text-[52px]"
+          className="mx-auto mt-8 max-w-[28ch] text-center text-[24px] font-semibold leading-[1.35] tracking-[-0.02em] text-ink sm:text-[32px] lg:text-[40px]"
         >
           {WORDS.map((w, i) => (
             <Fragment key={i}>

@@ -1,16 +1,11 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, Check } from "lucide-react";
-import { pricingPlans } from "@/lib/data";
+import { ArrowUpRight } from "lucide-react";
+import { HOME_PACKAGES } from "@/lib/home";
 import { WRAP, SectionIntro, Reveal, staggerList, riseItem } from "./shared";
 
-const FEATURES_SHOWN = 6;
-
-/*
- * 13. Pricing / Engagement: the website plans from /pricing (same data, monthly view,
- * first few features), plus a pointer to custom and per-service plans.
- */
+/* 14. Pricing: package types; quotes are customized, website plans are on /pricing. */
 export default function PricingPreview() {
   const reduce = useReducedMotion();
   return (
@@ -19,72 +14,42 @@ export default function PricingPreview() {
         <SectionIntro
           id="pricing-heading"
           eyebrow="Pricing"
-          title="Clear plans, no surprises"
-          lead="Start with a website plan, or ask for a custom quote for marketing, automation and app projects."
+          title="Pricing That Fits Your Business"
+          lead="Every business needs something different, so we quote for marketing, websites and automation after we understand what you need. Startup, small business or established brand, you only pay for the work that makes sense for you."
         />
         <motion.ul
           variants={staggerList}
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.2 }}
-          className="mt-14 grid items-stretch gap-6 lg:grid-cols-3"
+          className="mt-14 grid gap-6 md:grid-cols-3"
         >
-          {pricingPlans.map((plan) => (
+          {HOME_PACKAGES.map(({ title, desc, icon: Icon }) => (
             <motion.li
-              key={plan.id}
+              key={title}
               variants={riseItem}
               whileHover={reduce ? undefined : { y: -8 }}
-              className={`relative flex flex-col rounded-[28px] border p-8 ${
-                plan.featured
-                  ? "border-[#fdb905] bg-[#12141c] text-white shadow-[0_30px_60px_rgba(18,20,28,0.25)]"
-                  : "border-ink/10 bg-surface text-ink"
-              }`}
+              className="rounded-[28px] border border-ink/10 bg-surface p-8"
             >
-              {plan.featured && (
-                <span className="absolute -top-3.5 left-8 rounded-full bg-[#fdb905] px-3 py-1 text-[13px] font-semibold text-[#12141c]">
-                  Most popular
-                </span>
-              )}
-              <h3 className={`text-[20px] font-semibold ${plan.featured ? "text-white" : "text-ink"}`}>{plan.name}</h3>
-              <p className={`mt-2 text-[15px] ${plan.featured ? "text-white/70" : "text-slate"}`}>{plan.description}</p>
-              <p className="mt-6">
-                <span className="text-[44px] font-bold tracking-[-0.03em]">
-                  {plan.currency}
-                  {plan.monthlyPrice.toLocaleString("en-IN")}
-                </span>
-                <span className={plan.featured ? "text-white/60" : "text-slate"}>/month</span>
-              </p>
-              <ul className="mt-6 flex-1 space-y-3">
-                {plan.features.slice(0, FEATURES_SHOWN).map((f) => (
-                  <li key={f} className="flex gap-3 text-[15px]">
-                    <Check aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[#fdb905]" />
-                    {f}
-                  </li>
-                ))}
-                {plan.features.length > FEATURES_SHOWN && (
-                  <li className={`pl-8 text-[15px] ${plan.featured ? "text-white/60" : "text-slate"}`}>
-                    + {plan.features.length - FEATURES_SHOWN} more
-                  </li>
-                )}
-              </ul>
-              <a
-                href="/pricing"
-                className={`mt-8 ${plan.featured ? "btn-honey" : "btn-light"} justify-center`}
-              >
-                See plan details
-                <ArrowUpRight className="h-5 w-5" />
-              </a>
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[#fdb905]/20 text-ink">
+                <Icon className="h-6 w-6" />
+              </span>
+              <h3 className="mt-6 text-[20px] font-semibold text-ink">{title}</h3>
+              <p className="mt-2 text-[16px] leading-relaxed text-slate">{desc}</p>
             </motion.li>
           ))}
         </motion.ul>
-        <Reveal className="mt-10 text-center">
-          <p className="text-[16px] text-slate">
-            Yearly billing and per-service plans are on the{" "}
-            <a href="/pricing" className="font-semibold text-ink underline decoration-[#fdb905] decoration-2 underline-offset-4">
-              pricing page
+        <Reveal className="mt-12 text-center">
+          <p className="text-[20px] font-semibold text-ink">Tell us what you need and get a clear quote within a day.</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-4">
+            <a href="/contact" className="btn-honey">
+              Get a Quote
+              <ArrowUpRight className="h-5 w-5" />
             </a>
-            .
-          </p>
+            <a href="/pricing" className="btn-light">
+              See website plans
+            </a>
+          </div>
         </Reveal>
       </div>
     </section>

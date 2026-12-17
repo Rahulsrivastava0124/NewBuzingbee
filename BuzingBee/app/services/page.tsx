@@ -32,8 +32,8 @@ export default function ServicesPage() {
             Our <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Services</span>
           </h1>
           <p className="mt-4 text-textBody max-w-2xl mx-auto text-base md:text-lg leading-relaxed">
-            Comprehensive digital solutions tailored to accelerate your business
-            growth — from development to marketing.
+            Websites, marketing and automation for growing businesses, planned
+            around your goals and done by one team.
           </p>
         </div>
       </section>
@@ -88,8 +88,8 @@ export default function ServicesPage() {
                   {service.title}
                 </h3>
                 <p className="text-sm text-textMuted leading-relaxed mb-4">
-                  Tailored execution designed to help your business move faster
-                  with stronger visibility, conversion, and long-term growth.
+                  Planned around your business, with clear goals and regular
+                  reports on what the work brings in.
                 </p>
                 <div className="mb-4 rounded-xl bg-bgSection/60 border border-border/60 px-4 py-3">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent mb-2">
@@ -131,14 +131,13 @@ export default function ServicesPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
             <div>
               <h2 className="heading-section mb-6">
-                Ready to Transform Your{" "}
-                <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Vision</span> Into Reality?
+                Ready to Talk About Your{" "}
+                <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Project</span>?
               </h2>
               <p className="text-textBody text-base md:text-lg leading-relaxed mb-6">
-                Our team of experts is here to help you navigate the digital
-                landscape and achieve your business goals. Whether you need a
-                quick consultation or a full-scale project, we&apos;re ready to
-                connect.
+                Tell us what you want to achieve. Whether it is a quick question
+                or a full project, we will reply with honest advice and a clear
+                quote.
               </p>
               <ul className="space-y-4 mb-8">
                 <li className="flex items-start gap-3">
@@ -154,7 +153,7 @@ export default function ServicesPage() {
                     <div className="w-2 h-2 rounded-full bg-accent" />
                   </div>
                   <span className="text-textBody">
-                    Customized solutions tailored to your needs
+                    Plans made for your business, not copied templates
                   </span>
                 </li>
                 <li className="flex items-start gap-3">

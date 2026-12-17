@@ -90,7 +90,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     name: "Performance Marketing",
     metaTitle: "Performance Marketing Agency: Google & Meta Ads",
     metaDescription:
-      "Data-driven performance marketing by BuzingBee: Google Ads, Meta Ads, creatives, tracking and conversion optimisation, judged on leads and revenue, not clicks.",
+      "Performance marketing by BuzingBee: Google Ads, Meta Ads, creatives, tracking and conversion optimisation, judged on leads and revenue, not clicks.",
     keywords: [
       "performance marketing agency",
       "google ads agency",
@@ -147,7 +147,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       },
       {
         q: "How soon will I see results?",
-        a: "Campaigns start collecting data from day one. Most accounts need a few weeks of testing before results become steady and scalable.",
+        a: "Campaigns start collecting data from day one. Most accounts need a few weeks of testing before results become steady.",
       },
     ],
   },

@@ -63,8 +63,9 @@ export default function Footer() {
               />
             </Link>
             <p className="text-textMuted text-sm leading-relaxed">
-              We craft innovative digital marketing strategies and AI-powered
-              solutions that help businesses thrive in the digital age.
+              BuzingBee is a digital marketing agency in India. We help
+              businesses get more customers with SEO, Google and Meta ads,
+              websites, branding and AI automation.
             </p>
             <ul className="mt-4 space-y-2 text-sm text-textMuted">
               <li>{SITE_CONFIG.address}</li>

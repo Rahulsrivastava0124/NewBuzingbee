@@ -53,17 +53,20 @@ export default function FinalCTA() {
           <span aria-hidden="true" className="absolute -left-20 -top-20 h-64 w-64 rounded-full border-[28px] border-[#12141c]/5" />
           <span aria-hidden="true" className="absolute -bottom-24 -right-16 h-80 w-80 rounded-full border-[36px] border-white/20" />
           <motion.div initial={reduce ? false : "hidden"} whileInView="show" viewport={{ once: true, amount: 0.5 }} className="relative">
+            <motion.p custom={0} variants={item} className="text-[14px] font-semibold uppercase tracking-[0.12em] text-[#12141c]/70">
+              Free growth consultation
+            </motion.p>
             <motion.h2
               id="cta-heading"
               custom={0}
               variants={item}
-              className="mx-auto max-w-[18ch] text-[34px] font-bold leading-[1.15] tracking-[-0.02em] text-[#12141c] sm:text-[48px]"
+              className="mx-auto mt-4 max-w-[18ch] text-[34px] font-bold leading-[1.15] tracking-[-0.02em] text-[#12141c] sm:text-[48px]"
             >
-              Ready to grow your business?
+              Ready to Get More Customers Online?
             </motion.h2>
             <motion.p custom={1} variants={item} className="mx-auto mt-5 max-w-[52ch] text-[18px] leading-relaxed text-[#12141c]/80">
-              Tell us where you want to be. We&apos;ll come back with a clear plan for marketing, automation or your next
-              website.
+              Tell us about your business and what you want to achieve. We&apos;ll look at where you stand today and
+              suggest a plan, free and with no obligation.
             </motion.p>
             <motion.div custom={2} variants={item} className="mt-10 flex flex-wrap justify-center gap-4">
               <motion.button
@@ -73,7 +76,7 @@ export default function FinalCTA() {
                 whileTap={{ scale: 0.97 }}
                 className="inline-flex items-center gap-2 rounded-full bg-[#12141c] px-7 py-4 font-semibold text-white"
               >
-                Get a free growth audit
+                Let&apos;s Grow Together
                 <ArrowUpRight className="h-5 w-5" />
               </motion.button>
               <motion.a

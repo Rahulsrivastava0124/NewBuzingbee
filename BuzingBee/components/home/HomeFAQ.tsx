@@ -22,7 +22,7 @@ export default function HomeFAQ() {
           id="faq-heading"
           eyebrow="FAQ"
           align="left"
-          title="Questions, answered"
+          title="Frequently Asked Questions"
           lead={
             <>
               Can&apos;t find what you need?{" "}

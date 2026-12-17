@@ -23,7 +23,7 @@ export const SERVICES = [
   {
     title: "Email, Retention & Loyalty",
     tags: ["Email", "WhatsApp", "Loyalty"],
-    desc: "Lifecycle journeys that make customers come back again and again, and lift lifetime value every month.",
+    desc: "Email and WhatsApp follow-ups that bring customers back to buy again.",
   },
   {
     title: "Conversion-led Storefronts",

@@ -34,7 +34,12 @@ export default function Testimonials() {
   return (
     <section aria-labelledby="testimonials-heading" className="bg-comb/50 py-20 lg:py-28">
       <div className={WRAP}>
-        <SectionIntro id="testimonials-heading" eyebrow="Testimonials" title="What our clients say" />
+        <SectionIntro
+          id="testimonials-heading"
+          eyebrow="Client Testimonials"
+          title="What Our Clients Say"
+          lead="Feedback from business owners we have worked with on marketing, websites and automation."
+        />
 
         <Reveal className="mx-auto mt-14 max-w-[860px]">
           <div

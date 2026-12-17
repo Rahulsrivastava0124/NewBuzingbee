@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { phases } from "@/components/about/Timeline";
+import { HOME_PROCESS as phases } from "@/lib/home";
 import { WRAP, SectionIntro } from "./shared";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -48,9 +48,9 @@ export default function HowItWorks() {
       <div className={WRAP}>
         <SectionIntro
           id="how-heading"
-          eyebrow="How It Works"
-          title="From first call to growth, in four clear steps"
-          lead="You always know what is being built, why it matters and what happens next."
+          eyebrow="Working Process"
+          title="How We Work With You"
+          lead="Every project follows the same four steps, so you always know what we are doing and why."
         />
 
         <ol ref={listRef} className="relative mt-16 grid gap-10 lg:grid-cols-4 lg:gap-6">

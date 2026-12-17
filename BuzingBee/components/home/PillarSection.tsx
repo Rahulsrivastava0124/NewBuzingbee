@@ -61,12 +61,13 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
             {pillar.number}
           </span>
           <Reveal className="mt-4">
-            <Eyebrow align="left">{pillar.eyebrow}</Eyebrow>
-            <h2 id={`${pillar.id}-heading`} className={`${H2} mt-6 max-w-[18ch]`}>
+            <Eyebrow align="left">{pillar.label}</Eyebrow>
+            <h2 id={`${pillar.id}-heading`} className={`${H2} mt-6 max-w-[20ch]`}>
               {pillar.title}
             </h2>
             <p className={`mt-5 max-w-[50ch] ${LEAD}`}>{pillar.lead}</p>
-            <a href={pillar.href} className="btn-honey mt-8">
+            {pillar.tagline && <p className="mt-5 text-[18px] font-semibold text-ink">{pillar.tagline}</p>}
+            <a href={pillar.ctaHref} className="btn-honey mt-8">
               {pillar.cta}
               <ArrowUpRight className="h-5 w-5" />
             </a>

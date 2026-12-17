@@ -2,9 +2,9 @@ import { Eye, Target } from "lucide-react";
 
 // shared with the homepage Mission section, so both pages say the same thing
 export const MISSION =
-  "Help businesses grow with clear strategy, fast execution, and measurable digital systems that actually compound over time.";
+  "Help businesses grow with a clear plan, quick work and marketing whose results you can measure.";
 export const VISION =
-  "Become the go-to AI-first growth partner for brands that want smarter marketing, stronger products, and scalable operations.";
+  "Be the agency growing brands call first for marketing, websites and automation that bring real results.";
 
 const cards = [
   {

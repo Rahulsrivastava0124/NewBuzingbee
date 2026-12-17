@@ -90,7 +90,7 @@ export default function PricingCard({
               On Conversation
             </div>
             <div className="text-textMuted text-sm mt-1">
-              Share your goals and get a tailored quote.
+              Share your goals and get a quote for your project.
             </div>
           </>
         )}

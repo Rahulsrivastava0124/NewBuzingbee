@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Globe, Mail, Phone } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Globe, Mail, Phone } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 import { SITE_CONFIG } from "@/lib/constants";
+import { AUDIT_POINTS } from "@/lib/home";
 import AuditEnquiryForm, { useAuditEnquiry } from "@/components/AuditEnquiryForm";
 import { WRAP, Reveal, SectionIntro } from "./shared";
 
@@ -294,25 +295,9 @@ export default function BookCall() {
       <div className={WRAP}>
         <SectionIntro
           id="book-call-heading"
-          eyebrow="Free audit"
-          title={
-            <>
-              Book your{" "}
-              <span className="relative inline-block">
-                <span className="relative z-10">free</span>
-                <motion.span
-                  aria-hidden="true"
-                  className="absolute inset-x-[-4px] bottom-[0.08em] z-0 h-[0.38em] origin-left rounded-sm bg-[#fdb905]"
-                  initial={{ scaleX: 0 }}
-                  whileInView={{ scaleX: 1 }}
-                  viewport={{ once: true, amount: 1 }}
-                  transition={{ duration: 0.6, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                />
-              </span>{" "}
-              <span className="whitespace-nowrap">{CALL_MINUTES}-min</span> audit call
-            </>
-          }
-          lead="Pick a time that suits you. We'll look at where your business stands and tell you honestly what we'd do."
+          eyebrow="Free Consultation"
+          title="Not Getting Enough Customers Online?"
+          lead="Book a free call. We will look at your website, ads and social media and tell you honestly what is holding you back. Pick a time that suits you."
         />
 
         <Reveal
@@ -325,7 +310,7 @@ export default function BookCall() {
             <img src="/buzingbee-logo-v2-88.webp" alt="" width={334} height={88} loading="lazy" className="h-10 w-auto dark:hidden" />
             <img src="/buzingbee-logo-v2-dark-88.webp" alt="" width={334} height={88} loading="lazy" className="hidden h-10 w-auto dark:block" />
             <p className="mt-5 text-[15px] font-medium text-slate">BuzingBee</p>
-            <h3 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">Free growth audit call</h3>
+            <h3 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">Free growth consultation</h3>
 
             <ul className="mt-5 space-y-2.5 text-[15px] font-medium text-slate">
               <li className="flex items-center gap-3">
@@ -349,6 +334,18 @@ export default function BookCall() {
               </li>
             </ul>
 
+            <p className="mt-6 border-t border-ink/10 pt-6 text-[14px] font-semibold uppercase tracking-[0.06em] text-ink">
+              What we&apos;ll explore
+            </p>
+            <ul className="mt-3 space-y-2 text-[15px] text-slate">
+              {AUDIT_POINTS.map((point) => (
+                <li key={point} className="flex items-start gap-2.5">
+                  <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#c79100]" />
+                  {point}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-[14px] font-semibold text-ink">Free, with no obligation to sign up.</p>
 
             <ul className="mt-6 flex flex-wrap gap-2 border-t border-ink/10 pt-6">
               {contacts.map(({ icon: Icon, label, href, external }) => (

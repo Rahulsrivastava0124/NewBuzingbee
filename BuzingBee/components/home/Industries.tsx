@@ -14,8 +14,7 @@ export default function Industries() {
         <SectionIntro
           id="industries-heading"
           eyebrow="Industries We Serve"
-          title="Built around how your industry sells"
-          lead="The same playbook does not work everywhere. We shape campaigns, sites and automations to your customers."
+          title="Digital Marketing for Your Industry"
         />
         <motion.ul
           variants={staggerList}
@@ -44,6 +43,12 @@ export default function Industries() {
             </motion.li>
           ))}
         </motion.ul>
+        <div className="mt-12 text-center">
+          <a href="/services" className="btn-light">
+            Discover Industry-Specific Solutions
+            <ArrowUpRight className="h-5 w-5" />
+          </a>
+        </div>
       </div>
     </section>
   );

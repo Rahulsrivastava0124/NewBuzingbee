@@ -183,7 +183,7 @@ export default function StartupPlanPage() {
                   icon: "✓",
                   title: "Monthly Reporting",
                   description:
-                    "Track progress with clear, actionable monthly performance reports.",
+                    "A clear report every month on what was done and what it brought in.",
                 },
                 {
                   icon: "✓",
@@ -193,7 +193,7 @@ export default function StartupPlanPage() {
                 },
                 {
                   icon: "✓",
-                  title: "Scalable Foundation",
+                  title: "Room to Grow",
                   description:
                     "Easily upgrade to growth or enterprise plans as your business expands.",
                 },
@@ -249,14 +249,14 @@ export default function StartupPlanPage() {
             </h2>
             <p className="text-textMuted max-w-2xl mx-auto mb-8">
               Choose any startup plan and join hundreds of growing businesses.
-              Our team is ready to support your journey.
+              Pick a plan and we will get started within a few days.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/contact"
                 className="btn-primary"
               >
-                Start Your Journey
+                Get Started
                 <ArrowRight className="ml-2 w-4 h-4" />
               </Link>
               <Link

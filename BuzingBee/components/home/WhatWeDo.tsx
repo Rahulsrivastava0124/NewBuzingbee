@@ -5,7 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { PILLARS } from "@/lib/home";
 import { WRAP, SectionIntro, staggerList, riseItem } from "./shared";
 
-/* 3. What We Do: the three service pillars, each jumping to its own section below. */
+/* 4. Core Services: the three service pillars, each linking to its service page. */
 export default function WhatWeDo() {
   const reduce = useReducedMotion();
   return (
@@ -13,18 +13,16 @@ export default function WhatWeDo() {
       <div className={WRAP}>
         <SectionIntro
           id="what-heading"
-          eyebrow="What We Do"
+          eyebrow="Core Services"
           title={
             <>
-              End-to-End{" "}
-              <span className="rounded-lg bg-[#fdb905]/30 px-2 [box-decoration-break:clone]">Business</span>{" "}
+              Everything You Need to{" "}
               <span className="bg-gradient-to-r from-[#6d3df2] via-[#9b3ff0] to-[#e0349a] bg-clip-text text-transparent">
-                Growth
-              </span>{" "}
-              Solutions
+                Grow Online
+              </span>
             </>
           }
-          lead="From AI automation to e-commerce and digital marketing, we help you build, market and scale your business."
+          lead="Three kinds of work, done by one team: automation that saves time, websites that bring enquiries, and marketing that brings customers."
         />
 
         <motion.ul
@@ -39,7 +37,7 @@ export default function WhatWeDo() {
             return (
               <motion.li key={p.id} variants={riseItem}>
                 <motion.a
-                  href={`#${p.id}`}
+                  href={p.href}
                   whileHover={reduce ? undefined : { y: -8 }}
                   transition={{ type: "spring", stiffness: 260, damping: 20 }}
                   className="group relative flex h-full flex-col overflow-hidden rounded-[28px] border border-ink/10 bg-surface p-8 shadow-[0_20px_50px_rgba(31,27,18,0.05)]"
@@ -61,10 +59,10 @@ export default function WhatWeDo() {
                   </span>
                   <h3 className="relative mt-8 text-[22px] font-semibold text-ink">{p.eyebrow}</h3>
                   <p className="relative mt-3 flex-1 text-[16px] leading-relaxed text-slate">
-                    {p.items.map((i) => i.title).join(" · ")}
+                    {p.summary}
                   </p>
                   <span className="relative mt-8 inline-flex items-center gap-2 font-semibold text-ink">
-                    See how
+                    {p.serviceCta}
                     <ArrowUpRight className="h-5 w-5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </span>
                 </motion.a>

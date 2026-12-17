@@ -226,8 +226,8 @@ const resolvedBlogApiUrl = (): string => {
   return raw.replace(/\?+$/, "");
 };
 
-export const fetchBlogCards = async (): Promise<BlogCardItem[]> => {
-  const posts = await fetchBlogPosts();
+export const fetchBlogCards = async (init?: RequestInit): Promise<BlogCardItem[]> => {
+  const posts = await fetchBlogPosts(init);
 
   return posts.map(
     ({ id, title, excerpt, category, date, image, slug, views }) => ({
@@ -243,16 +243,14 @@ export const fetchBlogCards = async (): Promise<BlogCardItem[]> => {
   );
 };
 
-export const fetchBlogPosts = async (): Promise<BlogPostItem[]> => {
+export const fetchBlogPosts = async (init: RequestInit = { cache: "no-store" }): Promise<BlogPostItem[]> => {
   const blogApiUrl = resolvedBlogApiUrl();
 
   const blogApiOrigin = readBlogApiOrigin(blogApiUrl);
 
   console.log(`[blog] Fetching from: ${blogApiUrl}`);
 
-  const response = await fetch(blogApiUrl, {
-    cache: "no-store",
-  });
+  const response = await fetch(blogApiUrl, init);
 
   if (!response.ok) {
     throw new Error(

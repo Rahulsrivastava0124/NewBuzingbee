@@ -1,10 +1,10 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { reasons } from "@/components/about/WhyUs";
+import { HOME_REASONS } from "@/lib/home";
 import { WRAP, SectionIntro, staggerList, riseItem } from "./shared";
 
-/* 4. Why BuzingBee: the same six reasons as the About page. */
+/* 6. Why Choose BuzingBee: eight reasons. */
 export default function WhyBuzingBee() {
   const reduce = useReducedMotion();
   return (
@@ -12,18 +12,18 @@ export default function WhyBuzingBee() {
       <div className={WRAP}>
         <SectionIntro
           id="why-heading"
-          eyebrow="Why BuzingBee"
-          title="A focused team that treats your growth like its own"
-          lead="Simple processes, modern tooling, and a team that treats your growth like a shared mission."
+          eyebrow="Why Choose BuzingBee"
+          title="Why Businesses Choose BuzingBee"
+          lead="Ads alone rarely fix a business. You need the right plan, a website that works and a team that understands your goals."
         />
         <motion.ul
           variants={staggerList}
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.2 }}
-          className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
         >
-          {reasons.map(({ title, description, icon: Icon }, i) => (
+          {HOME_REASONS.map(({ title, description, icon: Icon }, i) => (
             <motion.li
               key={title}
               variants={riseItem}

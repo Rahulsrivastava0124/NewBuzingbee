@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const baseMetadata: Metadata = {
   title: "Case Studies — Real Results for Real Businesses",
   description:
-    "Explore how BuzingBee has helped businesses grow with digital marketing, web development, SEO, and AI-driven strategies. Real clients, real results.",
+    "See how BuzingBee has helped businesses grow with digital marketing, websites, SEO and AI automation: what each client needed, what we did and the results.",
   keywords: [
     "case studies",
     "digital marketing results",
@@ -88,9 +88,8 @@ export default async function CaseStudiesPage() {
             Our <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Case Studies</span>
           </h1>
           <p className="mt-4 text-textBody max-w-2xl mx-auto text-base md:text-lg leading-relaxed">
-            Real stories of growth, transformation, and measurable success. See
-            how we&apos;ve helped businesses across industries achieve their
-            goals.
+            What each client needed, what we did and the results, for businesses
+            across different industries.
           </p>
         </div>
       </section>
