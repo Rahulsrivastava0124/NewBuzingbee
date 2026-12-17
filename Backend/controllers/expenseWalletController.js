@@ -106,6 +106,7 @@ const ownLedgerRows = (payouts, expenses, clientPayments = []) => {
       category: "invoice-payment",
       refType: "payment",
       refId: p._id,
+      reference: p.reference || "",
       date: p.paidAt,
     })),
     ...expenses.map((x) => ({
@@ -135,7 +136,7 @@ const loadOwnLedger = async (adminId) => {
     ExpensePayout.find({ to: me }).lean(),
     Expense.find({ spentBy: me, ...Expense.APPROVED }, "title vendor category amount spentAt").lean(),
     personal.length
-      ? Payment.find({ client: { $in: personal.map((c) => c._id) } }, "amount paidAt invoice client")
+      ? Payment.find({ client: { $in: personal.map((c) => c._id) } }, "amount paidAt invoice client reference")
           .populate("invoice", "number")
           .populate("client", "name")
           .lean()

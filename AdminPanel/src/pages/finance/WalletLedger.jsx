@@ -4,12 +4,14 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import DialogActions from "@mui/material/DialogActions";
 import Grid from "@mui/material/Grid";
+import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { adminAPI, financeAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
@@ -17,7 +19,7 @@ import { LoadingState, PageHeader, TableToolbar } from "../../components/common"
 import DataTable from "../../components/DataTable";
 import { Modal } from "./shared";
 import { dateToApi, fmtDate, money, titleCase, toInputDate } from "./format";
-import { BookOpen, Plus, Printer } from "lucide-react";
+import { BookOpen, Plus, Printer, Trash2 } from "lucide-react";
 import DateField from "../../components/DateField";
 
 const SOURCES = [
@@ -64,7 +66,7 @@ function Stat({ label, value, color }) {
 }
 
 export default function WalletLedger() {
-  const { notify } = useFeedback();
+  const { notify, confirm } = useFeedback();
   // Only the super admin sees and changes the company wallet (server enforces it too)
   const [canEdit, setCanEdit] = useState(false);
   useEffect(() => {
@@ -120,6 +122,27 @@ export default function WalletLedger() {
   };
 
   const set = (k) => (e) => setEditing({ ...editing, [k]: e.target.value });
+
+  // Manual entries and expense wallet payouts can be removed here; the rest belong to an invoice, expense or loan
+  const removable = (e) => e.refType === "manual" || e.refType === "payout";
+  const remove = async (e) => {
+    const yes = await confirm({
+      title: e.refType === "payout" ? "Remove payout?" : "Delete entry?",
+      message:
+        e.refType === "payout"
+          ? `Remove "${e.description}" (${money(e.amount)})? It also leaves that person's wallet.`
+          : `Delete "${e.description}" (${money(e.amount)})?`,
+      confirmLabel: "Remove",
+    });
+    if (!yes) return;
+    try {
+      const result = await financeAPI.wallet.deleteEntry(e._id);
+      notify(result.message || "Entry removed", "success");
+      await load();
+    } catch (err) {
+      notify(err.message, "error");
+    }
+  };
 
   if (!data && !error) return <LoadingState text="Loading ledger..." />;
   if (!data) return <Alert severity="error">{error}</Alert>;
@@ -186,7 +209,22 @@ export default function WalletLedger() {
             value: (e) => new Date(e.date).getTime(),
             render: (e) => fmtDate(e.date),
           },
-          { key: "description", label: "Description", mobile: "title", value: (e) => e.description },
+          {
+            key: "description",
+            label: "Description",
+            mobile: "title",
+            value: (e) => `${e.description} ${e.reference || ""}`,
+            render: (e) => (
+              <>
+                {e.description}
+                {e.reference && (
+                  <Typography component="div" variant="body2" color="text.secondary" sx={{ fontSize: 12.5 }}>
+                    Txn no. {e.reference}
+                  </Typography>
+                )}
+              </>
+            ),
+          },
           {
             key: "category",
             label: "Category",
@@ -222,6 +260,18 @@ export default function WalletLedger() {
           },
         ]}
         rows={data.entries}
+        actions={
+          canEdit && !own
+            ? (e) =>
+                removable(e) && (
+                  <Tooltip title={e.refType === "payout" ? "Remove payout" : "Delete entry"}>
+                    <IconButton size="small" color="error" aria-label={`Remove ${e.description}`} onClick={() => remove(e)}>
+                      <Trash2 size={17} />
+                    </IconButton>
+                  </Tooltip>
+                )
+            : undefined
+        }
         minWidth={820}
         pageSize={50}
         empty={{
