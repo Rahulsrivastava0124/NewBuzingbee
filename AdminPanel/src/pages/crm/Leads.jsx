@@ -640,22 +640,8 @@ export default function Leads() {
   return (
     <Box>
       <Paper sx={{ overflow: "clip" }}>
-        {/* One bar: the views on the left, what you can do with them on the right */}
-        <Box
-          sx={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            columnGap: 2,
-            rowGap: 1,
-            borderBottom: 1,
-            borderColor: "divider",
-            pl: 1,
-            pr: { xs: 1, md: 2 },
-            pb: { xs: 1, lg: 0 },
-          }}
-        >
+        {/* The views; search, filters and actions sit in the row below */}
+        <Box sx={{ borderBottom: 1, borderColor: "divider", px: 1 }}>
           <Box role="tablist" aria-label="Lead views" sx={{ display: "flex", overflowX: "auto", minWidth: 0, maxWidth: "100%" }}>
             {tabs.map((t) => {
               const active = t.key === tab;
@@ -706,19 +692,67 @@ export default function Leads() {
               );
             })}
           </Box>
+        </Box>
 
+        {/* Find and narrow down, then act */}
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center", p: { xs: 2, md: 2.5 }, borderBottom: 1, borderColor: "divider" }}>
+          <SearchField
+            value={search}
+            onChange={(v) => {
+              setSearch(v);
+              setPage(0);
+            }}
+            placeholder="Search name, email, company, phone or lead ID"
+            sx={{ flex: { xs: "1 1 100%", sm: "1 1 260px" }, maxWidth: { sm: 380 } }}
+          />
+          {filterSelect("Temperature", filters.temperature, setFilter("temperature"), TEMPERATURES)}
+          {filterSelect("Stage", filters.stage, setFilter("stage"), leadOptions.stages)}
+          {isManager &&
+            filterSelect("Owner", filters.owner, setFilter("owner"), Object.fromEntries(owners.map((u) => [u._id, u.username])))}
           <Stack
             direction="row"
             sx={{
               alignItems: "center",
               gap: 1,
               flexWrap: "wrap",
-              ml: { xs: 1, lg: 0 },
-              // narrow screens: the actions get their own line and share it evenly
-              width: { xs: "calc(100% - 8px)", lg: "auto" },
+              ml: { lg: "auto" },
+              width: { xs: "100%", lg: "auto" },
               "& > .MuiButton-root": { flex: { xs: "1 1 auto", lg: "0 0 auto" } },
             }}
           >
+          <Button
+            variant="outlined"
+            color="inherit"
+            startIcon={<Columns3 size={16} />}
+            onClick={(e) => setColumnsMenu(e.currentTarget)}
+            aria-haspopup="menu"
+            sx={{ display: board ? "none" : { xs: "none", lg: "inline-flex" }, borderColor: "divider" }}
+          >
+            Columns
+            <Box component="span" sx={{ ml: 1, px: 0.75, borderRadius: 1, fontSize: 12, bgcolor: "action.hover" }}>
+              {columns.length}
+            </Box>
+          </Button>
+          <Menu anchorEl={columnsMenu} open={Boolean(columnsMenu)} onClose={() => setColumnsMenu(null)}>
+            <MenuItem disabled dense>
+              <ListItemText primary="Name is always shown" />
+            </MenuItem>
+            {columnsFor(leadOptions).map((c) => (
+              <MenuItem key={c.key} dense onClick={() => toggleColumn(c.key)}>
+                <Checkbox size="small" checked={columns.includes(c.key)} sx={{ p: 0, mr: 1.5 }} tabIndex={-1} />
+                <ListItemText primary={c.label} />
+              </MenuItem>
+            ))}
+            <MenuItem
+              dense
+              onClick={() => {
+                setColumns(DEFAULT_COLUMNS);
+                store(COLUMNS_KEY, DEFAULT_COLUMNS);
+              }}
+            >
+              <ListItemText primary="Reset to default" slotProps={{ primary: { color: "primary" } }} />
+            </MenuItem>
+          </Menu>
             {/* Table here, or the sales pipeline board: a pill slides under the chosen one */}
             <Box
               role="radiogroup"
@@ -822,60 +856,10 @@ export default function Leads() {
                 <ListItemText primary="Import leads" secondary="From a CSV file" />
               </MenuItem>
             </Menu>
-            <Button variant="outlined" startIcon={<Plus size={16} />} onClick={() => setCreating({ lead: {}, full: false })}>
+            <Button variant="contained" disableElevation startIcon={<Plus size={16} />} onClick={() => setCreating({ lead: {}, full: false })}>
               New lead
             </Button>
           </Stack>
-        </Box>
-
-        {/* Find and narrow down */}
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center", p: { xs: 2, md: 2.5 }, borderBottom: 1, borderColor: "divider" }}>
-          <SearchField
-            value={search}
-            onChange={(v) => {
-              setSearch(v);
-              setPage(0);
-            }}
-            placeholder="Search name, email, company, phone or lead ID"
-            sx={{ flex: { xs: "1 1 100%", sm: "1 1 260px" }, maxWidth: { sm: 380 } }}
-          />
-          {filterSelect("Temperature", filters.temperature, setFilter("temperature"), TEMPERATURES)}
-          {filterSelect("Stage", filters.stage, setFilter("stage"), leadOptions.stages)}
-          {isManager &&
-            filterSelect("Owner", filters.owner, setFilter("owner"), Object.fromEntries(owners.map((u) => [u._id, u.username])))}
-          <Button
-            variant="outlined"
-            color="inherit"
-            startIcon={<Columns3 size={16} />}
-            onClick={(e) => setColumnsMenu(e.currentTarget)}
-            aria-haspopup="menu"
-            sx={{ ml: "auto", display: board ? "none" : { xs: "none", lg: "inline-flex" }, borderColor: "divider" }}
-          >
-            Columns
-            <Box component="span" sx={{ ml: 1, px: 0.75, borderRadius: 1, fontSize: 12, bgcolor: "action.hover" }}>
-              {columns.length}
-            </Box>
-          </Button>
-          <Menu anchorEl={columnsMenu} open={Boolean(columnsMenu)} onClose={() => setColumnsMenu(null)}>
-            <MenuItem disabled dense>
-              <ListItemText primary="Name is always shown" />
-            </MenuItem>
-            {columnsFor(leadOptions).map((c) => (
-              <MenuItem key={c.key} dense onClick={() => toggleColumn(c.key)}>
-                <Checkbox size="small" checked={columns.includes(c.key)} sx={{ p: 0, mr: 1.5 }} tabIndex={-1} />
-                <ListItemText primary={c.label} />
-              </MenuItem>
-            ))}
-            <MenuItem
-              dense
-              onClick={() => {
-                setColumns(DEFAULT_COLUMNS);
-                store(COLUMNS_KEY, DEFAULT_COLUMNS);
-              }}
-            >
-              <ListItemText primary="Reset to default" slotProps={{ primary: { color: "primary" } }} />
-            </MenuItem>
-          </Menu>
         </Box>
 
         {/* What to do with the ticked leads */}
