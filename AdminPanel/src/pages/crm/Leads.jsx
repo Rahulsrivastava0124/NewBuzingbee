@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
+import CircularProgress from "@mui/material/CircularProgress";
 import Checkbox from "@mui/material/Checkbox";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -28,12 +29,14 @@ import {
   Columns3,
   Download,
   FileSpreadsheet,
+  Kanban,
   Layers,
   MessageCircle,
   Phone,
   PhoneCall,
   Plus,
   RefreshCw,
+  Table2,
   Target,
   Trash2,
   Upload,
@@ -47,6 +50,8 @@ import { LoadingState, SearchField } from "../../components/common";
 import { dueLabel, fmtDate } from "../finance/format";
 import LeadForm from "./LeadForm";
 import LeadPanel from "./LeadPanel";
+import PipelineBoard from "./PipelineBoard";
+import { dealValue, stageColor } from "./pipelineStages";
 import QuickLead from "./QuickLead";
 import LeadTable, { DEFAULT_COLUMNS, NAME_SORT, columnsFor } from "./LeadTable";
 import StagePill from "./StagePill";
@@ -171,37 +176,65 @@ function WeeklyTargets({ owner }) {
           since {fmtDate(week.from)}
         </Typography>
       </Stack>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", lg: "repeat(4, 1fr)" }, gap: 2.5 }}>
+      {/* One card per target: a ring shows how far along the week's goal is */}
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(auto-fill, minmax(210px, 1fr))" }, gap: { xs: 1.5, md: 2 } }}>
         {TARGET_ROWS.map(([key, label, goalText]) => {
           const value = week[key];
           const goal = targets[key];
-          const pct = Math.min(100, goal ? (value / goal) * 100 : 0);
           const isPct = key === "followUps";
+          const pct = Math.min(100, isPct ? value : goal ? (value / goal) * 100 : 0);
+          const done = pct >= 100;
           return (
-            <Box key={key}>
-              <Stack direction="row" sx={{ justifyContent: "space-between", mb: 0.75, gap: 1 }}>
-                <Typography variant="body2" color="text.secondary">
+            <Box
+              key={key}
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 1.75,
+                p: { xs: 1.5, md: 2 },
+                border: 1,
+                borderColor: "divider",
+                borderRadius: 2,
+                minWidth: 0,
+                flexDirection: { xs: "column", sm: "row" },
+                textAlign: { xs: "center", sm: "left" },
+              }}
+            >
+              <Box sx={{ position: "relative", width: 64, height: 64, flex: "none" }}>
+                <CircularProgress variant="determinate" value={100} size={64} thickness={5} sx={{ color: "#f1f1f4", position: "absolute", inset: 0 }} />
+                <CircularProgress
+                  variant="determinate"
+                  value={pct}
+                  size={64}
+                  thickness={5}
+                  color={done ? "success" : "primary"}
+                  sx={{ position: "absolute", inset: 0, "& .MuiCircularProgress-circle": { strokeLinecap: "round" } }}
+                  aria-label={`${label}: ${Math.round(pct)}%`}
+                />
+                <Typography
+                  component="span"
+                  sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 13.5, fontWeight: 700 }}
+                >
+                  {Math.round(pct)}%
+                </Typography>
+              </Box>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.3 }}>
                   {label}
                 </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>
+                <Typography sx={{ fontWeight: 700, fontSize: 18, mt: 0.25 }}>
                   {isPct ? `${value}%` : value}
-                  <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>
+                  <Box component="span" sx={{ color: "text.secondary", fontWeight: 400, fontSize: 13.5 }}>
                     {" "}
                     of {goalText || goal}
                   </Box>
                 </Typography>
-              </Stack>
-              <LinearProgress
-                variant="determinate"
-                value={pct}
-                color={pct >= 100 ? "success" : "primary"}
-                sx={{ height: 6, borderRadius: 1, bgcolor: "#f4f4f5" }}
-              />
-              {isPct && (
-                <Typography variant="caption" color="text.secondary">
-                  {week.followUpsDone} done, {week.followUpsOverdue} overdue
-                </Typography>
-              )}
+                {isPct && (
+                  <Typography variant="caption" color="text.secondary">
+                    {week.followUpsDone} done, {week.followUpsOverdue} overdue
+                  </Typography>
+                )}
+              </Box>
             </Box>
           );
         })}
@@ -461,7 +494,45 @@ export default function Leads() {
   const pageNo = Math.min(page, pages - 1);
   const pageRows = sorted.slice(pageNo * perPage, (pageNo + 1) * perPage);
   const chosen = sorted.filter((l) => selected.has(l._id));
-  const queue = tabs[0].rows;
+
+  // Layout: the table (default) or the sales pipeline board (?layout=board), same tab, filters and search
+  const board = params.get("layout") === "board";
+  const setBoard = (on) =>
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        if (on) next.set("layout", "board");
+        else next.delete("layout");
+        return next;
+      },
+      { replace: true },
+    );
+  const boardColumns = useMemo(
+    () =>
+      leadOptions.lists.stages
+        .filter((s) => s.value !== "lost") // marking a lead lost (with its reason) is done in the lead panel
+        .map((s, i) => {
+          const rows = sorted.filter((l) => l.stage === s.value);
+          return { value: s.value, label: s.label, color: stageColor(s.value, i), leads: rows, total: rows.reduce((t, l) => t + dealValue(l), 0) };
+        }),
+    [sorted, leadOptions.lists.stages],
+  );
+  // Team members may only move their own leads (the server checks it too)
+  const myId = String(me?.id || me?._id || "");
+  const canMove = (lead) => isManager || (Boolean(myId) && String(lead.owner?._id || lead.owner || "") === myId);
+  // Optimistic: the card moves at once and goes back if the server refuses
+  const moveLead = async (lead, stage) => {
+    const put = (fn) => setLeads((all) => all.map((l) => (l._id === lead._id ? fn(l) : l)));
+    put((l) => ({ ...l, stage }));
+    try {
+      const res = await leadAPI.update(lead._id, { stage });
+      put((l) => ({ ...l, ...res.lead, owner: l.owner }));
+      notify(`Moved to ${leadOptions.stages[stage] || stage}`, "success");
+    } catch (err) {
+      put(() => lead);
+      notify(err.message || "Could not move the lead", "error");
+    }
+  };
 
   const setFilter = (k) => (v) => {
     setFilters((f) => ({ ...f, [k]: v }));
@@ -568,7 +639,7 @@ export default function Leads() {
 
   return (
     <Box>
-      <Paper sx={{ overflow: "hidden" }}>
+      <Paper sx={{ overflow: "clip" }}>
         {/* One bar: the views on the left, what you can do with them on the right */}
         <Box
           sx={{
@@ -648,6 +719,57 @@ export default function Leads() {
               "& > .MuiButton-root": { flex: { xs: "1 1 auto", lg: "0 0 auto" } },
             }}
           >
+            {/* Table here, or the sales pipeline board: a pill slides under the chosen one */}
+            <Box
+              role="radiogroup"
+              aria-label="Layout"
+              sx={{ position: "relative", display: "flex", p: 0.5, borderRadius: 999, bgcolor: "#f1f1f4", flex: "none" }}
+            >
+              <Box
+                aria-hidden
+                sx={{
+                  position: "absolute",
+                  top: 4,
+                  left: 4,
+                  width: 84,
+                  height: 30,
+                  borderRadius: 999,
+                  bgcolor: "background.paper",
+                  boxShadow: "0 1px 3px rgba(0,0,0,0.15)",
+                  transform: board ? "translateX(84px)" : "none",
+                  transition: "transform 200ms ease",
+                }}
+              />
+              {[
+                ["table", "Table", Table2],
+                ["board", "Board", Kanban],
+              ].map(([key, label, icon]) => {
+                const Icon = icon;
+                const on = (key === "board") === board;
+                return (
+                  <ButtonBase
+                    key={key}
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setBoard(key === "board")}
+                    sx={{
+                      position: "relative",
+                      width: 84,
+                      height: 30,
+                      gap: 0.75,
+                      borderRadius: 999,
+                      fontSize: 13.5,
+                      fontWeight: on ? 700 : 500,
+                      color: on ? "primary.main" : "text.secondary",
+                      transition: "color 200ms",
+                    }}
+                  >
+                    <Icon size={16} />
+                    {label}
+                  </ButtonBase>
+                );
+              })}
+            </Box>
             <Tooltip title="Reload">
               <span>
                 <IconButton aria-label="Reload leads" onClick={load} disabled={loading}>
@@ -703,14 +825,6 @@ export default function Leads() {
             <Button variant="outlined" startIcon={<Plus size={16} />} onClick={() => setCreating({ lead: {}, full: false })}>
               New lead
             </Button>
-            <Button
-              variant="contained"
-              startIcon={<PhoneCall size={18} />}
-              disabled={!queue.length}
-              onClick={() => navigate(`/dashboard/crm/leads/${queue[0]._id}`)}
-            >
-              Start calling
-            </Button>
           </Stack>
         </Box>
 
@@ -735,7 +849,7 @@ export default function Leads() {
             startIcon={<Columns3 size={16} />}
             onClick={(e) => setColumnsMenu(e.currentTarget)}
             aria-haspopup="menu"
-            sx={{ ml: "auto", display: { xs: "none", lg: "inline-flex" }, borderColor: "divider" }}
+            sx={{ ml: "auto", display: board ? "none" : { xs: "none", lg: "inline-flex" }, borderColor: "divider" }}
           >
             Columns
             <Box component="span" sx={{ ml: 1, px: 0.75, borderRadius: 1, fontSize: 12, bgcolor: "action.hover" }}>
@@ -837,10 +951,15 @@ export default function Leads() {
                   : "Add a lead with the New lead button."}
             </Typography>
           </Stack>
+        ) : board ? (
+          <Box sx={{ p: { xs: 1.5, md: 2 } }}>
+            <PipelineBoard columns={boardColumns} canMove={canMove} onMove={moveLead} onOpen={open} />
+          </Box>
         ) : (
           <>
             <LeadTable
               rows={pageRows}
+              start={pageNo * perPage}
               columns={columns}
               options={leadOptions}
               sort={sort}

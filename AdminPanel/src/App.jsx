@@ -109,6 +109,7 @@ function App() {
             <Route path="permissions" element={<Permissions />} />
             <Route path="crm/leads" element={<Leads />} />
             <Route path="crm/leads/:id" element={<LeadDetail />} />
+            <Route path="crm/pipeline" element={<Navigate to="/dashboard/crm/leads?layout=board" replace />} />
             <Route path="crm/devices" element={<Devices />} />
             <Route path="crm/devices/:id" element={<DeviceDetail />} />
             <Route path="crm/telecallers" element={<Telecallers />} />

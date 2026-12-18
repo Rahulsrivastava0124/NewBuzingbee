@@ -16,7 +16,7 @@ import TableRow from "@mui/material/TableRow";
 import TableSortLabel from "@mui/material/TableSortLabel";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { ChevronDown, Phone, RotateCcw, UserPlus } from "lucide-react";
+import { CalendarClock, ChevronDown, Phone, UserPlus } from "lucide-react";
 import { fmtDate } from "../finance/format";
 import { ACTIVITY_TYPES, TEMPERATURES } from "./labels";
 import StagePill from "./StagePill";
@@ -262,7 +262,7 @@ function Actions({ lead: l, onReschedule }) {
       </Tooltip>
       <Tooltip title={l.nextFollowUpAt ? "Reschedule follow-up" : "Set follow-up"}>
         <IconButton size="small" onClick={(e) => onReschedule(l, e.currentTarget)} aria-label={`Reschedule follow-up for ${l.businessName}`} sx={{ color: "text.secondary" }}>
-          <RotateCcw size={16} />
+          <CalendarClock size={16} />
         </IconButton>
       </Tooltip>
     </Stack>
@@ -282,7 +282,8 @@ const PINNED = {
 const HEAD = { fontSize: 13, fontWeight: 600, color: "text.secondary", whiteSpace: "nowrap", bgcolor: "#fafafa", py: 1.25 };
 
 // Wide screens (lg and up): checkbox, lead name, then the columns the person picked
-export default function LeadTable({ rows, columns, options, sort, onSort, selected, onToggle, onToggleAll, onOpen, openId, onReschedule, assign }) {
+// start: how many rows come before this page, so the serial numbers carry on across pages
+export default function LeadTable({ rows, start = 0, columns, options, sort, onSort, selected, onToggle, onToggleAll, onOpen, openId, onReschedule, assign }) {
   const shown = columnsFor(options).filter((c) => columns.includes(c.key));
   const allOn = rows.length > 0 && rows.every((l) => selected.has(l._id));
   const someOn = rows.some((l) => selected.has(l._id));
@@ -312,6 +313,7 @@ export default function LeadTable({ rows, columns, options, sort, onSort, select
                 slotProps={{ input: { "aria-label": "Select all leads on this page" } }}
               />
             </TableCell>
+            <TableCell sx={{ ...HEAD, width: 1, whiteSpace: "nowrap" }}>S.No.</TableCell>
             <TableCell sx={HEAD}>{sortLabel("name", "Name")}</TableCell>
             {shown.map((c) => (
               <TableCell key={c.key} sx={HEAD}>
@@ -322,7 +324,7 @@ export default function LeadTable({ rows, columns, options, sort, onSort, select
           </TableRow>
         </TableHead>
         <TableBody>
-          {rows.map((l) => {
+          {rows.map((l, i) => {
             const on = selected.has(l._id);
             return (
               <TableRow
@@ -337,6 +339,7 @@ export default function LeadTable({ rows, columns, options, sort, onSort, select
                 <TableCell padding="checkbox" sx={{ px: "8px !important" }} onClick={(e) => e.stopPropagation()}>
                   <Checkbox size="small" checked={on} onChange={() => onToggle(l._id)} slotProps={{ input: { "aria-label": `Select ${l.businessName}` } }} />
                 </TableCell>
+                <TableCell sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>#{start + i + 1}</TableCell>
                 <TableCell sx={{ maxWidth: 260 }}>
                   <Typography noWrap sx={{ fontWeight: 600, fontSize: 14.5 }} title={l.businessName}>
                     {l.businessName}

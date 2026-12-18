@@ -42,8 +42,9 @@ import { useFeedback } from "../../components/Feedback";
 import useDialOnPhone from "./useDialOnPhone";
 import { LoadingState } from "../../components/common";
 import { dueLabel, fmtDate, money } from "../finance/format";
-import { ACTIVITY_TYPES, BUDGET_TYPES, INTEREST_LEVELS, TEMPERATURES, fmtDateTime, stageTone } from "./labels";
+import { ACTIVITY_TYPES, BUDGET_TYPES, INTEREST_LEVELS, TEMPERATURES, fmtDateTime } from "./labels";
 import FollowUpPicker from "./FollowUpPicker";
+import StageFlow from "./StageFlow";
 import { customText } from "./LeadTable";
 import { useLeadOptions } from "./useLeadOptions";
 
@@ -293,21 +294,6 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                 </Typography>
               </Box>
               <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
-                <TextField
-                  select
-                  size="small"
-                  value={lead.stage}
-                  disabled={busy}
-                  onChange={(e) => setStage(e.target.value)}
-                  slotProps={{ htmlInput: { "aria-label": "Stage" }, select: { IconComponent: (p) => <ChevronDown size={16} {...p} /> } }}
-                  sx={{ ...pillSelect(stageTone(lead.stage, options.lists.stages)), minWidth: 150 }}
-                >
-                  {Object.entries(options.stages).map(([v, l]) => (
-                    <MenuItem key={v} value={v}>
-                      {l}
-                    </MenuItem>
-                  ))}
-                </TextField>
                 {isManager ? (
                   <TextField
                     select
@@ -347,6 +333,19 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                   </Stack>
                 )}
               </Stack>
+            </Stack>
+
+            {/* Where the lead is in the pipeline; a chevron moves it there */}
+            <Stack direction="row" spacing={1} sx={{ mt: 1.75, alignItems: "center" }}>
+              <Box sx={{ flex: 1, minWidth: 0, overflowX: "auto" }}>
+                <StageFlow current={lead.stage} onPick={setStage} disabled={busy} height={32} fontSize={12.5} />
+              </Box>
+              {/* Lost isn't a step in the strip: it asks for the reason */}
+              {lead.stage !== "lost" && (
+                <Button size="small" color="error" variant="outlined" disabled={busy} onClick={() => setStage("lost")} sx={{ flex: "none", whiteSpace: "nowrap" }}>
+                  Mark lost
+                </Button>
+              )}
             </Stack>
 
             <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1.5, alignItems: "center", flexWrap: "wrap" }}>
