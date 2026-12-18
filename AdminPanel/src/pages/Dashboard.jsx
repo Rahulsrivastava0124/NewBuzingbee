@@ -51,7 +51,7 @@ const DRAWER_WIDTH = 280;
 // Desktop sidebar closed down to icons only; the choice is remembered per browser
 const COLLAPSED_WIDTH = 72;
 const COLLAPSED_KEY = "adminSidebarCollapsed";
-const TOPBAR_HEIGHT = 64;
+const TOPBAR_HEIGHT = 52;
 const SIDEBAR_BG = "background.paper";
 const SIDEBAR_KEY = "adminSidebarSections";
 
@@ -712,7 +712,7 @@ function Dashboard() {
             flexShrink: 0,
           }}
         >
-          <Toolbar disableGutters sx={{ gap: { xs: 1, sm: 2 }, height: TOPBAR_HEIGHT, px: { xs: 1.5, sm: 2, md: 3 } }}>
+          <Toolbar disableGutters sx={{ gap: { xs: 1, sm: 2 }, height: TOPBAR_HEIGHT, minHeight: { xs: TOPBAR_HEIGHT, sm: TOPBAR_HEIGHT }, px: { xs: 1.5, sm: 2, md: 3 } }}>
             {/* Left and right zones share the leftover width equally, so the search stays centred */}
             <Stack direction="row" sx={{ flex: "1 1 0", minWidth: 0, alignItems: "center", gap: 1 }}>
               {!isDesktop && (
