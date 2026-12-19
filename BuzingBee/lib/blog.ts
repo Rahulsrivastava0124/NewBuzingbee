@@ -1,8 +1,8 @@
 import { cache } from "react";
-import { redirects as BLOG_REDIRECTS } from "@/lib/blogRedirects.json";
+import blogRedirects from "@/lib/blogRedirects.json";
 
 // slugs that 301 elsewhere (next.config.js): never list or link them
-const REDIRECTED_SLUGS = new Set(BLOG_REDIRECTS.map(([from]) => from));
+const REDIRECTED_SLUGS = new Set(blogRedirects.redirects.map(([from]) => from));
 export interface BlogApiItem {
   _id?: string;
   id?: string | number;
