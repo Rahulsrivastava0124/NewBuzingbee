@@ -66,3 +66,15 @@ export const readableDate = (iso?: string) =>
         timeZone: "Asia/Kolkata",
       })
     : "";
+
+// CMS text pasted with its label ("Meta Description: ...") or far too long would show in Google
+// as typed; strip the label and cut at a word boundary so search results stay readable
+export const cleanMeta = (text = "", max: number) => {
+  const clean = text
+    .replace(/^\s*(meta\s+)?(title|description|seo\s+title)\s*:\s*/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max * 0.6)).replace(/[\s,;:–—-]+$/, "")}…`;
+};

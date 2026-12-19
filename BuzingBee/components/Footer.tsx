@@ -24,12 +24,14 @@ const FOOTER_GROUPS = [
   {
     title: "Services",
     links: [
-      { label: "Digital Marketing", href: "/services#digital-marketing" },
-      { label: "AI Automation", href: "/services/ai-automation" },
-      // No dedicated page yet; the AI Automation page covers WhatsApp automation
-      { label: "WhatsApp Automation", href: "/services/ai-automation" },
-      { label: "Website Development", href: "/services#web-app-development" },
+      { label: "SEO Services", href: "/services/seo" },
+      { label: "AI SEO & GEO", href: "/services/ai-seo-geo" },
+      { label: "Social Media Marketing", href: "/services/social-media-marketing" },
+      { label: "Google & Meta Ads", href: "/services/performance-marketing" },
+      { label: "Website Development", href: "/services/website-development" },
       { label: "Shopify Development", href: "/services/shopify-development" },
+      { label: "AI & WhatsApp Automation", href: "/services/ai-automation" },
+      { label: "Digital Marketing in Dhanbad", href: "/services/digital-marketing-agency-dhanbad" },
     ],
   },
 ];

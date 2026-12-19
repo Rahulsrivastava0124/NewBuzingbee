@@ -31,6 +31,31 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://buzingbee.com/services/seo</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://buzingbee.com/services/ai-seo-geo</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://buzingbee.com/services/social-media-marketing</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://buzingbee.com/services/website-development</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://buzingbee.com/services/digital-marketing-agency-dhanbad</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://buzingbee.com/pricing</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

@@ -6,7 +6,7 @@ import { fetchCaseStudyBySlug, fetchCaseStudyCards } from "@/lib/caseStudy";
 import type { CaseStudyCardItem } from "@/lib/caseStudy";
 import { SITE_CONFIG } from "@/lib/constants";
 import Breadcrumbs from "@/components/Breadcrumbs";
-import { breadcrumbList, canonicalForPath, jsonLd, readableDate, resolveCmsCanonical } from "@/lib/seo";
+import { breadcrumbList, canonicalForPath, cleanMeta, jsonLd, readableDate, resolveCmsCanonical } from "@/lib/seo";
 
 const toTitleFromSlug = (slug = "") =>
   slug
@@ -30,10 +30,12 @@ export async function generateMetadata({
   const cs = await fetchCaseStudyBySlug(slug);
   if (!cs) notFound();
 
-  const title = cs?.seoTitle || cs?.title || toTitleFromSlug(slug);
-  const description =
+  const title = cleanMeta(cs?.seoTitle || cs?.title || toTitleFromSlug(slug), 70);
+  const description = cleanMeta(
     cs?.seoDescription || cs?.summary ||
-    `Explore how BuzingBee helped ${cs?.client || "a client"} achieve measurable growth — ${cs?.title || toTitleFromSlug(slug)}.`;
+      `Explore how BuzingBee helped ${cs?.client || "a client"} achieve measurable growth — ${cs?.title || toTitleFromSlug(slug)}.`,
+    160,
+  );
   const image = cs?.image || "/og-image.png";
   const canonicalPath = `/case-studies/${slug}`;
   const canonicalUrl = resolveCmsCanonical(cs?.canonicalUrl, canonicalPath);

@@ -37,6 +37,12 @@ const STATIC_ROUTES = [
   { path: "/services/shopify-development", changefreq: "monthly", priority: "0.9" },
   { path: "/services/performance-marketing", changefreq: "monthly", priority: "0.9" },
   { path: "/services/ai-automation", changefreq: "monthly", priority: "0.9" },
+  // keep in step with lib/servicePages.ts
+  { path: "/services/seo", changefreq: "monthly", priority: "0.9" },
+  { path: "/services/ai-seo-geo", changefreq: "monthly", priority: "0.9" },
+  { path: "/services/social-media-marketing", changefreq: "monthly", priority: "0.9" },
+  { path: "/services/website-development", changefreq: "monthly", priority: "0.9" },
+  { path: "/services/digital-marketing-agency-dhanbad", changefreq: "monthly", priority: "0.9" },
   { path: "/pricing", changefreq: "monthly", priority: "0.8" },
   { path: "/startup", changefreq: "monthly", priority: "0.8" },
   { path: "/portfolio", changefreq: "monthly", priority: "0.8" },

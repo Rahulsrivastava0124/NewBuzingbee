@@ -58,7 +58,7 @@ export default async function ServiceLandingPage({ params }: Params) {
         description: page.metaDescription,
         url,
         provider: { "@id": `${SITE_CONFIG.url}/#organization` },
-        areaServed: { "@type": "Country", name: "India" },
+        areaServed: { "@type": page.areaServed?.type ?? "Country", name: page.areaServed?.name ?? "India" },
         hasOfferCatalog: {
           "@type": "OfferCatalog",
           name: page.name,

@@ -5,6 +5,7 @@ import Link from "next/link";
 import React from "react";
 import CTABanner from "@/components/CTABanner";
 import { serviceCategories } from "@/lib/data";
+import { SERVICE_PAGES } from "@/lib/servicePages";
 import { SITE_CONFIG } from "@/lib/constants";
 
 export default function ServicesPage() {
@@ -35,6 +36,21 @@ export default function ServicesPage() {
             Websites, marketing and automation for growing businesses, planned
             around your goals and done by one team.
           </p>
+          {/* crawlable links to every service landing page */}
+          <nav aria-label="Service pages" className="mt-8">
+            <ul className="flex flex-wrap justify-center gap-2.5">
+              {SERVICE_PAGES.map((p) => (
+                <li key={p.slug}>
+                  <Link
+                    href={`/services/${p.slug}`}
+                    className="inline-flex rounded-full border border-border bg-bgSection px-4 py-2 text-sm font-medium text-textHeading hover:border-accent/60"
+                  >
+                    {p.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </section>
 

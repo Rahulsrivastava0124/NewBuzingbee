@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { seoHint } from "../utils/seoHints";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -270,6 +271,7 @@ export default function BlogForm() {
                 placeholder="Enter an engaging title for your blog post"
                 required
                 disabled={loading}
+                {...seoHint(formData.title, 70, 20)}
               />
               <TextField
                 label="URL slug"
@@ -303,6 +305,7 @@ export default function BlogForm() {
                 value={formData.seoTitle}
                 onChange={handleChange}
                 disabled={loading}
+                {...seoHint(formData.seoTitle, 60, 30)}
               />
               <TextField
                 label="Meta description"
@@ -312,6 +315,7 @@ export default function BlogForm() {
                 multiline
                 minRows={3}
                 disabled={loading}
+                {...seoHint(formData.seoDescription, 160, 120)}
               />
               <TextField
                 label="SEO keywords"

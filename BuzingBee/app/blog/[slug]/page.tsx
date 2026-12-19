@@ -9,7 +9,7 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import { fetchBlogBySlug } from "@/lib/blog";
 import { fetchBlogCards, type BlogCardItem } from "@/lib/blog";
 import { SITE_CONFIG } from "@/lib/constants";
-import { breadcrumbList, canonicalForPath, jsonLd, readableDate, resolveCmsCanonical } from "@/lib/seo";
+import { breadcrumbList, canonicalForPath, cleanMeta, jsonLd, readableDate, resolveCmsCanonical } from "@/lib/seo";
 
 const toTitleFromSlug = (slug = "") =>
   slug
@@ -70,10 +70,12 @@ export async function generateMetadata({
   const post = await fetchBlogBySlug(slug);
   if (!post) notFound();
 
-  const title = post?.seoTitle || post?.title || toTitleFromSlug(slug);
-  const description =
+  const title = cleanMeta(post?.seoTitle || post?.title || toTitleFromSlug(slug), 70);
+  const description = cleanMeta(
     post?.seoDescription || post?.excerpt ||
-    `Read the full article: ${post?.title || toTitleFromSlug(slug)} — digital marketing and AI insights by BuzingBee.`;
+      `Read the full article: ${post?.title || toTitleFromSlug(slug)} — digital marketing and AI insights by BuzingBee.`,
+    160,
+  );
   const image = post?.image || "/og-image.png";
   const canonicalPath = `/blog/${slug}`;
   const canonicalUrl = resolveCmsCanonical(post?.canonicalUrl, canonicalPath);
@@ -229,6 +231,8 @@ export default async function BlogDetailPage({
               BuzingBee is a{" "}
               <Link href="/" className="font-medium text-accent underline underline-offset-2">digital marketing agency</Link>{" "}
               helping businesses across India grow with{" "}
+              <Link href="/services/seo" className="font-medium text-accent underline underline-offset-2">SEO</Link>,{" "}
+              <Link href="/services/social-media-marketing" className="font-medium text-accent underline underline-offset-2">social media marketing</Link>,{" "}
               <Link href="/services/performance-marketing" className="font-medium text-accent underline underline-offset-2">Google &amp; Meta ads</Link>,{" "}
               <Link href="/services/shopify-development" className="font-medium text-accent underline underline-offset-2">Shopify stores</Link> and{" "}
               <Link href="/services/ai-automation" className="font-medium text-accent underline underline-offset-2">AI automation</Link>.{" "}
@@ -245,8 +249,8 @@ export default async function BlogDetailPage({
                 "@graph": [{
                 "@type": "BlogPosting",
                 "@id": articleUrl,
-                headline: post?.seoTitle || title,
-                description: post?.seoDescription || post?.excerpt || "",
+                headline: cleanMeta(post?.seoTitle || title, 110),
+                description: cleanMeta(post?.seoDescription || post?.excerpt || "", 300),
                 image: image ? [image] : [`${SITE_CONFIG.url}/og-image.png`],
                 datePublished: publishedIso,
                 dateModified: modifiedIso,
