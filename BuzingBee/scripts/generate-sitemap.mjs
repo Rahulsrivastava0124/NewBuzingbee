@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const SITE_URL = (process.env.SITE_URL || "https://buzingbee.com").replace(
@@ -22,6 +22,13 @@ const resolvedBlogApiUrl = () => {
 
   return raw.replace(/\?+$/, "");
 };
+
+// slugs that 301 elsewhere (see next.config.js): a sitemap must list final URLs only
+const REDIRECTED_SLUGS = new Set(
+  JSON.parse(await readFile(resolve(process.cwd(), "lib", "blogRedirects.json"), "utf8")).redirects.map(
+    ([from]) => from,
+  ),
+);
 
 const STATIC_ROUTES = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
@@ -63,9 +70,10 @@ const toDay = (value) => {
   return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString().split("T")[0];
 };
 
-// last real change of a CMS item; empty means "omit <lastmod>" (it's optional, and a fake "today" teaches crawlers to ignore it)
+// last real change of a CMS item; empty means "omit <lastmod>" (it's optional, and a fake "today" teaches crawlers to ignore it).
+// Not updatedAt: until Dec 2026 every page view bumped it, so it says "last viewed", not "last edited".
 const lastmodOf = (item) =>
-  toDay(item?.updatedAt || item?.updated_at || item?.publishedAt || item?.createdAt);
+  [toDay(item?.contentUpdatedAt), toDay(item?.publishedAt || item?.createdAt)].filter(Boolean).sort().pop() || "";
 
 const newest = (routes) => routes.map((r) => r.lastmod).filter(Boolean).sort().pop() || "";
 
@@ -105,9 +113,10 @@ const fetchBlogRoutes = async () => {
     const slugs = blogs
       .filter((blog) => blog?.status === "published" && blog?.slug)
       .map((blog) => String(blog.slug).trim())
-      .filter(Boolean);
+      .filter((slug) => slug && !REDIRECTED_SLUGS.has(slug));
 
     return [...new Set(slugs)].map((slug) => ({
+      blog: blogs.find((b) => String(b?.slug).trim() === slug),
       path: `/blog/${encodeURIComponent(slug)}`,
       changefreq: "weekly",
       priority: "0.7",
@@ -130,6 +139,41 @@ const makeUrlTag = ({ path, changefreq, priority, lastmod }) => {
   ].join("\n");
 };
 
+const clip = (text, max) => {
+  const clean = String(text || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/^\s*(meta\s+)?(title|description)\s*:\s*/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return clean.length > max ? `${clean.slice(0, max - 1).replace(/\s+\S*$/, "")}…` : clean;
+};
+
+// rewrite the "## Blog posts" section of public/llms.txt; on an API failure the old list stays
+const writeLlmsBlogSection = async (blogRoutes) => {
+  if (!blogRoutes.length) return;
+  const llmsPath = resolve(process.cwd(), "public", "llms.txt");
+  const current = await readFile(llmsPath, "utf8");
+  const start = current.indexOf("## Blog posts");
+  if (start === -1) return;
+  const next = current.indexOf("\n## ", start + 1);
+  const lines = blogRoutes.map(({ blog, path }) => {
+    const title = clip(blog?.seo?.title || blog?.title, 110);
+    const about = clip(blog?.seo?.description || blog?.excerpt, 160);
+    return `- [${title.replace(/[[\]]/g, "")}](${SITE_URL}${path})${about ? `: ${about}` : ""}`;
+  });
+  const section = [
+    "## Blog posts",
+    "",
+    "<!-- this list is rewritten from the blog API by scripts/generate-sitemap.mjs on every build -->",
+    "",
+    ...lines,
+    "",
+  ].join("\n");
+  const updated = current.slice(0, start) + section + (next === -1 ? "" : current.slice(next));
+  await writeFile(llmsPath, updated, "utf8");
+  console.log(`Listed ${lines.length} blog posts in public/llms.txt`);
+};
+
 const run = async () => {
   const [blogRoutes, caseStudyRoutes] = await Promise.all([
     fetchBlogRoutes(),
@@ -137,6 +181,8 @@ const run = async () => {
   ]);
 
   // listing pages change when their newest item does; /case-studies is left out while it's empty (noindex)
+  await writeLlmsBlogSection(blogRoutes);
+
   const allRoutes = [
     ...STATIC_ROUTES.map((route) =>
       route.path === "/blog" ? { ...route, lastmod: newest(blogRoutes) } : route,

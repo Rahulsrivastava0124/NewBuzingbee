@@ -1,4 +1,8 @@
 import { cache } from "react";
+import { redirects as BLOG_REDIRECTS } from "@/lib/blogRedirects.json";
+
+// slugs that 301 elsewhere (next.config.js): never list or link them
+const REDIRECTED_SLUGS = new Set(BLOG_REDIRECTS.map(([from]) => from));
 export interface BlogApiItem {
   _id?: string;
   id?: string | number;
@@ -10,6 +14,8 @@ export interface BlogApiItem {
   slug?: string;
   publishedAt?: string;
   createdAt?: string;
+  /** last reader-visible edit (title, text, image, SEO); views don't move it */
+  contentUpdatedAt?: string;
   status?: string;
   views?: number;
   uniqueVisitors?: number;
@@ -35,6 +41,10 @@ export interface BlogCardItem {
 }
 
 export interface BlogPostItem extends BlogCardItem {
+  /** ISO 8601 publish time; undefined when unknown */
+  publishedIso?: string;
+  /** ISO 8601 last real edit, never earlier than publishedIso */
+  modifiedIso?: string;
   content: string;
   seoTitle: string;
   seoDescription: string;
@@ -100,6 +110,25 @@ const toReadableDate = (value?: string) => {
     day: "numeric",
     year: "numeric",
   });
+};
+
+const toIso = (value?: string) => {
+  if (!value) return undefined;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+};
+
+// publish date, and the last real edit (falls back to the publish date; never before it)
+export const articleDates = (item: {
+  publishedAt?: string;
+  createdAt?: string;
+  contentUpdatedAt?: string;
+}) => {
+  const publishedIso = toIso(item.publishedAt || item.createdAt);
+  const editedIso = toIso(item.contentUpdatedAt);
+  const modifiedIso =
+    editedIso && (!publishedIso || editedIso > publishedIso) ? editedIso : publishedIso;
+  return { publishedIso, modifiedIso };
 };
 
 const toSlug = (title = "") =>
@@ -186,6 +215,7 @@ export const fetchBlogBySlug = cache(async (
           blogApiOrigin,
         ),
         slug: raw.slug || toSlug(raw.title || slug || "blog"),
+        ...articleDates(raw),
         views: raw.uniqueVisitors == null ? null : Number(raw.uniqueVisitors) || 0, // the site shows unique visitors only
         content: raw.content || "",
         seoTitle: raw.seo?.title || raw.title || "BuzingBee Blog",
@@ -264,7 +294,8 @@ export const fetchBlogPosts = async (init: RequestInit = { cache: "no-store" }):
       (blog) =>
         !blog?.status || blog.status.trim().toLowerCase() === "published",
     )
-    .filter((blog) => blog?.title);
+    .filter((blog) => blog?.title)
+    .filter((blog) => !blog.slug || !REDIRECTED_SLUGS.has(blog.slug.trim()));
 
   return blogs.map((blog, index) => ({
     id: String(blog._id || blog.id || index),
@@ -277,6 +308,7 @@ export const fetchBlogPosts = async (init: RequestInit = { cache: "no-store" }):
     date: toReadableDate(blog.publishedAt || blog.createdAt),
     image: normalizeImageUrl(blog.image || blog.seo?.ogImage, blogApiOrigin),
     slug: blog.slug || toSlug(blog.title || `blog-${index + 1}`),
+    ...articleDates(blog),
     views: blog.uniqueVisitors == null ? null : Number(blog.uniqueVisitors) || 0, // the site shows unique visitors only
     content: blog.content || "",
     seoTitle: blog.seo?.title || blog.title || "BuzingBee Blog",

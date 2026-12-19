@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { articleDates } from "@/lib/blog";
 export interface CaseStudyApiItem {
   _id?: string;
   id?: string | number;
@@ -17,6 +18,7 @@ export interface CaseStudyApiItem {
   status?: string;
   publishedAt?: string;
   createdAt?: string;
+  contentUpdatedAt?: string;
   views?: number;
   seo?: {
     title?: string;
@@ -42,6 +44,8 @@ export interface CaseStudyCardItem {
 }
 
 export interface CaseStudyDetail extends CaseStudyCardItem {
+  publishedIso?: string;
+  modifiedIso?: string;
   challenge: string;
   solution: string;
   results: string;
@@ -148,6 +152,7 @@ const mapToDetail = (
   image: normalizeImageUrl(raw.image || raw.seo?.ogImage, apiOrigin),
   category: raw.category || "Case Study",
   date: toReadableDate(raw.publishedAt || raw.createdAt),
+  ...articleDates(raw),
   views: Number.isFinite(Number(raw.views)) ? Number(raw.views) : 0,
   metrics: Array.isArray(raw.metrics) ? raw.metrics : [],
   challenge: raw.challenge || "",

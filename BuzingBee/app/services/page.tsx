@@ -29,7 +29,7 @@ export default function ServicesPage() {
         <div className="absolute top-20 right-0 w-72 h-72 bg-accent/10 rounded-full blur-[120px]" />
         <div className="container-max relative z-10">
           <h1 className="heading-page">
-            Our <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Services</span>
+            Digital Marketing <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Services</span> in India
           </h1>
           <p className="mt-4 text-textBody max-w-2xl mx-auto text-base md:text-lg leading-relaxed">
             Websites, marketing and automation for growing businesses, planned

@@ -5,10 +5,11 @@ import { notFound } from "next/navigation";
 import ArticleSidebar, { type ArticleHeading } from "@/components/ArticleSidebar";
 import BlogCard from "@/components/BlogCard";
 import BlogShareButtons from "@/components/BlogShareButtons";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import { fetchBlogBySlug } from "@/lib/blog";
 import { fetchBlogCards, type BlogCardItem } from "@/lib/blog";
 import { SITE_CONFIG } from "@/lib/constants";
-import { canonicalForPath, jsonLd, resolveCmsCanonical } from "@/lib/seo";
+import { breadcrumbList, canonicalForPath, jsonLd, readableDate, resolveCmsCanonical } from "@/lib/seo";
 
 const toTitleFromSlug = (slug = "") =>
   slug
@@ -115,10 +116,15 @@ export default async function BlogDetailPage({
   const title = post?.title || (slug ? toTitleFromSlug(slug) : "Blog Detail");
   const image = post?.image || "";
   const category = post?.category || "Blog";
-  const date = post?.date || "";
-  // schema.org needs ISO 8601; the display date ("November 11, 2026") parses back fine, "Recent" doesn't
-  const parsedDate = new Date(date);
-  const isoDate = Number.isNaN(parsedDate.getTime()) ? undefined : parsedDate.toISOString();
+  const { publishedIso, modifiedIso } = post;
+  const date = readableDate(publishedIso);
+  // shown only when the post was really edited on a later day than it went out
+  const updated = modifiedIso && readableDate(modifiedIso) !== date ? readableDate(modifiedIso) : "";
+  const crumbs = [
+    { name: "Home", path: "/" },
+    { name: "Blog", path: "/blog" },
+    { name: title, path: `/blog/${slug}` },
+  ];
   const { html: contentHtml, headings: allHeadings } = withHeadingIds(sanitizeBlogHtml(post?.content || ""));
   // posts often repeat their title as the first heading; the sidebar lists only the points
   const sameText = (a: string) => a.trim().toLowerCase() === title.trim().toLowerCase();
@@ -152,6 +158,8 @@ export default async function BlogDetailPage({
               <BlogShareButtons title={title} url={articleUrl} />
             </div>
 
+            <Breadcrumbs crumbs={crumbs} />
+
             <span className="inline-block bg-accent/10 text-accent text-xs font-bold px-3 py-1 rounded-full mb-4 border border-accent/20">
               {category}
             </span>
@@ -163,7 +171,15 @@ export default async function BlogDetailPage({
               {date && (
                 <>
                   <span aria-hidden="true">•</span>
-                  <span>{date}</span>
+                  <time dateTime={publishedIso}>{date}</time>
+                </>
+              )}
+              {updated && (
+                <>
+                  <span aria-hidden="true">•</span>
+                  <span>
+                    Updated <time dateTime={modifiedIso}>{updated}</time>
+                  </span>
                 </>
               )}
               <span aria-hidden="true">•</span>
@@ -226,13 +242,14 @@ export default async function BlogDetailPage({
             dangerouslySetInnerHTML={{
               __html: jsonLd({
                 "@context": "https://schema.org",
+                "@graph": [{
                 "@type": "BlogPosting",
                 "@id": articleUrl,
                 headline: post?.seoTitle || title,
                 description: post?.seoDescription || post?.excerpt || "",
                 image: image ? [image] : [`${SITE_CONFIG.url}/og-image.png`],
-                datePublished: isoDate,
-                dateModified: isoDate,
+                datePublished: publishedIso,
+                dateModified: modifiedIso,
                 url: articleUrl,
                 inLanguage: "en",
                 author: {
@@ -261,6 +278,9 @@ export default async function BlogDetailPage({
                   "@type": "WebPage",
                   "@id": articleUrl,
                 },
+                },
+                breadcrumbList(crumbs),
+                ],
               }),
             }}
           />

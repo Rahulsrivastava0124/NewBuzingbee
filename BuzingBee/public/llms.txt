@@ -15,11 +15,21 @@ Contact: hello@buzingbee.com · +91 73608 79787
 - [About](https://buzingbee.com/about): Our story, mission and process
 - [Contact](https://buzingbee.com/contact): Request a free quote by form, email or phone
 
+## Services
+
+- [Shopify store development](https://buzingbee.com/services/shopify-development): Theme design, custom sections, apps, migrations, speed and conversion optimisation for Shopify stores
+- [Performance marketing](https://buzingbee.com/services/performance-marketing): Google Ads, Meta Ads, creatives, tracking and conversion optimisation, judged on leads and revenue
+- [AI automation](https://buzingbee.com/services/ai-automation): AI agents, chatbots, WhatsApp automation and workflow automation for support, sales and operations
+
 ## Work and insights
 
 - [Portfolio](https://buzingbee.com/portfolio): Websites, mobile apps, e-commerce stores, brand identities and marketing campaigns we have delivered
 - [Case studies](https://buzingbee.com/case-studies): How clients grew with our digital marketing, web development, SEO and AI work
 - [Blog](https://buzingbee.com/blog): Articles on digital marketing, web development, AI and business growth
+
+## Blog posts
+
+<!-- this list is rewritten from the blog API by scripts/generate-sitemap.mjs on every build -->
 
 ## Optional
 

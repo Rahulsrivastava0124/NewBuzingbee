@@ -42,3 +42,27 @@ export const resolveCmsCanonical = (
     return fallback;
   }
 };
+
+export type Crumb = { name: string; path: string };
+
+// schema.org BreadcrumbList for a trail like Home › Blog › Post (paths are site-relative)
+export const breadcrumbList = (crumbs: Crumb[]) => ({
+  "@type": "BreadcrumbList",
+  itemListElement: crumbs.map((c, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: c.name,
+    item: canonicalForPath(c.path),
+  })),
+});
+
+// "December 18, 2026", the format the CMS dates show in elsewhere on the site
+export const readableDate = (iso?: string) =>
+  iso
+    ? new Date(iso).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "Asia/Kolkata",
+      })
+    : "";

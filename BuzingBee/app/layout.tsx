@@ -11,15 +11,15 @@ import { jsonLd } from "@/lib/seo";
 // General Sans, self-hosted from app/fonts (the regular weights the site uses)
 const generalSans = localFont({
   src: [
-    { path: "./fonts/GeneralSans-Light.otf", weight: "300", style: "normal" },
-    { path: "./fonts/GeneralSans-Regular.otf", weight: "400", style: "normal" },
-    { path: "./fonts/GeneralSans-Medium.otf", weight: "500", style: "normal" },
-    { path: "./fonts/GeneralSans-Semibold.otf", weight: "600", style: "normal" },
-    { path: "./fonts/GeneralSans-Bold.otf", weight: "700", style: "normal" },
+    { path: "./fonts/GeneralSans-Light.woff2", weight: "300", style: "normal" },
+    { path: "./fonts/GeneralSans-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/GeneralSans-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/GeneralSans-Semibold.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/GeneralSans-Bold.woff2", weight: "700", style: "normal" },
   ],
   variable: "--font-general-sans",
   display: "swap",
-  // Preloading all five weights (~150 KB) competed with the CSS the first paint
+  // Preloading all five weights (~115 KB as .woff2, ~230 KB as the old .otf) competed with the CSS the first paint
   // needs; text now paints in the size-matched fallback and swaps when they arrive
   preload: false,
 });
@@ -178,12 +178,12 @@ const structuredData = {
           ["Shopify Stores", "/services/shopify-development"],
           ["Performance Marketing", "/services/performance-marketing"],
           ["AI Automation", "/services/ai-automation"],
-          ["Our Services", "/services"],
-          ["Our Portfolio", "/portfolio"],
+          ["Digital Marketing Services", "/services"],
+          ["Portfolio", "/portfolio"],
           ["About BuzingBee", "/about"],
           ["Contact Us", "/contact"],
           ["Pricing Plans", "/pricing"],
-          ["Our Blog", "/blog"],
+          ["Digital Marketing Blog", "/blog"],
         ].map(([name, path]) => ({
           "@type": ["WebPage", "SiteNavigationElement"],
           "@id": `${SITE_CONFIG.url}${path}#page`,

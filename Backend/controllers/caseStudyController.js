@@ -167,7 +167,7 @@ const getCaseStudyById = async (req, res) => {
     }
 
     if (shouldTrackView) {
-      await CaseStudy.updateOne({ _id: id }, { $inc: { views: 1 } });
+      await CaseStudy.updateOne({ _id: id }, { $inc: { views: 1 } }, { timestamps: false });
     }
 
     const caseStudy = await CaseStudy.findById(id).select(publicFields(req));
@@ -208,7 +208,7 @@ const getCaseStudyBySlug = async (req, res) => {
     }
 
     if (shouldTrackView) {
-      await CaseStudy.updateOne({ _id: caseStudy._id }, { $inc: { views: 1 } });
+      await CaseStudy.updateOne({ _id: caseStudy._id }, { $inc: { views: 1 } }, { timestamps: false });
       caseStudy.views = (caseStudy.views || 0) + 1;
     }
 
@@ -262,9 +262,33 @@ const updateCaseStudy = async (req, res) => {
     const wasPublished = existing.status === "published";
     const becomesPublished = (status || existing.status) === "published";
 
+    // reader-visible fields this request actually changes (sanitised the same way as saved below)
+    const contentEdits = {
+      ...(title !== undefined && { title }),
+      ...(client !== undefined && { client }),
+      ...(industry !== undefined && { industry }),
+      ...(summary !== undefined && { summary }),
+      ...(challenge !== undefined && { challenge: sanitizeRichText(challenge) }),
+      ...(solution !== undefined && { solution: sanitizeRichText(solution) }),
+      ...(results !== undefined && { results: sanitizeRichText(results) }),
+      ...(metrics !== undefined && { metrics: parseMetrics(metrics) }),
+      ...((uploadedImageUrl || image) && { image: uploadedImageUrl || image }),
+    };
+    const plain = existing.toObject();
+    // metrics are subdocuments with their own _id: compare what readers see
+    const comparable = (key, value) =>
+      key === "metrics" && Array.isArray(value)
+        ? value.map((m) => [m?.label ?? "", m?.value ?? ""])
+        : value ?? "";
+    const contentChanged = Object.entries(contentEdits).some(
+      ([key, value]) =>
+        JSON.stringify(comparable(key, value)) !== JSON.stringify(comparable(key, plain[key])),
+    );
+
     const updated = await CaseStudy.findByIdAndUpdate(
       id,
       {
+        ...(contentChanged && { contentUpdatedAt: new Date() }),
         ...(title !== undefined && { title }),
         ...(slug !== undefined && { slug }),
         ...(client !== undefined && { client }),

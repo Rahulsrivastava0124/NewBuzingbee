@@ -1125,7 +1125,7 @@ is still required for those changes.
 | P0-02 | PASS | As above. |
 | P0-03 | PASS | Live HTML and metadata for all 36 sitemap URLs captured (title, description, canonical, robots, H1, OG, JSON-LD types, img alt, word count). Screenshots not taken. |
 | P0-04 | BLOCKED | No Search Console or GA4 access. |
-| P0-05 | BLOCKED | Owner has not confirmed business facts. Conflict found: `public/schema.json` says Kolkata, WB; content targets Dhanbad/Jharkhand; Organization `areaServed` = "Worldwide". |
+| P0-05 | DONE (2026-12-19) | Owner confirmed: office in Dhanbad, Jharkhand, PIN 826007; hello@buzingbee.com is the only public email, everywhere (site, GoodFirms, LinkedIn and other listings). The site already matched; the stale hand-written `public/schema.json` was removed so the schema in `app/layout.tsx` is the one source. Off-site listings still to update by the owner. |
 | P0-06 | PASS | Git commit `1bcda29` is the restore point. |
 | P0-07 / A-09 | BLOCKED | Needs Search Console access. |
 | T-01 | PASS | `robots.txt` returns 200. It allows `/`, disallows `/api/` and blocks 5 SEO crawler bots. Sitemap is declared. |
@@ -1147,7 +1147,7 @@ is still required for those changes.
 | T-17 | PASS | `lang="en"` and a responsive viewport are set. `og:locale` is `en_US`; consider `en_IN` once the India focus is confirmed. |
 | T-18 | NOT TESTED | Contextual links from articles to service pages not reviewed. |
 | T-19 | PASS (local) | All JSON-LD blocks parse. Organization name, URL and logo are valid; fake SearchAction removed. Contact facts are pending P0-05. |
-| T-20 | BLOCKED | Needs a verified address (P0-05). |
+| T-20 | READY | Address verified in P0-05: 01, Bank Rd, Bank More, Dhanbad, Jharkhand 826007. |
 | T-21, T-23 | NOT TESTED | |
 | T-22 | NOT TESTED | BlogPosting is present on posts; fields not validated against the Rich Results test. |
 | T-24 | PASS | No review or rating markup found. |

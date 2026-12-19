@@ -83,6 +83,12 @@ const blogSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // last edit a reader would notice (title, text, image, SEO); unlike updatedAt,
+    // views and status changes don't move it. Used as the article's dateModified.
+    contentUpdatedAt: {
+      type: Date,
+      default: null,
+    },
     views: {
       type: Number,
       default: 0,

@@ -5,7 +5,8 @@ import { notFound } from "next/navigation";
 import { fetchCaseStudyBySlug, fetchCaseStudyCards } from "@/lib/caseStudy";
 import type { CaseStudyCardItem } from "@/lib/caseStudy";
 import { SITE_CONFIG } from "@/lib/constants";
-import { canonicalForPath, jsonLd, resolveCmsCanonical } from "@/lib/seo";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import { breadcrumbList, canonicalForPath, jsonLd, readableDate, resolveCmsCanonical } from "@/lib/seo";
 
 const toTitleFromSlug = (slug = "") =>
   slug
@@ -80,13 +81,22 @@ export default async function CaseStudyDetailPage({
   const related = allCards.filter((c) => c.slug !== slug).slice(0, 3);
 
   const articleUrl = canonicalForPath(`/case-studies/${slug}`);
+  const { publishedIso, modifiedIso } = cs;
+  const published = readableDate(publishedIso);
+  const updated = modifiedIso && readableDate(modifiedIso) !== published ? readableDate(modifiedIso) : "";
+  const crumbs = [
+    { name: "Home", path: "/" },
+    { name: "Case Studies", path: "/case-studies" },
+    { name: title, path: `/case-studies/${slug}` },
+  ];
   const articleSchema = {
-    "@context": "https://schema.org",
     "@type": "Article",
     "@id": articleUrl,
     headline: title,
     description: cs?.summary || "",
     image: image ? [image] : [`${SITE_CONFIG.url}/og-image.png`],
+    datePublished: publishedIso,
+    dateModified: modifiedIso,
     url: articleUrl,
     inLanguage: "en",
     author: {
@@ -116,7 +126,12 @@ export default async function CaseStudyDetailPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(articleSchema) }}
+        dangerouslySetInnerHTML={{
+          __html: jsonLd({
+            "@context": "https://schema.org",
+            "@graph": [articleSchema, breadcrumbList(crumbs)],
+          }),
+        }}
       />
 
       <section className="pt-32 pb-20 px-4 sm:px-6 lg:px-8">
@@ -135,6 +150,7 @@ export default async function CaseStudyDetailPage({
 
             {/* Header */}
             <header className="mb-10">
+              <Breadcrumbs crumbs={crumbs} />
               <div className="flex flex-wrap gap-3 mb-4">
                 {cs?.category && (
                   <span className="bg-accent text-bgPrimary text-xs font-bold px-3 py-1 rounded-full">
@@ -161,6 +177,17 @@ export default async function CaseStudyDetailPage({
                     <strong className="text-textBody">{cs.client}</strong>
                   </span>
                 </div>
+              )}
+
+              {published && (
+                <p className="mt-2 text-sm text-textMuted">
+                  Published <time dateTime={publishedIso}>{published}</time>
+                  {updated && (
+                    <>
+                      {" "}• Updated <time dateTime={modifiedIso}>{updated}</time>
+                    </>
+                  )}
+                </p>
               )}
 
               {cs?.summary && (

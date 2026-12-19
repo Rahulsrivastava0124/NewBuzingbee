@@ -325,6 +325,7 @@ const getBlogById = async (req, res) => {
           $or: [{ views: { $exists: false } }, { views: null }],
         },
         { $set: { views: 0 } },
+        { timestamps: false },
       );
     }
 
@@ -332,7 +333,8 @@ const getBlogById = async (req, res) => {
       ? await Blog.findByIdAndUpdate(
           req.params.id,
           { $inc: { views: 1 } },
-          { returnDocument: "after" },
+          // a view is not an edit: keep updatedAt as the last real change
+          { returnDocument: "after", timestamps: false },
         )
       : await Blog.findById(req.params.id);
 
@@ -412,6 +414,7 @@ const getBlogBySlug = async (req, res) => {
           $or: [{ views: { $exists: false } }, { views: null }],
         },
         { $set: { views: 0 } },
+        { timestamps: false },
       );
     }
 
@@ -419,7 +422,8 @@ const getBlogBySlug = async (req, res) => {
       ? await Blog.findOneAndUpdate(
           query,
           { $inc: { views: 1 } },
-          { returnDocument: "after" },
+          // a view is not an edit: keep updatedAt as the last real change
+          { returnDocument: "after", timestamps: false },
         )
       : await Blog.findOne(query);
 
@@ -538,6 +542,10 @@ const updateBlog = async (req, res) => {
       }
     }
 
+    const readerVisible = () =>
+      JSON.stringify([blog.title, blog.content, blog.excerpt, blog.category, blog.image, blog.seo]);
+    const before = readerVisible();
+
     blog.title = title ?? blog.title;
     blog.content =
       content !== undefined ? sanitizeRichText(content) : blog.content;
@@ -583,6 +591,8 @@ const updateBlog = async (req, res) => {
         blog.image ||
         "",
     };
+
+    if (readerVisible() !== before) blog.contentUpdatedAt = new Date();
 
     const savedBlog = await blog.save();
 

@@ -95,7 +95,7 @@ export default async function BlogPage() {
             Insights & Articles
           </span>
           <h1 className="heading-page">
-            Our <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Blog</span>
+            Digital Marketing &amp; AI <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Blog</span>
           </h1>
           <p className="mt-4 text-textBody max-w-2xl mx-auto text-base md:text-lg leading-relaxed">
             Stay ahead of the curve with expert insights on digital marketing,
