@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Calendar, ArrowRight, Eye } from "lucide-react";
+import { Calendar, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 interface BlogCardProps {
@@ -11,7 +11,6 @@ interface BlogCardProps {
   date: string;
   image: string;
   slug: string;
-  views: number | null;
   index: number;
 }
 
@@ -22,7 +21,6 @@ export default function BlogCard({
   date,
   image,
   slug,
-  views,
   index,
 }: BlogCardProps) {
   return (
@@ -58,12 +56,6 @@ export default function BlogCard({
             <Calendar className="w-3 h-3 shrink-0" />
             <span className="shrink-0">{date}</span>
           </div>
-          {views != null && (
-            <div className="flex shrink-0 items-center gap-1" title="Unique visitors">
-              <Eye className="w-3 h-3" aria-hidden="true" />
-              <span>{views.toLocaleString("en-IN")} {views === 1 ? "visitor" : "visitors"}</span>
-            </div>
-          )}
         </div>
         <h3
           className="text-lg font-bold text-textHeading font-heading mb-2 line-clamp-2

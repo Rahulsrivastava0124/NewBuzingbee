@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowLeft, Eye } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ArticleSidebar, { type ArticleHeading } from "@/components/ArticleSidebar";
@@ -186,15 +186,6 @@ export default async function BlogDetailPage({
               )}
               <span aria-hidden="true">•</span>
               <span>{minutes} min read</span>
-              {post.views != null && (
-                <>
-                  <span aria-hidden="true">•</span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Eye className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    {post.views.toLocaleString("en-IN")} unique {post.views === 1 ? "visitor" : "visitors"}
-                  </span>
-                </>
-              )}
             </div>
           </div>
 
@@ -236,6 +227,12 @@ export default async function BlogDetailPage({
               <Link href="/services/performance-marketing" className="font-medium text-accent underline underline-offset-2">Google &amp; Meta ads</Link>,{" "}
               <Link href="/services/shopify-development" className="font-medium text-accent underline underline-offset-2">Shopify stores</Link> and{" "}
               <Link href="/services/ai-automation" className="font-medium text-accent underline underline-offset-2">AI automation</Link>.{" "}
+              {slug.includes("dhanbad") ? (
+                <>
+                  Based in Dhanbad? See our{" "}
+                  <Link href="/services/digital-marketing-agency-dhanbad" className="font-medium text-accent underline underline-offset-2">digital marketing agency in Dhanbad</Link>.{" "}
+                </>
+              ) : null}
               See <Link href="/services" className="font-medium text-accent underline underline-offset-2">all our services</Link> or{" "}
               <Link href="/contact" className="font-medium text-accent underline underline-offset-2">talk to our team</Link>.
             </p>
@@ -323,7 +320,6 @@ export default async function BlogDetailPage({
                   date={blog.date}
                   image={blog.image}
                   slug={blog.slug}
-                  views={blog.views}
                   index={index}
                 />
               ))}

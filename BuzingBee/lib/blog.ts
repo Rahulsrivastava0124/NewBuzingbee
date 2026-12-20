@@ -14,11 +14,9 @@ export interface BlogApiItem {
   slug?: string;
   publishedAt?: string;
   createdAt?: string;
-  /** last reader-visible edit (title, text, image, SEO); views don't move it */
+  /** last reader-visible edit (title, text, image, SEO) */
   contentUpdatedAt?: string;
   status?: string;
-  views?: number;
-  uniqueVisitors?: number;
   seo?: {
     title?: string;
     description?: string;
@@ -36,8 +34,6 @@ export interface BlogCardItem {
   date: string;
   image: string;
   slug: string;
-  /** unique visitors; null when the API doesn't report it */
-  views: number | null;
 }
 
 export interface BlogPostItem extends BlogCardItem {
@@ -216,7 +212,6 @@ export const fetchBlogBySlug = cache(async (
         ),
         slug: raw.slug || toSlug(raw.title || slug || "blog"),
         ...articleDates(raw),
-        views: raw.uniqueVisitors == null ? null : Number(raw.uniqueVisitors) || 0, // the site shows unique visitors only
         content: raw.content || "",
         seoTitle: raw.seo?.title || raw.title || "BuzingBee Blog",
         seoDescription:
@@ -260,7 +255,7 @@ export const fetchBlogCards = async (init?: RequestInit): Promise<BlogCardItem[]
   const posts = await fetchBlogPosts(init);
 
   return posts.map(
-    ({ id, title, excerpt, category, date, image, slug, views }) => ({
+    ({ id, title, excerpt, category, date, image, slug }) => ({
       id,
       title,
       excerpt,
@@ -268,7 +263,6 @@ export const fetchBlogCards = async (init?: RequestInit): Promise<BlogCardItem[]
       date,
       image,
       slug,
-      views,
     }),
   );
 };
@@ -309,7 +303,6 @@ export const fetchBlogPosts = async (init: RequestInit = { cache: "no-store" }):
     image: normalizeImageUrl(blog.image || blog.seo?.ogImage, blogApiOrigin),
     slug: blog.slug || toSlug(blog.title || `blog-${index + 1}`),
     ...articleDates(blog),
-    views: blog.uniqueVisitors == null ? null : Number(blog.uniqueVisitors) || 0, // the site shows unique visitors only
     content: blog.content || "",
     seoTitle: blog.seo?.title || blog.title || "BuzingBee Blog",
     seoDescription:

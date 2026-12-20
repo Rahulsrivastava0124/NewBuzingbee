@@ -1,17 +1,21 @@
 "use client";
 
-import { PROJECTS } from "@/components/ProjectsMarquee";
-import { testimonials } from "@/lib/data";
 import { WRAP } from "./shared";
 
 /*
- * 2. Trusted By: the clients named in our projects and testimonials (no logo files
- * exist yet, so they show as wordmarks), then the platforms we build and advertise on.
+ * 2. Trusted By: client logos, then the platforms we build and advertise on.
  */
 
-const CLIENTS = Array.from(
-  new Set([...PROJECTS.map((p) => p.name), ...testimonials.map((t) => t.company)]),
-);
+// w/hh: the file's pixel size; heights tuned so wide and stacked logos read at a similar size
+const CLIENT_LOGOS = [
+  { name: "Ambition Health Care Pharma", src: "/clients/ambition-health-care-pharma.webp", w: 438, hh: 180, h: "h-12" },
+  { name: "Prakriti", src: "/clients/prakriti.webp", w: 754, hh: 180, h: "h-10" },
+  { name: "Clanford Public School", src: "/clients/clanford-public-school.webp", w: 446, hh: 180, h: "h-14" },
+  { name: "Ayuamrit Wellness", src: "/clients/ayuamrit-wellness.webp", w: 179, hh: 180, h: "h-16" },
+  { name: "Dr. Suman Anand Jha", src: "/clients/dr-suman-anand-jha.webp", w: 229, hh: 180, h: "h-16" },
+  { name: "Ollivo", src: "/clients/ollivo.webp", w: 324, hh: 180, h: "h-14" },
+  { name: "The Biryan", src: "/clients/the-biryan.webp", w: 180, hh: 180, h: "h-16" },
+];
 
 // logos from svglogos.dev (CC0) unless noted; heights tuned so the marks read at a similar size.
 // w/hh: the SVG viewBox size, so the browser reserves the right box before it loads.
@@ -43,12 +47,17 @@ export default function TrustedBy() {
             <div className="marquee flex h-full w-max">
               {[0, 1].map((copy) => (
                 <ul key={copy} className="flex" aria-hidden={copy === 1}>
-                  {CLIENTS.map((name) => (
-                    <li
-                      key={name}
-                      className="flex shrink-0 items-center border-l border-ink/10 px-8 py-6 text-lg font-semibold whitespace-nowrap text-ink lg:py-8 xl:px-10"
-                    >
-                      {name}
+                  {CLIENT_LOGOS.map((logo) => (
+                    <li key={logo.name} className="flex shrink-0 items-center border-l border-ink/10 px-8 py-3 xl:px-10">
+                      <img
+                        src={logo.src}
+                        alt={`${logo.name} logo`}
+                        width={logo.w}
+                        height={logo.hh}
+                        decoding="async"
+                        // full-colour logos drawn for light backgrounds: keep a white plate behind them in dark mode
+                        className={`${logo.h} box-content w-auto max-w-none dark:rounded dark:bg-white dark:p-1.5`}
+                      />
                     </li>
                   ))}
                 </ul>

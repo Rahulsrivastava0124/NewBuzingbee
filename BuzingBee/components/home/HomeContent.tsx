@@ -5,7 +5,6 @@ import { motion } from "framer-motion";
 import { TrendingUp, ArrowUpRight, PlayCircle, BarChart3, Sparkles, MapPin } from "lucide-react";
 import HeroStories from "@/components/HeroStories";
 import RibbonText, { type Ribbon } from "@/components/RibbonText";
-import ScrollRevealText, { type RevealWord } from "@/components/ScrollRevealText";
 import MissionSection from "@/components/MissionSection";
 import TrustedBy, { Platforms } from "@/components/home/TrustedBy";
 import WhatWeDo from "@/components/home/WhatWeDo";
@@ -14,7 +13,6 @@ import PillarSection from "@/components/home/PillarSection";
 import HowItWorks from "@/components/home/HowItWorks";
 import Results from "@/components/home/Results";
 import Industries from "@/components/home/Industries";
-import Testimonials from "@/components/home/Testimonials";
 import PricingPreview from "@/components/home/PricingPreview";
 import HomeFAQ from "@/components/home/HomeFAQ";
 import BookCall from "@/components/home/BookCall";
@@ -27,15 +25,6 @@ import { openAuditPopup } from "@/lib/audit-popup";
 const BTN_HONEY = "btn-honey";
 
 // one honey ribbon waving across the section
-// brand statement that fills in on scroll; two words carry pop-up tags
-const ABOUT_TEXT =
-  "Trends come and go. We plan marketing around your customers and your numbers, so the ads, content and website you pay for keep bringing in business.";
-const ABOUT_TAGS: Record<number, { tag: string; tilt: number }> = {
-  6: { tag: "Professional overthinkers", tilt: -3 },
-  12: { tag: "Nerding out on growth", tilt: 3 },
-};
-const ABOUT_WORDS: RevealWord[] = ABOUT_TEXT.split(" ").map((text, i) => ({ text, ...ABOUT_TAGS[i] }));
-
 const RIBBONS: Ribbon[] = [
   {
     text: "AI AUTOMATION  •  PERFORMANCE MARKETING  •  WEB DEVELOPMENT  •  SEO",
@@ -230,14 +219,6 @@ export default function HomeContent({ caseStudies, blog }: { caseStudies?: React
         <RibbonText className="h-[130px] sm:h-[210px]" ribbons={RIBBONS} />
       </section>
 
-      {/* 5. Brand statement that fills in on scroll */}
-      <section aria-label="Our approach" className="bg-paper">
-        <ScrollRevealText words={ABOUT_WORDS} />
-        <p className="mx-auto max-w-[60ch] px-4 pb-16 text-center text-[17px] leading-relaxed text-slate sm:text-[19px]">
-          Put simply: we find the people most likely to buy from you, and reach them where they already spend time online.
-        </p>
-      </section>
-
       {/* 4. Why BuzingBee */}
       <WhyBuzingBee />
 
@@ -261,8 +242,8 @@ export default function HomeContent({ caseStudies, blog }: { caseStudies?: React
       {/* 11. Industries we serve */}
       <Industries />
 
-      {/* 12. Testimonials */}
-      <Testimonials />
+      {/* 12. Testimonials: components/home/Testimonials.tsx is ready, but lib/data.ts only has
+          sample quotes. Render it here once those are replaced with real client reviews. */}
 
       {/* 13. Pricing / engagement */}
       <PricingPreview />

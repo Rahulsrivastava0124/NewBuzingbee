@@ -1,18 +1,10 @@
-"use client";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { HOME_PROJECTS } from "@/lib/home";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
-import PortfolioCard from "@/components/PortfolioCard";
-import { portfolioItems, portfolioCategories } from "@/lib/data";
-
+// Shows the same named client projects as the homepage. The entries in lib/data.ts
+// portfolioItems are samples, so they stay off the page.
 export default function PortfolioPage() {
-  const [activeCategory, setActiveCategory] = useState("All");
-
-  const filtered =
-    activeCategory === "All"
-      ? portfolioItems
-      : portfolioItems.filter((item) => item.category === activeCategory);
-
   return (
     <>
       {/* Hero */}
@@ -20,52 +12,30 @@ export default function PortfolioPage() {
         <div className="absolute bottom-0 left-20 w-72 h-72 bg-accent/10 rounded-full blur-[120px]" />
         <div className="container-max relative z-10">
           <h1 className="heading-page">
-            Website, App &amp; Marketing <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Portfolio</span>
+            Website &amp; Marketing <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Portfolio</span>
           </h1>
           <p className="mt-4 text-textBody max-w-2xl mx-auto text-base md:text-lg leading-relaxed">
-            A showcase of projects we&apos;re proud of — websites, apps, brands,
-            and digital campaigns that delivered real results.
+            Websites, ad campaigns, SEO and social media work for businesses in different industries.
           </p>
         </div>
       </section>
 
-      {/* Filter + Grid */}
+      {/* Projects */}
       <section className="section-padding pt-4">
         <div className="container-max">
-          {/* Filter tabs */}
-          <div className="flex flex-wrap items-center justify-center gap-3 mb-12">
-            {portfolioCategories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300
-                  ${
-                    activeCategory === cat
-                      ? "bg-accent text-bgPrimary"
-                      : "bg-card border border-border text-textMuted hover:border-borderHover hover:text-textBody"
-                  }`}
-              >
-                {cat}
-              </button>
+          <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {HOME_PROJECTS.map((p) => (
+              <li key={p.name} className="rounded-[14px] border border-border bg-card p-6">
+                <h2 className="font-heading text-lg font-bold text-textHeading">{p.name}</h2>
+                <p className="mt-2 text-[15px] leading-relaxed text-textBody">{p.desc}</p>
+              </li>
             ))}
+          </ul>
+          <div className="mt-12 text-center">
+            <Link href="/case-studies" className="btn-honey">
+              View case studies <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
-
-          {/* Grid */}
-          <motion.div
-            layout
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8"
-          >
-            {filtered.map((item, i) => (
-              <PortfolioCard
-                key={item.id}
-                title={item.title}
-                category={item.category}
-                description={item.description}
-                image={item.image}
-                index={i}
-              />
-            ))}
-          </motion.div>
         </div>
       </section>
     </>

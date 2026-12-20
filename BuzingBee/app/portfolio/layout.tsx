@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Portfolio — Our Work & Case Studies",
   description:
-    "See the projects BuzingBee has delivered: websites, mobile apps, e-commerce stores, brand identities, and digital marketing campaigns.",
+    "See projects by BuzingBee: websites, Google and Meta ads, SEO and social media marketing for schools, clinics, cafes and other businesses.",
   keywords: [
     "portfolio",
     "case studies",
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Portfolio — Our Work & Case Studies",
     description:
-      "Explore BuzingBee case studies, portfolio work, and real project outcomes across design, development, and marketing.",
+      "See projects by BuzingBee: websites, Google and Meta ads, SEO and social media marketing for schools, clinics, cafes and other businesses.",
     url: "/portfolio",
     type: "website",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Portfolio — Our Work & Case Studies",
     description:
-      "Explore BuzingBee case studies, portfolio work, and real project outcomes across design, development, and marketing.",
+      "See projects by BuzingBee: websites, Google and Meta ads, SEO and social media marketing for schools, clinics, cafes and other businesses.",
   },
 };
 
