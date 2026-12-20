@@ -23,6 +23,8 @@ export const SITE_CONFIG = {
     mapQuery: "BuzingBee Digital Marketing Agency, Bank More, Dhanbad",
     // the listing's own Maps link (cid) and pin coordinates, taken from the listing
     mapUrl: "https://maps.google.com/?cid=5810104327596916909",
+    // Google Places ID of the listing, for the reviews section (lib/googleReviews.ts); not a secret
+    placeId: "ChIJuT4it_1swaERrcBfShqjoVA",
     latitude: 23.7869181,
     longitude: 86.4184839,
   },

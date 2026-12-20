@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Star, ExternalLink } from "lucide-react";
 import type { GoogleReviewsData } from "@/lib/googleReviews";
 import { WRAP, SectionIntro, Reveal } from "./shared";
@@ -28,6 +28,30 @@ function Stars({ value, size = "h-5 w-5" }: { value: number; size?: string }) {
           </span>
         );
       })}
+    </span>
+  );
+}
+
+/** Google-hosted profile photo; initials if there is none or it fails to load. */
+function Avatar({ name, photo }: { name: string; photo?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (photo && !failed)
+    return (
+      // a plain <img> keeps Google's photo off the image optimiser
+      <img
+        src={photo}
+        alt=""
+        width={44}
+        height={44}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className="h-11 w-11 shrink-0 rounded-full object-cover"
+      />
+    );
+  return (
+    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#fdb905] font-bold text-[#12141c]">
+      {initials(name)}
     </span>
   );
 }
@@ -112,22 +136,7 @@ export default function GoogleReviews({ data }: { data: GoogleReviewsData }) {
                   className="flex w-[85%] shrink-0 snap-start flex-col rounded-[24px] border border-ink/10 bg-surface p-6 sm:w-[360px]"
                 >
                   <div className="flex items-center gap-3">
-                    {r.authorPhoto ? (
-                      // Google-hosted profile photo; a plain <img> keeps it off the image optimiser
-                      <img
-                        src={r.authorPhoto}
-                        alt=""
-                        width={44}
-                        height={44}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="h-11 w-11 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#fdb905] font-bold text-[#12141c]">
-                        {initials(r.author)}
-                      </span>
-                    )}
+                    <Avatar name={r.author} photo={r.authorPhoto} />
                     <span className="min-w-0 flex-1">
                       {r.authorUrl ? (
                         <a

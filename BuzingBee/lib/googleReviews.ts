@@ -5,8 +5,8 @@ import { SITE_CONFIG } from "@/lib/constants";
  * Google Business Profile reviews, read server-side from the Google Places API (New).
  *
  * Needs GOOGLE_PLACES_API_KEY (a Google Cloud key with "Places API (New)" enabled; keep it
- * server-only, never NEXT_PUBLIC_). GOOGLE_PLACE_ID is optional: without it the listing is found
- * once by name (SITE_CONFIG.googleBusiness.mapQuery). With no key the reviews section is hidden.
+ * server-only, never NEXT_PUBLIC_). The listing is SITE_CONFIG.googleBusiness.placeId (GOOGLE_PLACE_ID
+ * overrides it; with neither it is found by name). With no key the reviews section is hidden.
  *
  * Google returns the overall rating, the total review count and up to 5 reviews ("most relevant").
  * The result is cached for 6 hours, so the API is called a few times a day, not on every visit.
@@ -58,7 +58,7 @@ async function findPlaceId(key: string): Promise<string> {
 async function load(): Promise<GoogleReviewsData> {
   // read here, not passed in: cache arguments become part of the stored cache key
   const key = process.env.GOOGLE_PLACES_API_KEY!;
-  const placeId = process.env.GOOGLE_PLACE_ID || (await findPlaceId(key));
+  const placeId = process.env.GOOGLE_PLACE_ID || SITE_CONFIG.googleBusiness.placeId || (await findPlaceId(key));
   const res = await fetch(`${API}/places/${encodeURIComponent(placeId)}?languageCode=en`, {
     headers: {
       "X-Goog-Api-Key": key,
