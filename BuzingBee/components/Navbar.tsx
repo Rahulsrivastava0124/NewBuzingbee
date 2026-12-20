@@ -219,11 +219,12 @@ export default function Navbar() {
           onClick={(e) => {
             if (e.target === e.currentTarget) setEnquiryOpen(false);
           }}
-          className="fixed inset-0 z-[100] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100] bg-black/45 backdrop-blur-sm flex overflow-y-auto overscroll-contain p-4"
         >
           {/* Two panels from md up: the offer on the left (lavender, light in both themes),
-              the form on the right. Phones get the offer's heading only, then the form; the card
-              scrolls inside the screen when it is taller than it. */}
+              the form on the right. Phones get the offer's heading only, then the form. The
+              backdrop scrolls when the card is taller than the screen, not the card itself:
+              a scrolling card would clip the form's dropdowns. */}
           <motion.div
             role="dialog"
             aria-modal="true"
@@ -232,7 +233,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="relative grid max-h-[calc(100dvh-2rem)] w-full max-w-[820px] overflow-y-auto rounded-[24px] border border-border bg-card shadow-2xl md:grid-cols-[0.9fr_1.1fr]"
+            className="relative m-auto grid w-full max-w-[860px] rounded-[24px] border border-border bg-card shadow-2xl md:grid-cols-[0.9fr_1.1fr]"
           >
             <button
               type="button"
@@ -243,7 +244,7 @@ export default function Navbar() {
               <X className="h-4 w-4" />
             </button>
 
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#f3eeff] via-[#f7f3ff] to-[#fdfbff] px-6 pb-6 pt-6 text-[#12141c] md:rounded-r-[96px] md:px-7 md:pb-6 md:pt-7">
+            <div className="relative overflow-hidden rounded-t-[23px] bg-gradient-to-br from-[#f3eeff] via-[#f7f3ff] to-[#fdfbff] px-6 pb-6 pt-6 text-[#12141c] md:rounded-l-[23px] md:rounded-r-[96px] md:px-7 md:pb-6 md:pt-7">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#6d3df2]/10 px-3 py-1 text-[13px] font-semibold text-[#5b2fd6]">
                 <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
                 Free Business Audit
@@ -272,7 +273,8 @@ export default function Navbar() {
               </ul>
             </div>
 
-            <div className="px-6 pb-6 pt-2 md:self-center md:px-7 md:py-8">
+            {/* from md up the form fills the panel's height: taller fields, rows spread out */}
+            <div className="flex flex-col justify-center px-6 pb-6 pt-2 md:px-7 md:py-8 md:[&_[role=combobox]]:py-3.5 md:[&_form]:mt-6 md:[&_form]:flex-1 md:[&_form]:content-between md:[&_input]:py-3.5">
               <AuditEnquiryForm
                 enquiry={enquiry}
                 id="audit-popup"

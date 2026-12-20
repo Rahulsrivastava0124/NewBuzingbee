@@ -171,7 +171,7 @@ export function useAuditEnquiry(source: string, note?: string) {
 export type AuditEnquiry = ReturnType<typeof useAuditEnquiry>;
 
 const FIELD =
-  "w-full rounded-xl border border-border bg-bgPrimary py-2.5 pl-11 pr-4 text-sm text-textHeading placeholder:text-textMuted outline-none transition-colors focus:border-accent";
+  "w-full rounded-xl border border-border bg-bgPrimary py-2.5 pl-11 pr-3 text-sm text-textHeading placeholder:text-textMuted outline-none transition-colors focus:border-accent";
 
 // a field's leading icon, drawn over the input's left padding
 function FieldIcon({ icon: Icon }: { icon: LucideIcon | typeof FaWhatsapp }) {
@@ -202,6 +202,7 @@ function OptionSelect({
   placeholder,
   label,
   icon,
+  alignRight,
 }: {
   id: string;
   value: string;
@@ -210,6 +211,8 @@ function OptionSelect({
   placeholder: string;
   label: string;
   icon: LucideIcon;
+  // right-hand column: the list is wider than the field, so it grows to the left
+  alignRight?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -312,7 +315,7 @@ function OptionSelect({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: up ? 6 : -6, scale: 0.98 }}
             transition={{ duration: 0.15 }}
-            className={`absolute left-0 right-0 z-30 max-h-64 overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-[0_18px_40px_rgba(18,20,28,0.16)] sm:min-w-[260px] ${
+            className={`absolute left-0 right-0 ${alignRight ? "sm:left-auto" : "sm:right-auto"} z-30 max-h-64 overflow-y-auto [scrollbar-width:thin] rounded-xl border border-border bg-card p-1.5 shadow-[0_18px_40px_rgba(18,20,28,0.16)] sm:min-w-[max(100%,260px)] ${
               up ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top"
             }`}
           >
@@ -423,6 +426,7 @@ export default function AuditEnquiryForm({
           placeholder="Your Budget *"
           label="Your budget"
           icon={Wallet}
+          alignRight
         />
         {/* no free-text box here (only the contact page has one); `message` still carries
             the service the visitor came from and, in the booking section, the requested time */}
