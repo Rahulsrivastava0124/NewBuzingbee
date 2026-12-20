@@ -5,7 +5,6 @@ import {
   Briefcase,
   Building2,
   Code2,
-  Gauge,
   GraduationCap,
   HeartPulse,
   Layers,
@@ -27,7 +26,6 @@ import {
   Workflow,
   Cpu,
   Users,
-  HelpCircle,
 } from "lucide-react";
 import { FaShopify, FaWhatsapp, FaGoogle, FaMeta } from "react-icons/fa6";
 import { FcGoogle } from "react-icons/fc";
@@ -70,6 +68,9 @@ export type Pillar = {
   ctaHref: string;
   accent: string;
   icon: Icon;
+  /** illustration beside the intro (public/assets/home, 1448 × 1086) */
+  image: string;
+  imageAlt: string;
   items: PillarItem[];
 };
 
@@ -81,10 +82,12 @@ export const PILLARS: Pillar[] = [
     title: "AI Automation for Everyday Business Work",
     lead:
       "We set up AI automation for businesses across India: chatbots that reply to enquiries, WhatsApp follow-ups, and workflows that move data between your tools, so your team spends less time on repetitive tasks.",
-    cta: "Explore AI Automation Services",
+    cta: "Explore AI Automation",
     ctaHref: "/services/ai-automation",
     accent: "#4f46e5",
     icon: Bot,
+    image: "/assets/home/pillar-ai-automation.webp",
+    imageAlt: "AI chatbot, WhatsApp automation and CRM workflow handling customer enquiries automatically",
     items: [
       {
         title: "AI Agents & Virtual Assistants",
@@ -119,10 +122,12 @@ export const PILLARS: Pillar[] = [
     title: "Websites That Load Fast and Bring in Enquiries",
     lead:
       "For most customers, your website is the first place they check you out. As a website development company in India, we build sites that are quick, work well on phones, are set up for SEO and make it easy to contact you.",
-    cta: "Start Your Website Project",
+    cta: "Start Your Website",
     ctaHref: "/contact",
     accent: "#95bf47",
     icon: ShoppingBag,
+    image: "/assets/home/pillar-website-ecommerce.webp",
+    imageAlt: "Fast business website and online store on laptop and phone, with a new order notification",
     items: [
       {
         title: "Custom Website Development",
@@ -148,12 +153,6 @@ export const PILLARS: Pillar[] = [
         icon: PenTool,
         color: "#e0349a",
       },
-      {
-        title: "Website Performance Optimization",
-        desc: "Faster pages, lighter images and technical fixes that help both Google rankings and visitors.",
-        icon: Gauge,
-        color: "#6d3df2",
-      },
     ],
   },
   {
@@ -163,10 +162,12 @@ export const PILLARS: Pillar[] = [
     title: "Digital Marketing Services in India",
     lead:
       "We help businesses get found on Google, run ads that bring enquiries and keep their social media active. Every campaign is tracked, so you can see what each rupee brings back.",
-    cta: "Get Your Customized Marketing Strategy",
+    cta: "Get a Marketing Plan",
     ctaHref: "/contact",
     accent: "#6d3df2",
     icon: Megaphone,
+    image: "/assets/home/pillar-digital-marketing.webp",
+    imageAlt: "SEO, Google and Meta ads and social media bringing more leads, shown on search, phone and analytics",
     items: [
       {
         title: "Search Engine Optimization (SEO)",
@@ -175,10 +176,16 @@ export const PILLARS: Pillar[] = [
         color: "#4285f4",
       },
       {
-        title: "Performance Marketing",
-        desc: "Paid campaigns planned around cost per lead and cost per sale, adjusted every week from the numbers.",
-        icon: LineChart,
-        color: "#e0349a",
+        title: "Local SEO & Google Business Profile",
+        desc: "A complete Google Business Profile and local SEO so you show up in “near me” searches and on Google Maps.",
+        icon: MapPin,
+        color: "#ea4335",
+      },
+      {
+        title: "AI Search Optimization (GEO & AEO)",
+        desc: "Clear answers and business details set up so ChatGPT, Gemini and Google's AI Overviews can find, quote and mention you.",
+        icon: Sparkles,
+        color: "#9b3ff0",
       },
       {
         title: "Google Ads Management",
@@ -193,34 +200,16 @@ export const PILLARS: Pillar[] = [
         color: "#0866ff",
       },
       {
+        title: "Performance Marketing & Lead Generation",
+        desc: "Ads, landing pages and tracking planned around cost per lead, adjusted every week from the numbers.",
+        icon: LineChart,
+        color: "#e0349a",
+      },
+      {
         title: "Social Media Marketing",
         desc: "Regular posts, reels and page management that keep your brand in front of customers.",
         icon: Users,
         color: "#f97316",
-      },
-      {
-        title: "Lead Generation Services",
-        desc: "Ads, landing pages and tracking set up to bring enquiries from people likely to buy, with follow-up built in.",
-        icon: BarChart3,
-        color: "#fdb905",
-      },
-      {
-        title: "Generative Engine Optimization (GEO)",
-        desc: "Content and business details set up so AI tools like ChatGPT and Gemini can find and mention your business.",
-        icon: Sparkles,
-        color: "#9b3ff0",
-      },
-      {
-        title: "Answer Engine Optimization (AEO)",
-        desc: "Clear answers to the questions customers ask, written so search engines and assistants can quote them.",
-        icon: HelpCircle,
-        color: "#0ea5e9",
-      },
-      {
-        title: "Local SEO & Google Business Profile",
-        desc: "A complete Google Business Profile and local SEO so you show up in “near me” searches and on Google Maps.",
-        icon: MapPin,
-        color: "#ea4335",
       },
       {
         title: "Branding & Creative Design",
@@ -408,16 +397,6 @@ export const HOME_PACKAGES: { title: string; desc: string; icon: Icon }[] = [
   { title: "AI & Automation Packages", icon: Bot, desc: "Chatbots, WhatsApp automation and workflows, priced by what we automate." },
 ];
 
-/* Free growth audit: what the consultation covers */
-export const AUDIT_POINTS = [
-  "Website & Digital Presence Analysis",
-  "SEO & Search Visibility Opportunities",
-  "Competitor & Market Analysis",
-  "Advertising & Lead Generation Opportunities",
-  "Social Media & Brand Positioning",
-  "AI & Business Automation Opportunities",
-];
-
 export const HOME_FAQS: { q: string; a: string }[] = [
   { q: "What is BuzingBee?", a: "BuzingBee is a digital marketing and AI solutions agency in India offering SEO, performance marketing, Google Ads, Meta Ads, social media marketing, website development, branding and business automation services." },
   { q: "How much does digital marketing cost in India?", a: "Digital marketing costs vary depending on the selected services, industry competition, campaign objectives and advertising budget. BuzingBee provides customized proposals based on your business requirements." },
@@ -425,4 +404,20 @@ export const HOME_FAQS: { q: string; a: string }[] = [
   { q: "Can BuzingBee help my business appear in ChatGPT and Google AI Overviews?", a: "We work on AEO and GEO: clear content, structured business information and mentions on trusted sites, which make it easier for AI tools to find and mention you. No agency can guarantee a place in a specific AI answer." },
   { q: "Which industries does BuzingBee work with?", a: "Our focus industries include real estate, healthcare, restaurants and hospitality, education, and e-commerce businesses." },
   { q: "How do I get started with BuzingBee?", a: "You can request a free growth consultation through our website. Our team will understand your requirements and recommend a customized digital strategy." },
+];
+
+/* Portfolio strip on the home page: live websites we built, with a home page screenshot each
+   (public/assets/work, 720 × 900). `detail` is the line under the name: what we built and where. */
+export type WorkSite = { name: string; detail: string; url: string; image: string };
+
+export const WORK_SITES: WorkSite[] = [
+  { name: "Godrej Green Vistas", detail: "Project website · Real estate", url: "https://godrej-green.com/", image: "/assets/work/godrej-green-vistas.webp" },
+  { name: "Emami Aastha", detail: "Project website · Kolkata", url: "https://kolkataprojects.com/Emami_Aastha/index.html", image: "/assets/work/emami-aastha.webp" },
+  { name: "DTC Skyler", detail: "Project website · Kolkata", url: "https://kolkataprojects.com/DTC%20Skyler/index.html", image: "/assets/work/dtc-skyler.webp" },
+  { name: "Sugam Morya", detail: "Project website · Kolkata", url: "https://kolkataprojects.com/Sugam_morya/index.html", image: "/assets/work/sugam-morya.webp" },
+  { name: "Aadvika View Township", detail: "Project website · Howrah", url: "https://aadvika.home-point.in/", image: "/assets/work/aadvika-view-township.webp" },
+  { name: "Godrej Blue", detail: "Landing page · New Alipore, Kolkata", url: "https://godrej-blue.com/L2/index.html", image: "/assets/work/godrej-blue.webp" },
+  { name: "Orchid", detail: "Online store · Lifestyle", url: "https://orchid.lifestyle/", image: "/assets/work/orchid-lifestyle.webp" },
+  { name: "Prakriti", detail: "Online store · Jewellery", url: "https://prakriti.one/", image: "/assets/work/prakriti.webp" },
+  { name: "Triconnix", detail: "Business website · Digital marketing", url: "https://triconnix.com/", image: "/assets/work/triconnix.webp" },
 ];

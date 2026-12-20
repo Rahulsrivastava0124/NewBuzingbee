@@ -11,6 +11,10 @@ import {
   Phone,
   ArrowUpRight,
   ChevronDown,
+  Sparkles,
+  Zap,
+  BarChart3,
+  Clock,
 } from "lucide-react";
 import { NAV_LINKS, SITE_CONFIG } from "@/lib/constants";
 import { AUDIT_POPUP_EVENT, openAuditPopup } from "@/lib/audit-popup";
@@ -24,6 +28,21 @@ import OfferBar from "@/components/OfferBar";
 const SECTION_IDS = ["about", "work"];
 
 const THANKS_CLOSE_MS = 6000;
+
+// what the free audit gives, under the popup's illustration
+const AUDIT_PERKS = [
+  { icon: Zap, label: "Growth Plan", color: "#f5a400" },
+  { icon: BarChart3, label: "Actionable Insights", color: "#6d3df2" },
+  { icon: Clock, label: "Quick Response", color: "#6d3df2" },
+];
+
+// The enquiry popup also opens on its own once per browser session, when the visitor has
+// scrolled AUTO_POPUP_SCROLL of the way down a page (not on pages that already have a form).
+// Only that automatic opening (or a sent enquiry) uses up the one time: opening it from a
+// button does not, so it still comes up once while the visitor scrolls.
+const AUTO_POPUP_SCROLL = 0.4;
+const AUTO_POPUP_SEEN = "bb-enquiry-popup-auto-shown";
+const NO_AUTO_POPUP_PATHS = ["/contact"];
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -125,13 +144,50 @@ export default function Navbar() {
     return () => window.removeEventListener(AUDIT_POPUP_EVENT, open);
   }, [prepare]);
 
+  const verificationOpen = useRef(false);
+  verificationOpen.current = enquiry.verification !== null;
+
+  // open on its own once per session, at AUTO_POPUP_SCROLL of the page
+  useEffect(() => {
+    if (NO_AUTO_POPUP_PATHS.includes(currentPath)) return;
+    const seen = () => {
+      try {
+        return Boolean(sessionStorage.getItem(AUTO_POPUP_SEEN));
+      } catch {
+        return true; // storage blocked: skip rather than risk showing it on every page
+      }
+    };
+    if (seen()) return;
+    const onScroll = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollable <= 0 || window.scrollY / scrollable < AUTO_POPUP_SCROLL) return;
+      window.removeEventListener("scroll", onScroll);
+      if (seen()) return; // an enquiry was sent since this page loaded
+      try {
+        sessionStorage.setItem(AUTO_POPUP_SEEN, "1");
+      } catch {}
+      prepare();
+      setMobileOpen(false);
+      setEnquiryOpen(true);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [currentPath, prepare]);
+
   useEffect(() => {
     if (!enquiryOpen) return;
+
+    // Escape closes it, except during the WhatsApp OTP step (its own dialog sits on top)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !verificationOpen.current) setEnquiryOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     return () => {
+      document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
     };
   }, [enquiryOpen]);
@@ -139,6 +195,10 @@ export default function Navbar() {
   // thank-you screen closes the popup on its own
   useEffect(() => {
     if (thanksName === null) return;
+    // enquiry sent: don't bring the popup up on its own any more this session
+    try {
+      sessionStorage.setItem(AUTO_POPUP_SEEN, "1");
+    } catch {}
     const timer = setTimeout(() => setEnquiryOpen(false), THANKS_CLOSE_MS);
     return () => clearTimeout(timer);
   }, [thanksName]);
@@ -155,49 +215,87 @@ export default function Navbar() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          // a click on the dimmed backdrop (not inside the card) closes it
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEnquiryOpen(false);
+          }}
           className="fixed inset-0 z-[100] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
         >
+          {/* Two panels from md up: the offer on the left (lavender, light in both themes),
+              the form on the right. Phones get the offer's heading only, then the form; the card
+              scrolls inside the screen when it is taller than it. */}
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="audit-popup-title"
             initial={{ opacity: 0, y: 20, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="relative w-full max-w-xl rounded-2xl border border-border bg-card p-6 md:p-7 shadow-2xl"
+            className="relative grid max-h-[calc(100dvh-2rem)] w-full max-w-[820px] overflow-y-auto rounded-[24px] border border-border bg-card shadow-2xl md:grid-cols-[0.9fr_1.1fr]"
           >
             <button
               type="button"
               onClick={() => setEnquiryOpen(false)}
               aria-label="Close enquiry form"
-              className="absolute top-3 right-3 inline-flex w-9 h-9 items-center justify-center rounded-full border border-border text-textMuted hover:text-accent hover:border-accent transition-colors"
+              className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-textMuted shadow-sm transition-colors hover:border-accent hover:text-accent"
             >
-              <X className="w-5 h-5" />
+              <X className="h-4 w-4" />
             </button>
 
-            <AuditEnquiryForm
-              enquiry={enquiry}
-              id="audit-popup"
-              header={
-                <>
-                  <h3 className="text-2xl font-bold text-textHeading font-heading pr-8">
-                    Get Your Free Audit
-                  </h3>
-                  <p className="mt-1 text-sm text-textMuted">
-                    Share your details and we&apos;ll send you a short plan for growing your business.
-                  </p>
-                </>
-              }
-              afterThanks={
-                // drains over THANKS_CLOSE_MS, then the popup closes
-                <div className="mt-6 h-1 w-full overflow-hidden rounded-full bg-border">
-                  <motion.div
-                    initial={{ width: "100%" }}
-                    animate={{ width: "0%" }}
-                    transition={{ duration: THANKS_CLOSE_MS / 1000, ease: "linear" }}
-                    className="h-full bg-accent"
-                  />
-                </div>
-              }
-            />
+            <div className="relative overflow-hidden bg-gradient-to-br from-[#f3eeff] via-[#f7f3ff] to-[#fdfbff] px-6 pb-6 pt-6 text-[#12141c] md:rounded-r-[96px] md:px-7 md:pb-6 md:pt-7">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#6d3df2]/10 px-3 py-1 text-[13px] font-semibold text-[#5b2fd6]">
+                <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+                Free Business Audit
+              </span>
+              <h2 id="audit-popup-title" className="mt-4 pr-10 text-[22px] font-bold leading-tight md:pr-0 md:text-[24px]">
+                Get Your Free Audit
+              </h2>
+              <span aria-hidden="true" className="mt-2.5 block h-1 w-16 rounded-full bg-[#fdb905]" />
+              <p className="mt-3 max-w-[34ch] text-[14px] leading-relaxed text-[#4a4d5a]">
+                Share a few details and we&apos;ll send you a custom growth plan for your business.
+              </p>
+              <img
+                src="/assets/home/audit-popup.webp"
+                alt=""
+                width={1000}
+                height={580}
+                className="mt-4 hidden w-full max-w-[280px] md:block"
+              />
+              <ul className="mt-4 hidden grid-cols-3 divide-x divide-[#6d3df2]/20 text-center md:grid">
+                {AUDIT_PERKS.map(({ icon: Icon, label, color }) => (
+                  <li key={label} className="flex flex-col items-center gap-1.5 px-2">
+                    <Icon aria-hidden="true" className="h-5 w-5" style={{ color }} />
+                    <span className="text-[12px] font-semibold leading-tight">{label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="px-6 pb-6 pt-2 md:self-center md:px-7 md:py-8">
+              <AuditEnquiryForm
+                enquiry={enquiry}
+                id="audit-popup"
+                header={
+                  // desktop only: on phones the offer's heading sits right above the form already
+                  <div className="hidden md:block">
+                    <h3 className="pr-10 text-[21px] font-bold text-textHeading">Tell Us About Your Business</h3>
+                    <span aria-hidden="true" className="mt-2.5 block h-1 w-14 rounded-full bg-[#fdb905]" />
+                  </div>
+                }
+                afterThanks={
+                  // drains over THANKS_CLOSE_MS, then the popup closes
+                  <div className="mt-6 h-1 w-full overflow-hidden rounded-full bg-border">
+                    <motion.div
+                      initial={{ width: "100%" }}
+                      animate={{ width: "0%" }}
+                      transition={{ duration: THANKS_CLOSE_MS / 1000, ease: "linear" }}
+                      className="h-full bg-accent"
+                    />
+                  </div>
+                }
+              />
+            </div>
           </motion.div>
         </motion.div>
       )}
@@ -242,7 +340,7 @@ export default function Navbar() {
             </Link>
 
             {/* Desktop nav */}
-            <div className="hidden xl:flex flex-1 items-center justify-center gap-10 2xl:gap-14 min-w-0">
+            <div className="hidden xl:flex flex-1 items-center justify-center gap-7 2xl:gap-9 min-w-0">
               {NAV_LINKS.map((link) => {
                 const active = isActiveLink(link.href);
                 const linkClass = `relative inline-flex items-center gap-1.5 py-2 text-[16px] transition-colors duration-300 ${

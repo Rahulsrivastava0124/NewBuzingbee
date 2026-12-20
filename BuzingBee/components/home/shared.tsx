@@ -6,7 +6,7 @@ import { motion, useReducedMotion, type Variants } from "framer-motion";
 /* Shared layout tokens and motion helpers for the homepage sections. */
 
 export const WRAP = "max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12";
-export const H2 = "text-[32px] sm:text-[40px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink";
+export const H2 = "text-[24px] sm:text-[28px] lg:text-[30px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink";
 export const LEAD = "text-[17px] leading-relaxed text-slate";
 
 /** Small uppercase label with honey bars, used above every section heading. */

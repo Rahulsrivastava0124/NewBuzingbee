@@ -40,7 +40,7 @@ export default function Results() {
   }, []);
 
   return (
-    <section aria-labelledby="results-heading" className="bg-[#12141c] py-20 text-white lg:py-28">
+    <section aria-labelledby="results-heading" className="bg-[#12141c] py-16 text-white lg:py-20">
       <div className={WRAP}>
         <div className="[&_h2]:!text-white [&_p]:!text-white/70 [&_p:first-child]:!text-white">
           <SectionIntro
@@ -51,7 +51,7 @@ export default function Results() {
           />
         </div>
 
-        <dl ref={statsRef} className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-white/10 lg:grid-cols-4">
+        <dl ref={statsRef} className="mt-10 grid grid-cols-2 lg:mt-12 gap-px overflow-hidden rounded-3xl bg-white/10 lg:grid-cols-4">
           {stats.map((s) => (
             <div key={s.label} className="bg-[#12141c] px-6 py-10 text-center">
               <dd className="text-[44px] font-bold leading-none tracking-[-0.03em] text-[#fdb905] sm:text-[56px]">

@@ -4,9 +4,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { TrendingUp, ArrowUpRight, PlayCircle, BarChart3, Sparkles, MapPin } from "lucide-react";
 import HeroStories from "@/components/HeroStories";
-import RibbonText, { type Ribbon } from "@/components/RibbonText";
 import MissionSection from "@/components/MissionSection";
 import TrustedBy, { Platforms } from "@/components/home/TrustedBy";
+import HomePortfolio from "./HomePortfolio";
 import WhatWeDo from "@/components/home/WhatWeDo";
 import WhyBuzingBee from "@/components/home/WhyBuzingBee";
 import PillarSection from "@/components/home/PillarSection";
@@ -23,21 +23,6 @@ import { RollingText } from "@/components/animate-ui/primitives/texts/rolling";
 import { openAuditPopup } from "@/lib/audit-popup";
 
 const BTN_HONEY = "btn-honey";
-
-// one honey ribbon waving across the section
-const RIBBONS: Ribbon[] = [
-  {
-    text: "AI AUTOMATION  •  PERFORMANCE MARKETING  •  WEB DEVELOPMENT  •  SEO",
-    bg: "#fdb905",
-    fg: "#141414",
-    y: 0.5,
-    amplitude: 36,
-    frequency: 1.1,
-    width: 84,
-    speed: 80,
-    direction: "left",
-  },
-];
 
 // services cycled in the hero line ("Grow with <service>")
 const HERO_SERVICES = [
@@ -222,11 +207,6 @@ export default function HomeContent({
       {/* platforms we build and grow on, as a marquee row */}
       <Platforms />
 
-      {/* services on a waving ribbon */}
-      <section aria-label="What we offer" className="bg-paper">
-        <RibbonText className="h-[130px] sm:h-[210px]" ribbons={RIBBONS} />
-      </section>
-
       {/* 4. Why BuzingBee */}
       <WhyBuzingBee />
 
@@ -238,14 +218,17 @@ export default function HomeContent({
         <PillarSection key={pillar.id} pillar={pillar} reverse={i % 2 === 1} />
       ))}
 
+      {/* Portfolio: live websites we built */}
+      <HomePortfolio />
+
+      {/* Case studies (from the admin panel; hidden while there are none) */}
+      {caseStudies}
+
       {/* 9. How it works */}
       <HowItWorks />
 
       {/* 10. Results & impact */}
       <Results />
-
-      {/* Latest case studies (from the admin panel) */}
-      {caseStudies}
 
       {/* 11. Industries we serve */}
       <Industries />

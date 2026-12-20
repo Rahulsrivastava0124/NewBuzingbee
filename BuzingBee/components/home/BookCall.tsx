@@ -2,10 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Globe, Mail, Phone } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock, Globe, Mail, Phone } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 import { SITE_CONFIG } from "@/lib/constants";
-import { AUDIT_POINTS } from "@/lib/home";
 import AuditEnquiryForm, { useAuditEnquiry } from "@/components/AuditEnquiryForm";
 import { WRAP, Reveal, SectionIntro } from "./shared";
 
@@ -70,56 +69,7 @@ function slotsFor(day: Day, now: { today: Day; minute: number }) {
 }
 
 type Step = "date" | "time" | "details";
-const STEPS: { id: Step; label: string }[] = [
-  { id: "date", label: "Date" },
-  { id: "time", label: "Time" },
-  { id: "details", label: "Your details" },
-];
-
-// progress across the three steps; finished steps can be clicked to go back
-function Steps({ step, onGo }: { step: Step; onGo: (s: Step) => void }) {
-  const at = STEPS.findIndex((s) => s.id === step);
-  return (
-    <ol className="flex items-center justify-center gap-2 sm:gap-3">
-      {STEPS.map((s, i) => {
-        const done = i < at;
-        const current = i === at;
-        return (
-          <li key={s.id} className="flex items-center gap-2 sm:gap-3">
-            {i > 0 && (
-              <span aria-hidden="true" className="h-px w-6 bg-ink/15 sm:w-12">
-                <motion.span
-                  className="block h-full origin-left bg-[#fdb905]"
-                  initial={false}
-                  animate={{ scaleX: i <= at ? 1 : 0 }}
-                  transition={{ duration: 0.35 }}
-                />
-              </span>
-            )}
-            <button
-              type="button"
-              disabled={!done}
-              onClick={() => onGo(s.id)}
-              aria-current={current ? "step" : undefined}
-              className="flex items-center gap-2 text-[14px] font-semibold disabled:cursor-default"
-            >
-              <span
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-[13px] transition-colors ${
-                  current ? "bg-ink text-paper" : done ? "bg-[#fdb905] text-[#12141c]" : "bg-ink/5 text-slate"
-                }`}
-              >
-                {done ? <Check aria-hidden="true" className="h-4 w-4" /> : i + 1}
-              </span>
-              <span className={`${current ? "text-ink" : "text-slate"} ${current ? "" : "hidden sm:inline"}`}>{s.label}</span>
-            </button>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-// round back arrow at the left end of the steps row
+// round back arrow beside the time and details headings
 function BackButton({ onClick, label }: { onClick: () => void; label: string }) {
   return (
     <button
@@ -291,7 +241,7 @@ export default function BookCall() {
   ];
 
   return (
-    <section id="book-call" aria-labelledby="book-call-heading" className="scroll-mt-20 bg-paper py-20 lg:py-28">
+    <section id="book-call" aria-labelledby="book-call-heading" className="scroll-mt-20 bg-paper py-16 lg:py-20">
       <div className={WRAP}>
         <SectionIntro
           id="book-call-heading"
@@ -302,7 +252,7 @@ export default function BookCall() {
 
         <Reveal
           delay={0.1}
-          className="mx-auto mt-10 grid max-w-[1060px] rounded-[28px] border border-ink/10 bg-surface shadow-[0_20px_50px_rgba(31,27,18,0.05)] lg:grid-cols-[380px_1fr]"
+          className="mx-auto mt-10 grid max-w-[1060px] lg:mt-12 rounded-[28px] border border-ink/10 bg-surface shadow-[0_20px_50px_rgba(31,27,18,0.05)] lg:grid-cols-[380px_1fr]"
         >
           {/* left: the event, and the chosen time once picked */}
           <aside className="rounded-t-[28px] border-b border-ink/10 bg-comb/60 p-6 sm:p-8 lg:rounded-l-[28px] lg:rounded-tr-none lg:border-b-0 lg:border-r">
@@ -317,10 +267,6 @@ export default function BookCall() {
                 <Clock aria-hidden="true" className="h-5 w-5 shrink-0" />
                 {CALL_MINUTES} min
               </li>
-              <li className="flex items-start gap-3">
-                <FaWhatsapp aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
-                Call on WhatsApp or phone; we confirm the time with you first
-              </li>
               {day !== null && step !== "date" && (
                 <li className="flex items-start gap-3 text-ink">
                   <CalendarDays aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
@@ -334,18 +280,7 @@ export default function BookCall() {
               </li>
             </ul>
 
-            <p className="mt-6 border-t border-ink/10 pt-6 text-[14px] font-semibold uppercase tracking-[0.06em] text-ink">
-              What we&apos;ll explore
-            </p>
-            <ul className="mt-3 space-y-2 text-[15px] text-slate">
-              {AUDIT_POINTS.map((point) => (
-                <li key={point} className="flex items-start gap-2.5">
-                  <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#c79100]" />
-                  {point}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 text-[14px] font-semibold text-ink">Free, with no obligation to sign up.</p>
+            <p className="mt-6 border-t border-ink/10 pt-6 text-[14px] font-semibold text-ink">Free, with no obligation to sign up.</p>
 
             <ul className="mt-6 flex flex-wrap gap-2 border-t border-ink/10 pt-6">
               {contacts.map(({ icon: Icon, label, href, external }) => (
@@ -364,20 +299,12 @@ export default function BookCall() {
           </aside>
 
           {/* right: one step at a time: date, then time, then details */}
-          <div ref={panelRef} className="min-w-0 scroll-mt-28 p-6 sm:p-8">
-            {/* back arrow left, steps centred; the side columns keep them from overlapping */}
-            <div className="grid grid-cols-[40px_1fr_40px] items-center gap-2">
-              <div>
-                {step === "time" && <BackButton onClick={() => setStep("date")} label="Back to date" />}
-                {step === "details" && <BackButton onClick={() => setStep("time")} label="Back to time" />}
-              </div>
-              <Steps step={step} onGo={setStep} />
-            </div>
+          <div ref={panelRef} className="min-w-0 scroll-mt-28 p-6 lg:p-5">
             <AnimatePresence mode="wait" initial={false}>
               {step === "date" && (
-                <motion.div key="date" {...fade} className="mx-auto mt-8 w-full max-w-[420px]">
+                <motion.div key="date" {...fade} className="mx-auto w-full max-w-[420px]">
                   <h3 className="text-center text-[22px] font-semibold text-ink">Select a date</h3>
-                  <div className="mt-6">
+                  <div className="mt-4">
               <div className="flex items-center justify-center gap-6">
                 <button
                   type="button"
@@ -402,9 +329,9 @@ export default function BookCall() {
                 </button>
               </div>
 
-              <div className="mt-5 grid grid-cols-7 gap-x-1.5 gap-y-2.5 text-center sm:gap-x-2.5 sm:gap-y-3">
+              <div className="mt-3 grid grid-cols-7 gap-x-1.5 gap-y-2.5 text-center sm:gap-x-2.5 sm:gap-y-3 lg:gap-x-1 lg:gap-y-1.5">
                 {WEEKDAYS.map((w) => (
-                  <span key={w} className="pb-2 text-[12px] font-semibold uppercase tracking-wide text-slate">
+                  <span key={w} className="pb-2 text-[12px] lg:pb-1 font-semibold uppercase tracking-wide text-slate">
                     {w}
                   </span>
                 ))}
@@ -443,7 +370,7 @@ export default function BookCall() {
                 })}
               </div>
 
-              <p className="mt-6 flex items-center gap-2 text-[14px] text-slate">
+              <p className="mt-6 flex items-center gap-2 text-[14px] text-slate lg:mt-4">
                 <Globe aria-hidden="true" className="h-4 w-4" />
                 India Standard Time (IST)
               </p>
@@ -452,8 +379,12 @@ export default function BookCall() {
               )}
 
               {step === "time" && day !== null && (
-                <motion.div key="time" {...fade} className="mx-auto mt-8 w-full max-w-[600px]">
-                  <h3 className="text-[22px] font-semibold text-ink">Select a time</h3>
+                <motion.div key="time" {...fade} className="mx-auto w-full max-w-[600px]">
+                  {/* back arrow inline with the heading */}
+                  <div className="flex items-center gap-3">
+                    <BackButton onClick={() => setStep("date")} label="Back to date" />
+                    <h3 className="text-[22px] font-semibold text-ink">Select a time</h3>
+                  </div>
                   <TimeSlider
                     slots={slots}
                     selected={slot}
@@ -467,15 +398,18 @@ export default function BookCall() {
               )}
 
               {step === "details" && (
-                <motion.div key="details" {...fade} className="mx-auto mt-8 w-full max-w-[600px]">
+                <motion.div key="details" {...fade} className="mx-auto w-full max-w-[600px]">
                   <AuditEnquiryForm
                     enquiry={enquiry}
                     id="book-call"
                     submitLabel="Request this time"
                     header={
                       <>
-                        <h3 className="text-[22px] font-semibold text-ink">Enter your details</h3>
-                        <p className="mt-1 text-[15px] text-slate">
+                        <div className="flex items-center gap-3">
+                          <BackButton onClick={() => setStep("time")} label="Back to time" />
+                          <h3 className="text-[22px] font-semibold text-ink">Enter your details</h3>
+                        </div>
+                        <p className="mt-2 text-[15px] text-slate">
                           We&apos;ll confirm your call on WhatsApp or email.
                         </p>
                       </>

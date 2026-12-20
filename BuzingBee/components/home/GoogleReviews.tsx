@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Star, ExternalLink } from "lucide-react";
-import type { GoogleReviewsData } from "@/lib/googleReviews";
+import { useState } from "react";
+import { Star, ExternalLink } from "lucide-react";
+import type { GoogleReview, GoogleReviewsData } from "@/lib/googleReviews";
 import { WRAP, SectionIntro, Reveal } from "./shared";
 
 const initials = (name: string) =>
@@ -65,21 +65,57 @@ const GoogleG = () => (
   </svg>
 );
 
+// `repeat`: a filler copy in a short list, kept away from screen readers and the keyboard
+function ReviewCard({ r, repeat = false }: { r: GoogleReview; repeat?: boolean }) {
+  return (
+    <li aria-hidden={repeat || undefined} inert={repeat || undefined} className="flex w-[300px] shrink-0 flex-col rounded-[24px] border border-ink/10 bg-surface p-6 sm:w-[360px]">
+      <div className="flex items-center gap-3">
+        <Avatar name={r.author} photo={r.authorPhoto} />
+        <span className="min-w-0 flex-1">
+          {r.authorUrl ? (
+            <a href={r.authorUrl} target="_blank" rel="noopener noreferrer" className="block truncate font-semibold text-ink hover:underline">
+              {r.author}
+            </a>
+          ) : (
+            <span className="block truncate font-semibold text-ink">{r.author}</span>
+          )}
+          <span className="block text-[14px] text-slate">{r.when}</span>
+        </span>
+        <GoogleG />
+      </div>
+      <div className="mt-4">
+        <Stars value={r.rating} size="h-4 w-4" />
+      </div>
+      <p className="mt-3 line-clamp-6 text-[16px] leading-relaxed text-ink">{r.text}</p>
+      {r.url && (
+        <a href={r.url} target="_blank" rel="noopener noreferrer" className="mt-auto pt-4 text-[14px] font-medium text-slate hover:text-ink hover:underline">
+          Read on Google
+        </a>
+      )}
+    </li>
+  );
+}
+
+// enough cards in one pass of the loop to fill a wide screen, so the seam never shows
+const MIN_LOOP = 8;
+// seconds each card takes to slide by
+const SECONDS_PER_CARD = 7;
+
 /*
- * 12. Google reviews: the Business Profile's overall rating and total review count, then the reviews
- * Google returns, in a row that scrolls sideways (snap scrolling; arrows on larger screens).
+ * 12. Google reviews: every review we get
+ * from Google (lib/googleReviews.ts) sliding by in an endless loop: the list is drawn twice and slid -50%
+ * (the shared .marquee animation). It pauses on hover or keyboard focus; with reduced motion it stops
+ * and the row scrolls sideways by hand instead.
+ * Below the cards: the overall rating and total review count, with links to all reviews and to write one.
  * Data comes from the server page (lib/googleReviews.ts); the section is not rendered without it.
  */
 export default function GoogleReviews({ data }: { data: GoogleReviewsData }) {
-  const row = useRef<HTMLUListElement>(null);
-  const scroll = (dir: number) => {
-    const el = row.current;
-    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: "smooth" });
-  };
+  // repeat short lists so one pass of the loop is at least MIN_LOOP cards long
+  const pass = Array.from({ length: Math.ceil(MIN_LOOP / Math.max(1, data.reviews.length)) }, () => data.reviews).flat();
   const count = data.total.toLocaleString("en-IN");
 
   return (
-    <section aria-labelledby="reviews-heading" className="bg-comb/50 py-20 lg:py-28">
+    <section aria-labelledby="reviews-heading" className="bg-comb/50 py-16 lg:py-20">
       <div className={WRAP}>
         <SectionIntro
           id="reviews-heading"
@@ -88,8 +124,35 @@ export default function GoogleReviews({ data }: { data: GoogleReviewsData }) {
           lead="Reviews from business owners we have worked with, straight from our Google Business Profile."
         />
 
-        {/* summary: rating, stars and total count */}
-        <Reveal className="mx-auto mt-12 flex max-w-[860px] flex-col items-center gap-6 rounded-[28px] border border-ink/10 bg-surface p-6 sm:flex-row sm:justify-between sm:p-8">
+        {data.reviews.length > 0 && (
+          <Reveal className="mt-10 lg:mt-12">
+            <div
+              aria-label={`Google reviews (${data.reviews.length})`}
+              role="region"
+              className="-mx-4 overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)] sm:-mx-6 lg:-mx-12 motion-reduce:overflow-x-auto"
+            >
+              <div
+                className="marquee flex w-max [&:focus-within]:[animation-play-state:paused]"
+                style={{ animationDuration: `${pass.length * SECONDS_PER_CARD}s` }}
+              >
+                <ul className="flex gap-5 pr-5">
+                  {pass.map((r, i) => (
+                    <ReviewCard key={`${r.id}-${i}`} r={r} repeat={i >= data.reviews.length} />
+                  ))}
+                </ul>
+                {/* second copy for the seamless loop: hidden from screen readers and keyboard */}
+                <ul aria-hidden="true" inert className="flex gap-5 pr-5 motion-reduce:hidden">
+                  {pass.map((r, i) => (
+                    <ReviewCard key={`${r.id}-copy-${i}`} r={r} />
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </Reveal>
+        )}
+
+        {/* summary below the cards: rating, stars and total count */}
+        <Reveal className="mx-auto mt-10 flex max-w-[860px] flex-col items-center gap-6 rounded-[28px] border border-ink/10 bg-surface p-6 sm:flex-row sm:justify-between sm:p-8">
           <div className="flex items-center gap-5">
             <span className="text-[48px] font-semibold leading-none tracking-[-0.02em] text-ink">
               {data.rating.toFixed(1)}
@@ -122,77 +185,6 @@ export default function GoogleReviews({ data }: { data: GoogleReviewsData }) {
             </a>
           </div>
         </Reveal>
-
-        {data.reviews.length > 0 && (
-          <Reveal className="relative mt-10">
-            <ul
-              ref={row}
-              aria-label="Google reviews"
-              className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {data.reviews.map((r) => (
-                <li
-                  key={r.id}
-                  className="flex w-[85%] shrink-0 snap-start flex-col rounded-[24px] border border-ink/10 bg-surface p-6 sm:w-[360px]"
-                >
-                  <div className="flex items-center gap-3">
-                    <Avatar name={r.author} photo={r.authorPhoto} />
-                    <span className="min-w-0 flex-1">
-                      {r.authorUrl ? (
-                        <a
-                          href={r.authorUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block truncate font-semibold text-ink hover:underline"
-                        >
-                          {r.author}
-                        </a>
-                      ) : (
-                        <span className="block truncate font-semibold text-ink">{r.author}</span>
-                      )}
-                      <span className="block text-[14px] text-slate">{r.when}</span>
-                    </span>
-                    <GoogleG />
-                  </div>
-                  <div className="mt-4">
-                    <Stars value={r.rating} size="h-4 w-4" />
-                  </div>
-                  <p className="mt-3 line-clamp-6 text-[16px] leading-relaxed text-ink">{r.text}</p>
-                  {r.url && (
-                    <a
-                      href={r.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-auto pt-4 text-[14px] font-medium text-slate hover:text-ink hover:underline"
-                    >
-                      Read on Google
-                    </a>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {data.reviews.length > 1 && (
-              <div className="mt-4 hidden justify-end gap-2 sm:flex">
-                <button
-                  type="button"
-                  aria-label="Previous reviews"
-                  onClick={() => scroll(-1)}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-ink/15 text-ink transition-colors hover:bg-ink/5"
-                >
-                  <ChevronLeft className="h-5 w-5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Next reviews"
-                  onClick={() => scroll(1)}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-ink/15 text-ink transition-colors hover:bg-ink/5"
-                >
-                  <ChevronRight className="h-5 w-5" />
-                </button>
-              </div>
-            )}
-          </Reveal>
-        )}
       </div>
     </section>
   );

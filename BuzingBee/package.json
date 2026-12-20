@@ -24,6 +24,7 @@
   },
   "scripts": {
     "seo:generate": "node scripts/generate-sitemap.mjs",
+    "gbp:auth": "node scripts/gbp-auth.mjs",
     "predev": "node scripts/predev.mjs",
     "dev": "next dev -p 3000",
     "prebuild": "npm run seo:generate",

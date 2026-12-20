@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, CheckCircle, ChevronDown, XCircle } from "lucide-react";
+import { ArrowRight, Check, CheckCircle, ChevronDown, Layers, Lock, Mail, MapPin, User, Wallet, XCircle, type LucideIcon } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa6";
 import TurnstileWidget, { TURNSTILE_SITE_KEY } from "@/components/TurnstileWidget";
 import OtpVerifyDialog, { type EnquiryVerification } from "@/components/OtpVerifyDialog";
 import ThankYouCard from "@/components/ThankYouCard";
 
 /*
- * The free-audit enquiry: form, Turnstile check, WhatsApp OTP step and thank-you screen.
+ * The free-audit enquiry: form (name, WhatsApp, email, city, service, budget), Turnstile check,
+ * WhatsApp OTP step and thank-you screen.
  * Used by the navbar popup and the homepage "Book a call" section.
  *
  * State lives in useAuditEnquiry() so the owner decides how long it lasts (the popup keeps
@@ -19,7 +21,7 @@ const ENQUIRY_API_URL = process.env.NEXT_PUBLIC_API_BASE_URL
   ? `${process.env.NEXT_PUBLIC_API_BASE_URL}/enquiries/submit`
   : "https://api.buzingbee.com/api/enquiries/submit";
 
-const EMPTY_FORM = { name: "", email: "", phone: "", service: "", message: "" };
+const EMPTY_FORM = { name: "", email: "", phone: "", city: "", service: "", budget: "", message: "" };
 
 // What the free audit should cover: BuzingBee's services, with the same values as
 // the contact form so the admin panel labels them the same way
@@ -34,6 +36,16 @@ export const AUDIT_OPTIONS = [
   { value: "branding", label: "Brand Identity & Logo" },
   { value: "ecommerce", label: "E-Commerce Solutions" },
   { value: "other", label: "Other" },
+];
+
+// Rough budget, saved in the enquiry's own budget field so the admin panel shows it
+export const BUDGET_OPTIONS = [
+  { value: "Under ₹25,000", label: "Under ₹25,000" },
+  { value: "₹25,000 – ₹50,000", label: "₹25,000 – ₹50,000" },
+  { value: "₹50,000 – ₹1 lakh", label: "₹50,000 – ₹1 lakh" },
+  { value: "₹1 lakh – ₹3 lakh", label: "₹1 lakh – ₹3 lakh" },
+  { value: "Above ₹3 lakh", label: "Above ₹3 lakh" },
+  { value: "Not sure yet", label: "Not sure yet" },
 ];
 
 type SubmitState = "idle" | "submitting" | "success" | "error";
@@ -54,10 +66,15 @@ export function useAuditEnquiry(source: string, note?: string) {
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    // the service picker is a custom listbox, so the browser can't enforce `required` on it
+    // the service and budget pickers are custom listboxes, so the browser can't enforce `required` on them
     if (!form.service) {
       setSubmitState("error");
       setSubmitMessage("Please choose which service you need an audit for.");
+      return;
+    }
+    if (!form.budget) {
+      setSubmitState("error");
+      setSubmitMessage("Please choose your budget.");
       return;
     }
 
@@ -75,10 +92,21 @@ export function useAuditEnquiry(source: string, note?: string) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...form,
-          message: note ? `${note}
-
-${form.message}`.trim() : form.message,
+          name: form.name,
+          email: form.email,
+          phone: form.phone,
+          service: form.service,
+          budget: form.budget,
+          // the API has no city field and needs a message: both go in the message text
+          message: [
+            note,
+            form.message,
+            `Service: ${AUDIT_OPTIONS.find((o) => o.value === form.service)?.label ?? form.service}`,
+            `Budget: ${form.budget}`,
+            `City: ${form.city.trim()}`,
+          ]
+            .filter(Boolean)
+            .join("\n\n"),
           source,
           captchaToken,
         }),
@@ -143,7 +171,12 @@ ${form.message}`.trim() : form.message,
 export type AuditEnquiry = ReturnType<typeof useAuditEnquiry>;
 
 const FIELD =
-  "w-full rounded-xl border border-border bg-bgPrimary px-4 py-2.5 text-sm text-textHeading placeholder:text-textMuted outline-none focus:border-accent";
+  "w-full rounded-xl border border-border bg-bgPrimary py-2.5 pl-11 pr-4 text-sm text-textHeading placeholder:text-textMuted outline-none transition-colors focus:border-accent";
+
+// a field's leading icon, drawn over the input's left padding
+function FieldIcon({ icon: Icon }: { icon: LucideIcon | typeof FaWhatsapp }) {
+  return <Icon aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-textMuted" />;
+}
 
 type Props = {
   enquiry: AuditEnquiry;
@@ -156,28 +189,44 @@ type Props = {
   submitLabel?: string;
 };
 
-const PLACEHOLDER = "Which service do you need an audit for?";
+type Option = { value: string; label: string };
 
-// Styled dropdown for the service (a native <select> list can't be themed). ARIA listbox
+// Styled dropdown for the service and the budget (a native <select> list can't be themed). ARIA listbox
 // pattern: arrows/Home/End move, Enter/Space picks, Escape closes, typing a letter jumps.
 // Opens upward when there isn't room below (popup on small screens, bottom of a card).
-function ServiceSelect({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+function OptionSelect({
+  id,
+  value,
+  onChange,
+  options,
+  placeholder,
+  label,
+  icon,
+}: {
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: Option[];
+  placeholder: string;
+  label: string;
+  icon: LucideIcon;
+}) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [up, setUp] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
-  const selected = AUDIT_OPTIONS.find((o) => o.value === value);
+  const selected = options.find((o) => o.value === value);
 
   const show = () => {
     const r = button.current?.getBoundingClientRect();
     if (r) setUp(window.innerHeight - r.bottom < 300 && r.top > window.innerHeight - r.bottom);
-    setActive(Math.max(0, AUDIT_OPTIONS.findIndex((o) => o.value === value)));
+    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
     setOpen(true);
   };
   const pick = (i: number) => {
-    onChange(AUDIT_OPTIONS[i].value);
+    onChange(options[i].value);
     setOpen(false);
     button.current?.focus();
   };
@@ -198,7 +247,7 @@ function ServiceSelect({ id, value, onChange }: { id: string; value: string; onC
   }, [open, active]);
 
   const onKey = (e: React.KeyboardEvent) => {
-    const last = AUDIT_OPTIONS.length - 1;
+    const last = options.length - 1;
     if (!open) {
       if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
         e.preventDefault();
@@ -216,8 +265,8 @@ function ServiceSelect({ id, value, onChange }: { id: string; value: string; onC
       if (e.key === "Tab") return;
     } else if (e.key.length === 1) {
       const k = e.key.toLowerCase();
-      const at = AUDIT_OPTIONS.findIndex((o, i) => i > active && o.label.toLowerCase().startsWith(k));
-      const i = at >= 0 ? at : AUDIT_OPTIONS.findIndex((o) => o.label.toLowerCase().startsWith(k));
+      const at = options.findIndex((o, i) => i > active && o.label.toLowerCase().startsWith(k));
+      const i = at >= 0 ? at : options.findIndex((o) => o.label.toLowerCase().startsWith(k));
       if (i >= 0) setActive(i);
       return;
     } else return;
@@ -227,8 +276,9 @@ function ServiceSelect({ id, value, onChange }: { id: string; value: string; onC
   return (
     <div ref={wrap} className="relative">
       <span id={`${id}-label`} className="sr-only">
-        {PLACEHOLDER}
+        {label}
       </span>
+      <FieldIcon icon={icon} />
       <button
         ref={button}
         id={id}
@@ -245,7 +295,7 @@ function ServiceSelect({ id, value, onChange }: { id: string; value: string; onC
           selected ? "" : "text-textMuted"
         }`}
       >
-        <span className="truncate">{selected ? selected.label : PLACEHOLDER}</span>
+        <span className="truncate">{selected ? selected.label : placeholder}</span>
         <ChevronDown
           aria-hidden="true"
           className={`h-4 w-4 shrink-0 text-textMuted transition-transform ${open ? "rotate-180" : ""}`}
@@ -266,7 +316,7 @@ function ServiceSelect({ id, value, onChange }: { id: string; value: string; onC
               up ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top"
             }`}
           >
-            {AUDIT_OPTIONS.map((o, i) => {
+            {options.map((o, i) => {
               const isSel = o.value === value;
               return (
                 <li
@@ -298,11 +348,12 @@ export default function AuditEnquiryForm({
   id,
   header,
   afterThanks,
-  submitLabel = "Request my free audit",
+  submitLabel = "Request My Free Audit",
 }: Props) {
   const { form, setForm, submitState, submitMessage, verification, thanksName } = enquiry;
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
+  const pickFor = (key: "service" | "budget") => (v: string) => setForm((prev) => ({ ...prev, [key]: v }));
 
   if (thanksName !== null) {
     return (
@@ -325,24 +376,54 @@ export default function AuditEnquiryForm({
   return (
     <>
       {header}
-      {/* two columns from sm up: name | email, WhatsApp | service, then full-width rows */}
-      <form onSubmit={enquiry.submit} className="mt-5 grid gap-3 sm:grid-cols-2">
-        <input type="text" required autoComplete="name" placeholder="Your Name" aria-label="Your name" value={form.name} onChange={set("name")} className={FIELD} />
-        <input type="email" required autoComplete="email" placeholder="Email Address" aria-label="Email address" value={form.email} onChange={set("email")} className={FIELD} />
-        <input
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          required
-          pattern="(\+?91[\s\-]?|0)?[6-9][0-9]{4}[\s\-]?[0-9]{5}"
-          title="10-digit mobile number"
-          placeholder="WhatsApp Number"
-          aria-label="WhatsApp number"
-          value={form.phone}
-          onChange={set("phone")}
-          className={FIELD}
+      {/* two columns from sm up: name | WhatsApp, email | city, service | budget */}
+      <form onSubmit={enquiry.submit} className="mt-4 grid gap-2.5 sm:grid-cols-2">
+        <div className="relative">
+          <FieldIcon icon={User} />
+          <input type="text" required autoComplete="name" placeholder="Your Name *" aria-label="Your name" value={form.name} onChange={set("name")} className={FIELD} />
+        </div>
+        <div className="relative">
+          <FieldIcon icon={FaWhatsapp} />
+          <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            required
+            pattern="(\+?91[\s\-]?|0)?[6-9][0-9]{4}[\s\-]?[0-9]{5}"
+            title="10-digit mobile number"
+            placeholder="WhatsApp Number *"
+            aria-label="WhatsApp number"
+            value={form.phone}
+            onChange={set("phone")}
+            className={FIELD}
+          />
+        </div>
+        <div className="relative">
+          <FieldIcon icon={Mail} />
+          <input type="email" required autoComplete="email" placeholder="Email Address *" aria-label="Email address" value={form.email} onChange={set("email")} className={FIELD} />
+        </div>
+        <div className="relative">
+          <FieldIcon icon={MapPin} />
+          <input type="text" required autoComplete="address-level2" placeholder="Your City *" aria-label="Your city" value={form.city} onChange={set("city")} className={FIELD} />
+        </div>
+        <OptionSelect
+          id={`${id}-service`}
+          value={form.service}
+          onChange={pickFor("service")}
+          options={AUDIT_OPTIONS}
+          placeholder="Select Service *"
+          label="Which service do you need an audit for?"
+          icon={Layers}
         />
-        <ServiceSelect id={`${id}-service`} value={form.service} onChange={(v) => setForm((prev) => ({ ...prev, service: v }))} />
+        <OptionSelect
+          id={`${id}-budget`}
+          value={form.budget}
+          onChange={pickFor("budget")}
+          options={BUDGET_OPTIONS}
+          placeholder="Your Budget *"
+          label="Your budget"
+          icon={Wallet}
+        />
         {/* no free-text box here (only the contact page has one); `message` still carries
             the service the visitor came from and, in the booking section, the requested time */}
 
@@ -353,10 +434,15 @@ export default function AuditEnquiryForm({
         <button
           type="submit"
           disabled={submitState === "submitting"}
-          className="btn-primary w-full mt-1 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
+          className="btn-honey mt-1.5 h-12 w-full text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
         >
           {submitState === "submitting" ? "Sending…" : submitLabel}
+          {submitState !== "submitting" && <ArrowRight aria-hidden="true" className="h-5 w-5" />}
         </button>
+        <p className="flex items-center justify-center gap-2 text-[13px] text-textMuted sm:col-span-2">
+          <Lock aria-hidden="true" className="h-4 w-4" />
+          Your information is 100% confidential.
+        </p>
 
         {submitState === "success" && (
           <p role="status" className="flex items-start gap-2 rounded-xl bg-green-500/10 px-4 py-3 text-sm text-green-700 dark:text-green-400 sm:col-span-2">

@@ -11,7 +11,8 @@ import { WRAP, Eyebrow, H2, LEAD, Reveal, staggerList, riseItem } from "./shared
 gsap.registerPlugin(ScrollTrigger);
 
 /*
- * 5-7. One service pillar: intro on one side, four capability cards on the other.
+ * 5-7. One service pillar: intro and illustration side by side (sides swap with `reverse`),
+ * then the capability cards below, each with a Contact Us button.
  * GSAP scrubs the large outlined number and the accent glow with scroll (parallax);
  * Framer Motion staggers the cards in and tilts them on hover.
  */
@@ -25,7 +26,8 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
     const mm = gsap.matchMedia();
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       const scrub = { trigger: el, start: "top bottom", end: "bottom top", scrub: true };
-      gsap.fromTo(el.querySelector("[data-number]"), { yPercent: 35 }, { yPercent: -35, ease: "none", scrollTrigger: scrub });
+      // the number only drifts up, away from the label under it (moving down it ran into the label)
+      gsap.fromTo(el.querySelector("[data-number]"), { yPercent: 0 }, { yPercent: -30, ease: "none", scrollTrigger: scrub });
       gsap.fromTo(
         el.querySelector("[data-glow]"),
         { scale: 0.6, opacity: 0.2 },
@@ -40,7 +42,7 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
       ref={sectionRef}
       id={pillar.id}
       aria-labelledby={`${pillar.id}-heading`}
-      className="relative scroll-mt-4 overflow-hidden bg-paper py-20 lg:py-28"
+      className="relative scroll-mt-4 overflow-hidden bg-paper py-16 lg:py-20"
     >
       <span
         data-glow
@@ -50,27 +52,41 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
         }`}
         style={{ background: pillar.accent, opacity: 0.25 }}
       />
-      <div className={`${WRAP} relative grid items-center gap-12 lg:grid-cols-[1fr_1.25fr] lg:gap-16`}>
-        <div className={reverse ? "lg:order-2" : ""}>
-          <span
-            data-number
-            aria-hidden="true"
-            className="block select-none text-[96px] font-extrabold leading-none text-transparent sm:text-[140px]"
-            style={{ WebkitTextStroke: `2px ${pillar.accent}` }}
-          >
-            {pillar.number}
-          </span>
-          <Reveal className="mt-4">
-            <Eyebrow align="left">{pillar.label}</Eyebrow>
-            <h2 id={`${pillar.id}-heading`} className={`${H2} mt-6 max-w-[20ch]`}>
-              {pillar.title}
-            </h2>
-            <p className={`mt-5 max-w-[50ch] ${LEAD}`}>{pillar.lead}</p>
-            {pillar.tagline && <p className="mt-5 text-[18px] font-semibold text-ink">{pillar.tagline}</p>}
-            <a href={pillar.ctaHref} className="btn-honey mt-8">
-              {pillar.cta}
-              <ArrowUpRight className="h-5 w-5" />
-            </a>
+      <div className={`${WRAP} relative`}>
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
+          <div className={reverse ? "lg:order-2" : ""}>
+            <span
+              data-number
+              aria-hidden="true"
+              className="block select-none text-[96px] font-extrabold leading-none text-transparent sm:text-[140px]"
+              style={{ WebkitTextStroke: `2px ${pillar.accent}` }}
+            >
+              {pillar.number}
+            </span>
+            <Reveal className="mt-6">
+              <Eyebrow align="left">{pillar.label}</Eyebrow>
+              <h2 id={`${pillar.id}-heading`} className={`${H2} mt-6 max-w-[20ch]`}>
+                {pillar.title}
+              </h2>
+              <p className={`mt-5 max-w-[50ch] ${LEAD}`}>{pillar.lead}</p>
+              {pillar.tagline && <p className="mt-5 text-[18px] font-semibold text-ink">{pillar.tagline}</p>}
+              <a href={pillar.ctaHref} className="btn-honey mt-8">
+                {pillar.cta}
+                <ArrowUpRight className="h-5 w-5" />
+              </a>
+            </Reveal>
+          </div>
+
+          <Reveal className={reverse ? "lg:order-1" : ""}>
+            <img
+              src={pillar.image}
+              alt={pillar.imageAlt}
+              width={1448}
+              height={1086}
+              loading="lazy"
+              decoding="async"
+              className="aspect-[4/3] w-full rounded-[28px] object-cover shadow-[0_20px_50px_rgba(31,27,18,0.08)]"
+            />
           </Reveal>
         </div>
 
@@ -79,7 +95,9 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.25 }}
-          className="grid gap-5 sm:grid-cols-2"
+          aria-label={`${pillar.label}: services`}
+          // phones: one swipeable row (scroll snap, the next card peeks in); from sm up a grid
+          className="-mx-4 mt-10 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:mt-12 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden"
         >
           {pillar.items.map(({ title, desc, icon: Icon, color }) => (
             <motion.li
@@ -87,7 +105,7 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
               variants={riseItem}
               whileHover={reduce ? undefined : { y: -6, scale: 1.02 }}
               transition={{ type: "spring", stiffness: 300, damping: 22 }}
-              className="grid grid-cols-[auto_1fr] items-center gap-x-4 rounded-2xl border border-ink/10 bg-surface/90 p-5 shadow-[0_12px_30px_rgba(31,27,18,0.05)] backdrop-blur sm:block sm:p-7"
+              className="grid w-[85%] shrink-0 snap-start grid-cols-[auto_1fr] grid-rows-[auto_1fr_auto] items-center gap-x-4 rounded-2xl border border-ink/10 bg-surface/90 p-5 shadow-[0_12px_30px_rgba(31,27,18,0.05)] backdrop-blur sm:flex sm:w-auto sm:flex-col sm:items-start sm:p-7"
             >
               <span
                 className="inline-flex h-12 w-12 items-center justify-center rounded-xl"
@@ -97,7 +115,17 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
               </span>
               {/* phones: icon and title share a row; from sm up they stack */}
               <h3 className="text-[19px] font-semibold text-ink sm:mt-5">{title}</h3>
-              <p className="col-span-2 mt-3 text-[16px] leading-relaxed text-slate sm:mt-2">{desc}</p>
+              <p className="col-span-2 mt-3 self-start text-[16px] leading-relaxed text-slate sm:mb-6 sm:mt-2">{desc}</p>
+              {/* every card leads to the contact page, its button at the bottom of the card (the description row
+                  takes the spare height on phones, mt-auto does it in the sm+ column); the label names the service */}
+              <a
+                href="/contact"
+                aria-label={`Contact us about ${title}`}
+                className="btn-light col-span-2 mt-5 h-10 justify-self-start px-4 text-[14px] font-semibold hover:border-[#fdb905] sm:mt-auto"
+              >
+                Contact Us
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
             </motion.li>
           ))}
         </motion.ul>

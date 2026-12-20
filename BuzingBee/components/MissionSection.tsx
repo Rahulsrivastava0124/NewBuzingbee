@@ -85,7 +85,7 @@ export default function MissionSection() {
   }, []);
 
   return (
-    <section id="mission" aria-labelledby="mission-heading" className="scroll-mt-4 bg-paper py-20 lg:py-28">
+    <section id="mission" aria-labelledby="mission-heading" className="scroll-mt-4 bg-paper py-16 lg:py-20">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12">
         <p className="flex items-center justify-center gap-4 text-[15px] font-semibold uppercase tracking-[0.08em] text-ink">
           <span className="h-[3px] w-12 rounded-full bg-[#fdb905]" />
@@ -96,7 +96,7 @@ export default function MissionSection() {
         <h2
           id="mission-heading"
           ref={textRef}
-          className="mx-auto mt-8 max-w-[28ch] text-center text-[24px] font-semibold leading-[1.35] tracking-[-0.02em] text-ink sm:text-[32px] lg:text-[40px]"
+          className="mx-auto mt-6 max-w-[28ch] text-center text-[24px] font-semibold leading-[1.35] tracking-[-0.02em] text-ink sm:text-[28px] lg:text-[30px]"
         >
           {WORDS.map((w, i) => (
             <Fragment key={i}>
@@ -119,7 +119,7 @@ export default function MissionSection() {
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.4 }}
-          className="mx-auto mt-14 grid max-w-[960px] gap-4 sm:grid-cols-3"
+          className="mx-auto mt-10 grid max-w-[960px] lg:mt-12 gap-4 sm:grid-cols-3"
         >
           {PILLARS.map(({ label, icon: Icon }) => (
             <motion.li

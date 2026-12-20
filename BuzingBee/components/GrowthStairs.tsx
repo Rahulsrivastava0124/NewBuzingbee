@@ -1,12 +1,17 @@
 "use client";
 
 import { motion, MotionConfig } from "framer-motion";
-import { TrendingUp, Users } from "lucide-react";
+import type { IconType } from "react-icons";
+import { FaMeta, FaWhatsapp } from "react-icons/fa6";
+import { FcGoogle } from "react-icons/fc";
+import { SiGoogleads, SiInstagram } from "react-icons/si";
 
 /*
-  Looping "growth story": steps rise one by one, the bee climbs them,
-  the trend arrow draws upward, then the result badges pop in.
-  Every element runs on the same CYCLE so the loop stays in sync.
+  Looping "growth story": steps rise one by one, each with the logo of the platform that
+  step runs on, the bee climbs them, the trend arrow draws upward, then the result
+  badges pop in.
+  Every element runs on the same CYCLE so the loop stays in sync. The build-up is kept
+  short (the full scene is there in about two seconds) so the hero never sits empty.
 */
 const CYCLE = 9; // seconds
 const FADE_OUT = 8.2; // when the scene resets
@@ -24,20 +29,32 @@ function play(start: number, dur = 0.6) {
 }
 const show = (from: number, to: number) => [from, from, to, to, from, from];
 
+type Brand = { name: string; icon: IconType; color?: string };
+
 const BASE = 520;
-const STEPS = [
-  { label: "Strategy", h: 80 },
-  { label: "Content", h: 145 },
-  { label: "Ads", h: 210 },
-  { label: "SEO", h: 275 },
-  { label: "Growth", h: 340 },
-].map((s, i) => ({ ...s, x: 40 + i * 108, start: 0.3 + i * 0.6 }));
+// each step shows only the platforms it is about: Content on Instagram, Ads on Meta and
+// Google Ads, SEO on Google, Growth as the leads that arrive on WhatsApp
+const STEPS: { label: string; h: number; brands: Brand[] }[] = [
+  { label: "Strategy", h: 80, brands: [] },
+  { label: "Content", h: 145, brands: [{ name: "Instagram", icon: SiInstagram, color: "#e4405f" }] },
+  {
+    label: "Ads",
+    h: 210,
+    brands: [
+      { name: "Meta", icon: FaMeta, color: "#0866ff" },
+      { name: "Google Ads", icon: SiGoogleads, color: "#4285f4" },
+    ],
+  },
+  { label: "SEO", h: 275, brands: [{ name: "Google", icon: FcGoogle }] },
+  { label: "Growth", h: 340, brands: [{ name: "WhatsApp", icon: FaWhatsapp, color: "#25d366" }] },
+];
+const STAIRS = STEPS.map((s, i) => ({ ...s, x: 40 + i * 108, start: 0.1 + i * 0.3 }));
 
 const STEP_W = 96;
 const DEPTH = 16;
 
 // bee lands on each step top just after it rises
-const beeStops = STEPS.map((s) => ({
+const beeStops = STAIRS.map((s) => ({
   x: s.x + STEP_W / 2 + DEPTH / 2,
   y: BASE - s.h - DEPTH - 22,
   at: s.start + 0.6,
@@ -55,6 +72,21 @@ const beeTimes = [
   ...beeStops.flatMap((b) => [t(b.at - 0.25), t(b.at)]),
 ];
 
+// logo chips sit on a step's front face, under its label (in viewBox units)
+const CHIP = 34;
+const CHIP_GAP = 6;
+const chips = STAIRS.flatMap((s) =>
+  s.brands.map((b, j) => {
+    const row = s.brands.length * CHIP + (s.brands.length - 1) * CHIP_GAP;
+    return {
+      ...b,
+      left: s.x + (STEP_W - row) / 2 + j * (CHIP + CHIP_GAP),
+      top: BASE - s.h + 62,
+      at: s.start + 0.45,
+    };
+  }),
+);
+
 const TREND =
   "M 20 380 L 100 340 L 140 352 L 200 280 L 245 292 L 310 214 L 355 226 L 420 150 L 465 160 L 590 70";
 
@@ -66,7 +98,7 @@ export default function GrowthStairs() {
           viewBox="0 0 640 580"
           className="absolute inset-0 h-full w-full overflow-visible"
           role="img"
-          aria-label="Growth steps from Strategy to Growth with a rising trend arrow"
+          aria-label="Growth steps from Strategy to Growth with a rising trend arrow, each with the logo of its platform"
         >
           <defs>
             <linearGradient id="gs-front" x1="0" y1="0" x2="0" y2="1">
@@ -101,7 +133,7 @@ export default function GrowthStairs() {
           <line x1="20" x2="620" y1={BASE} y2={BASE} stroke="#12141c" strokeOpacity="0.15" strokeWidth="2" />
 
           {/* stairs */}
-          {STEPS.map((s, i) => {
+          {STAIRS.map((s, i) => {
             const top = BASE - s.h;
             return (
               <motion.g
@@ -150,7 +182,7 @@ export default function GrowthStairs() {
             strokeLinejoin="round"
             initial={{ pathLength: 0 }}
             animate={{ pathLength: show(0, 1) }}
-            transition={play(0.4, 3.4)}
+            transition={play(0.2, 1.8)}
           />
           <motion.path
             d="M 598 64 L 582 91 L 568 71 Z"
@@ -160,7 +192,7 @@ export default function GrowthStairs() {
             strokeLinejoin="round"
             initial={{ opacity: 0 }}
             animate={{ opacity: show(0, 1) }}
-            transition={play(3.7, 0.2)}
+            transition={play(1.95, 0.2)}
           />
 
           {/* climbing bee */}
@@ -189,12 +221,32 @@ export default function GrowthStairs() {
           </motion.g>
         </svg>
 
+        {/* each step's platform logos, popping in once the step has risen */}
+        {chips.map(({ name, icon: Icon, color, left, top, at }) => (
+          <motion.span
+            key={name}
+            title={name}
+            className="absolute flex items-center justify-center rounded-full bg-white shadow-[0_6px_14px_rgba(18,20,28,0.14)]"
+            style={{
+              left: `${(left / 640) * 100}%`,
+              top: `${(top / 580) * 100}%`,
+              width: `${(CHIP / 640) * 100}%`,
+              height: `${(CHIP / 580) * 100}%`,
+            }}
+            initial={{ opacity: 0, scale: 0.4 }}
+            animate={{ opacity: show(0, 1), scale: show(0.4, 1) }}
+            transition={play(at, 0.35)}
+          >
+            <Icon aria-hidden="true" className="h-[52%] w-[52%]" style={color ? { color } : undefined} />
+          </motion.span>
+        ))}
+
         {/* result badges */}
         <motion.div
           className="absolute right-[2%] top-[2%] rounded-full bg-[#12141c] px-4 py-2 text-sm font-extrabold text-white shadow-lg"
           initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: show(0, 1), scale: show(0.6, 1) }}
-          transition={play(3.9, 0.4)}
+          transition={play(1.9, 0.4)}
         >
           <span className="text-[#fdb905]">+320%</span> Growth
         </motion.div>
@@ -203,10 +255,10 @@ export default function GrowthStairs() {
           className="absolute left-[4%] top-[8%] flex items-center gap-3 rounded-2xl border border-[#fdb905]/30 bg-white/90 px-4 py-3 shadow-[0_14px_34px_rgba(18,20,28,0.10)] backdrop-blur"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: show(0, 1), y: show(16, 0) }}
-          transition={play(4.3, 0.5)}
+          transition={play(2.1, 0.5)}
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fdb905]/20">
-            <Users className="h-5 w-5 text-[#d98a00]" />
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#25d366]/15">
+            <FaWhatsapp aria-hidden="true" className="h-5 w-5 text-[#25d366]" />
           </span>
           <span>
             <span className="block text-xs font-medium text-[#12141c]/60">Monthly Leads</span>
@@ -218,10 +270,10 @@ export default function GrowthStairs() {
           className="absolute right-[0%] top-[42%] flex items-center gap-3 rounded-2xl border border-[#fdb905]/30 bg-white/90 px-4 py-3 shadow-[0_14px_34px_rgba(18,20,28,0.10)] backdrop-blur"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: show(0, 1), y: show(16, 0) }}
-          transition={play(4.7, 0.5)}
+          transition={play(2.3, 0.5)}
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#6d3df2]/10">
-            <TrendingUp className="h-5 w-5 text-[#6d3df2]" />
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#4285f4]/10">
+            <SiGoogleads aria-hidden="true" className="h-5 w-5 text-[#4285f4]" />
           </span>
           <span>
             <span className="block text-xs font-medium text-[#12141c]/60">Ad ROI</span>

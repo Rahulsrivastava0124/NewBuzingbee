@@ -46,7 +46,7 @@ export default function FinalCTA() {
   };
 
   return (
-    <section aria-labelledby="cta-heading" className="bg-paper py-20 lg:py-28">
+    <section aria-labelledby="cta-heading" className="bg-paper py-16 lg:py-20">
       <div className={WRAP}>
         <div ref={panelRef} className="relative overflow-hidden rounded-[32px] bg-[#fdb905] px-6 py-16 text-center sm:px-12 lg:py-24">
           {/* honeycomb-ish rings */}
@@ -60,7 +60,7 @@ export default function FinalCTA() {
               id="cta-heading"
               custom={0}
               variants={item}
-              className="mx-auto mt-4 max-w-[18ch] text-[34px] font-bold leading-[1.15] tracking-[-0.02em] text-[#12141c] sm:text-[48px]"
+              className="mx-auto mt-4 max-w-[22ch] text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-[#12141c] sm:text-[28px] lg:text-[30px]"
             >
               Ready to Get More Customers Online?
             </motion.h2>

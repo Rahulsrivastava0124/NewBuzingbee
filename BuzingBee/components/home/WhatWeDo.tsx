@@ -9,7 +9,7 @@ import { WRAP, SectionIntro, staggerList, riseItem } from "./shared";
 export default function WhatWeDo() {
   const reduce = useReducedMotion();
   return (
-    <section id="about" aria-labelledby="what-heading" className="scroll-mt-4 bg-paper py-20 lg:py-28">
+    <section id="about" aria-labelledby="what-heading" className="scroll-mt-4 bg-paper py-16 lg:py-20">
       <div className={WRAP}>
         <SectionIntro
           id="what-heading"
@@ -30,7 +30,7 @@ export default function WhatWeDo() {
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.3 }}
-          className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+          className="mt-10 grid gap-6 lg:mt-12 md:grid-cols-2 lg:grid-cols-3"
         >
           {CORE_SERVICES.map((p, i) => (
             <motion.li key={p.href} variants={riseItem}>
@@ -65,7 +65,8 @@ export default function WhatWeDo() {
                 <p className="relative mt-3 flex-1 text-[16px] leading-relaxed text-slate">{p.summary}</p>
                 {/* logo names for screen readers, since the chips are pictures */}
                 <span className="sr-only">Platforms: {p.logos.map((l) => l.name).join(", ")}</span>
-                <span className="relative mt-8 inline-flex items-center gap-2 font-semibold text-ink">
+                {/* looks like a button; the whole card is the link */}
+                <span className="btn-light relative mt-8 self-start font-semibold transition-colors group-hover:border-[#fdb905]">
                   {p.cta}
                   <ArrowUpRight className="h-5 w-5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </span>

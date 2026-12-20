@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { HOME_FAQS } from "@/lib/home";
@@ -13,10 +13,9 @@ import { WRAP, SectionIntro, Reveal } from "./shared";
 export default function HomeFAQ() {
   const [open, setOpen] = useState<number | null>(0);
   const reduce = useReducedMotion();
-  const baseId = useId();
 
   return (
-    <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-4 bg-comb/50 py-20 lg:py-28">
+    <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-4 bg-comb/50 py-16 lg:py-20">
       <div className={`${WRAP} grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16`}>
         <SectionIntro
           id="faq-heading"
@@ -37,7 +36,8 @@ export default function HomeFAQ() {
           <ul className="divide-y divide-ink/10 rounded-[28px] border border-ink/10 bg-surface px-6 sm:px-8">
             {HOME_FAQS.map((f, i) => {
               const isOpen = open === i;
-              const panelId = `${baseId}-faq-${i}`;
+              // fixed ids (one FAQ per page) so server and browser always agree
+              const panelId = `home-faq-${i}`;
               return (
                 <li key={f.q}>
                   <h3>

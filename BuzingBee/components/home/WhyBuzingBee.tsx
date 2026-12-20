@@ -8,7 +8,7 @@ import { WRAP, SectionIntro, staggerList, riseItem } from "./shared";
 export default function WhyBuzingBee() {
   const reduce = useReducedMotion();
   return (
-    <section aria-labelledby="why-heading" className="bg-comb/50 py-20 lg:py-28">
+    <section aria-labelledby="why-heading" className="bg-comb/50 py-16 lg:py-20">
       <div className={WRAP}>
         <SectionIntro
           id="why-heading"
@@ -21,7 +21,7 @@ export default function WhyBuzingBee() {
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.2 }}
-          className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-10 grid gap-5 lg:mt-12 sm:grid-cols-2 lg:grid-cols-4"
         >
           {HOME_REASONS.map(({ title, description, icon: Icon }, i) => (
             <motion.li
