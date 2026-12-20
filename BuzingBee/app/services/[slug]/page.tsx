@@ -98,7 +98,7 @@ export default async function ServiceLandingPage({ params }: Params) {
       />
 
       {/* Hero */}
-      <section className="bg-paper px-4 pb-16 pt-36 sm:px-6 lg:px-12 lg:pt-44">
+      <section className="bg-paper px-4 pb-10 pt-36 sm:px-6 lg:px-12 lg:pt-44">
         <div className="mx-auto max-w-[1100px]">
           <nav aria-label="Breadcrumb" className="mb-6 text-sm text-slate">
             <Link href="/" className="hover:text-ink">Home</Link>
@@ -127,7 +127,7 @@ export default async function ServiceLandingPage({ params }: Params) {
       </section>
 
       {/* What we do */}
-      <section className="bg-comb/50 px-4 py-20 sm:px-6 lg:px-12">
+      <section className="bg-comb/50 px-4 py-10 lg:py-12 sm:px-6 lg:px-12">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[36px]">
             What we do
@@ -147,7 +147,7 @@ export default async function ServiceLandingPage({ params }: Params) {
       </section>
 
       {/* Process */}
-      <section className="bg-paper px-4 py-20 sm:px-6 lg:px-12">
+      <section className="bg-paper px-4 py-10 lg:py-12 sm:px-6 lg:px-12">
         <div className="mx-auto max-w-[1100px]">
           <h2 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[36px]">
             How we work
@@ -165,7 +165,7 @@ export default async function ServiceLandingPage({ params }: Params) {
       </section>
 
       {/* FAQ */}
-      <section className="bg-comb/50 px-4 py-20 sm:px-6 lg:px-12">
+      <section className="bg-comb/50 px-4 py-10 lg:py-12 sm:px-6 lg:px-12">
         <div className="mx-auto max-w-[800px]">
           <h2 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[36px]">
             Frequently asked questions
@@ -184,7 +184,7 @@ export default async function ServiceLandingPage({ params }: Params) {
       </section>
 
       {/* CTA + related */}
-      <section className="bg-paper px-4 py-20 sm:px-6 lg:px-12">
+      <section className="bg-paper px-4 py-10 lg:py-12 sm:px-6 lg:px-12">
         <div className="mx-auto max-w-[1100px] rounded-card bg-[#0b0d14] p-8 text-white sm:p-12">
           <h2 className="text-[26px] font-semibold sm:text-[32px]">Ready to talk about {page.name.toLowerCase()}?</h2>
           <p className="mt-3 max-w-[55ch] text-white/70">

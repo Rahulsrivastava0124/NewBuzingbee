@@ -3,7 +3,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 
 export default function AboutHero() {
   return (
-    <section className="pt-32 pb-16 md:pb-24 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+    <section className="pt-32 pb-8 md:pb-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       <div className="absolute -top-10 left-0 w-72 h-72 rounded-full bg-accent/10 blur-[120px]" />
       <div className="absolute top-24 right-0 w-80 h-80 rounded-full bg-accent/10 blur-[140px]" />
       <div className="container-max relative z-10">

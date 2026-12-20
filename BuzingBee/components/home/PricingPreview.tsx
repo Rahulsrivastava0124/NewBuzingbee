@@ -9,7 +9,7 @@ import { WRAP, SectionIntro, Reveal, staggerList, riseItem } from "./shared";
 export default function PricingPreview() {
   const reduce = useReducedMotion();
   return (
-    <section id="pricing" aria-labelledby="pricing-heading" className="scroll-mt-4 bg-paper py-16 lg:py-20">
+    <section id="pricing" aria-labelledby="pricing-heading" className="scroll-mt-4 bg-paper py-10 lg:py-12">
       <div className={WRAP}>
         <SectionIntro
           id="pricing-heading"
@@ -22,7 +22,7 @@ export default function PricingPreview() {
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.2 }}
-          className="mt-10 grid gap-6 lg:mt-12 md:grid-cols-3"
+          className="mt-8 grid gap-6 lg:mt-10 md:grid-cols-3"
         >
           {HOME_PACKAGES.map(({ title, desc, icon: Icon }) => (
             <motion.li
@@ -39,7 +39,7 @@ export default function PricingPreview() {
             </motion.li>
           ))}
         </motion.ul>
-        <Reveal className="mt-10 text-center">
+        <Reveal className="mt-8 text-center">
           <p className="text-[20px] font-semibold text-ink">Tell us what you need and get a clear quote within a day.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-4">
             <a href="/contact" className="btn-honey">

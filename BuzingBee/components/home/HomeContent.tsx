@@ -126,7 +126,7 @@ export default function HomeContent({
           1. HERO SECTION
       ══════════════════════════════════════════ */}
       <section className="relative overflow-hidden bg-paper font-jakarta lg:min-h-screen">
-        <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 pt-28 md:pt-36 lg:pt-40 pb-16 lg:pb-20 grid lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-6 items-center">
+        <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 pt-28 md:pt-36 lg:pt-40 pb-10 lg:pb-12 grid lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-6 items-center">
           {/* centred on phones/tablets, left-aligned beside the animation on desktop */}
           <div className="text-center lg:text-left">
             <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-ink/60 sm:text-[14px]">

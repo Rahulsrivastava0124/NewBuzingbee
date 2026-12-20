@@ -85,7 +85,7 @@ export default function MissionSection() {
   }, []);
 
   return (
-    <section id="mission" aria-labelledby="mission-heading" className="scroll-mt-4 bg-paper py-16 lg:py-20">
+    <section id="mission" aria-labelledby="mission-heading" className="scroll-mt-4 bg-paper py-10 lg:py-12">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12">
         <p className="flex items-center justify-center gap-4 text-[15px] font-semibold uppercase tracking-[0.08em] text-ink">
           <span className="h-[3px] w-12 rounded-full bg-[#fdb905]" />
@@ -119,7 +119,7 @@ export default function MissionSection() {
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.4 }}
-          className="mx-auto mt-10 grid max-w-[960px] lg:mt-12 gap-4 sm:grid-cols-3"
+          className="mx-auto mt-8 grid max-w-[960px] lg:mt-10 gap-4 sm:grid-cols-3"
         >
           {PILLARS.map(({ label, icon: Icon }) => (
             <motion.li
@@ -141,7 +141,7 @@ export default function MissionSection() {
           whileInView={{ opacity: 1, y: 0, scale: 1 }}
           viewport={{ once: true, amount: 0.5 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto mt-10 flex max-w-[960px] flex-col gap-5 rounded-[28px] bg-comb/60 p-8 sm:flex-row sm:items-center sm:p-10"
+          className="mx-auto mt-8 flex max-w-[960px] flex-col gap-5 rounded-[28px] bg-comb/60 p-8 sm:flex-row sm:items-center sm:p-10"
         >
           <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#fdb905] text-[#12141c]">
             <Eye className="h-7 w-7" aria-hidden="true" />

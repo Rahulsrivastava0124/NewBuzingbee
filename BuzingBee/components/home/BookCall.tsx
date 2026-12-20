@@ -241,7 +241,7 @@ export default function BookCall() {
   ];
 
   return (
-    <section id="book-call" aria-labelledby="book-call-heading" className="scroll-mt-20 bg-paper py-16 lg:py-20">
+    <section id="book-call" aria-labelledby="book-call-heading" className="scroll-mt-20 bg-paper py-10 lg:py-12">
       <div className={WRAP}>
         <SectionIntro
           id="book-call-heading"
@@ -252,7 +252,7 @@ export default function BookCall() {
 
         <Reveal
           delay={0.1}
-          className="mx-auto mt-10 grid max-w-[1060px] lg:mt-12 rounded-[28px] border border-ink/10 bg-surface shadow-[0_20px_50px_rgba(31,27,18,0.05)] lg:grid-cols-[380px_1fr]"
+          className="mx-auto mt-8 grid max-w-[1060px] lg:mt-10 rounded-[28px] border border-ink/10 bg-surface shadow-[0_20px_50px_rgba(31,27,18,0.05)] lg:grid-cols-[380px_1fr]"
         >
           {/* left: the event, and the chosen time once picked */}
           <aside className="rounded-t-[28px] border-b border-ink/10 bg-comb/60 p-6 sm:p-8 lg:rounded-l-[28px] lg:rounded-tr-none lg:border-b-0 lg:border-r">

@@ -33,7 +33,7 @@ export default function LegalPage({
   currentHref,
 }: Props) {
   return (
-    <section className="pt-32 pb-20 px-4 sm:px-6 lg:px-8">
+    <section className="pt-32 pb-12 px-4 sm:px-6 lg:px-8">
       <div className="container-max">
         <header className="max-w-3xl">
           <p className="text-sm font-semibold text-accent">Legal</p>

@@ -9,7 +9,7 @@ import { WRAP, SectionIntro, staggerList, riseItem } from "./shared";
 export default function WhatWeDo() {
   const reduce = useReducedMotion();
   return (
-    <section id="about" aria-labelledby="what-heading" className="scroll-mt-4 bg-paper py-16 lg:py-20">
+    <section id="about" aria-labelledby="what-heading" className="scroll-mt-4 bg-paper py-10 lg:py-12">
       <div className={WRAP}>
         <SectionIntro
           id="what-heading"
@@ -30,7 +30,7 @@ export default function WhatWeDo() {
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.3 }}
-          className="mt-10 grid gap-6 lg:mt-12 md:grid-cols-2 lg:grid-cols-3"
+          className="mt-8 grid gap-6 lg:mt-10 md:grid-cols-2 lg:grid-cols-3"
         >
           {CORE_SERVICES.map((p, i) => (
             <motion.li key={p.href} variants={riseItem}>

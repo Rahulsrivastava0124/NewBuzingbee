@@ -9,7 +9,7 @@ import { WRAP, SectionIntro, staggerList, riseItem } from "./shared";
 export default function Industries() {
   const reduce = useReducedMotion();
   return (
-    <section aria-labelledby="industries-heading" className="bg-paper py-16 lg:py-20">
+    <section aria-labelledby="industries-heading" className="bg-paper py-10 lg:py-12">
       <div className={WRAP}>
         <SectionIntro
           id="industries-heading"
@@ -21,7 +21,7 @@ export default function Industries() {
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.2 }}
-          className="mt-10 grid gap-4 lg:mt-12 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-8 grid gap-4 lg:mt-10 sm:grid-cols-2 lg:grid-cols-3"
         >
           {INDUSTRIES.map(({ name, desc, icon: Icon, href }) => (
             <motion.li key={name} variants={riseItem}>
@@ -43,7 +43,7 @@ export default function Industries() {
             </motion.li>
           ))}
         </motion.ul>
-        <div className="mt-10 text-center">
+        <div className="mt-8 text-center">
           <a href="/services" className="btn-light">
             Discover Industry-Specific Solutions
             <ArrowUpRight className="h-5 w-5" />

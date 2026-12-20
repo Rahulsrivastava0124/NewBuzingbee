@@ -7,13 +7,13 @@ import { WRAP, Eyebrow, LEAD, Reveal } from "./shared";
 /* 3. About BuzingBee: centred label on top, then the team picture on the left and the heading and story on the right. */
 export default function HomeAbout() {
   return (
-    <section aria-labelledby="about-heading" className="bg-paper py-16 lg:py-20">
+    <section aria-labelledby="about-heading" className="bg-paper py-10 lg:py-12">
       <div className={WRAP}>
         <Reveal>
           <Eyebrow>About BuzingBee</Eyebrow>
         </Reveal>
 
-        <div className="mt-10 grid items-center gap-10 lg:mt-12 lg:grid-cols-2 lg:gap-16">
+        <div className="mt-8 grid items-center gap-10 lg:mt-10 lg:grid-cols-2 lg:gap-16">
           <Reveal>
             <img
               src="/assets/home/about-team.webp"

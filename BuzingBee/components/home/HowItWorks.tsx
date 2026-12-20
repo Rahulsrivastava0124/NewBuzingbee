@@ -181,7 +181,7 @@ export default function HowItWorks() {
 
   return (
     // always dark: `.dark` switches the colour variables for this section only
-    <section aria-labelledby="how-heading" className="dark relative overflow-hidden bg-paper py-16 lg:py-20">
+    <section aria-labelledby="how-heading" className="dark relative overflow-hidden bg-paper py-10 lg:py-12">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-[radial-gradient(ellipse_at_top,rgba(253,185,5,0.12),transparent_65%)]"
@@ -196,7 +196,7 @@ export default function HowItWorks() {
 
         <ol
           ref={listRef}
-          className="relative mt-10 grid gap-12 lg:mx-auto lg:mt-12 lg:block lg:aspect-[1000/1400] lg:max-w-[1100px]"
+          className="relative mt-8 grid gap-12 lg:mx-auto lg:mt-10 lg:block lg:aspect-[1000/1400] lg:max-w-[1100px]"
         >
           <svg ref={desktopRef} aria-hidden="true" viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 hidden h-full w-full lg:block">
             <defs>

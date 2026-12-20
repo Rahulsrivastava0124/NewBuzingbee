@@ -115,7 +115,7 @@ export default function GoogleReviews({ data }: { data: GoogleReviewsData }) {
   const count = data.total.toLocaleString("en-IN");
 
   return (
-    <section aria-labelledby="reviews-heading" className="bg-comb/50 py-16 lg:py-20">
+    <section aria-labelledby="reviews-heading" className="bg-comb/50 py-10 lg:py-12">
       <div className={WRAP}>
         <SectionIntro
           id="reviews-heading"
@@ -125,7 +125,7 @@ export default function GoogleReviews({ data }: { data: GoogleReviewsData }) {
         />
 
         {data.reviews.length > 0 && (
-          <Reveal className="mt-10 lg:mt-12">
+          <Reveal className="mt-8 lg:mt-10">
             <div
               aria-label={`Google reviews (${data.reviews.length})`}
               role="region"
@@ -152,7 +152,7 @@ export default function GoogleReviews({ data }: { data: GoogleReviewsData }) {
         )}
 
         {/* summary below the cards: rating, stars and total count */}
-        <Reveal className="mx-auto mt-10 flex max-w-[860px] flex-col items-center gap-6 rounded-[28px] border border-ink/10 bg-surface p-6 sm:flex-row sm:justify-between sm:p-8">
+        <Reveal className="mx-auto mt-8 flex max-w-[860px] flex-col items-center gap-6 rounded-[28px] border border-ink/10 bg-surface p-6 sm:flex-row sm:justify-between sm:p-8">
           <div className="flex items-center gap-5">
             <span className="text-[48px] font-semibold leading-none tracking-[-0.02em] text-ink">
               {data.rating.toFixed(1)}

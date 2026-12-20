@@ -46,9 +46,9 @@ export default function FinalCTA() {
   };
 
   return (
-    <section aria-labelledby="cta-heading" className="bg-paper py-16 lg:py-20">
+    <section aria-labelledby="cta-heading" className="bg-paper py-10 lg:py-12">
       <div className={WRAP}>
-        <div ref={panelRef} className="relative overflow-hidden rounded-[32px] bg-[#fdb905] px-6 py-16 text-center sm:px-12 lg:py-24">
+        <div ref={panelRef} className="relative overflow-hidden rounded-[32px] bg-[#fdb905] px-6 py-12 text-center sm:px-12 lg:py-16">
           {/* honeycomb-ish rings */}
           <span aria-hidden="true" className="absolute -left-20 -top-20 h-64 w-64 rounded-full border-[28px] border-[#12141c]/5" />
           <span aria-hidden="true" className="absolute -bottom-24 -right-16 h-80 w-80 rounded-full border-[36px] border-white/20" />
@@ -68,7 +68,7 @@ export default function FinalCTA() {
               Tell us about your business and what you want to achieve. We&apos;ll look at where you stand today and
               suggest a plan, free and with no obligation.
             </motion.p>
-            <motion.div custom={2} variants={item} className="mt-10 flex flex-wrap justify-center gap-4">
+            <motion.div custom={2} variants={item} className="mt-8 flex flex-wrap justify-center gap-4">
               <motion.button
                 type="button"
                 onClick={() => openAuditPopup()}

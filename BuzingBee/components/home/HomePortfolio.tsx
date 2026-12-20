@@ -46,7 +46,7 @@ function SiteCard({ site, repeat = false }: { site: WorkSite; repeat?: boolean }
  */
 export default function HomePortfolio() {
   return (
-    <section id="portfolio" aria-labelledby="portfolio-heading" className="scroll-mt-20 bg-paper py-16 lg:py-20">
+    <section id="portfolio" aria-labelledby="portfolio-heading" className="scroll-mt-20 bg-paper py-10 lg:py-12">
       <div className={WRAP}>
         <SectionIntro
           id="portfolio-heading"
@@ -58,7 +58,7 @@ export default function HomePortfolio() {
         <div
           role="region"
           aria-label="Websites we built"
-          className="-mx-4 mt-10 overflow-hidden lg:mt-12 py-2 [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)] sm:-mx-6 lg:-mx-12 motion-reduce:overflow-x-auto"
+          className="-mx-4 mt-8 overflow-hidden lg:mt-10 py-2 [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)] sm:-mx-6 lg:-mx-12 motion-reduce:overflow-x-auto"
         >
           <div
             className="marquee flex w-max [&:focus-within]:[animation-play-state:paused]"
@@ -77,7 +77,7 @@ export default function HomePortfolio() {
           </div>
         </div>
 
-        <div className="mt-10 text-center">
+        <div className="mt-8 text-center">
           <Link href="/portfolio" className="btn-honey">
             View Our Portfolio <ArrowRight className="h-4 w-4" />
           </Link>

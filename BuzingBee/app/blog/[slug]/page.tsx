@@ -140,7 +140,7 @@ export default async function BlogDetailPage({
     .slice(0, 3);
 
   return (
-    <section className="pt-32 pb-20 px-4 sm:px-6 lg:px-8">
+    <section className="pt-32 pb-12 px-4 sm:px-6 lg:px-8">
       <div className="container-max">
         {/* article + sticky reading sidebar (sidebar only from lg up) */}
         {/* article column is capped at a readable 48rem and the grid is centred, so the

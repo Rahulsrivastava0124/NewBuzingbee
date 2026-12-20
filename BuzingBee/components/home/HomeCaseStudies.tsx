@@ -24,7 +24,7 @@ export interface HomeCaseStudy {
 export default function HomeCaseStudies({ items = [] }: { items?: HomeCaseStudy[] }) {
   if (items.length === 0) return null;
   return (
-    <section aria-labelledby="case-studies-heading" className="bg-paper py-16 lg:py-20">
+    <section aria-labelledby="case-studies-heading" className="bg-paper py-10 lg:py-12">
       <div className={WRAP}>
         <SectionIntro
           id="case-studies-heading"
@@ -34,7 +34,7 @@ export default function HomeCaseStudies({ items = [] }: { items?: HomeCaseStudy[
         />
 
         {/* Centred, so one or two cards don't sit at the left of a three-column row */}
-        <div className="mt-10 flex flex-wrap justify-center gap-6 md:gap-8 lg:mt-12">
+        <div className="mt-8 flex flex-wrap justify-center gap-6 md:gap-8 lg:mt-10">
           {items.map((cs, i) => (
             <div key={cs.id} className="w-full md:w-[calc(50%-16px)] lg:w-[calc(33.333%-22px)]">
               <CaseStudyCard {...cs} index={i} />
@@ -42,7 +42,7 @@ export default function HomeCaseStudies({ items = [] }: { items?: HomeCaseStudy[
           ))}
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-4 text-center">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-center">
           <Link href="/case-studies" className="btn-honey">
             View All Case Studies <ArrowRight className="h-4 w-4" />
           </Link>

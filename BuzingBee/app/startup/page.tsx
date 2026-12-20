@@ -18,7 +18,7 @@ export default function StartupPlanPage() {
   return (
     <>
       {/* Hero */}
-      <section className="pt-32 pb-16 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden">
+      <section className="pt-32 pb-8 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden">
         <div className="absolute top-20 left-0 w-72 h-72 bg-accent/10 rounded-full blur-[120px]" />
         <div className="absolute top-40 right-10 w-64 h-64 bg-accent/5 rounded-full blur-[120px]" />
 
@@ -64,7 +64,7 @@ export default function StartupPlanPage() {
       </section>
 
       {/* Startup Plans Grid */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-bgSection">
+      <section className="py-10 lg:py-12 px-4 sm:px-6 lg:px-8 bg-bgSection">
         <div className="container-max">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -158,7 +158,7 @@ export default function StartupPlanPage() {
       </section>
 
       {/* Features Comparison Section */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
+      <section className="py-10 lg:py-12 px-4 sm:px-6 lg:px-8">
         <div className="container-max">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -235,7 +235,7 @@ export default function StartupPlanPage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
+      <section className="py-10 lg:py-12 px-4 sm:px-6 lg:px-8">
         <div className="container-max">
           <motion.div
             initial={{ opacity: 0, y: 20 }}

@@ -32,7 +32,7 @@ export default function Testimonials() {
   }, [index, paused, reduce]);
 
   return (
-    <section aria-labelledby="testimonials-heading" className="bg-comb/50 py-16 lg:py-20">
+    <section aria-labelledby="testimonials-heading" className="bg-comb/50 py-10 lg:py-12">
       <div className={WRAP}>
         <SectionIntro
           id="testimonials-heading"
@@ -41,7 +41,7 @@ export default function Testimonials() {
           lead="Feedback from business owners we have worked with on marketing, websites and automation."
         />
 
-        <Reveal className="mx-auto mt-10 max-w-[860px] lg:mt-12">
+        <Reveal className="mx-auto mt-8 max-w-[860px] lg:mt-10">
           <div
             className="relative overflow-hidden rounded-[32px] border border-ink/10 bg-surface p-8 sm:p-12"
             onMouseEnter={() => setPaused(true)}
@@ -91,7 +91,7 @@ export default function Testimonials() {
               })}
             </div>
 
-            <div className="mt-10 flex items-center justify-between">
+            <div className="mt-8 flex items-center justify-between">
               <div className="flex gap-2">
                 {testimonials.map((item, i) => (
                   <button

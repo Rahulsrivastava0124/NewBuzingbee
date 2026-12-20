@@ -75,7 +75,7 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
       ref={sectionRef}
       id={pillar.id}
       aria-labelledby={`${pillar.id}-heading`}
-      className="relative scroll-mt-4 overflow-hidden bg-paper py-16 lg:py-20"
+      className="relative scroll-mt-4 overflow-hidden bg-paper py-10 lg:py-12"
     >
       <span
         data-glow
@@ -127,7 +127,7 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
         </div>
 
         {/* phones: one swipeable row */}
-        <div className="-mx-4 mt-10 sm:hidden">
+        <div className="-mx-4 mt-8 sm:hidden">
           <Swiper
             wrapperTag="ul"
             aria-label={`${pillar.label}: services`}
@@ -156,7 +156,7 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
           whileInView="show"
           viewport={{ once: true, amount: 0.25 }}
           aria-label={`${pillar.label}: services`}
-          className="mt-10 hidden grid-cols-2 gap-5 sm:grid lg:mt-12 lg:grid-cols-4"
+          className="mt-8 hidden grid-cols-2 gap-5 sm:grid lg:mt-10 lg:grid-cols-4"
         >
           {pillar.items.map((item) => (
             <motion.li

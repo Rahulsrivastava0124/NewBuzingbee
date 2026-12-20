@@ -136,7 +136,7 @@ export default async function CaseStudyDetailPage({
         }}
       />
 
-      <section className="pt-32 pb-20 px-4 sm:px-6 lg:px-8">
+      <section className="pt-32 pb-12 px-4 sm:px-6 lg:px-8">
         <div className="container-max">
           <div className="mx-auto max-w-4xl">
             {/* Back */}

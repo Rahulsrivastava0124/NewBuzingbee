@@ -15,7 +15,7 @@ export default function HomeFAQ() {
   const reduce = useReducedMotion();
 
   return (
-    <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-4 bg-comb/50 py-16 lg:py-20">
+    <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-4 bg-comb/50 py-10 lg:py-12">
       <div className={`${WRAP} grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16`}>
         <SectionIntro
           id="faq-heading"
