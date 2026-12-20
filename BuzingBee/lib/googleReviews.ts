@@ -34,6 +34,17 @@ export interface GoogleReviewsData {
   reviews: GoogleReview[];
 }
 
+// Reviews kept off the home page (general marketing tips, not about BuzingBee), by how their text
+// starts: the two Google APIs give the same review different ids. They still count in Google's total.
+const HIDDEN_REVIEWS = [
+  "Good user experience begins with understanding what visitors want",
+  "Campaign plans should allow room for adjustments",
+];
+
+// a rating with no words reads as an empty card
+const showReview = (r: GoogleReview) =>
+  r.text !== "" && r.rating >= 4 && !HIDDEN_REVIEWS.some((start) => r.text.startsWith(start));
+
 const API = "https://places.googleapis.com/v1";
 
 interface PlaceReview {
@@ -82,8 +93,7 @@ async function loadFromPlaces(): Promise<GoogleReviewsData> {
       when: r.relativePublishTimeDescription ?? "",
       url: r.googleMapsUri,
     }))
-    // a rating with no words reads as an empty card
-    .filter((r) => r.text && r.rating >= 4);
+    .filter(showReview);
 
   return {
     rating: place.rating ?? 0,
@@ -178,8 +188,7 @@ async function loadFromBusinessProfile(): Promise<GoogleReviewsData> {
         text: ownWords(r.comment ?? ""),
         when: ago(r.createTime),
       }))
-      // a rating with no words reads as an empty card
-      .filter((r) => r.text && r.rating >= 4),
+      .filter(showReview),
   };
 }
 
