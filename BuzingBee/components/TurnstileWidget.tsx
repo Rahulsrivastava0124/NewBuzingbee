@@ -70,23 +70,37 @@ export default function TurnstileWidget({
   onTokenRef.current = onToken;
 
   useEffect(() => {
-    if (!TURNSTILE_SITE_KEY) return undefined;
+    if (!TURNSTILE_SITE_KEY || !containerRef.current) return undefined;
     let cancelled = false;
 
-    loadScript()
-      .then(() => {
-        if (cancelled || !containerRef.current || !window.turnstile) return;
-        widgetIdRef.current = window.turnstile.render(containerRef.current, {
-          sitekey: TURNSTILE_SITE_KEY,
-          callback: (token) => onTokenRef.current(token),
-          "expired-callback": () => onTokenRef.current(""),
-          "error-callback": () => onTokenRef.current(""),
-        });
-      })
-      .catch(() => onTokenRef.current(""));
+    // Cloudflare's script is heavy and starts its check as soon as it runs, so it is only
+    // fetched once the form is close to the screen, not on every page load
+    const render = () =>
+      loadScript()
+        .then(() => {
+          if (cancelled || !containerRef.current || !window.turnstile) return;
+          widgetIdRef.current = window.turnstile.render(containerRef.current, {
+            sitekey: TURNSTILE_SITE_KEY,
+            callback: (token) => onTokenRef.current(token),
+            "expired-callback": () => onTokenRef.current(""),
+            "error-callback": () => onTokenRef.current(""),
+          });
+        })
+        .catch(() => onTokenRef.current(""));
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        observer.disconnect();
+        render();
+      },
+      { rootMargin: "600px 0px" },
+    );
+    observer.observe(containerRef.current);
 
     return () => {
       cancelled = true;
+      observer.disconnect();
       if (widgetIdRef.current && window.turnstile) {
         window.turnstile.remove(widgetIdRef.current);
         widgetIdRef.current = null;

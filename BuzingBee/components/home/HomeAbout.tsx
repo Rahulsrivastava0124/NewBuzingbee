@@ -17,6 +17,8 @@ export default function HomeAbout() {
           <Reveal>
             <img
               src="/assets/home/about-team.webp"
+              srcSet="/assets/home/about-team-800.webp 800w, /assets/home/about-team.webp 1448w"
+              sizes="(min-width: 1024px) 600px, 100vw"
               alt="BuzingBee team planning ads, SEO, social media and automation together for a client's growth"
               width={1448}
               height={1086}

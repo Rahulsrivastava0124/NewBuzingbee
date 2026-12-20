@@ -5,6 +5,8 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
+import { Swiper, SwiperSlide } from "swiper/react";
+import "swiper/css";
 import type { Pillar } from "@/lib/home";
 import { WRAP, Eyebrow, H2, LEAD, Reveal, staggerList, riseItem } from "./shared";
 
@@ -14,8 +16,39 @@ gsap.registerPlugin(ScrollTrigger);
  * 5-7. One service pillar: intro and illustration side by side (sides swap with `reverse`),
  * then the capability cards below, each with a Contact Us button.
  * GSAP scrubs the large outlined number and the accent glow with scroll (parallax);
- * Framer Motion staggers the cards in and tilts them on hover.
+ * Framer Motion staggers the cards in and tilts them on hover. On phones the cards are a
+ * Swiper row instead (swipe or drag with a mouse, the next card peeks in).
  */
+
+const CARD =
+  "rounded-2xl border border-ink/10 bg-surface/90 shadow-[0_12px_30px_rgba(31,27,18,0.05)] backdrop-blur";
+
+// a capability card's content; every card leads to the contact page, the label names the service
+function CardBody({ title, desc, icon: Icon, color }: Pillar["items"][number]) {
+  return (
+    <>
+      <span
+        className="inline-flex h-12 w-12 items-center justify-center rounded-xl"
+        style={{ background: `${color}1f`, color }}
+      >
+        <Icon className="h-6 w-6" />
+      </span>
+      {/* phones: icon and title share a row; from sm up they stack */}
+      <h3 className="text-[19px] font-semibold text-ink sm:mt-5">{title}</h3>
+      <p className="col-span-2 mt-3 self-start text-[16px] leading-relaxed text-slate sm:mb-6 sm:mt-2">{desc}</p>
+      {/* the button sits at the bottom of the card: the description row takes the spare height
+          on phones, mt-auto does it in the sm+ column */}
+      <a
+        href="/contact"
+        aria-label={`Contact us about ${title}`}
+        className="btn-light col-span-2 mt-5 h-10 justify-self-start px-4 text-[14px] font-semibold hover:border-[#fdb905] sm:mt-auto"
+      >
+        Contact Us
+        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+      </a>
+    </>
+  );
+}
 export default function PillarSection({ pillar, reverse = false }: { pillar: Pillar; reverse?: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
@@ -80,6 +113,9 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
           <Reveal className={reverse ? "lg:order-1" : ""}>
             <img
               src={pillar.image}
+              // an 800px copy sits next to each illustration for phones and the half-width desktop column
+              srcSet={`${pillar.image.replace(/\.webp$/, "-800.webp")} 800w, ${pillar.image} 1448w`}
+              sizes="(min-width: 1024px) 600px, 100vw"
               alt={pillar.imageAlt}
               width={1448}
               height={1086}
@@ -90,42 +126,47 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
           </Reveal>
         </div>
 
+        {/* phones: one swipeable row */}
+        <div className="-mx-4 mt-10 sm:hidden">
+          <Swiper
+            wrapperTag="ul"
+            aria-label={`${pillar.label}: services`}
+            slidesPerView={1.15}
+            spaceBetween={16}
+            slidesOffsetBefore={16}
+            slidesOffsetAfter={16}
+            grabCursor
+          >
+            {pillar.items.map((item) => (
+              <SwiperSlide
+                key={item.title}
+                tag="li"
+                className={`!grid !h-auto grid-cols-[auto_1fr] grid-rows-[auto_1fr_auto] items-center gap-x-4 p-5 ${CARD}`}
+              >
+                <CardBody {...item} />
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        </div>
+
+        {/* from sm up: a grid */}
         <motion.ul
           variants={staggerList}
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.25 }}
           aria-label={`${pillar.label}: services`}
-          // phones: one swipeable row (scroll snap, the next card peeks in); from sm up a grid
-          className="-mx-4 mt-10 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:mt-12 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden"
+          className="mt-10 hidden grid-cols-2 gap-5 sm:grid lg:mt-12 lg:grid-cols-4"
         >
-          {pillar.items.map(({ title, desc, icon: Icon, color }) => (
+          {pillar.items.map((item) => (
             <motion.li
-              key={title}
+              key={item.title}
               variants={riseItem}
               whileHover={reduce ? undefined : { y: -6, scale: 1.02 }}
               transition={{ type: "spring", stiffness: 300, damping: 22 }}
-              className="grid w-[85%] shrink-0 snap-start grid-cols-[auto_1fr] grid-rows-[auto_1fr_auto] items-center gap-x-4 rounded-2xl border border-ink/10 bg-surface/90 p-5 shadow-[0_12px_30px_rgba(31,27,18,0.05)] backdrop-blur sm:flex sm:w-auto sm:flex-col sm:items-start sm:p-7"
+              className={`flex flex-col items-start p-7 ${CARD}`}
             >
-              <span
-                className="inline-flex h-12 w-12 items-center justify-center rounded-xl"
-                style={{ background: `${color}1f`, color }}
-              >
-                <Icon className="h-6 w-6" />
-              </span>
-              {/* phones: icon and title share a row; from sm up they stack */}
-              <h3 className="text-[19px] font-semibold text-ink sm:mt-5">{title}</h3>
-              <p className="col-span-2 mt-3 self-start text-[16px] leading-relaxed text-slate sm:mb-6 sm:mt-2">{desc}</p>
-              {/* every card leads to the contact page, its button at the bottom of the card (the description row
-                  takes the spare height on phones, mt-auto does it in the sm+ column); the label names the service */}
-              <a
-                href="/contact"
-                aria-label={`Contact us about ${title}`}
-                className="btn-light col-span-2 mt-5 h-10 justify-self-start px-4 text-[14px] font-semibold hover:border-[#fdb905] sm:mt-auto"
-              >
-                Contact Us
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </a>
+              <CardBody {...item} />
             </motion.li>
           ))}
         </motion.ul>

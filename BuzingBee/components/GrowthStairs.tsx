@@ -72,20 +72,9 @@ const beeTimes = [
   ...beeStops.flatMap((b) => [t(b.at - 0.25), t(b.at)]),
 ];
 
-// logo chips sit on a step's front face, under its label (in viewBox units)
+// logo chips sit on a step's front face, under its label, and rise with the step
 const CHIP = 34;
 const CHIP_GAP = 6;
-const chips = STAIRS.flatMap((s) =>
-  s.brands.map((b, j) => {
-    const row = s.brands.length * CHIP + (s.brands.length - 1) * CHIP_GAP;
-    return {
-      ...b,
-      left: s.x + (STEP_W - row) / 2 + j * (CHIP + CHIP_GAP),
-      top: BASE - s.h + 62,
-      at: s.start + 0.45,
-    };
-  }),
-);
 
 const TREND =
   "M 20 380 L 100 340 L 140 352 L 200 280 L 245 292 L 310 214 L 355 226 L 420 150 L 465 160 L 590 70";
@@ -168,6 +157,24 @@ export default function GrowthStairs() {
                 <text x={s.x + 12} y={top + 46} fontSize="15" fontWeight="800" fill="#12141c">
                   {s.label}
                 </text>
+                {s.brands.map(({ name, icon: Icon, color }, j) => {
+                  return (
+                    <foreignObject
+                      key={name}
+                      x={s.x + 12 + j * (CHIP + CHIP_GAP)}
+                      y={top + 60}
+                      width={CHIP}
+                      height={CHIP}
+                    >
+                      <span
+                        title={name}
+                        className="flex h-full w-full items-center justify-center rounded-full bg-white shadow-[0_4px_10px_rgba(18,20,28,0.14)]"
+                      >
+                        <Icon aria-hidden="true" className="h-[18px] w-[18px]" style={color ? { color } : undefined} />
+                      </span>
+                    </foreignObject>
+                  );
+                })}
               </motion.g>
             );
           })}
@@ -221,26 +228,6 @@ export default function GrowthStairs() {
           </motion.g>
         </svg>
 
-        {/* each step's platform logos, popping in once the step has risen */}
-        {chips.map(({ name, icon: Icon, color, left, top, at }) => (
-          <motion.span
-            key={name}
-            title={name}
-            className="absolute flex items-center justify-center rounded-full bg-white shadow-[0_6px_14px_rgba(18,20,28,0.14)]"
-            style={{
-              left: `${(left / 640) * 100}%`,
-              top: `${(top / 580) * 100}%`,
-              width: `${(CHIP / 640) * 100}%`,
-              height: `${(CHIP / 580) * 100}%`,
-            }}
-            initial={{ opacity: 0, scale: 0.4 }}
-            animate={{ opacity: show(0, 1), scale: show(0.4, 1) }}
-            transition={play(at, 0.35)}
-          >
-            <Icon aria-hidden="true" className="h-[52%] w-[52%]" style={color ? { color } : undefined} />
-          </motion.span>
-        ))}
-
         {/* result badges */}
         <motion.div
           className="absolute right-[2%] top-[2%] rounded-full bg-[#12141c] px-4 py-2 text-sm font-extrabold text-white shadow-lg"
@@ -267,7 +254,7 @@ export default function GrowthStairs() {
         </motion.div>
 
         <motion.div
-          className="absolute right-[0%] top-[42%] flex items-center gap-3 rounded-2xl border border-[#fdb905]/30 bg-white/90 px-4 py-3 shadow-[0_14px_34px_rgba(18,20,28,0.10)] backdrop-blur"
+          className="absolute left-[36%] top-[17%] flex items-center gap-3 rounded-2xl border border-[#fdb905]/30 bg-white/90 px-4 py-3 shadow-[0_14px_34px_rgba(18,20,28,0.10)] backdrop-blur"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: show(0, 1), y: show(16, 0) }}
           transition={play(2.3, 0.5)}

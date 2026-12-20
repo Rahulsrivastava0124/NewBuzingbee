@@ -258,8 +258,8 @@ export default function Navbar() {
               <img
                 src="/assets/home/audit-popup.webp"
                 alt=""
-                width={1000}
-                height={580}
+                width={600}
+                height={348}
                 className="mt-4 hidden w-full max-w-[280px] md:block"
               />
               <ul className="mt-4 hidden grid-cols-3 divide-x divide-[#6d3df2]/20 text-center md:grid">
