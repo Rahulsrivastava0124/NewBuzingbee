@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import HomeContent from "@/components/home/HomeContent";
 import HomeCaseStudies from "@/components/home/HomeCaseStudies";
 import HomeBlog from "@/components/home/HomeBlog";
+import GoogleReviews from "@/components/home/GoogleReviews";
 import { fetchCaseStudies } from "@/lib/caseStudy";
 import { fetchBlogCards } from "@/lib/blog";
+import { fetchGoogleReviews } from "@/lib/googleReviews";
 import { HOME_FAQS } from "@/lib/home";
 import { SITE_CONFIG } from "@/lib/constants";
 
@@ -45,7 +47,7 @@ const faqSchema = {
 
 export default async function HomePage() {
   const next = { next: { revalidate: 600 } };
-  const [caseStudies, posts] = await Promise.all([
+  const [caseStudies, posts, reviews] = await Promise.all([
     fetchCaseStudies(next).catch((err) => {
       console.error("[HomePage] Failed to fetch case studies:", err);
       return [];
@@ -54,6 +56,7 @@ export default async function HomePage() {
       console.error("[HomePage] Failed to fetch blog posts:", err);
       return [];
     }),
+    fetchGoogleReviews(),
   ]);
   return (
     <>
@@ -74,6 +77,7 @@ export default async function HomePage() {
             }))}
           />
         }
+        reviews={reviews && <GoogleReviews data={reviews} />}
         blog={posts.length > 0 && <HomeBlog posts={posts.slice(0, 3)} />}
       />
     </>

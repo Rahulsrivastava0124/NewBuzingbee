@@ -126,7 +126,15 @@ function RollingWord({ words }: { words: string[] }) {
 
 // The whole homepage; app/page.tsx (a server page) passes in the parts it
 // fetches on the server, like the latest case studies.
-export default function HomeContent({ caseStudies, blog }: { caseStudies?: ReactNode; blog?: ReactNode }) {
+export default function HomeContent({
+  caseStudies,
+  reviews,
+  blog,
+}: {
+  caseStudies?: ReactNode;
+  reviews?: ReactNode;
+  blog?: ReactNode;
+}) {
   return (
     <>
       {/* ══════════════════════════════════════════
@@ -242,8 +250,8 @@ export default function HomeContent({ caseStudies, blog }: { caseStudies?: React
       {/* 11. Industries we serve */}
       <Industries />
 
-      {/* 12. Testimonials: components/home/Testimonials.tsx is ready, but lib/data.ts only has
-          sample quotes. Render it here once those are replaced with real client reviews. */}
+      {/* 12. Google reviews: rating, total count and reviews (from the server page) */}
+      {reviews}
 
       {/* 13. Pricing / engagement */}
       <PricingPreview />
