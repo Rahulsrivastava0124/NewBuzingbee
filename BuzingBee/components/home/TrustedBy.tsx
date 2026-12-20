@@ -16,6 +16,7 @@ const CLIENT_LOGOS = [
   { name: "Ollivo", src: "/clients/ollivo.webp", w: 324, hh: 180, h: "h-14" },
   { name: "The Biryan", src: "/clients/the-biryan.webp", w: 180, hh: 180, h: "h-16" },
   { name: "Orchid", src: "/clients/orchid.webp", w: 866, hh: 180, h: "h-9" },
+  { name: "IIGL", src: "/clients/iigl.webp", w: 162, hh: 56, h: "h-12" },
 ];
 
 // logos from svglogos.dev (CC0) unless noted; heights tuned so the marks read at a similar size.
