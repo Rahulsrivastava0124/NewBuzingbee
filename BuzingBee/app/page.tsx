@@ -64,6 +64,7 @@ export default async function HomePage() {
       <HomeContent
         caseStudies={
           <HomeCaseStudies
+            key="case-studies"
             items={caseStudies.slice(0, 3).map(({ id, title, slug, client, industry, summary, image, category, metrics }) => ({
               id,
               title,
@@ -77,8 +78,8 @@ export default async function HomePage() {
             }))}
           />
         }
-        reviews={reviews && <GoogleReviews data={reviews} />}
-        blog={posts.length > 0 && <HomeBlog posts={posts.slice(0, 3)} />}
+        reviews={reviews && <GoogleReviews key="reviews" data={reviews} />}
+        blog={posts.length > 0 && <HomeBlog key="blog" posts={posts.slice(0, 3)} />}
       />
     </>
   );

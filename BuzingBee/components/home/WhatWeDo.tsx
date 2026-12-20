@@ -2,10 +2,10 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
-import { PILLARS } from "@/lib/home";
+import { CORE_SERVICES } from "@/lib/home";
 import { WRAP, SectionIntro, staggerList, riseItem } from "./shared";
 
-/* 4. Core Services: the three service pillars, each linking to its service page. */
+/* 4. Core Services: one card per service page, showing the platforms each service covers. */
 export default function WhatWeDo() {
   const reduce = useReducedMotion();
   return (
@@ -22,7 +22,7 @@ export default function WhatWeDo() {
               </span>
             </>
           }
-          lead="Three kinds of work, done by one team: automation that saves time, websites that bring enquiries, and marketing that brings customers."
+          lead="Search, ads, social media, websites and automation, done by one team and planned together around the customers you want to reach."
         />
 
         <motion.ul
@@ -30,45 +30,48 @@ export default function WhatWeDo() {
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.3 }}
-          className="mt-14 grid gap-6 md:grid-cols-3"
+          className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-3"
         >
-          {PILLARS.map((p) => {
-            const Icon = p.icon;
-            return (
-              <motion.li key={p.id} variants={riseItem}>
-                <motion.a
-                  href={p.href}
-                  whileHover={reduce ? undefined : { y: -8 }}
-                  transition={{ type: "spring", stiffness: 260, damping: 20 }}
-                  className="group relative flex h-full flex-col overflow-hidden rounded-[28px] border border-ink/10 bg-surface p-8 shadow-[0_20px_50px_rgba(31,27,18,0.05)]"
-                >
-                  {/* accent wash that grows on hover */}
-                  <span
-                    aria-hidden="true"
-                    className="absolute -right-16 -top-16 h-40 w-40 rounded-full opacity-15 blur-2xl transition-transform duration-500 group-hover:scale-[2.2]"
-                    style={{ background: p.accent }}
-                  />
-                  <span className="relative flex items-center justify-between">
-                    <span
-                      className="inline-flex h-14 w-14 items-center justify-center rounded-2xl"
-                      style={{ background: `${p.accent}1f`, color: p.accent }}
-                    >
-                      <Icon className="h-7 w-7" />
-                    </span>
-                    <span className="text-[15px] font-semibold text-slate">{p.number}</span>
+          {CORE_SERVICES.map((p, i) => (
+            <motion.li key={p.href} variants={riseItem}>
+              <motion.a
+                href={p.href}
+                whileHover={reduce ? undefined : { y: -8 }}
+                transition={{ type: "spring", stiffness: 260, damping: 20 }}
+                className="group relative flex h-full flex-col overflow-hidden rounded-[28px] border border-ink/10 bg-surface p-8 shadow-[0_20px_50px_rgba(31,27,18,0.05)]"
+              >
+                {/* accent wash that grows on hover */}
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-16 -top-16 h-40 w-40 rounded-full opacity-15 blur-2xl transition-transform duration-500 group-hover:scale-[2.2]"
+                  style={{ background: p.accent }}
+                />
+                <span className="relative flex items-center justify-between">
+                  {/* the platforms this service covers, as overlapping logo chips */}
+                  <span aria-hidden="true" className="flex -space-x-2">
+                    {p.logos.map(({ name, icon: Logo, color }) => (
+                      <span
+                        key={name}
+                        title={name}
+                        className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-ink/10 bg-white text-[#12141c] shadow-sm ring-4 ring-surface transition-transform duration-300 group-hover:-translate-y-0.5"
+                      >
+                        <Logo className="h-6 w-6" style={color ? { color } : undefined} />
+                      </span>
+                    ))}
                   </span>
-                  <h3 className="relative mt-8 text-[22px] font-semibold text-ink">{p.eyebrow}</h3>
-                  <p className="relative mt-3 flex-1 text-[16px] leading-relaxed text-slate">
-                    {p.summary}
-                  </p>
-                  <span className="relative mt-8 inline-flex items-center gap-2 font-semibold text-ink">
-                    {p.serviceCta}
-                    <ArrowUpRight className="h-5 w-5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                  </span>
-                </motion.a>
-              </motion.li>
-            );
-          })}
+                  <span className="text-[15px] font-semibold text-slate">{String(i + 1).padStart(2, "0")}</span>
+                </span>
+                <h3 className="relative mt-8 text-[22px] font-semibold text-ink">{p.title}</h3>
+                <p className="relative mt-3 flex-1 text-[16px] leading-relaxed text-slate">{p.summary}</p>
+                {/* logo names for screen readers, since the chips are pictures */}
+                <span className="sr-only">Platforms: {p.logos.map((l) => l.name).join(", ")}</span>
+                <span className="relative mt-8 inline-flex items-center gap-2 font-semibold text-ink">
+                  {p.cta}
+                  <ArrowUpRight className="h-5 w-5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                </span>
+              </motion.a>
+            </motion.li>
+          ))}
         </motion.ul>
       </div>
     </section>

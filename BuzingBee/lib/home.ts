@@ -30,6 +30,27 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { FaShopify, FaWhatsapp, FaGoogle, FaMeta } from "react-icons/fa6";
+import { FcGoogle } from "react-icons/fc";
+import {
+  SiFacebook,
+  SiGoogleads,
+  SiGoogleanalytics,
+  SiGooglegemini,
+  SiGooglemaps,
+  SiGooglesearchconsole,
+  SiHubspot,
+  SiInstagram,
+  SiLinkedin,
+  SiMeta,
+  SiNextdotjs,
+  SiOpenai,
+  SiPerplexity,
+  SiShopify,
+  SiWhatsapp,
+  SiWordpress,
+  SiYoutube,
+  SiZapier,
+} from "react-icons/si";
 
 /* Homepage copy (the approved "Website Content & SEO" document). */
 
@@ -40,13 +61,6 @@ export type PillarItem = { title: string; desc: string; icon: Icon; color: strin
 export type Pillar = {
   id: string;
   number: string;
-  /** card name in "Core Services" */
-  eyebrow: string;
-  /** card text in "Core Services" */
-  summary: string;
-  /** service page the "Core Services" card links to */
-  href: string;
-  serviceCta: string;
   /** the pillar's own section */
   label: string;
   title: string;
@@ -63,11 +77,6 @@ export const PILLARS: Pillar[] = [
   {
     id: "ai-automation",
     number: "01",
-    eyebrow: "AI & Business Automation",
-    summary:
-      "AI agents, chatbots, WhatsApp automation and CRM workflows that answer customers, follow up on leads and cut repetitive work.",
-    href: "/services/ai-automation",
-    serviceCta: "Explore AI Solutions",
     label: "AI & Automation Services",
     title: "AI Automation for Everyday Business Work",
     lead:
@@ -106,11 +115,6 @@ export const PILLARS: Pillar[] = [
   {
     id: "commerce",
     number: "02",
-    eyebrow: "Website & E-commerce Development",
-    summary:
-      "Fast, mobile-friendly websites, online stores and apps, designed to turn visitors into enquiries and orders.",
-    href: "/services/shopify-development",
-    serviceCta: "Explore Development Services",
     label: "Website & E-commerce Development",
     title: "Websites That Load Fast and Bring in Enquiries",
     lead:
@@ -155,11 +159,6 @@ export const PILLARS: Pillar[] = [
   {
     id: "growth",
     number: "03",
-    eyebrow: "Digital Marketing & Business Growth",
-    summary:
-      "SEO, Google Ads, Meta Ads, social media and lead generation, plus optimisation for AI search tools like ChatGPT.",
-    href: "/services/performance-marketing",
-    serviceCta: "Explore Marketing Services",
     label: "Digital Marketing & Growth Services",
     title: "Digital Marketing Services in India",
     lead:
@@ -229,6 +228,95 @@ export const PILLARS: Pillar[] = [
         icon: Palette,
         color: "#e0349a",
       },
+    ],
+  },
+];
+
+/* Core Services cards: one per service page, each with the logos of the platforms it covers.
+   A logo without a color (ChatGPT, Next.js) takes the text color, so it works in dark mode. */
+export type BrandLogo = { name: string; icon: Icon; color?: string };
+
+export type CoreService = {
+  title: string;
+  summary: string;
+  href: string;
+  cta: string;
+  accent: string;
+  logos: BrandLogo[];
+};
+
+export const CORE_SERVICES: CoreService[] = [
+  {
+    title: "Search Engine Optimization",
+    summary: "Rank higher on Google Search and Maps with technical SEO, content, local SEO and a well-run Google Business Profile.",
+    href: "/services/seo",
+    cta: "Explore SEO",
+    accent: "#4285f4",
+    logos: [
+      { name: "Google", icon: FcGoogle },
+      { name: "Google Search Console", icon: SiGooglesearchconsole, color: "#458cf5" },
+      { name: "Google Maps", icon: SiGooglemaps, color: "#34a853" },
+    ],
+  },
+  {
+    title: "AI Search (GEO & AEO)",
+    summary: "Help ChatGPT, Gemini, Perplexity and Google AI Overviews find your business and mention it in their answers.",
+    href: "/services/ai-seo-geo",
+    cta: "Explore AI Search",
+    accent: "#8e75b2",
+    logos: [
+      { name: "ChatGPT", icon: SiOpenai },
+      { name: "Gemini", icon: SiGooglegemini, color: "#8e75b2" },
+      { name: "Perplexity", icon: SiPerplexity, color: "#1fb8cd" },
+    ],
+  },
+  {
+    title: "Google & Meta Ads",
+    summary: "Google Ads and Meta Ads campaigns with landing pages and conversion tracking, measured by the leads and sales they bring.",
+    href: "/services/performance-marketing",
+    cta: "Explore Paid Ads",
+    accent: "#0081fb",
+    logos: [
+      { name: "Google Ads", icon: SiGoogleads, color: "#4285f4" },
+      { name: "Meta", icon: SiMeta, color: "#0081fb" },
+      { name: "Google Analytics", icon: SiGoogleanalytics, color: "#e37400" },
+    ],
+  },
+  {
+    title: "Social Media Marketing",
+    summary: "Posts, reels and campaigns for Instagram, Facebook, LinkedIn and YouTube that build your brand and bring enquiries.",
+    href: "/services/social-media-marketing",
+    cta: "Explore Social Media",
+    accent: "#e4405f",
+    logos: [
+      { name: "Instagram", icon: SiInstagram, color: "#e4405f" },
+      { name: "Facebook", icon: SiFacebook, color: "#0866ff" },
+      { name: "LinkedIn", icon: SiLinkedin, color: "#0a66c2" },
+      { name: "YouTube", icon: SiYoutube, color: "#ff0000" },
+    ],
+  },
+  {
+    title: "Websites & E-commerce",
+    summary: "Fast, mobile-friendly business websites and Shopify stores, designed to turn visitors into enquiries and orders.",
+    href: "/services/website-development",
+    cta: "Explore Websites",
+    accent: "#95bf47",
+    logos: [
+      { name: "Shopify", icon: SiShopify, color: "#7ab55c" },
+      { name: "WordPress", icon: SiWordpress, color: "#21759b" },
+      { name: "Next.js", icon: SiNextdotjs },
+    ],
+  },
+  {
+    title: "AI & Business Automation",
+    summary: "AI chatbots, WhatsApp automation and CRM workflows that answer customers, follow up on leads and cut repetitive work.",
+    href: "/services/ai-automation",
+    cta: "Explore Automation",
+    accent: "#4f46e5",
+    logos: [
+      { name: "WhatsApp", icon: SiWhatsapp, color: "#25d366" },
+      { name: "HubSpot", icon: SiHubspot, color: "#ff7a59" },
+      { name: "Zapier", icon: SiZapier, color: "#ff4f00" },
     ],
   },
 ];
@@ -332,15 +420,9 @@ export const AUDIT_POINTS = [
 
 export const HOME_FAQS: { q: string; a: string }[] = [
   { q: "What is BuzingBee?", a: "BuzingBee is a digital marketing and AI solutions agency in India offering SEO, performance marketing, Google Ads, Meta Ads, social media marketing, website development, branding and business automation services." },
-  { q: "Which is the best digital marketing agency in India?", a: "It depends on your industry, goals and budget. Look for an agency with experience in your industry, clear reporting, a plan made for your business and real client results you can check. BuzingBee handles marketing, websites and automation in one team and plans each project around the client." },
-  { q: "Does BuzingBee provide digital marketing services across India?", a: "Yes. BuzingBee works with startups, small businesses and established brands across India through online consultations, remote collaboration and structured project management." },
   { q: "How much does digital marketing cost in India?", a: "Digital marketing costs vary depending on the selected services, industry competition, campaign objectives and advertising budget. BuzingBee provides customized proposals based on your business requirements." },
-  { q: "How can digital marketing help my business grow?", a: "It helps more of the right people find your business online, contact you and buy, and it lets you see exactly where each enquiry came from." },
-  { q: "Does BuzingBee provide lead generation services?", a: "Yes. BuzingBee develops lead generation strategies using Google Ads, Meta Ads, SEO, landing pages, conversion tracking and targeted marketing campaigns." },
   { q: "How long does SEO take to show results?", a: "SEO typically requires several months of consistent optimization. Results depend on website quality, keyword competition, content authority and existing search visibility." },
-  { q: "What is the difference between SEO, AEO and GEO?", a: "SEO focuses on organic search visibility, AEO focuses on delivering clear answers to user questions, and GEO focuses on improving discoverability across generative AI-powered search platforms." },
   { q: "Can BuzingBee help my business appear in ChatGPT and Google AI Overviews?", a: "We work on AEO and GEO: clear content, structured business information and mentions on trusted sites, which make it easier for AI tools to find and mention you. No agency can guarantee a place in a specific AI answer." },
   { q: "Which industries does BuzingBee work with?", a: "Our focus industries include real estate, healthcare, restaurants and hospitality, education, and e-commerce businesses." },
-  { q: "Does BuzingBee provide website development services?", a: "Yes. BuzingBee provides custom website development, e-commerce development, Shopify solutions, responsive design and website performance optimization." },
   { q: "How do I get started with BuzingBee?", a: "You can request a free growth consultation through our website. Our team will understand your requirements and recommend a customized digital strategy." },
 ];

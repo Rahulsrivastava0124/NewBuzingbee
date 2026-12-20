@@ -14,6 +14,15 @@ export default function HomeAbout() {
           <h2 id="about-heading" className={`${H2} mt-6 max-w-[20ch]`}>
             {HOME_ABOUT.title}
           </h2>
+          <img
+            src="/assets/home/about-team.webp"
+            alt="BuzingBee team planning ads, SEO, social media and automation together for a client's growth"
+            width={1448}
+            height={1086}
+            loading="lazy"
+            decoding="async"
+            className="mt-8 aspect-[4/3] w-full rounded-2xl object-cover shadow-lg"
+          />
         </Reveal>
         <Reveal delay={0.1}>
           <div className="space-y-4">
