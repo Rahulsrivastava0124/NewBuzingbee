@@ -92,7 +92,7 @@ const ownLedgerRows = (payouts, expenses, clientPayments = []) => {
       _id: p._id,
       type: "credit",
       amount: p.amount,
-      description: p.note ? `Paid to your wallet (${p.note})` : "Paid to your wallet",
+      description: p.note ? `Paid to wallet (${p.note})` : "Paid to wallet",
       category: "payout",
       refType: "payout",
       refId: p._id,

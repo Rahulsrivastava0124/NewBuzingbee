@@ -29,6 +29,7 @@ const WalletLedger = lazy(() => import("./pages/finance/WalletLedger"));
 const Expenses = lazy(() => import("./pages/finance/Expenses"));
 const Loans = lazy(() => import("./pages/finance/Loans"));
 const Users = lazy(() => import("./pages/Users"));
+const UserWallet = lazy(() => import("./pages/finance/UserWallet"));
 const Permissions = lazy(() => import("./pages/Permissions"));
 const Leads = lazy(() => import("./pages/crm/Leads"));
 const LeadDetail = lazy(() => import("./pages/crm/LeadDetail"));
@@ -106,6 +107,7 @@ function App() {
             <Route path="finance/expenses" element={<Expenses />} />
             <Route path="finance/loans" element={<Loans />} />
             <Route path="users" element={<Users />} />
+            <Route path="users/:id/wallet" element={<UserWallet />} />
             <Route path="permissions" element={<Permissions />} />
             <Route path="crm/leads" element={<Leads />} />
             <Route path="crm/leads/:id" element={<LeadDetail />} />

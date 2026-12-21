@@ -17,7 +17,8 @@ import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { Pencil, Plus, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import Checkbox from "@mui/material/Checkbox";
 import ListItemText from "@mui/material/ListItemText";
 import { SERVICE_LABELS, adminAPI, financeAPI, hasAccess, portalHost } from "../services/api";
@@ -25,72 +26,7 @@ import { useFeedback } from "../components/Feedback";
 import { LoadingState, PageHeader } from "../components/common";
 import DataTable from "../components/DataTable";
 import { Modal } from "./finance/shared";
-import { PAYMENT_METHODS, dateToApi, money, toInputDate } from "./finance/format";
-import QRCode from "qrcode";
-import DateField from "../components/DateField";
-
-// UPI QR for paying a user's expenses: scan with any UPI app and the payee and amount
-// are filled in. Uses the UPI ID they saved in Settings > Payment details.
-function UpiQr({ user, amount }) {
-  const upiId = user.payment?.upiId || "";
-  const name = user.payment?.bankAccountName || user.username;
-  const amt = Number(amount) > 0 ? Number(amount).toFixed(2) : "";
-  const link = upiId
-    ? "upi://pay?" +
-      [
-        ["pa", upiId],
-        ["pn", name],
-        ["am", amt],
-        ["cu", "INR"],
-        ["tn", "Expense reimbursement"],
-      ]
-        .filter(([, v]) => v)
-        // keep "@" literal: some UPI apps don't decode %40 in the payee address
-        .map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%40/g, "@")}`)
-        .join("&")
-    : "";
-  const [qr, setQr] = useState({ link: "", url: "" });
-  useEffect(() => {
-    if (!link) return;
-    let live = true;
-    QRCode.toDataURL(link, { margin: 1, width: 220 })
-      .then((url) => live && setQr({ link, url }))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [link]);
-
-  if (!upiId) {
-    return (
-      <Alert severity="info">
-        {user.username} hasn&apos;t saved a UPI ID yet. They can add it in Settings › Payment details to get a
-        pay-by-QR code here.
-      </Alert>
-    );
-  }
-  return (
-    <Stack direction="row" spacing={2} alignItems="center" sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 1 }}>
-      {qr.link === link && qr.url ? (
-        <Box component="img" src={qr.url} alt={`UPI QR code to pay ${name}`} sx={{ width: 140, height: 140 }} />
-      ) : (
-        <Box sx={{ width: 140, height: 140 }} />
-      )}
-      <Box sx={{ minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 600 }}>Scan to pay with UPI</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ wordBreak: "break-all" }}>
-          {name} · {upiId}
-        </Typography>
-        <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 600 }}>
-          {amt ? money(Number(amt)) : "Enter an amount to add it to the QR"}
-        </Typography>
-        <Typography variant="caption" color="text.secondary">
-          After paying, press Record payment.
-        </Typography>
-      </Box>
-    </Stack>
-  );
-}
+import { money } from "./finance/format";
 
 const ROLE_COLORS = { super: "warning", admin: "primary", team: "default" };
 const ROLE_LABELS = { super: "Super admin", admin: "Admin", team: "Team" };
@@ -156,6 +92,7 @@ function ServicesField({ value, onChange }) {
 
 export default function Users() {
   const { notify, confirm } = useFeedback();
+  const navigate = useNavigate();
   const [me, setMe] = useState(null);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -165,8 +102,6 @@ export default function Users() {
   const [error, setError] = useState("");
   // Expense wallet per user (adminId -> { spent, paid, balance })
   const [wallets, setWallets] = useState({});
-  const [paying, setPaying] = useState(null);
-  const [payError, setPayError] = useState("");
   // user being edited: { user, username, email, phone, services }
   const [editing, setEditing] = useState(null);
   const [editError, setEditError] = useState("");
@@ -292,41 +227,6 @@ export default function Users() {
     }
   };
 
-  // Pay defaults to what the company owes them, if anything
-  const openPay = (user) => {
-    const owed = -(wallets[user._id]?.balance || 0);
-    setPayError("");
-    setPaying({ user, amount: owed > 0 ? owed : "", method: "upi", paidAt: toInputDate(), note: "", showQr: false });
-  };
-
-  // UPI to someone with a saved UPI ID is two steps: Pay shows the QR, then Record payment
-  const usesQr = (p) => p.method === "upi" && Boolean(p.user.payment?.upiId);
-
-  const submitPay = async (e) => {
-    e.preventDefault();
-    if (usesQr(paying) && !paying.showQr) {
-      setPaying({ ...paying, showQr: true });
-      return;
-    }
-    setSaving(true);
-    setPayError("");
-    try {
-      const { user, showQr: _showQr, ...body } = paying;
-      await financeAPI.expenseWallets.pay(user._id, { ...body, paidAt: dateToApi(body.paidAt) });
-      notify(`Paid ${money(body.amount)} to ${user.username}`, "success");
-      setPaying(null);
-      await load();
-    } catch (err) {
-      setPayError(err.message || "Could not record payment");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  // Changing the amount or method hides the QR again until Pay is pressed
-  const setPay = (k) => (e) =>
-    setPaying({ ...paying, [k]: e.target.value, ...(k === "amount" || k === "method" ? { showQr: false } : {}) });
-
   // Spent / received / balance columns for each user's expense wallet
   const walletCol = (key, label, render) => ({
     key,
@@ -451,9 +351,15 @@ export default function Users() {
               <>
                 {editBtn}
                 {!pinned && (
-                  <Tooltip title="Pay this user's expenses into their wallet">
-                    <Button size="small" variant="contained" onClick={() => openPay(u)} sx={{ whiteSpace: "nowrap" }}>
-                      Pay expense
+                  <Tooltip title="Their expenses and wallet ledger; pay or add balance from there">
+                    <Button
+                      size="small"
+                      variant="contained"
+                      startIcon={<Eye size={16} />}
+                      onClick={() => navigate(`/dashboard/users/${u._id}/wallet`)}
+                      sx={{ whiteSpace: "nowrap" }}
+                    >
+                      View
                     </Button>
                   </Tooltip>
                 )}
@@ -513,61 +419,6 @@ export default function Users() {
               </Button>
               <Button type="submit" variant="contained" disabled={saving}>
                 {saving ? "Saving..." : "Save changes"}
-              </Button>
-            </DialogActions>
-          </Box>
-        </Modal>
-      )}
-
-      {paying && (
-        <Modal title={`Pay ${paying.user.username}`} onClose={() => setPaying(null)}>
-          <Box component="form" onSubmit={submitPay}>
-            <Stack spacing={2} sx={{ pt: 1 }}>
-              {wallets[paying.user._id] && (
-                <Typography variant="body2" color="text.secondary">
-                  Expenses added {money(wallets[paying.user._id].expenses || 0)} · Spent from own wallet{" "}
-                  {money(wallets[paying.user._id].spent)} · Received {money(wallets[paying.user._id].paid)}
-                  {wallets[paying.user._id].balance < 0 && ` · Owed ${money(-wallets[paying.user._id].balance)}`}
-                </Typography>
-              )}
-              <TextField
-                type="number"
-                label="Amount (₹)"
-                required
-                value={paying.amount}
-                onChange={setPay("amount")}
-                slotProps={{ htmlInput: { min: 0.01, step: "any" } }}
-              />
-              {paying.method === "upi" && (!paying.user.payment?.upiId || paying.showQr) && (
-                <UpiQr user={paying.user} amount={paying.amount} />
-              )}
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                <TextField select label="Paid via" value={paying.method} onChange={setPay("method")}>
-                  {PAYMENT_METHODS.map(([v, l]) => (
-                    <MenuItem key={v} value={v}>
-                      {l}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <DateField
-                  label="Date"
-                  value={paying.paidAt}
-                  onChange={setPay("paidAt")}
-                />
-              </Stack>
-              <TextField label="Note" value={paying.note} onChange={setPay("note")} />
-              {payError && <Alert severity="error">{payError}</Alert>}
-            </Stack>
-            <DialogActions sx={{ px: 0, pt: 3, pb: 0 }}>
-              <Button color="inherit" onClick={() => setPaying(null)}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="contained" disabled={saving}>
-                {saving
-                  ? "Saving..."
-                  : usesQr(paying) && !paying.showQr
-                    ? `Pay${Number(paying.amount) > 0 ? ` ${money(paying.amount)}` : ""}`
-                    : "Record payment"}
               </Button>
             </DialogActions>
           </Box>

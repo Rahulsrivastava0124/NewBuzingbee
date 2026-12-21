@@ -507,6 +507,27 @@ h6 {
   }
 }
 
+/* "Startup" in the menu: honey → pink → violet text, sliding endlessly. The gradient starts and
+   ends on the same colour and moves by exactly one tile, so the loop has no seam. */
+@keyframes run-gradient {
+  to {
+    background-position: -200% 50%;
+  }
+}
+.text-run-gradient {
+  background-image: linear-gradient(90deg, #f5a400, #e0349a, #6d3df2, #f5a400);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: run-gradient 3s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .text-run-gradient {
+    animation: none;
+  }
+}
+
 /* brands strip on the homepage */
 @keyframes marquee {
   to {

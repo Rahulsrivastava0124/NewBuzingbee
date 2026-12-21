@@ -11,6 +11,10 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const toId = (id) => new mongoose.Types.ObjectId(String(id));
 const isSuper = (req) => req.admin?.role === "super";
+// Company expenses (assets, stationery, subscriptions…) are added only by the super admin.
+// Anything admin/team add is personal: paid from their own pocket, so it goes on their
+// expense wallet and the company pays them back. null = the company wallet.
+const walletOwner = (req) => (isSuper(req) ? null : req.admin.id);
 
 // Admin/team touch expenses from their own wallet or ones they entered; the super admin, all
 const ownScope = (req) =>
@@ -115,7 +119,7 @@ const getExpenses = async (req, res) => {
 
 const createExpense = async (req, res) => {
   try {
-    const { title, category, amount, vendor, method, spentAt, note, paidFrom } = req.body;
+    const { title, category, amount, vendor, method, spentAt, note } = req.body;
     if (!title?.trim() || !(Number(amount) > 0)) {
       return res.status(400).json({
         success: false,
@@ -134,8 +138,7 @@ const createExpense = async (req, res) => {
       method,
       spentAt,
       note,
-      // Admin/team default to their own wallet but may log a company expense
-      spentBy: isSuper(req) || paidFrom === "company" ? null : req.admin.id,
+      spentBy: walletOwner(req),
       createdBy: req.admin.id,
       status: isSuper(req) ? "approved" : "pending",
     });
@@ -389,6 +392,7 @@ module.exports = {
   rejectExpense: reviewExpense("rejected"),
   ledgerFor,
   cleanCategory,
+  walletOwner,
   hitsCompanyWallet,
   canChange,
 };

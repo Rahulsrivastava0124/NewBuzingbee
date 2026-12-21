@@ -26,7 +26,7 @@ import {
   titleCase,
   toInputDate,
 } from "./format";
-import { Building2, Check, FileText, IndianRupee, Paperclip, Pencil, Plus, Printer, Receipt, Upload, Wallet, X } from "lucide-react";
+import { Building2, Check, CircleAlert, FileText, IndianRupee, Paperclip, Pencil, Plus, Receipt, StickyNote, Upload, Wallet, X } from "lucide-react";
 import DateField from "../../components/DateField";
 
 // Same limits as the server (Backend/middleware/uploadMiddleware.js)
@@ -45,10 +45,32 @@ const blank = () => ({
   method: "bank-transfer",
   spentAt: toInputDate(),
   note: "",
-  paidFrom: "mine",
 });
 
 // Admin/team: their own expense wallet. Balance < 0 means the company owes them.
+// Super admin: totals for the list as filtered. Due = what team members spent from their own
+// pocket and haven't been paid back yet (their wallet balance below zero); paid = the rest.
+function TotalCards({ rows, wallets, spentBy }) {
+  const approved = rows.filter((x) => !["pending", "rejected", "cancelled"].includes(x.status || "approved"));
+  const total = approved.reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+  const owedTo = spentBy === "company" ? [] : wallets.filter((w) => spentBy === "all" || String(w.adminId) === String(spentBy));
+  const due = owedTo.reduce((sum, w) => sum + Math.max(0, -(w.balance || 0)), 0);
+  return (
+    <Box
+      sx={{
+        display: "grid",
+        gap: 2,
+        mb: 2.5,
+        gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(240px, 340px))" },
+      }}
+    >
+      <SummaryCard tone="blue" label="Total expense" value={money(total)} icon={<Receipt />} />
+      <SummaryCard tone="green" label="Total paid" value={money(Math.max(0, total - due))} icon={<IndianRupee />} />
+      <SummaryCard tone={due > 0 ? "amber" : "green"} label="Total due" value={money(due)} icon={<CircleAlert />} />
+    </Box>
+  );
+}
+
 function WalletCards({ wallet }) {
   const owed = wallet.balance < 0;
   return (
@@ -70,7 +92,10 @@ function WalletCards({ wallet }) {
         sub="Received − my spend"
         icon={<Wallet />}
       />
-      <SummaryCard tone="blue" label="Company paid" value={money(wallet.companyPaid || 0)} sub="Logged by you, not in your wallet" icon={<Building2 />} />
+      {/* older entries only: admin/team can't add company expenses any more */}
+      {wallet.companyPaid > 0 && (
+        <SummaryCard tone="blue" label="Company paid" value={money(wallet.companyPaid)} sub="Logged by you, not in your wallet" icon={<Building2 />} />
+      )}
     </Box>
   );
 }
@@ -297,16 +322,6 @@ export default function Expenses() {
       ),
     },
     {
-      key: "note",
-      label: "Note",
-      value: (x) => x.note || "",
-      render: (x) => (
-        <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 280 }} title={x.note || ""}>
-          {x.note || "—"}
-        </Typography>
-      ),
-    },
-    {
       key: "category",
       label: "Category",
       mobile: "subtitle",
@@ -358,14 +373,6 @@ export default function Expenses() {
           <>
             <Button
               className="no-print"
-              variant="outlined"
-              startIcon={<Printer />}
-              onClick={() => window.print()}
-            >
-              Print
-            </Button>
-            <Button
-              className="no-print"
               variant="contained"
               startIcon={<Plus />}
               onClick={() => {
@@ -386,12 +393,13 @@ export default function Expenses() {
       )}
 
       {!isSuper && wallet && <WalletCards wallet={wallet} />}
+      {isSuper && <TotalCards rows={rows} wallets={wallets} spentBy={spentBy} />}
 
 
       <DataTable
         columns={columns}
         rows={rows}
-        minWidth={1080}
+        minWidth={960}
         pageSize={50}
         empty={{ icon: <Receipt />, title: "No expenses", text: "No expenses match these filters." }}
         toolbar={
@@ -446,6 +454,14 @@ export default function Expenses() {
         // Edit (see canEdit); pending ones also get approve/reject (super) or cancel (owner)
         actions={(x) => (
           <>
+            {x.note && (
+              // the whole note on hover, or on tap on a phone
+              <Tooltip title={x.note} enterTouchDelay={0} leaveTouchDelay={4000}>
+                <IconButton size="small" aria-label={`Note for ${x.title}: ${x.note}`}>
+                  <StickyNote />
+                </IconButton>
+              </Tooltip>
+            )}
             {x.invoice && (
               <Tooltip title={`View invoice (${x.invoice.filename})`}>
                 <IconButton size="small" aria-label={`View invoice for ${x.title}`} onClick={() => viewInvoice(x)}>
@@ -486,7 +502,7 @@ export default function Expenses() {
       />
 
       {editing && (
-        <Modal title={editing._id ? "Edit expense" : "Add expense"} busy={saving} onClose={() => setEditing(null)}>
+        <Modal title={editing._id ? "Edit expense" : isSuper ? "Add company expense" : "Add personal expense"} busy={saving} onClose={() => setEditing(null)}>
           <Box component="form" onSubmit={save}>
             <Grid container spacing={2} sx={{ pt: 1 }}>
               {editing.approved && (
@@ -562,12 +578,13 @@ export default function Expenses() {
                   </TextField>
                 </Grid>
               )}
-              {!isSuper && !editing._id && (
+        {!editing._id && (
                 <Grid size={12}>
-                  <TextField select label="Paid from" value={editing.paidFrom} onChange={set("paidFrom")}>
-                    <MenuItem value="mine">My expense wallet</MenuItem>
-                    <MenuItem value="company">Company wallet</MenuItem>
-                  </TextField>
+                  <Alert severity="info">
+                    {isSuper
+                      ? "Company expense: paid from the company wallet (assets, stationery, subscriptions…)."
+                      : "Personal expense: money you paid yourself. Once approved, the company pays you back."}
+                  </Alert>
                 </Grid>
               )}
               <Grid size={12}>

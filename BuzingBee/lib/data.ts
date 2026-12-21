@@ -638,7 +638,7 @@ export const pricingPlans = [
   {
     id: "standard",
     name: "Standard Plan",
-    monthlyPrice: 9999,
+    monthlyPrice: 14999,
     yearlyPrice: 99990,
     currency: "₹",
     description: "Best for growing businesses that need advanced features.",

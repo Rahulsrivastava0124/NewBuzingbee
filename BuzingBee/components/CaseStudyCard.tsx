@@ -54,6 +54,17 @@ export default function CaseStudyCard({
             </span>
           </div>
         )}
+        {/* Metrics on the image: white boxes, dark text in both themes so they read on any banner */}
+        {topMetrics.length > 0 && (
+          <div className="absolute bottom-3 right-3 flex max-w-[calc(100%-1.5rem)] flex-wrap justify-end gap-2">
+            {topMetrics.map((m, i) => (
+              <div key={i} className="rounded-lg bg-white px-3 py-1.5 text-center shadow-md">
+                <div className="text-sm font-bold text-[#12141c]">{m.value}</div>
+                <div className="text-xs text-[#12141c]/70">{m.label}</div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Content */}
@@ -90,21 +101,6 @@ export default function CaseStudyCard({
         <p className="text-textMuted text-sm leading-relaxed mb-4 line-clamp-3">
           {summary}
         </p>
-
-        {/* Metrics */}
-        {topMetrics.length > 0 && (
-          <div className="flex flex-wrap gap-3 mb-4">
-            {topMetrics.map((m, i) => (
-              <div
-                key={i}
-                className="bg-accent/10 border border-accent/20 rounded-lg px-3 py-1.5 text-center"
-              >
-                <div className="text-accent font-bold text-sm">{m.value}</div>
-                <div className="text-textMuted text-xs">{m.label}</div>
-              </div>
-            ))}
-          </div>
-        )}
 
         <Link
           href={`/case-studies/${slug}`}

@@ -357,7 +357,11 @@ export default function Navbar() {
                 if (link.label !== "Services") {
                   return (
                     <Link key={link.href} href={link.href} className={linkClass}>
-                      {link.label}
+                      {link.href === "/startup" ? (
+                        <span className="text-run-gradient font-bold">{link.label}</span>
+                      ) : (
+                        link.label
+                      )}
                       {underline}
                     </Link>
                   );
@@ -464,7 +468,11 @@ export default function Navbar() {
                     {isActiveLink(link.href) && (
                       <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-[#fdb905]" />
                     )}
-                    {link.label}
+                    {link.href === "/startup" ? (
+                      <span className="text-run-gradient font-bold">{link.label}</span>
+                    ) : (
+                      link.label
+                    )}
                   </Link>
                 ))}
                 <div className="flex items-center gap-3 pt-3">

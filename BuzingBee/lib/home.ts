@@ -390,13 +390,6 @@ export const HOME_PROJECTS = [
   { name: "Care and Cure Clinic", desc: "A clear, easy-to-use website for a healthcare clinic." },
 ];
 
-/* Pricing: package types (quotes are customized) */
-export const HOME_PACKAGES: { title: string; desc: string; icon: Icon }[] = [
-  { title: "Website Development Packages", icon: Code2, desc: "Websites for startups, growing businesses and larger companies, priced by pages and features." },
-  { title: "Digital Marketing Packages", icon: Megaphone, desc: "Customized SEO, social media marketing, performance advertising and lead generation solutions." },
-  { title: "AI & Automation Packages", icon: Bot, desc: "Chatbots, WhatsApp automation and workflows, priced by what we automate." },
-];
-
 export const HOME_FAQS: { q: string; a: string }[] = [
   { q: "What is BuzingBee?", a: "BuzingBee is a digital marketing and AI solutions agency in India offering SEO, performance marketing, Google Ads, Meta Ads, social media marketing, website development, branding and business automation services." },
   { q: "How much does digital marketing cost in India?", a: "Digital marketing costs vary depending on the selected services, industry competition, campaign objectives and advertising budget. BuzingBee provides customized proposals based on your business requirements." },

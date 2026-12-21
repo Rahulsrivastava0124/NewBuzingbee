@@ -3,7 +3,12 @@ const assert = require("assert");
 const ExpensePayout = require("../models/ExpensePayout");
 const Expense = require("../models/Expense");
 const { walletSummary, ledgerForPayout, ownLedgerRows } = require("./expenseWalletController");
-const { hitsCompanyWallet, canChange } = require("./expenseController");
+const { hitsCompanyWallet, canChange, walletOwner } = require("./expenseController");
+
+// New expenses: the super admin's are company expenses, everyone else's are personal
+assert.strictEqual(walletOwner({ admin: { id: "a1", role: "super" } }), null);
+assert.strictEqual(walletOwner({ admin: { id: "a2", role: "admin" } }), "a2");
+assert.strictEqual(walletOwner({ admin: { id: "a3", role: "team" } }), "a3");
 
 // Balance = paid - spent: negative means the company owes the person
 assert.deepStrictEqual(walletSummary(1500.1, 0), { spent: 1500.1, paid: 0, balance: -1500.1 });

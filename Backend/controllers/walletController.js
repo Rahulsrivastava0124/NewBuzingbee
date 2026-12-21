@@ -1,4 +1,6 @@
+const mongoose = require("mongoose");
 const LedgerEntry = require("../models/LedgerEntry");
+const Admin = require("../models/Admin");
 const Invoice = require("../models/Invoice");
 const Expense = require("../models/Expense");
 const Payment = require("../models/Payment");
@@ -45,8 +47,16 @@ const sumByType = async (match = {}) => {
 const getLedger = async (req, res) => {
   try {
     const { type, refType, from, to } = req.query;
-    if (!isSuper(req)) {
-      const rows = await loadOwnLedger(req.admin.id);
+    // ?person=<user id>: the super admin looks at one user's own expense wallet
+    const person = isSuper(req) ? req.query.person : undefined;
+    if (person) {
+      const user = mongoose.isValidObjectId(person) && (await Admin.findById(person, "role").lean());
+      if (!user || user.role === "super") {
+        return res.status(404).json({ success: false, message: "User not found" });
+      }
+    }
+    if (!isSuper(req) || person) {
+      const rows = await loadOwnLedger(person || req.admin.id);
       const totals = totalsOf(rows);
       return res.json({
         success: true,
