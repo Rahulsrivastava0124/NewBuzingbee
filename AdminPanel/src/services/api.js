@@ -9,8 +9,8 @@ const hostLabel = typeof window !== "undefined" ? window.location.hostname.split
 export const PORTAL = PORTALS.includes(hostLabel) ? hostLabel : null;
 export const IS_CRM_PORTAL = PORTAL === "crm";
 export const PORTAL_LABELS = { super: "Super admin", admin: "Admin", team: "Team", crm: "CRM" };
-// Same rule as the server: super admin and admins always, team members when allowed
-export const canUseCrm = (admin) => Boolean(admin) && (admin.role !== "team" || admin.showCrm === true);
+// The super admin always; everyone else as the super admin set it (worked out by the server)
+export const canUseCrm = (admin) => Boolean(admin) && (admin.role === "super" || admin.access?.crm === true);
 // Feature switches the super admin sets per user (Admin.FEATURES on the server);
 // the server sends what each user may actually use in `access` and enforces it
 export const FEATURES = [

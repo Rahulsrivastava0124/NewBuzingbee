@@ -116,7 +116,7 @@ const adminRegister = async (req, res) => {
       // Bill access is opt-in: the super admin turns it on per person
       showBills: showBills === true,
       showCrm: showCrm === true,
-      access,
+      access: { ...access, ...(typeof showCrm === "boolean" ? { crm: showCrm } : {}) },
       phone,
       services,
     });
@@ -416,7 +416,10 @@ const updateAdminRole = async (req, res) => {
 
     if (role !== undefined) admin.role = role;
     if (showBills !== undefined) admin.showBills = showBills;
-    if (showCrm !== undefined) admin.showCrm = showCrm;
+    if (showCrm !== undefined) {
+      admin.showCrm = showCrm;
+      admin.set("access.crm", showCrm);
+    }
     for (const [feature, on] of Object.entries(access)) admin.set(`access.${feature}`, on);
     await admin.save();
     forgetAdmin(admin._id);

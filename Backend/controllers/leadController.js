@@ -78,7 +78,7 @@ const resolveOwner = async (req, requested) => {
   if (!isManager(req) || !requested) return req.admin.id;
   if (!mongoose.isValidObjectId(requested)) return null;
   // The owner must be able to open the CRM, or the lead would be invisible to them
-  const owner = await Admin.findById(requested).select("role showCrm").lean();
+  const owner = await Admin.findById(requested).select("role showCrm access").lean();
   return Admin.canUseCrm(owner) ? requested : null;
 };
 
@@ -411,7 +411,7 @@ const importLeads = async (req, res) => {
 
     const manager = isManager(req);
     const owners = manager
-      ? (await Admin.find().select("username role showCrm").lean()).filter((a) => Admin.canUseCrm(a))
+      ? (await Admin.find().select("username role showCrm access").lean()).filter((a) => Admin.canUseCrm(a))
       : [];
     // ponytail: loads every lead's phone/email to spot duplicates; fine at CRM size
     const options = await getLeadOptions();

@@ -67,11 +67,11 @@ const adminSchema = new mongoose.Schema(
     services: { type: [{ type: String, enum: SERVICES }], default: [] },
     // Super admin decides who can see bills (the whole Finance section)
     showBills: { type: Boolean, default: true },
-    // Team members only get the sales CRM (crm.buzingbee.com and the Leads tab)
-    // when the super admin allows it; super admin and admins always have it
+    // The sales CRM (crm.buzingbee.com and the Leads tab), as first stored for team
+    // members. access.crm, once the super admin sets it, decides for every role.
     showCrm: { type: Boolean, default: false },
     // One switch per FEATURES entry (see the list above for what each covers)
-    access: Object.fromEntries(FEATURES.map((f) => [f, { type: Boolean, default: null }])),
+    access: Object.fromEntries([...FEATURES, "crm"].map((f) => [f, { type: Boolean, default: null }])),
     // Printed on invoices for this admin's personal clients
     payment: {
       bankAccountName: { type: String, trim: true, default: "" },
@@ -119,7 +119,11 @@ module.exports.SUPER_EMAIL = SUPER_EMAIL;
 module.exports.FEATURES = FEATURES;
 // Names are display only (sign-in is by code): letters in any script, digits, spaces, . ' - _
 module.exports.validName = (name) => /^[\p{L}\p{N}_ .'-]{2,60}$/u.test(name);
-const canUseCrm = (admin) => Boolean(admin) && (admin.role !== "team" || admin.showCrm === true);
+// The super admin always; others as the super admin set it. Never set: admins have
+// it, team members go by the older showCrm switch.
+const canUseCrm = (admin) =>
+  Boolean(admin) &&
+  (admin.role === "super" || (admin.access?.crm ?? (admin.role !== "team" || admin.showCrm === true)));
 module.exports.canUseCrm = canUseCrm;
 // What a user may actually use: the super admin everything, others their own
 // switches, falling back to their role's default

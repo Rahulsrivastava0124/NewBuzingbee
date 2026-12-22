@@ -456,7 +456,8 @@ export default function Users() {
               select
               label="Role"
               value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value })}
+              // admins usually get the CRM; the switch below can turn it off
+              onChange={(e) => setForm({ ...form, role: e.target.value, showCrm: e.target.value === "admin" })}
               helperText={
                 <>
                   Signs in at <b>{portalHost(form.role)}</b>
@@ -476,18 +477,16 @@ export default function Users() {
               }
               label="Show bills (Finance section)"
             />
-            {form.role === "team" && (
-              <FormControlLabel
-                sx={{ alignSelf: "start", mt: 1 }}
-                control={
-                  <Switch
-                    checked={form.showCrm}
-                    onChange={(e) => setForm({ ...form, showCrm: e.target.checked })}
-                  />
-                }
-                label={`CRM access (Leads tab and ${portalHost("crm")})`}
-              />
-            )}
+            <FormControlLabel
+              sx={{ alignSelf: "start", mt: 1 }}
+              control={
+                <Switch
+                  checked={form.showCrm}
+                  onChange={(e) => setForm({ ...form, showCrm: e.target.checked })}
+                />
+              }
+              label={`CRM access (Leads tab and ${portalHost("crm")})`}
+            />
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>

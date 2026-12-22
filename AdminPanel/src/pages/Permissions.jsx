@@ -38,8 +38,6 @@ const BASE_COLUMNS = [
     label: "CRM",
     hint: "Leads, calls and the field app",
     isOn: (u) => u.access?.crm === true,
-    // super admin and admins always have the CRM; only team access is a choice
-    pinned: (u) => u.role !== "team",
     change: (on) => ({ showCrm: on }),
   },
   ...FEATURES.map((f) => ({
@@ -169,7 +167,7 @@ export default function Permissions() {
                   </TableCell>
                   {COLUMNS.map((c) => {
                     const on = c.isOn(u);
-                    const locked = isSuperRow || c.pinned?.(u);
+                    const locked = isSuperRow;
                     return (
                       <TableCell key={c.key} align="center">
                         <Tooltip title={locked ? `${ROLE_LABELS[u.role]} always has ${c.label}` : ""}>

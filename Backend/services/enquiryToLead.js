@@ -1,5 +1,5 @@
 // Turns a phone-verified website enquiry into a CRM lead automatically.
-// Owner: the admin serving the enquiry's service who has the fewest open leads;
+// Owner: the CRM user serving the enquiry's service who has the fewest open leads;
 // when nobody serves it, the lead stays unassigned for a manager to pick up.
 const Lead = require("../models/Lead");
 const Admin = require("../models/Admin");
@@ -18,7 +18,8 @@ const BUDGET_AMOUNTS = {
 
 const pickOwner = async (service) => {
   if (!service || !Admin.SERVICES.includes(service)) return null;
-  const serving = await Admin.find({ services: service }).select("_id");
+  // someone without CRM access could not open the lead
+  const serving = (await Admin.find({ services: service }).select("role showCrm access")).filter((a) => Admin.canUseCrm(a));
   if (serving.length === 0) return null;
   const counts = await Promise.all(
     serving.map((a) => Lead.countDocuments({ owner: a._id, dealStatus: "open" })),
