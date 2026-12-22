@@ -16,7 +16,7 @@ export const canUseCrm = (admin) => Boolean(admin) && (admin.role !== "team" || 
 export const FEATURES = [
   { key: "companyClients", group: "Finance", label: "Company clients", hint: "Company clients and their invoices and payments" },
   { key: "personalClients", group: "Finance", label: "Personal clients", hint: "Their own personal clients (private to them) and those bills" },
-  { key: "allLeads", group: "CRM", label: "All leads", hint: "Everyone's leads, calls, recordings and tasks: reassign, bulk edit, delete" },
+  { key: "allLeads", group: "CRM", label: "All leads", hint: "Reassign and delete leads; everyone's calls, recordings and tasks" },
   { key: "crmSettings", group: "CRM", label: "CRM settings", hint: "Lead fields, stages, call outcomes, products and sources" },
   { key: "devices", group: "CRM", label: "Field phones", hint: "See every field phone's health; revoke or restore a phone" },
   { key: "hr", group: "CRM", label: "HR", hint: "Telecallers: setup, salary, leaves and payslips" },
@@ -862,7 +862,7 @@ export const financeAPI = {
   },
 };
 
-// Sales CRM (team members only get their own leads from the server)
+// Sales CRM (everyone with CRM access gets every lead)
 const leadRequest = async (path, { method = "GET", body, params, base = "/leads" } = {}) => {
   const query = params
     ? new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString()

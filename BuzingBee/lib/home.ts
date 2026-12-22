@@ -412,5 +412,5 @@ export const WORK_SITES: WorkSite[] = [
   { name: "Godrej Blue", detail: "Landing page · New Alipore, Kolkata", url: "https://godrej-blue.com/L2/index.html", image: "/assets/work/godrej-blue.webp" },
   { name: "Orchid", detail: "Online store · Lifestyle", url: "https://orchid.lifestyle/", image: "/assets/work/orchid-lifestyle.webp" },
   { name: "Prakriti", detail: "Online store · Jewellery", url: "https://prakriti.one/", image: "/assets/work/prakriti.webp" },
-  { name: "Triconnix", detail: "Business website · Digital marketing", url: "https://triconnix.com/", image: "/assets/work/triconnix.webp" },
+  { name: "Peachwave Cakes & Cafe", detail: "Website · Bakery & cafe", url: "https://peachwave.org/", image: "/assets/work/peachwave.webp" },
 ];

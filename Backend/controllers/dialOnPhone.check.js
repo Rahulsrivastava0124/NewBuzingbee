@@ -14,9 +14,7 @@ const LEAD_ID = "6accce58a1c5368f1a629acd";
 const leads = {
   [LEAD_ID]: { _id: LEAD_ID, businessName: "Sharma Traders", phone: "+91 98765 43210", owner: "T1" },
 };
-let lastQuery = null;
 Lead.findOne = (q) => {
-  lastQuery = q;
   const lead = leads[q._id];
   const visible = lead && (!q.owner || q.owner === lead.owner);
   return { select: async () => (visible ? lead : null) };
@@ -48,10 +46,10 @@ const team = { id: "T1", role: "team", access: { allLeads: false } };
   assert.strictEqual(pushes.at(-1).payload.title, "Call Sharma Traders");
   assert.ok(!JSON.stringify(pushes.at(-1).payload).includes("98765"), "the number stays out of the push");
 
-  // only leads the caller may see
+  // any lead can be rung, always from the caller's own phone
   res = await dial({ id: "T2", role: "team", access: { allLeads: false } }, { leadId: LEAD_ID });
-  assert.strictEqual(res.statusCode, 404, "another team member's lead");
-  assert.strictEqual(lastQuery.owner, "T2");
+  assert.strictEqual(res.statusCode, 200, "another team member's lead");
+  assert.strictEqual(pushes.at(-1).adminId, "T2");
   res = await dial({ id: "M1", role: "admin", access: { allLeads: true } }, { leadId: LEAD_ID });
   assert.strictEqual(res.statusCode, 200, "all-leads users may ring any lead");
 

@@ -35,7 +35,6 @@ import {
   Phone,
   PhoneCall,
   Plus,
-  RefreshCw,
   Table2,
   Target,
   Trash2,
@@ -372,7 +371,7 @@ const filterSelect = (label, value, onChange, labels) => (
     label={label}
     value={value}
     onChange={(e) => onChange(e.target.value)}
-    sx={{ flex: { xs: "1 1 calc(50% - 6px)", sm: "0 1 160px" } }}
+    sx={{ flex: { xs: "1 1 calc(50% - 6px)", sm: "0 1 135px" } }}
   >
     <MenuItem value="">All</MenuItem>
     {Object.entries(labels).map(([v, l]) => (
@@ -423,7 +422,7 @@ export default function Leads() {
   const [importing, setImporting] = useState(Boolean(location.state?.importing));
   const [csvMenu, setCsvMenu] = useState(null);
   const leadOptions = useLeadOptions();
-  // everyone's leads (reassign, bulk edit, delete): the All leads feature
+  // reassigning and deleting leads: the All leads feature
   const isManager = hasAccess(me, "allLeads");
 
   useEffect(() => {
@@ -451,8 +450,12 @@ export default function Leads() {
     }
   }, [notify]);
 
+  // Load now, and again on coming back to this tab, to pick up leads others added or changed
   useEffect(() => {
     load();
+    const onReturn = () => document.visibilityState === "visible" && load({ quiet: true });
+    document.addEventListener("visibilitychange", onReturn);
+    return () => document.removeEventListener("visibilitychange", onReturn);
   }, [load]);
 
   // Search and filters apply to every tab, so the tab counts match what you see
@@ -517,9 +520,6 @@ export default function Leads() {
         }),
     [sorted, leadOptions.lists.stages],
   );
-  // Team members may only move their own leads (the server checks it too)
-  const myId = String(me?.id || me?._id || "");
-  const canMove = (lead) => isManager || (Boolean(myId) && String(lead.owner?._id || lead.owner || "") === myId);
   // Optimistic: the card moves at once and goes back if the server refuses
   const moveLead = async (lead, stage) => {
     const put = (fn) => setLeads((all) => all.map((l) => (l._id === lead._id ? fn(l) : l)));
@@ -640,8 +640,19 @@ export default function Leads() {
   return (
     <Box>
       <Paper sx={{ overflow: "clip" }}>
-        {/* The views; search, filters and actions sit in the row below */}
-        <Box sx={{ borderBottom: 1, borderColor: "divider", px: 1 }}>
+        {/* Header: the views, with import/export and new lead on the right (above the tabs
+            on small screens); search, filters and layout sit in the row below */}
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: { xs: "column-reverse", lg: "row" },
+            alignItems: { lg: "center" },
+            justifyContent: "space-between",
+            borderBottom: 1,
+            borderColor: "divider",
+            px: 1,
+          }}
+        >
           <Box role="tablist" aria-label="Lead views" sx={{ display: "flex", overflowX: "auto", minWidth: 0, maxWidth: "100%" }}>
             {tabs.map((t) => {
               const active = t.key === tab;
@@ -692,9 +703,69 @@ export default function Leads() {
               );
             })}
           </Box>
+          <Stack
+            direction="row"
+            sx={{
+              gap: 1,
+              flexShrink: 0,
+              justifyContent: "flex-end",
+              px: { xs: 1, md: 1.5 },
+              pt: { xs: 1.5, lg: 0 },
+              "& > .MuiButton-root": { flex: { xs: "1 1 auto", sm: "0 0 auto" }, whiteSpace: "nowrap" },
+            }}
+          >
+            <Button
+              variant="outlined"
+              startIcon={<FileSpreadsheet size={16} />}
+              endIcon={<ChevronDown size={16} />}
+              onClick={(e) => setCsvMenu(e.currentTarget)}
+              aria-haspopup="menu"
+              aria-expanded={Boolean(csvMenu)}
+            >
+              Import / Export
+            </Button>
+            <Menu
+              anchorEl={csvMenu}
+              open={Boolean(csvMenu)}
+              onClose={() => setCsvMenu(null)}
+              anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+              transformOrigin={{ vertical: "top", horizontal: "right" }}
+            >
+              {/* exports what the list shows now: tab, filters and search applied */}
+              <MenuItem
+                disabled={loading || !current.rows.length}
+                onClick={() => {
+                  setCsvMenu(null);
+                  exportLeads(current.rows, leadOptions);
+                }}
+              >
+                <ListItemIcon>
+                  <Download size={18} />
+                </ListItemIcon>
+                <ListItemText
+                  primary={`Export ${current.rows.length} lead${current.rows.length === 1 ? "" : "s"}`}
+                  secondary={`${current.label}, as a CSV file`}
+                />
+              </MenuItem>
+              <MenuItem
+                onClick={() => {
+                  setCsvMenu(null);
+                  setImporting(true);
+                }}
+              >
+                <ListItemIcon>
+                  <Upload size={18} />
+                </ListItemIcon>
+                <ListItemText primary="Import leads" secondary="From a CSV file" />
+              </MenuItem>
+            </Menu>
+            <Button variant="contained" disableElevation startIcon={<Plus size={16} />} onClick={() => setCreating({ lead: {}, full: false })}>
+              New lead
+            </Button>
+          </Stack>
         </Box>
 
-        {/* Find and narrow down, then act */}
+        {/* Find and narrow down, then choose how the list looks */}
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center", p: { xs: 2, md: 2.5 }, borderBottom: 1, borderColor: "divider" }}>
           <SearchField
             value={search}
@@ -703,21 +774,20 @@ export default function Leads() {
               setPage(0);
             }}
             placeholder="Search name, email, company, phone or lead ID"
-            sx={{ flex: { xs: "1 1 100%", sm: "1 1 260px" }, maxWidth: { sm: 380 } }}
+            sx={{ flex: { xs: "1 1 100%", sm: "1 1 220px" }, maxWidth: { sm: 380 } }}
           />
           {filterSelect("Temperature", filters.temperature, setFilter("temperature"), TEMPERATURES)}
           {filterSelect("Stage", filters.stage, setFilter("stage"), leadOptions.stages)}
-          {isManager &&
-            filterSelect("Owner", filters.owner, setFilter("owner"), Object.fromEntries(owners.map((u) => [u._id, u.username])))}
+          {filterSelect("Owner", filters.owner, setFilter("owner"), Object.fromEntries(owners.map((u) => [u._id, u.username])))}
           <Stack
             direction="row"
             sx={{
               alignItems: "center",
               gap: 1,
-              flexWrap: "wrap",
-              ml: { lg: "auto" },
-              width: { xs: "100%", lg: "auto" },
-              "& > .MuiButton-root": { flex: { xs: "1 1 auto", lg: "0 0 auto" } },
+              flexShrink: 0,
+              ml: "auto",
+              width: { xs: "100%", sm: "auto" },
+              justifyContent: { xs: "space-between", sm: "flex-end" },
             }}
           >
           <Button
@@ -804,61 +874,6 @@ export default function Leads() {
                 );
               })}
             </Box>
-            <Tooltip title="Reload">
-              <span>
-                <IconButton aria-label="Reload leads" onClick={load} disabled={loading}>
-                  <RefreshCw size={18} />
-                </IconButton>
-              </span>
-            </Tooltip>
-            <Button
-              variant="outlined"
-              startIcon={<FileSpreadsheet size={16} />}
-              endIcon={<ChevronDown size={16} />}
-              onClick={(e) => setCsvMenu(e.currentTarget)}
-              aria-haspopup="menu"
-              aria-expanded={Boolean(csvMenu)}
-            >
-              Import / Export
-            </Button>
-            <Menu
-              anchorEl={csvMenu}
-              open={Boolean(csvMenu)}
-              onClose={() => setCsvMenu(null)}
-              anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-              transformOrigin={{ vertical: "top", horizontal: "right" }}
-            >
-              {/* exports what the list shows now: tab, filters and search applied */}
-              <MenuItem
-                disabled={loading || !current.rows.length}
-                onClick={() => {
-                  setCsvMenu(null);
-                  exportLeads(current.rows, leadOptions);
-                }}
-              >
-                <ListItemIcon>
-                  <Download size={18} />
-                </ListItemIcon>
-                <ListItemText
-                  primary={`Export ${current.rows.length} lead${current.rows.length === 1 ? "" : "s"}`}
-                  secondary={`${current.label}, as a CSV file`}
-                />
-              </MenuItem>
-              <MenuItem
-                onClick={() => {
-                  setCsvMenu(null);
-                  setImporting(true);
-                }}
-              >
-                <ListItemIcon>
-                  <Upload size={18} />
-                </ListItemIcon>
-                <ListItemText primary="Import leads" secondary="From a CSV file" />
-              </MenuItem>
-            </Menu>
-            <Button variant="contained" disableElevation startIcon={<Plus size={16} />} onClick={() => setCreating({ lead: {}, full: false })}>
-              New lead
-            </Button>
           </Stack>
         </Box>
 
@@ -937,7 +952,7 @@ export default function Leads() {
           </Stack>
         ) : board ? (
           <Box sx={{ p: { xs: 1.5, md: 2 } }}>
-            <PipelineBoard columns={boardColumns} canMove={canMove} onMove={moveLead} onOpen={open} />
+            <PipelineBoard columns={boardColumns} onMove={moveLead} onOpen={open} />
           </Box>
         ) : (
           <>

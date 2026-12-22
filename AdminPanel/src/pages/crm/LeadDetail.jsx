@@ -260,7 +260,7 @@ export default function LeadDetail() {
   const [saving, setSaving] = useState(false);
   // a change that needs a reason first: { field: "stage", value: "lost" } or temperature not-qualified
   const [asking, setAsking] = useState(null);
-  // everyone's leads (reassign, bulk edit, delete): the All leads feature
+  // reassigning and deleting leads: the All leads feature
   const isManager = hasAccess(me, "allLeads");
 
   const load = useCallback(async () => {
@@ -303,8 +303,11 @@ export default function LeadDetail() {
       .catch(() => {});
   }, []);
 
-  const nextDue = dueQueue.find((l) => l._id !== id);
-  const othersDue = dueQueue.filter((l) => l._id !== id).length;
+  // the calling queue stays personal for team members, though they can open any lead
+  const myId = String(me?.id || me?._id || "");
+  const queue = dueQueue.filter((l) => l._id !== id && (isManager || String(l.owner?._id || l.owner) === myId));
+  const nextDue = queue[0];
+  const othersDue = queue.length;
 
   const update = async (changes, done) => {
     try {

@@ -16,8 +16,9 @@ const {
   getSignedReadUrl,
 } = require("../services/storageService");
 
-// Managers (super/admin) see everyone; team members see only their own.
-// Every user's leads, calls, recordings and tasks: the "All leads" switch
+// Every user's calls, recordings and tasks: the "All leads" switch. Without it the
+// app lists only your own leads, but any lead can be opened, rung and updated by id
+// (as on the web CRM).
 const isManager = (req) => Admin.can(req.admin, "allLeads");
 const leadScope = (req) => (isManager(req) ? {} : { owner: req.admin.id });
 const callScope = (req) => (isManager(req) ? {} : { admin: req.admin.id });
@@ -428,7 +429,7 @@ const dialOnPhone = async (req, res) => {
   try {
     const { leadId } = req.body || {};
     if (!mongoose.isValidObjectId(leadId)) return bad(res, "leadId is required");
-    const lead = await Lead.findOne({ _id: leadId, ...leadScope(req) }).select("businessName phone doNotContact");
+    const lead = await Lead.findOne({ _id: leadId }).select("businessName phone doNotContact");
     if (!lead) return notFound(res, "Lead");
     if (!last10(lead.phone)) return bad(res, "This lead has no phone number");
     if (lead.doNotContact) return bad(res, "This lead is marked do not contact");
@@ -520,14 +521,11 @@ const getLeads = async (req, res) => {
   }
 };
 
-const findScopedLead = (req, id) => {
-  if (!mongoose.isValidObjectId(id)) return null;
-  return Lead.findOne({ _id: id, ...leadScope(req) });
-};
+const findLead = (id) => (mongoose.isValidObjectId(id) ? Lead.findOne({ _id: id }) : null);
 
 const getLead = async (req, res) => {
   try {
-    const lead = await findScopedLead(req, req.params.id);
+    const lead = await findLead(req.params.id);
     if (!lead) return notFound(res, "Lead");
     await lead.populate("owner", "username email phone");
     return ok(res, { lead });
@@ -540,7 +538,7 @@ const getLead = async (req, res) => {
 // cadence) and optionally moves the stage / follow-up date; links a CallRecord.
 const logOutcome = async (req, res) => {
   try {
-    const lead = await findScopedLead(req, req.params.id);
+    const lead = await findLead(req.params.id);
     if (!lead) return notFound(res, "Lead");
 
     const { outcome, note, stage, nextFollowUpAt, callRecordId } = req.body || {};

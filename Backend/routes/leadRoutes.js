@@ -4,8 +4,8 @@ const lead = require("../controllers/leadController");
 
 const router = express.Router();
 
-// Super admin and admins always; team members only with CRM access, and then
-// limited to their own leads in the controller
+// Super admin and admins always; team members only with CRM access. Everyone here
+// can edit any lead; reassigning and deleting need the "All leads" switch
 router.use(protectAdmin, requireCrm);
 
 router.get("/", lead.getLeads);

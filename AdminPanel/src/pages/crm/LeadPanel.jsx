@@ -25,6 +25,7 @@ import {
   Mail,
   MessageCircle,
   MessagesSquare,
+  Pencil,
   Phone,
   PhoneOff,
   Play,
@@ -44,6 +45,7 @@ import { LoadingState } from "../../components/common";
 import { dueLabel, fmtDate, money } from "../finance/format";
 import { ACTIVITY_TYPES, BUDGET_TYPES, INTEREST_LEVELS, TEMPERATURES, fmtDateTime } from "./labels";
 import FollowUpPicker from "./FollowUpPicker";
+import LeadForm from "./LeadForm";
 import StageFlow from "./StageFlow";
 import { customText } from "./LeadTable";
 import { useLeadOptions } from "./useLeadOptions";
@@ -113,6 +115,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
   const [followUp, setFollowUp] = useState(null); // anchor of the follow-up picker
   const [lost, setLost] = useState(null); // lost reason being picked
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const load = useCallback(async () => {
     setError("");
@@ -139,13 +142,13 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
   // Arrow keys walk the list, like the Prev/Next buttons (not while typing)
   useEffect(() => {
     const onKey = (e) => {
-      if (/INPUT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable) return;
+      if (editing || /INPUT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable) return;
       if (e.key === "ArrowLeft" && prev) onOpen(prev);
       if (e.key === "ArrowRight" && next) onOpen(next);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [prev, next, onOpen]);
+  }, [prev, next, onOpen, editing]);
 
   const keep = (res) => {
     setLead((cur) => ({ ...res.lead, owner: res.lead.owner?.username ? res.lead.owner : cur?.owner }));
@@ -260,6 +263,11 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
           </Typography>
         )}
         <Box sx={{ flex: 1 }} />
+        {lead && (
+          <Button size="small" variant="outlined" startIcon={<Pencil size={15} />} onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+        )}
         <Tooltip title="Refresh">
           <IconButton onClick={load} aria-label="Refresh lead">
             <RefreshCw size={17} />
@@ -603,6 +611,21 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
         onClose={() => setFollowUp(null)}
         onSave={saveFollowUp}
       />
+
+      {editing && (
+        <LeadForm
+          lead={lead}
+          owners={owners}
+          canAssign={isManager}
+          onClose={() => setEditing(false)}
+          onSaved={() => {
+            notify("Lead updated", "success");
+            setEditing(false);
+            load();
+            onChanged?.();
+          }}
+        />
+      )}
 
       {/* Lost needs a reason */}
       <Dialog open={lost !== null} onClose={() => setLost(null)} maxWidth="xs" fullWidth>

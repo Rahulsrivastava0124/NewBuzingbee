@@ -10,7 +10,7 @@ const FEATURES = [
   "users", // edit team members
   "hr", // telecallers, their leaves and payslips
   "devices", // field phones: list, revoke, restore
-  "allLeads", // every user's leads, calls, recordings and tasks; reassign, bulk edit, delete
+  "allLeads", // reassign and delete leads; every user's calls, recordings and tasks
   "crmSettings", // lead fields, stages and sources
   "companyClients", // company clients and their bills (inside Finance)
   "personalClients", // the user's own personal clients and their bills (inside Finance)

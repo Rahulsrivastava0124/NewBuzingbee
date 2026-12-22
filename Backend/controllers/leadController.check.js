@@ -111,11 +111,16 @@ Lead.findOne = (q) => {
   res = await call(ctrl.createLead, { ...team, body: { businessName: "Acme", temperature: "nope" } });
   assert.strictEqual(res.statusCode, 400, "bad enum is a 400");
 
-  // Team members are scoped to their own leads and cannot reassign
+  // Team members can edit anyone's lead, but cannot reassign
   found = null;
   res = await call(ctrl.updateLead, { ...team, params: { id: otherId }, body: { stage: "won" } });
   assert.strictEqual(res.statusCode, 404);
-  assert.strictEqual(lastQuery.owner, ownerId);
+  found = new Lead({ businessName: "Theirs", owner: otherId });
+  res = await call(ctrl.updateLead, { ...team, params: { id: otherId }, body: { contactPerson: "Asha" } });
+  assert.strictEqual(res.statusCode, 200);
+  assert.strictEqual(found.contactPerson, "Asha");
+  assert.strictEqual(String(found.owner), otherId, "editing keeps the owner");
+  assert.strictEqual(lastQuery.owner, undefined, "not limited to their own leads");
   found = new Lead({ businessName: "Mine", owner: ownerId });
   res = await call(ctrl.updateLead, { ...team, params: { id: otherId }, body: { owner: otherId } });
   assert.strictEqual(res.statusCode, 403);
@@ -229,7 +234,7 @@ Lead.findOne = (q) => {
   assert.strictEqual(saved[0].industry, "Real Estate");
   Lead.find = realFind;
 
-  // Bulk: team members may only move stages, and only on their own leads
+  // Bulk: team members may only move stages
   const bulkLeads = [new Lead({ businessName: "B1", owner: ownerId }), new Lead({ businessName: "B2", owner: ownerId })];
   let bulkFilter;
   Lead.find = async (q) => ((bulkFilter = q), bulkLeads);
@@ -240,7 +245,7 @@ Lead.findOne = (q) => {
   const ids = bulkLeads.map((l) => String(l._id));
   res = await call(ctrl.bulkUpdate, { ...team, body: { ids, action: "stage", stage: "qualified" } });
   assert.strictEqual(res.body.count, 2);
-  assert.strictEqual(bulkFilter.owner, ownerId, "scoped to the caller's leads");
+  assert.strictEqual(bulkFilter.owner, undefined, "any lead");
   assert.ok(bulkLeads.every((l) => l.stage === "qualified"));
   res = await call(ctrl.bulkUpdate, { ...team, body: { ids, action: "stage", stage: "lost" } });
   assert.strictEqual(res.statusCode, 400, "lost needs a reason");

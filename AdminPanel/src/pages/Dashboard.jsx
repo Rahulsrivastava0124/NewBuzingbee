@@ -889,7 +889,8 @@ function Dashboard() {
             minHeight: 0,
             overflowY: "auto",
             px: "10px",
-            py: { xs: 2, sm: 3 },
+            pt: "10px",
+            pb: { xs: 2, sm: 3 },
             bgcolor: "background.default",
           }}
         >

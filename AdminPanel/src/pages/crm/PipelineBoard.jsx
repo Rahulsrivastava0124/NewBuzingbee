@@ -139,18 +139,17 @@ function LeadCard({ lead, overlay }) {
   );
 }
 
-function SortableCard({ lead, disabled, onOpen, ...card }) {
+function SortableCard({ lead, onOpen, ...card }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: lead._id,
     data: { stage: lead.stage, lead },
-    disabled,
   });
   return (
     <Box
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      aria-label={`${lead.businessName}${disabled ? "" : ", draggable"}`}
+      aria-label={`${lead.businessName}, draggable`}
       onClick={() => onOpen(lead)}
       onKeyDown={(e) => {
         // Space picks the card up (the keyboard sensor); Enter opens the lead
@@ -161,7 +160,7 @@ function SortableCard({ lead, disabled, onOpen, ...card }) {
         transform: CSS.Translate.toString(transform),
         transition,
         opacity: isDragging ? 0.35 : 1,
-        cursor: disabled ? "pointer" : "grab",
+        cursor: "grab",
         borderRadius: 1.5,
         outline: "none",
         "&:focus-visible": { boxShadow: (t) => `0 0 0 2px ${t.palette.primary.main}` },
@@ -237,8 +236,8 @@ const columnKeys = (event, args) => {
 };
 
 // columns: [{ value, label, color, leads, total }] (Lost is left out by the page); onMove(lead, stage) when a card
-// is dropped on another column; canMove(lead) false keeps a card in place
-export default function PipelineBoard({ columns, canMove, onMove, onOpen }) {
+// is dropped on another column
+export default function PipelineBoard({ columns, onMove, onOpen }) {
   const [active, setActive] = useState(null);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -289,7 +288,6 @@ export default function PipelineBoard({ columns, canMove, onMove, onOpen }) {
                 <SortableCard
                   key={lead._id}
                   lead={lead}
-                  disabled={!canMove(lead)}
                   onOpen={onOpen}
                 />
               ))}

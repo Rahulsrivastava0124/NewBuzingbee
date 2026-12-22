@@ -25,10 +25,9 @@ const fail = (res, message, error) => {
 const bad = (res, message) => res.status(400).json({ success: false, message });
 const notFound = (res) => res.status(404).json({ success: false, message: "Lead not found" });
 
-// Managing every user's leads (not only your own) is the "All leads" switch
+// Everyone in the CRM sees and edits every lead; reassigning and deleting them
+// is the "All leads" switch
 const isManager = (req) => Admin.can(req.admin, "allLeads");
-// Team members only ever see the leads assigned to them
-const scope = (req) => (isManager(req) ? {} : { owner: req.admin.id });
 
 const TEXT_FIELDS = [
   "businessName",
@@ -83,8 +82,7 @@ const resolveOwner = async (req, requested) => {
   return Admin.canUseCrm(owner) ? requested : null;
 };
 
-const findScoped = (req) =>
-  mongoose.isValidObjectId(req.params.id) ? Lead.findOne({ _id: req.params.id, ...scope(req) }) : null;
+const findLead = (req) => (mongoose.isValidObjectId(req.params.id) ? Lead.findOne({ _id: req.params.id }) : null);
 
 const endOfToday = () => {
   const d = new Date();
@@ -95,11 +93,11 @@ const endOfToday = () => {
 const getLeads = async (req, res) => {
   try {
     const { temperature, stage, owner, dealStatus, followUp } = req.query;
-    const query = { ...scope(req) };
+    const query = {};
     if (temperature) query.temperature = temperature;
     if (stage) query.stage = stage;
     if (dealStatus) query.dealStatus = dealStatus;
-    if (owner && isManager(req) && mongoose.isValidObjectId(owner)) query.owner = owner;
+    if (owner && mongoose.isValidObjectId(owner)) query.owner = owner;
     if (followUp === "due") query.nextFollowUpAt = { $ne: null, $lte: endOfToday() };
     // Only the latest activity: the list shows "last thing that happened"
     const leads = await Lead.find(query)
@@ -114,7 +112,7 @@ const getLeads = async (req, res) => {
 
 const getLead = async (req, res) => {
   try {
-    const lead = await findScoped(req)
+    const lead = await findLead(req)
       ?.populate("owner", "username email phone telecaller.callingNumber")
       .populate("activities.callRecord", "recording"); // timeline calls: their recording, to play
     if (!lead) return notFound(res);
@@ -158,7 +156,7 @@ const createLead = async (req, res) => {
 
 const updateLead = async (req, res) => {
   try {
-    const lead = await findScoped(req);
+    const lead = await findLead(req);
     if (!lead) return notFound(res);
     const body = req.body || {};
     let reassignedTo = null;
@@ -209,7 +207,7 @@ const bulkUpdate = async (req, res) => {
     if (action !== "stage" && !isManager(req)) {
       return res.status(403).json({ success: false, message: "Only admins can assign or delete leads" });
     }
-    const filter = { _id: { $in: list }, ...scope(req) };
+    const filter = { _id: { $in: list } };
 
     if (action === "delete") {
       const { deletedCount } = await Lead.deleteMany(filter);
@@ -253,7 +251,7 @@ const bulkUpdate = async (req, res) => {
 
 const addActivity = async (req, res) => {
   try {
-    const lead = await findScoped(req);
+    const lead = await findLead(req);
     if (!lead) return notFound(res);
     const { type, note, at } = req.body || {};
     if (!Lead.ACTIVITY_TYPES.includes(type)) return bad(res, "Choose what kind of activity this was");
@@ -270,7 +268,7 @@ const addActivity = async (req, res) => {
 
 const deleteActivity = async (req, res) => {
   try {
-    const lead = await findScoped(req);
+    const lead = await findLead(req);
     if (!lead) return notFound(res);
     const activity = lead.activities.id(req.params.activityId);
     if (!activity) return res.status(404).json({ success: false, message: "Activity not found" });
@@ -528,7 +526,8 @@ const weeklyNumbers = (leads, now = new Date()) => {
 
 const getWeeklyStats = async (req, res) => {
   try {
-    const query = { ...scope(req) };
+    // weekly targets are personal: team members get their own numbers
+    const query = isManager(req) ? {} : { owner: req.admin.id };
     if (req.query.owner && isManager(req) && mongoose.isValidObjectId(req.query.owner)) query.owner = req.query.owner;
     const leads = await Lead.find(query)
       .select("createdAt firstContactAt qualifiedAt meetingBookedAt proposalSentAt nextFollowUpAt stage temperature doNotContact activities.type activities.at")
