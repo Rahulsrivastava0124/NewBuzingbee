@@ -21,8 +21,7 @@ import { Building2, CalendarClock, CircleCheck, Phone, UserRound } from "lucide-
 import { fmtDate } from "../finance/format";
 import { TEMPERATURES } from "./labels";
 import useDialOnPhone from "./useDialOnPhone";
-import { inr } from "./pipelineStages";
-import StageFlow from "./StageFlow";
+import { FIRST_ARROW, NEXT_ARROW, inr } from "./pipelineStages";
 
 const TEMP_TONES = {
   hot: { fg: "#dc2626", bg: "#fee2e2" },
@@ -171,15 +170,27 @@ function SortableCard({ lead, onOpen, ...card }) {
   );
 }
 
-function Column({ column, children }) {
+function Column({ column, first, last, children }) {
   const { setNodeRef, isOver } = useDroppable({ id: `stage:${column.value}`, data: { stage: column.value } });
   return (
     <Box
       component="section"
       aria-label={`${column.label}, ${column.leads.length} lead${column.leads.length === 1 ? "" : "s"}`}
-      sx={{ width: { xs: 262, md: 276 }, flex: "none", display: "flex", flexDirection: "column", borderRadius: 2, bgcolor: "#f3f4f6" }}
+      sx={{ width: { xs: 262, md: 276 }, flex: "none", display: "flex", flexDirection: "column" }}
     >
-      <Box sx={{ px: 1.5, py: 1.25, borderRadius: "8px 8px 0 0", bgcolor: column.color, color: "#fff" }}>
+      {/* The header is an arrow into the next stage: 20px past the column spans the
+          12px gap and puts the tip in the next arrow's notch */}
+      <Box
+        sx={{
+          pl: first ? 1.5 : 3.25,
+          pr: 2.5,
+          py: 1.25,
+          mr: last ? 0 : "-20px",
+          clipPath: first ? FIRST_ARROW : NEXT_ARROW,
+          bgcolor: column.color,
+          color: "#fff",
+        }}
+      >
         <Typography sx={{ fontWeight: 700, fontSize: 14.5 }} noWrap>
           {column.label} ({column.leads.length})
         </Typography>
@@ -195,11 +206,13 @@ function Column({ column, children }) {
           alignContent: "start",
           gap: 1,
           minHeight: 140,
-          // the cards scroll inside the column; the header and the stage strip stay put
-          maxHeight: { xs: "60vh", md: "max(320px, calc(100vh - 380px))" },
+          // the cards scroll inside the column; the header stays put
+          maxHeight: { xs: "60vh", md: "max(320px, calc(100vh - 300px))" },
           overflowY: "auto",
-          overscrollBehavior: "contain",
+          // only up/down stays in the column: a sideways swipe over the cards slides the board
+          overscrollBehaviorY: "contain",
           borderRadius: "0 0 8px 8px",
+          bgcolor: "#f3f4f6",
           outline: isOver ? `2px dashed ${column.color}` : "2px dashed transparent",
           outlineOffset: -4,
           transition: "outline-color 120ms",
@@ -233,6 +246,22 @@ const columnKeys = (event, args) => {
   const target = event.code === "ArrowRight" ? cols.find((r) => r.left > x) : cols.findLast((r) => r.right < x);
   // same height: a sideways move lets the sensor scroll the board instead of the card
   return target ? { x: target.left + (target.width - collisionRect.width) / 2, y: collisionRect.top } : undefined;
+};
+
+// Mouse: hold a header or an empty part of a column and drag to slide the board
+// (touch and trackpads swipe it; dragging a card moves the card)
+const slideBoard = (e) => {
+  const { target, currentTarget: board, nativeEvent: at } = e;
+  if (e.pointerType !== "mouse" || e.button !== 0 || target.closest("button, [role=button]")) return;
+  // a press on a scrollbar is the browser's
+  if (at.offsetX > target.clientWidth || at.offsetY > target.clientHeight) return;
+  e.preventDefault(); // no text selection
+  const from = e.clientX + board.scrollLeft;
+  const move = (ev) => (board.scrollLeft = from - ev.clientX);
+  const stop = new AbortController();
+  const { signal } = stop;
+  window.addEventListener("pointermove", move, { signal });
+  for (const end of ["pointerup", "pointercancel", "blur"]) window.addEventListener(end, () => stop.abort(), { signal });
 };
 
 // columns: [{ value, label, color, leads, total }] (Lost is left out by the page); onMove(lead, stage) when a card
@@ -280,9 +309,13 @@ export default function PipelineBoard({ columns, onMove, onOpen }) {
         },
       }}
     >
-      <Box sx={{ display: "flex", gap: 1.5, overflowX: "auto", pb: 1, alignItems: "stretch", WebkitOverflowScrolling: "touch" }}>
-        {columns.map((column) => (
-          <Column key={column.value} column={column}>
+      <Box
+        onPointerDown={slideBoard}
+        // contain: sliding past the end doesn't send the browser back a page
+        sx={{ display: "flex", gap: 1.5, overflowX: "auto", overscrollBehaviorX: "contain", pb: 1, alignItems: "stretch", cursor: "grab", userSelect: "none" }}
+      >
+        {columns.map((column, i) => (
+          <Column key={column.value} column={column} first={i === 0} last={i === columns.length - 1}>
             <SortableContext id={column.value} items={column.leads.map((l) => l._id)} strategy={verticalListSortingStrategy}>
               {column.leads.map((lead) => (
                 <SortableCard
@@ -298,13 +331,6 @@ export default function PipelineBoard({ columns, onMove, onOpen }) {
       <DragOverlay dropAnimation={null}>
         {active && <LeadCard lead={active} overlay />}
       </DragOverlay>
-      {/* The stages in order, pinned to the bottom of the screen while the page
-          scrolls (past the main area's bottom padding) */}
-      <Box
-        sx={{ position: "sticky", bottom: { xs: -16, sm: -24 }, zIndex: 2, mt: 2.5, py: 1.25, overflowX: "auto", bgcolor: "background.default", borderTop: 1, borderColor: "divider" }}
-      >
-        <StageFlow />
-      </Box>
     </DndContext>
   );
 }
