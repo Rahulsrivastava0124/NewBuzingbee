@@ -38,6 +38,7 @@ const STATIC_ROUTES = [
   { path: "/services/performance-marketing", changefreq: "monthly", priority: "0.9" },
   { path: "/services/ai-automation", changefreq: "monthly", priority: "0.9" },
   // keep in step with lib/servicePages.ts
+  { path: "/services/whatsapp-automation", changefreq: "monthly", priority: "0.9" },
   { path: "/services/seo", changefreq: "monthly", priority: "0.9" },
   { path: "/services/ai-seo-geo", changefreq: "monthly", priority: "0.9" },
   { path: "/services/social-media-marketing", changefreq: "monthly", priority: "0.9" },
@@ -83,6 +84,11 @@ const lastmodOf = (item) =>
 
 const newest = (routes) => routes.map((r) => r.lastmod).filter(Boolean).sort().pop() || "";
 
+// illustrative, hidden on the site: keep in step with DEMO_SLUGS in lib/caseStudy.ts
+const DEMO_CASE_STUDIES = new Set([
+  "building-a-scalable-real-estate-lead-generation-system-with-google-ads-meta-ads-seo",
+]);
+
 const fetchCaseStudyRoutes = async () => {
   const url = blogApiUrlToCaseStudies(resolvedBlogApiUrl());
   try {
@@ -92,6 +98,7 @@ const fetchCaseStudyRoutes = async () => {
     const items = Array.isArray(payload) ? payload : payload?.caseStudies || payload?.data || [];
     return items
       .filter((cs) => cs?.slug && (!cs.status || cs.status === "published"))
+      .filter((cs) => !DEMO_CASE_STUDIES.has(cs.slug))
       .map((cs) => ({
         path: `/case-studies/${encodeURIComponent(String(cs.slug).trim())}`,
         changefreq: "monthly",

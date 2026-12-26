@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowLeft, Building2, Tag, TrendingUp } from "lucide-react";
 import Link from "next/link";
+import CmsImage from "@/components/CmsImage";
 import { notFound } from "next/navigation";
 import { fetchCaseStudyBySlug, fetchCaseStudyCards } from "@/lib/caseStudy";
 import type { CaseStudyCardItem } from "@/lib/caseStudy";
@@ -20,6 +21,10 @@ const sanitizeHtml = (html = "") =>
     .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
     .replace(/\son\w+=("[^"]*"|'[^']*')/gi, "")
     .replace(/javascript:/gi, "");
+
+// Each case study is built on its first visit, then kept and refreshed every 5 minutes
+export const revalidate = 300;
+export const generateStaticParams = () => [];
 
 export async function generateMetadata({
   params,
@@ -201,13 +206,8 @@ export default async function CaseStudyDetailPage({
 
             {/* Hero Image */}
             {image && (
-              <div className="rounded-2xl overflow-hidden mb-10 border border-border">
-                <img
-                  src={image}
-                  alt={title}
-                  className="w-full h-64 md:h-96 object-cover"
-                  loading="eager"
-                />
+              <div className="relative aspect-video rounded-2xl overflow-hidden mb-10 border border-border">
+                <CmsImage src={image} alt={title} sizes="(min-width: 1024px) 896px, 100vw" priority className="object-cover" />
               </div>
             )}
 
@@ -338,12 +338,9 @@ export default async function CaseStudyDetailPage({
                       className="bg-card border border-border rounded-xl p-5 hover:border-accent/40 transition-all group"
                     >
                       {item.image && (
-                        <img
-                          src={item.image}
-                          alt={item.title}
-                          className="w-full h-32 object-cover rounded-lg mb-3"
-                          loading="lazy"
-                        />
+                        <div className="relative mb-3 h-32 overflow-hidden rounded-lg">
+                          <CmsImage src={item.image} alt={item.title} sizes="300px" className="object-cover" />
+                        </div>
                       )}
                       <span className="text-accent text-xs font-bold">
                         {item.category}

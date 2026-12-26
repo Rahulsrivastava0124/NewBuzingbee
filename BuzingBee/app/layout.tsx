@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "@/styles/globals.css";
 import Navbar from "@/components/Navbar";
+import RouteProgress from "@/components/RouteProgress";
 import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import PageViewTracker from "@/components/PageViewTracker";
@@ -178,12 +179,11 @@ const structuredData = {
           ["Shopify Stores", "/services/shopify-development"],
           ["Performance Marketing", "/services/performance-marketing"],
           ["AI Automation", "/services/ai-automation"],
+          ["WhatsApp Automation", "/services/whatsapp-automation"],
           ["Digital Marketing Services", "/services"],
-          ["Portfolio", "/portfolio"],
           ["About BuzingBee", "/about"],
           ["Contact Us", "/contact"],
           ["Pricing Plans", "/pricing"],
-          ["Digital Marketing Blog", "/blog"],
         ].map(([name, path]) => ({
           "@type": ["WebPage", "SiteNavigationElement"],
           "@id": `${SITE_CONFIG.url}${path}#page`,
@@ -216,6 +216,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }}
         />
+        <RouteProgress />
         <Navbar />
         <main className="min-h-screen">{children}</main>
         <Footer />

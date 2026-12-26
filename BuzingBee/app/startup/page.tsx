@@ -67,7 +67,7 @@ export default function StartupPlanPage() {
       <section className="py-10 lg:py-12 px-4 sm:px-6 lg:px-8 bg-bgSection">
         <div className="container-max">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             viewport={{ once: true }}
@@ -86,7 +86,7 @@ export default function StartupPlanPage() {
             {startupPlans.map((item, index) => (
               <motion.div
                 key={item.categoryId}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
                 viewport={{ once: true }}
@@ -161,7 +161,7 @@ export default function StartupPlanPage() {
       <section className="py-10 lg:py-12 px-4 sm:px-6 lg:px-8">
         <div className="container-max">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             viewport={{ once: true }}
@@ -212,7 +212,7 @@ export default function StartupPlanPage() {
               ].map((item, index) => (
                 <motion.div
                   key={index}
-                  initial={{ opacity: 0, x: -20 }}
+                  initial={{ x: -20 }}
                   whileInView={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.6, delay: index * 0.08 }}
                   viewport={{ once: true }}
@@ -238,7 +238,7 @@ export default function StartupPlanPage() {
       <section className="py-10 lg:py-12 px-4 sm:px-6 lg:px-8">
         <div className="container-max">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             viewport={{ once: true }}

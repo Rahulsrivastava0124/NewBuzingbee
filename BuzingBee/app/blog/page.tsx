@@ -4,7 +4,9 @@ import { fetchBlogCards } from "@/lib/blog";
 import { SITE_CONFIG } from "@/lib/constants";
 import { jsonLd } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Built ahead and refreshed every 5 minutes, so visits don't wait on the API (it sends every
+// post in full). A new post shows up here within about 5 minutes.
+export const revalidate = 300;
 
 type BlogListItem = {
   id: string | number;
@@ -58,6 +60,8 @@ export default async function BlogPage() {
     posts = await fetchBlogCards();
   } catch (err) {
     console.error("[BlogPage] Failed to fetch API posts:", err);
+    // on a refresh, throwing keeps the last good page instead of caching an empty one
+    if (process.env.NEXT_PHASE !== "phase-production-build") throw err;
     posts = [];
   }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import type { MouseEvent } from "react";
+import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { HOME_REASONS } from "@/lib/home";
 import { WRAP, SectionIntro, staggerList, riseItem } from "./shared";
@@ -74,6 +75,18 @@ export default function WhyBuzingBee() {
                 >
                   {String(i + 1).padStart(2, "0")}
                 </span>
+
+                {/* desktop only: fills the empty top right of the large card */}
+                {big && (
+                  <Image
+                    src="/assets/home/why-learn-business.webp"
+                    alt=""
+                    width={1200}
+                    height={900}
+                    sizes="400px"
+                    className="pointer-events-none absolute right-5 top-5 hidden h-auto w-[60%] lg:block"
+                  />
+                )}
 
                 <span
                   className={`relative inline-flex items-center justify-center rounded-2xl transition-all duration-300 group-hover:-rotate-6 group-hover:scale-110 ${

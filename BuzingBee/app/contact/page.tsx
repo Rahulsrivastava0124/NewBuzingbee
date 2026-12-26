@@ -138,7 +138,7 @@ export default function ContactPage() {
         <div className="container-max grid grid-cols-1 lg:grid-cols-5 gap-8 md:gap-12">
           {/* Form */}
           <motion.div
-            initial={{ opacity: 0, x: -30 }}
+            initial={{ x: -30 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
@@ -312,7 +312,7 @@ export default function ContactPage() {
 
           {/* Contact Info */}
           <motion.div
-            initial={{ opacity: 0, x: 30 }}
+            initial={{ x: 30 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}

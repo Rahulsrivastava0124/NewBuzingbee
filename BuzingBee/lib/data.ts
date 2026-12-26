@@ -2,6 +2,8 @@
 export const serviceCategories = [
   {
     id: "digital-marketing",
+    // alt text for public/assets/services/category-<id>.webp
+    imageAlt: "Marketing team member managing SEO, content, social media and email from one desk",
     label: "Digital Marketing",
     description:
       "These services focus on building brand authority and driving organic growth.",
@@ -44,6 +46,7 @@ export const serviceCategories = [
   },
   {
     id: "web-app-development",
+    imageAlt: "Developer building a website and a mobile app on two screens",
     label: "Web & App Development",
     description:
       "These technical services provide the functional foundation for your digital presence.",
@@ -82,6 +85,7 @@ export const serviceCategories = [
   },
   {
     id: "advertising",
+    imageAlt: "Marketer setting an ad budget for search, social, video and shopping ads",
     label: "Advertising (Ads)",
     description:
       "Paid strategies designed for immediate visibility and rapid traffic.",
@@ -120,6 +124,7 @@ export const serviceCategories = [
   },
   {
     id: "ai-services",
+    imageAlt: "AI assistant helping a marketing team with chat, content and predictions",
     label: "AI (Artificial Intelligence)",
     description:
       "Next-generation services that use machine learning to automate and optimize marketing.",
@@ -156,6 +161,7 @@ export const serviceCategories = [
   },
   {
     id: "geo-services",
+    imageAlt: "Local shop shown in an AI answer and on a map",
     label: "GEO (Generative Engine & Local)",
     description:
       "Strategies focused on being found in 'AI answers' and location-specific searches.",
@@ -699,34 +705,6 @@ export const pricingPlans = [
       "Sitemap & Robots.txt",
       "6hr Priority Support",
     ],
-  },
-];
-
-/* ─── TESTIMONIALS ─── */
-export const testimonials = [
-  {
-    id: 1,
-    name: "Ananya Sharma",
-    company: "FreshCart India",
-    avatar: "/images/avatar1.jpg",
-    rating: 5,
-    text: "BuzingBee transformed our online presence completely. Our e-commerce revenue grew 3x within six months of launching the new website. Their team is incredibly responsive and creative.",
-  },
-  {
-    id: 2,
-    name: "Rajiv Mehta",
-    company: "TechNova Solutions",
-    avatar: "/images/avatar2.jpg",
-    rating: 5,
-    text: "The AI chatbot they built for our SaaS platform reduced customer support tickets by 60%. BuzingBee truly understands the intersection of technology and marketing.",
-  },
-  {
-    id: 3,
-    name: "Priya Verma",
-    company: "GreenLeaf Organics",
-    avatar: "/images/avatar3.jpg",
-    rating: 5,
-    text: "From SEO to social media management, BuzingBee handles everything flawlessly. Our organic traffic has grown by 400% and we are now ranking on the first page of Google.",
   },
 ];
 

@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 
 // Sends one page view per route to the admin panel's Traffic & Leads.
 // The API counts a visitor once per page per hour, so re-renders are harmless.
-const TRACK_URL = `${process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.buzingbee.com/api"}/analytics/track`;
+const API = process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.buzingbee.com/api";
+const TRACK_URL = `${API}/analytics/track`;
 
 const deviceType = () => {
   const ua = navigator.userAgent;
@@ -26,6 +27,10 @@ export default function PageViewTracker() {
       body: JSON.stringify({ website: "buzingbee", page: pathname, device: deviceType() }),
       keepalive: true,
     }).catch(() => {});
+
+    // the post's own view count: these pages are cached, so the server no longer counts each visit
+    const [, section, slug] = pathname.match(/^\/(blog|case-studies)\/([^/]+)\/?$/) || [];
+    if (slug) fetch(`${API}/${section}/slug/${slug}?trackView=true`, { mode: "no-cors", cache: "no-store" }).catch(() => {});
   }, [pathname]);
 
   return null;

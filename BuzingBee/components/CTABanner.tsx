@@ -10,7 +10,7 @@ export default function CTABanner() {
       <div className="absolute inset-0 bg-gradient-to-r from-accent/10 via-accent/5 to-transparent" />
       <div className="absolute top-0 right-0 w-96 h-96 bg-accent/5 rounded-full blur-[100px]" />
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
+        initial={{ y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.6 }}

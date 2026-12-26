@@ -347,47 +347,64 @@ export const HOME_PROCESS = [
 ];
 
 /* Industries: each links to the service that fits it best. */
-export const INDUSTRIES: { name: string; desc: string; icon: Icon; href: string }[] = [
+export const INDUSTRIES: { name: string; desc: string; icon: Icon; href: string; image: string; imageAlt: string }[] = [
   {
     name: "Real Estate & Property Development",
     desc: "Property enquiries and site visits for residential and commercial projects, through Google Ads, Meta Ads and SEO.",
     icon: Building2,
     href: "/services/performance-marketing",
+    image: "/assets/home/industry-real-estate.webp",
+    imageAlt: "Property consultant showing a new apartment building to a young couple",
   },
   {
     name: "Healthcare & Medical Industry",
     desc: "More appointment enquiries and better online reviews for hospitals, clinics and doctors, within healthcare advertising rules.",
     icon: HeartPulse,
     href: "/services/performance-marketing",
+    image: "/assets/home/industry-healthcare.webp",
+    imageAlt: "Doctor talking to a patient beside a phone with an online appointment calendar",
   },
   {
     name: "Restaurants, Hospitality & Banquet Halls",
     desc: "More walk-ins, orders and event bookings through local SEO, Google Maps, social media and local ads.",
     icon: UtensilsCrossed,
     href: "/services/performance-marketing",
+    image: "/assets/home/industry-restaurant.webp",
+    imageAlt: "Restaurant owner beside a phone with a map and a table booking button",
   },
   {
     name: "Education & Institutions",
     desc: "Admission enquiries from students and parents for schools, colleges and coaching centres, through ads and SEO.",
     icon: GraduationCap,
     href: "/services/performance-marketing",
+    image: "/assets/home/industry-education.webp",
+    imageAlt: "Student and mother looking at a school admission page on a laptop",
   },
   {
     name: "E-commerce & D2C Brands",
     desc: "More online orders through Shopify stores, product ads and marketing that brings buyers back.",
     icon: Store,
     href: "/services/shopify-development",
+    image: "/assets/home/industry-ecommerce.webp",
+    imageAlt: "Skincare brand owner packing an order beside her online store on a phone",
   },
 ];
 
-/* Portfolio projects named in the approved content */
-export const HOME_PROJECTS = [
-  { name: "Exalt World School, Patna", desc: "Google Ads, Meta Ads and SEO solutions focused on admission enquiries and digital visibility." },
-  { name: "Astropoints", desc: "Website design and digital marketing for an astrology services platform." },
-  { name: "Sanvi Footwear", desc: "Social media marketing, targeted advertising and creative brand promotion." },
-  { name: "Peachwave Cakes & Cafe", desc: "Facebook ads and local campaigns to bring more people to the cafe." },
-  { name: "DreamzWeddings", desc: "Website design and development for a matrimonial platform." },
-  { name: "Care and Cure Clinic", desc: "A clear, easy-to-use website for a healthcare clinic." },
+/* Portfolio projects named in the approved content. `image` is a file in public/assets/work;
+   the card shows a plain panel until that file exists. */
+export const HOME_PROJECTS: { name: string; desc: string; image: string; imageAlt: string }[] = [
+  { name: "Exalt World School, Patna", desc: "Google Ads, Meta Ads and SEO solutions focused on admission enquiries and digital visibility.",
+    image: "/assets/work/exalt-world-school-cover.webp", imageAlt: "Admission campaign illustration for Exalt World School, Patna" },
+  { name: "Astropoints", desc: "Website design and digital marketing for an astrology services platform.",
+    image: "/assets/work/astropoints-cover.webp", imageAlt: "Astrology services website illustration for Astropoints" },
+  { name: "Sanvi Footwear", desc: "Social media marketing, targeted advertising and creative brand promotion.",
+    image: "/assets/work/sanvi-footwear-cover.webp", imageAlt: "Social media campaign illustration for Sanvi Footwear" },
+  { name: "Peachwave Cakes & Cafe", desc: "Facebook ads and local campaigns to bring more people to the cafe.",
+    image: "/assets/work/peachwave.webp", imageAlt: "Peachwave Cakes & Cafe website home page" },
+  { name: "DreamzWeddings", desc: "Website design and development for a matrimonial platform.",
+    image: "/assets/work/dreamzweddings-cover.webp", imageAlt: "Matrimonial website illustration for DreamzWeddings" },
+  { name: "Care and Cure Clinic", desc: "A clear, easy-to-use website for a healthcare clinic.",
+    image: "/assets/work/care-and-cure-clinic-cover.webp", imageAlt: "Healthcare clinic website illustration for Care and Cure Clinic" },
 ];
 
 export const HOME_FAQS: { q: string; a: string }[] = [

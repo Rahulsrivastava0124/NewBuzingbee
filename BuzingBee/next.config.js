@@ -14,6 +14,7 @@ const nextConfig = {
     inlineCss: true,
   },
   images: {
+    minimumCacheTTL: 86400, // keep a resized picture for a day (default: 1 minute)
     remotePatterns: [
       { protocol: "https", hostname: "buzingbee.com" },
       { protocol: "https", hostname: "api.buzingbee.com" },

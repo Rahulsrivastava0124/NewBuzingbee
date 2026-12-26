@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { Calendar, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import CmsImage from "@/components/CmsImage";
 
 interface BlogCardProps {
   title: string;
@@ -25,21 +26,21 @@ export default function BlogCard({
 }: BlogCardProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 30 }}
+      initial={{ y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-30px" }}
-      transition={{ duration: 0.5, delay: index * 0.1 }}
-      className="bg-card border border-border rounded-[14px] overflow-hidden
+      transition={{ duration: 0.5, delay: (index % 3) * 0.1 }}
+      className="relative bg-card border border-border rounded-[14px] overflow-hidden
                  transition-all duration-300 hover:border-borderHover group"
     >
       {/* 16:9 like the blog banners, so the whole image shows instead of a cropped strip */}
       <div className="aspect-video bg-bgSection relative overflow-hidden">
         {image ? (
-          <img
+          <CmsImage
             src={image}
             alt={title}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
+            sizes="(min-width: 1024px) 440px, (min-width: 768px) 50vw, 100vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-accent/20 to-transparent text-accent/50">
@@ -69,8 +70,9 @@ export default function BlogCard({
         <Link
           href={`/blog/${slug}`}
           className="inline-flex items-center gap-2 text-accent text-sm font-semibold
-                     group-hover:gap-3 transition-all duration-300"
+                     group-hover:gap-3 transition-all duration-300 after:absolute after:inset-0"
         >
+          {/* the link's ::after covers the card, so a click anywhere on it opens the page */}
           Read More <ArrowRight className="w-4 h-4" />
         </Link>
       </div>

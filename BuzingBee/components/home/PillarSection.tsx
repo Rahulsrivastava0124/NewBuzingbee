@@ -121,7 +121,7 @@ export default function PillarSection({ pillar, reverse = false }: { pillar: Pil
               height={1086}
               loading="lazy"
               decoding="async"
-              className="aspect-[4/3] w-full rounded-[28px] object-cover shadow-[0_20px_50px_rgba(31,27,18,0.08)]"
+              className="img-fade aspect-[4/3] w-full rounded-[28px] object-cover shadow-[0_20px_50px_rgba(31,27,18,0.08)]"
             />
           </Reveal>
         </div>

@@ -31,11 +31,12 @@ export default function AboutCTA() {
               </div>
             </div>
             <div className="relative mx-auto w-full max-w-[320px]">
-              <div className="relative aspect-[4/4.5] overflow-hidden rounded-[28px] border border-border bg-card shadow-xl">
+              <div className="img-fade relative aspect-[4/4.5] overflow-hidden rounded-[28px] border border-border bg-card shadow-xl">
                 <Image
-                  src="/assets/image/services2.jpg"
-                  alt="Client strategy session"
+                  src="/assets/about/about-cta.webp"
+                  alt="BuzingBee strategist and a business owner agreeing on a growth plan over a laptop"
                   fill
+                  sizes="320px"
                   className="object-cover"
                 />
               </div>

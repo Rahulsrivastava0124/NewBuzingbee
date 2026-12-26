@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, Check } from "lucide-react";
@@ -99,30 +100,41 @@ export default async function ServiceLandingPage({ params }: Params) {
 
       {/* Hero */}
       <section className="bg-paper px-4 pb-10 pt-36 sm:px-6 lg:px-12 lg:pt-44">
-        <div className="mx-auto max-w-[1100px]">
-          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-slate">
-            <Link href="/" className="hover:text-ink">Home</Link>
-            <span className="mx-2">/</span>
-            <Link href="/services" className="hover:text-ink">Services</Link>
-            <span className="mx-2">/</span>
-            <span className="text-ink">{page.name}</span>
-          </nav>
-          <p className="mb-4 inline-flex rounded-full bg-[#fdb905]/20 px-4 py-1.5 text-sm font-semibold text-ink">
-            {page.eyebrow}
-          </p>
-          <h1 className="max-w-[20ch] text-[34px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[48px]">
-            {page.heading}
-          </h1>
-          <p className="mt-6 max-w-[60ch] text-lg leading-relaxed text-slate">{page.intro}</p>
-          <div className="mt-8 flex flex-wrap gap-4">
-            <Link href="/contact" className="btn-honey">
-              Get a free consultation
-              <ArrowUpRight className="h-5 w-5" />
-            </Link>
-            <Link href="/pricing" className="btn-light">
-              View pricing
-            </Link>
+        <div className="mx-auto grid max-w-[1100px] items-center gap-10 lg:grid-cols-2 lg:gap-12">
+          <div>
+            <nav aria-label="Breadcrumb" className="mb-6 text-sm text-slate">
+              <Link href="/" className="hover:text-ink">Home</Link>
+              <span className="mx-2">/</span>
+              <Link href="/services" className="hover:text-ink">Services</Link>
+              <span className="mx-2">/</span>
+              <span className="text-ink">{page.name}</span>
+            </nav>
+            <p className="mb-4 inline-flex rounded-full bg-[#fdb905]/20 px-4 py-1.5 text-sm font-semibold text-ink">
+              {page.eyebrow}
+            </p>
+            <h1 className="max-w-[20ch] text-[34px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[48px]">
+              {page.heading}
+            </h1>
+            <p className="mt-6 max-w-[60ch] text-lg leading-relaxed text-slate">{page.intro}</p>
+            <div className="mt-8 flex flex-wrap gap-4">
+              <Link href="/contact" className="btn-honey">
+                Get a free consultation
+                <ArrowUpRight className="h-5 w-5" />
+              </Link>
+              <Link href="/pricing" className="btn-light">
+                View pricing
+              </Link>
+            </div>
           </div>
+          <Image
+            src={page.image ?? `/assets/services/${page.slug}-hero.webp`}
+            alt={page.imageAlt}
+            width={1448}
+            height={1086}
+            priority
+            sizes="(min-width: 1148px) 526px, (min-width: 1024px) 50vw, 100vw"
+            className="img-fade aspect-[4/3] w-full rounded-[28px] object-cover shadow-[0_20px_50px_rgba(31,27,18,0.08)]"
+          />
         </div>
       </section>
 

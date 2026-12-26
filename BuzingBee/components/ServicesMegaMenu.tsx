@@ -5,12 +5,13 @@ import { ArrowUpRight } from "lucide-react";
 import {
   FaBullhorn,
   FaClapperboard,
-  FaFilePen,
   FaBullseye,
   FaEnvelopeCircleCheck,
   FaChartSimple,
   FaRobot,
   FaCircleCheck,
+  FaCode,
+  FaWhatsapp,
 } from "react-icons/fa6";
 import type { ComponentType, CSSProperties } from "react";
 import { SiGoogleads, SiMeta, SiShopify } from "react-icons/si";
@@ -20,8 +21,10 @@ import { openAuditPopup } from "@/lib/audit-popup";
 // services with their own landing page link there; the rest open the audit popup
 const PAGES: Record<string, string> = {
   "Performance Marketing": "/services/performance-marketing",
+  "Website Development": "/services/website-development",
   "Conversion-led Storefronts": "/services/shopify-development",
   "Systems & Automation": "/services/ai-automation",
+  "WhatsApp Automation": "/services/whatsapp-automation",
 };
 
 // one coloured, filled icon per service, matched by title
@@ -29,12 +32,12 @@ type IconComp = ComponentType<{ className?: string; style?: CSSProperties; "aria
 const ICONS: Record<string, { icon: IconComp; color: string }> = {
   "Performance Marketing": { icon: FaBullhorn, color: "#6d3df2" },
   "Creative Strategy & Production": { icon: FaClapperboard, color: "#e0349a" },
-  "Copywriting & Messaging": { icon: FaFilePen, color: "#f97316" },
-  "Conversion Rate Optimisation": { icon: FaBullseye, color: "#ef4444" },
+  "Website Development": { icon: FaCode, color: "#14b8a6" },
   "Email, Retention & Loyalty": { icon: FaEnvelopeCircleCheck, color: "#0ea5e9" },
   "Conversion-led Storefronts": { icon: SiShopify, color: "#95bf47" },
   "Data & Attribution": { icon: FaChartSimple, color: "#22c55e" },
   "Systems & Automation": { icon: FaRobot, color: "#4f46e5" },
+  "WhatsApp Automation": { icon: FaWhatsapp, color: "#25d366" },
 };
 
 type Props = {

@@ -1,4 +1,4 @@
-// The 8 services listed in the Services mega menu.
+// The services listed in the Services mega menu.
 export const SERVICES = [
   {
     title: "Performance Marketing",
@@ -6,19 +6,14 @@ export const SERVICES = [
     desc: "Full-funnel media buying engineered around data, psychology and buying intent, judged on profit, not clicks.",
   },
   {
+    title: "Website Development",
+    tags: ["Business sites", "Landing pages"],
+    desc: "Fast, mobile-first websites and landing pages, built ready for search and enquiries.",
+  },
+  {
     title: "Creative Strategy & Production",
     tags: ["Hooks", "Scripts", "UGC"],
     desc: "Research-led angles and scroll-stopping creatives that speak your audience's language, and sell.",
-  },
-  {
-    title: "Copywriting & Messaging",
-    tags: ["Ads", "Pages", "Offers"],
-    desc: "Words that turn browsers into buyers before the price ever matters, from the first ad to the last email.",
-  },
-  {
-    title: "Conversion Rate Optimisation",
-    tags: ["Audits", "Offers", "A/B tests"],
-    desc: "Because traffic means nothing if it doesn't convert. We find the leaks and test our way to more revenue.",
   },
   {
     title: "Email, Retention & Loyalty",
@@ -39,5 +34,10 @@ export const SERVICES = [
     title: "Systems & Automation",
     tags: ["Integrations", "Platforms", "AI"],
     desc: "Custom platforms and automations that let you scale revenue without scaling headcount.",
+  },
+  {
+    title: "WhatsApp Automation",
+    tags: ["Chatbot", "Business API", "Follow-ups"],
+    desc: "Chatbots, follow-ups and order updates on the WhatsApp Business API, so every enquiry gets a quick reply.",
   },
 ];

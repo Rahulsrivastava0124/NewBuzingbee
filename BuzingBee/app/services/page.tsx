@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, CheckCircle2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 import CTABanner from "@/components/CTABanner";
@@ -75,13 +76,25 @@ export default function ServicesPage() {
           </div>
 
           {activeCategory && (
-            <div className="mb-8 text-center">
-              <h2 className="heading-sub mb-2">
-                {activeCategory.label}
-              </h2>
-              <p className="text-textBody max-w-2xl mx-auto text-base md:text-lg leading-relaxed">
-                {activeCategory.description}
-              </p>
+            <div className="mx-auto mb-8 grid max-w-5xl items-center gap-6 text-center md:grid-cols-2 md:gap-12 md:text-left">
+              <div>
+                <h2 className="heading-sub mb-2">
+                  {activeCategory.label}
+                </h2>
+                <p className="text-textBody text-base md:text-lg leading-relaxed">
+                  {activeCategory.description}
+                </p>
+              </div>
+              <Image
+                // new element per tab, so the previous tab's picture never lingers
+                key={activeCategory.id}
+                src={`/assets/services/category-${activeCategory.id}.webp`}
+                alt={activeCategory.imageAlt}
+                width={1448}
+                height={1086}
+                sizes="(min-width: 768px) 488px, 100vw"
+                className="img-fade aspect-[4/3] w-full rounded-[28px] object-cover"
+              />
             </div>
           )}
 

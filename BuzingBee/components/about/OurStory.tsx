@@ -6,11 +6,12 @@ export default function OurStory() {
     <section className="section-padding">
       <div className="container-max grid gap-10 lg:grid-cols-[0.95fr_1.05fr] items-center">
         <div className="relative">
-          <div className="relative overflow-hidden rounded-[28px] border border-border bg-card aspect-[4/4.5]">
+          <div className="img-fade relative overflow-hidden rounded-[28px] border border-border bg-card aspect-[4/4.5]">
             <Image
-              src="https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=1200&q=80"
-              alt="Team discussing strategy"
+              src="/assets/about/our-story.webp"
+              alt="Two friends planning BuzingBee on a park bench, the idea that grew into a digital marketing team"
               fill
+              sizes="(min-width: 1024px) 600px, 100vw"
               className="object-cover"
             />
           </div>

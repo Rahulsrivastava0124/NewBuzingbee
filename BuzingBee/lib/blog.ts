@@ -175,7 +175,8 @@ const normalizeImageUrl = (value?: string, apiOrigin?: string) => {
   return apiOrigin ? `${apiOrigin}/${trimmed.replace(/^\/+/, "")}` : trimmed;
 };
 
-// Cached per request so generateMetadata and the page share one fetch (one view count).
+// Cached per request so generateMetadata and the page share one fetch. Views are counted
+// from the browser (PageViewTracker), as the page itself is cached.
 // Returns null only when the API answers and the slug is unknown; network/API errors throw.
 export const fetchBlogBySlug = cache(async (
   slug: string,
@@ -185,10 +186,8 @@ export const fetchBlogBySlug = cache(async (
   const encodedSlug = encodeURIComponent(String(slug || "").trim());
 
   const response = await fetch(
-    `${blogApiUrl}/slug/${encodedSlug}?trackView=true`,
-    {
-      cache: "no-store",
-    },
+    `${blogApiUrl}/slug/${encodedSlug}`,
+    { next: { revalidate: 300 } },
   );
 
   if (response.ok) {
@@ -267,7 +266,7 @@ export const fetchBlogCards = async (init?: RequestInit): Promise<BlogCardItem[]
   );
 };
 
-export const fetchBlogPosts = async (init: RequestInit = { cache: "no-store" }): Promise<BlogPostItem[]> => {
+export const fetchBlogPosts = async (init: RequestInit = { next: { revalidate: 300 } }): Promise<BlogPostItem[]> => {
   const blogApiUrl = resolvedBlogApiUrl();
 
   const blogApiOrigin = readBlogApiOrigin(blogApiUrl);

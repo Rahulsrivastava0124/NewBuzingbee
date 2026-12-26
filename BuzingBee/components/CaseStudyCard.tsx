@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { ArrowRight, Building2, Tag } from "lucide-react";
 import Link from "next/link";
+import CmsImage from "@/components/CmsImage";
 
 interface CaseStudyCardProps {
   title: string;
@@ -31,21 +32,21 @@ export default function CaseStudyCard({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 30 }}
+      initial={{ y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-30px" }}
-      transition={{ duration: 0.5, delay: index * 0.1 }}
-      className="bg-card border border-border rounded-[14px] overflow-hidden
+      transition={{ duration: 0.5, delay: (index % 3) * 0.1 }}
+      className="relative bg-card border border-border rounded-[14px] overflow-hidden
                  transition-all duration-300 hover:border-borderHover group"
     >
       {/* Image: 16:9 like the banners, so the whole image shows */}
       <div className="aspect-video bg-bgSection relative overflow-hidden">
         {image ? (
-          <img
+          <CmsImage
             src={image}
             alt={title}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
+            sizes="(min-width: 1024px) 440px, (min-width: 768px) 50vw, 100vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-accent/20 via-accent/5 to-transparent flex items-center justify-center">
@@ -105,8 +106,9 @@ export default function CaseStudyCard({
         <Link
           href={`/case-studies/${slug}`}
           className="inline-flex items-center gap-2 text-accent text-sm font-semibold
-                     group-hover:gap-3 transition-all duration-300"
+                     group-hover:gap-3 transition-all duration-300 after:absolute after:inset-0"
         >
+          {/* the link's ::after covers the card, so a click anywhere on it opens the page */}
           Read Case Study <ArrowRight className="w-4 h-4" />
         </Link>
       </div>

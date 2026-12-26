@@ -58,6 +58,11 @@ export interface CaseStudyDetail extends CaseStudyCardItem {
 
 const FALLBACK_CS_API_URL = "https://api.buzingbee.com/api/case-studies";
 
+// Published in the CMS but illustrative, not a real client's results: never shown on the site
+const DEMO_SLUGS = new Set([
+  "building-a-scalable-real-estate-lead-generation-system-with-google-ads-meta-ads-seo",
+]);
+
 const readCsApiUrl = (): string => {
   const value =
     process.env.CASE_STUDY_API_URL ||
@@ -165,9 +170,9 @@ const mapToDetail = (
   canonicalUrl: raw.seo?.canonicalUrl || "",
 });
 
-// init: how to cache the request (default: always fresh)
+// init: how to cache the request (default: refreshed every 5 minutes)
 export const fetchCaseStudies = async (
-  init: RequestInit = { cache: "no-store" },
+  init: RequestInit = { next: { revalidate: 300 } },
 ): Promise<CaseStudyDetail[]> => {
   const apiUrl = resolvedCsApiUrl();
   const apiOrigin = readApiOrigin(apiUrl);
@@ -187,7 +192,9 @@ export const fetchCaseStudies = async (
     )
     .filter((cs) => cs?.title);
 
-  return items.map((cs, i) => mapToDetail(cs, i, apiOrigin));
+  return items
+    .map((cs, i) => mapToDetail(cs, i, apiOrigin))
+    .filter((cs) => !DEMO_SLUGS.has(cs.slug));
 };
 
 export const fetchCaseStudyCards = cache(async (): Promise<CaseStudyCardItem[]> => {
@@ -221,20 +228,20 @@ export const fetchCaseStudyCards = cache(async (): Promise<CaseStudyCardItem[]> 
   );
 });
 
-// Cached per request so generateMetadata and the page share one fetch (one view count).
+// Cached per request so generateMetadata and the page share one fetch. Views are counted
+// from the browser (PageViewTracker), as the page itself is cached.
 // Returns null only when the API answers and the slug is unknown; network/API errors throw.
 export const fetchCaseStudyBySlug = cache(async (
   slug: string,
 ): Promise<CaseStudyDetail | null> => {
+  if (DEMO_SLUGS.has(String(slug || "").trim().toLowerCase())) return null;
   const apiUrl = resolvedCsApiUrl();
   const apiOrigin = readApiOrigin(apiUrl);
   const encodedSlug = encodeURIComponent(String(slug || "").trim());
 
   const response = await fetch(
-    `${apiUrl}/slug/${encodedSlug}?trackView=true`,
-    {
-      cache: "no-store",
-    },
+    `${apiUrl}/slug/${encodedSlug}`,
+    { next: { revalidate: 300 } },
   );
 
   if (response.ok) {

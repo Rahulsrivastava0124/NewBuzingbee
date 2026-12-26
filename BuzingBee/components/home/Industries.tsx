@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { INDUSTRIES } from "@/lib/home";
@@ -23,21 +24,31 @@ export default function Industries() {
           viewport={{ once: true, amount: 0.2 }}
           className="mt-8 grid gap-4 lg:mt-10 sm:grid-cols-2 lg:grid-cols-3"
         >
-          {INDUSTRIES.map(({ name, desc, icon: Icon, href }) => (
+          {INDUSTRIES.map(({ name, desc, icon: Icon, href, image, imageAlt }) => (
             <motion.li key={name} variants={riseItem}>
               <a
                 href={href}
-                className="group flex h-full items-start gap-5 rounded-2xl border border-ink/10 bg-surface p-6 transition-colors hover:border-[#fdb905]"
+                className="group block h-full overflow-hidden rounded-2xl border border-ink/10 bg-surface transition-colors hover:border-[#fdb905]"
               >
-                <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#fdb905]/20 text-ink transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
-                  <Icon className="h-6 w-6" />
-                </span>
-                <span className="flex-1">
-                  <span className="flex items-center justify-between gap-3">
-                    <h3 className="text-[18px] font-semibold text-ink">{name}</h3>
-                    <ArrowUpRight className="h-5 w-5 shrink-0 text-slate transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" />
+                <Image
+                  src={image}
+                  alt={imageAlt}
+                  width={1448}
+                  height={1086}
+                  sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw"
+                  className="img-fade-b aspect-[4/3] w-full object-cover"
+                />
+                <span className="flex items-start gap-5 p-6">
+                  <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#fdb905]/20 text-ink transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
+                    <Icon className="h-6 w-6" />
                   </span>
-                  <p className="mt-1.5 text-[15px] leading-relaxed text-slate">{desc}</p>
+                  <span className="flex-1">
+                    <span className="flex items-center justify-between gap-3">
+                      <h3 className="text-[18px] font-semibold text-ink">{name}</h3>
+                      <ArrowUpRight className="h-5 w-5 shrink-0 text-slate transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" />
+                    </span>
+                    <p className="mt-1.5 text-[15px] leading-relaxed text-slate">{desc}</p>
+                  </span>
                 </span>
               </a>
             </motion.li>

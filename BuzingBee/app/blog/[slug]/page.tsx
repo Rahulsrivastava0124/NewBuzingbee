@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import CmsImage from "@/components/CmsImage";
 import { notFound } from "next/navigation";
 import ArticleSidebar, { type ArticleHeading } from "@/components/ArticleSidebar";
 import BlogCard from "@/components/BlogCard";
@@ -60,6 +61,10 @@ const withHeadingIds = (html: string) => {
 // ~200 words a minute, at least 1
 const readingMinutes = (html: string) =>
   Math.max(1, Math.round(stripTags(html).split(" ").filter(Boolean).length / 200));
+
+// Each post is built on its first visit, then kept and refreshed every 5 minutes
+export const revalidate = 300;
+export const generateStaticParams = () => [];
 
 export async function generateMetadata({
   params,
@@ -191,11 +196,7 @@ export default async function BlogDetailPage({
 
           <div className="w-full aspect-video bg-bgSection rounded-[14px] mb-10 relative overflow-hidden">
             {image ? (
-              <img
-                src={image}
-                alt={title}
-                className="absolute inset-0 h-full w-full object-cover"
-              />
+              <CmsImage src={image} alt={title} sizes="(min-width: 832px) 768px, 100vw" priority className="object-cover" />
             ) : null}
             <div className="absolute inset-0 bg-gradient-to-br from-accent/20 to-transparent" />
             {!image && (

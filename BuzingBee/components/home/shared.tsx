@@ -31,11 +31,12 @@ export const staggerList: Variants = {
   show: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } },
 };
 export const riseItem: Variants = {
-  hidden: { opacity: 0, y: 28 },
+  hidden: { y: 28 },
   show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
 };
 
-/** Fades and lifts its children in once, when they scroll into view. */
+/** Lifts its children in once, when they scroll into view. Never starts them invisible: on a fast
+ *  scroll, or before the scripts load, the section would be blank. */
 export function Reveal({
   children,
   className,
@@ -51,7 +52,7 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={reduce ? false : { opacity: 0, y }}
+      initial={reduce ? false : { y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.3 }}
       transition={{ duration: 0.7, ease: EASE, delay }}

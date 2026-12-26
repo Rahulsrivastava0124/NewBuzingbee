@@ -4,6 +4,10 @@
 
 export type ServicePage = {
   slug: string;
+  /** hero picture; defaults to public/assets/services/<slug>-hero.webp */
+  image?: string;
+  /** alt text for the hero picture */
+  imageAlt: string;
   /** short name, used in menus, footer and breadcrumbs */
   name: string;
   /** <title> (the site template adds " | BuzingBee") */
@@ -23,6 +27,7 @@ export type ServicePage = {
 export const SERVICE_PAGES: ServicePage[] = [
   {
     slug: "shopify-development",
+    imageAlt: "Boutique owner packing an order beside her online store on a laptop and phone",
     name: "Shopify Stores",
     metaTitle: "Shopify Store Development Agency",
     metaDescription:
@@ -89,6 +94,7 @@ export const SERVICE_PAGES: ServicePage[] = [
   },
   {
     slug: "performance-marketing",
+    imageAlt: "Marketer showing how search, social and video ads turn into leads and sales",
     name: "Performance Marketing",
     metaTitle: "Performance Marketing Agency: Google & Meta Ads",
     metaDescription:
@@ -155,6 +161,7 @@ export const SERVICE_PAGES: ServicePage[] = [
   },
   {
     slug: "ai-automation",
+    imageAlt: "AI agent replying to customers and moving leads into a CRM automatically at night",
     name: "AI Automation",
     metaTitle: "AI Automation Services: AI Agents, Chatbots & WhatsApp",
     metaDescription:
@@ -221,7 +228,80 @@ export const SERVICE_PAGES: ServicePage[] = [
     ],
   },
   {
+    slug: "whatsapp-automation",
+    image: "/assets/home/pillar-ai-automation.webp",
+    imageAlt: "WhatsApp chatbot replying to a customer and saving the enquiry in a CRM",
+    name: "WhatsApp Automation",
+    metaTitle: "WhatsApp Automation Services in India: Chatbot & API",
+    metaDescription:
+      "WhatsApp automation for Indian businesses: chatbots, instant replies, lead follow-ups, order updates and broadcasts on the WhatsApp Business API.",
+    keywords: [
+      "whatsapp automation",
+      "whatsapp automation services in india",
+      "whatsapp business api setup",
+      "whatsapp chatbot for business",
+      "whatsapp broadcast service",
+      "whatsapp crm integration",
+      "whatsapp lead follow up",
+    ],
+    eyebrow: "WhatsApp Business API",
+    heading: "WhatsApp automation that replies in seconds",
+    intro:
+      "Customers message on WhatsApp and expect a quick answer. We set up chatbots, follow-ups and updates on the WhatsApp Business API, so enquiries get a reply even when your team is busy or closed.",
+    offerings: [
+      {
+        title: "WhatsApp chatbot",
+        desc: "Answers common questions, shares prices or brochures and passes the chat to your team when a person is needed.",
+      },
+      {
+        title: "Business API setup",
+        desc: "Number registration, business verification steps, message templates and opt-ins, handled with you.",
+      },
+      {
+        title: "Lead capture & follow-up",
+        desc: "Leads from ads, your website and forms get a WhatsApp message straight away, then planned reminders.",
+      },
+      {
+        title: "Broadcast campaigns",
+        desc: "Offers and announcements sent to customers who agreed to hear from you, split by interest or past orders.",
+      },
+      {
+        title: "Order & booking updates",
+        desc: "Confirmations, payment reminders, delivery status and appointment alerts sent automatically.",
+      },
+      {
+        title: "CRM & tool integration",
+        desc: "Chats and leads connected to your CRM, Google Sheets, Shopify store or booking system.",
+      },
+    ],
+    process: [
+      { title: "Plan", desc: "We list the questions customers ask most and the messages your team sends every day." },
+      { title: "Set up", desc: "Business API number, templates and opt-ins prepared and sent for approval." },
+      { title: "Build & test", desc: "Chat flows and integrations built, then tested with real customer questions." },
+      { title: "Improve", desc: "We read where chats get stuck and fix the replies, timing and hand-off." },
+    ],
+    faqs: [
+      {
+        q: "What is the difference between the WhatsApp Business app and the API?",
+        a: "The app suits a small team replying by hand, with basic quick replies. The API is for chatbots, automatic messages, several team members and connections to your CRM or store.",
+      },
+      {
+        q: "Will my number get blocked for sending broadcasts?",
+        a: "The risk is low when you use the official API, message only people who opted in and keep messages useful. We do not use unofficial bulk-sending tools, because they can get a number banned.",
+      },
+      {
+        q: "Does WhatsApp charge for messages?",
+        a: "Yes. Meta charges for certain business messages, and the rate depends on the message type and country. We explain these charges separately from our setup fee before you start.",
+      },
+      {
+        q: "Can my team still reply to customers personally?",
+        a: "Yes. The chatbot handles repeated questions and passes the chat to your team whenever a customer asks for a person or the question is complex.",
+      },
+    ],
+  },
+  {
     slug: "seo",
+    imageAlt: "SEO specialist moving a website to the top of the search results",
     name: "SEO Services",
     metaTitle: "SEO Services in India: Rank Higher on Google",
     metaDescription:
@@ -288,6 +368,7 @@ export const SERVICE_PAGES: ServicePage[] = [
   },
   {
     slug: "ai-seo-geo",
+    imageAlt: "AI assistant recommending a local business in its answer, with sources cited",
     name: "AI SEO & GEO",
     metaTitle: "AI SEO & GEO: Get Cited by ChatGPT and Google AI",
     metaDescription:
@@ -354,6 +435,7 @@ export const SERVICE_PAGES: ServicePage[] = [
   },
   {
     slug: "social-media-marketing",
+    imageAlt: "Content creator filming a reel while a teammate plans the content calendar",
     name: "Social Media Marketing",
     metaTitle: "Social Media Marketing Agency: Instagram, Facebook & More",
     metaDescription:
@@ -420,6 +502,7 @@ export const SERVICE_PAGES: ServicePage[] = [
   },
   {
     slug: "website-development",
+    imageAlt: "Designer and developer building a fast business website for desktop and mobile",
     name: "Website Development",
     metaTitle: "Website Development Company: Fast, SEO-Ready Websites",
     metaDescription:
@@ -486,6 +569,7 @@ export const SERVICE_PAGES: ServicePage[] = [
   },
   {
     slug: "digital-marketing-agency-dhanbad",
+    imageAlt: "Local shops, a clinic and a coaching centre in Dhanbad getting found on the map",
     name: "Digital Marketing in Dhanbad",
     metaTitle: "Digital Marketing Agency in Dhanbad, Jharkhand",
     metaDescription:

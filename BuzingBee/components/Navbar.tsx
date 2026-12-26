@@ -24,16 +24,15 @@ import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import AuditEnquiryForm, { useAuditEnquiry } from "@/components/AuditEnquiryForm";
 import OfferBar from "@/components/OfferBar";
 
-// homepage sections the menu links to, in page order (used to underline the one in view)
-const SECTION_IDS = ["about", "work"];
-
 const THANKS_CLOSE_MS = 6000;
+
+const AUDIT_IMAGE = "/assets/home/audit-popup.webp";
 
 // what the free audit gives, under the popup's illustration
 const AUDIT_PERKS = [
-  { icon: Zap, label: "Growth Plan", color: "#f5a400" },
-  { icon: BarChart3, label: "Actionable Insights", color: "#6d3df2" },
-  { icon: Clock, label: "Quick Response", color: "#6d3df2" },
+  { icon: Zap, label: "Growth Plan", color: "text-[#f5a400]" },
+  { icon: BarChart3, label: "Actionable Insights", color: "text-[#6d3df2] dark:text-[#a78bfa]" },
+  { icon: Clock, label: "Quick Response", color: "text-[#6d3df2] dark:text-[#a78bfa]" },
 ];
 
 // The enquiry popup also opens on its own once per browser session, when the visitor has
@@ -48,6 +47,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
+  const [hoveredLink, setHoveredLink] = useState<string | null>(null);
   const servicesBtnRef = useRef<HTMLButtonElement>(null);
   const servicesPanelRef = useRef<HTMLDivElement>(null);
   // hover: open on enter; close shortly after the pointer leaves both the button and
@@ -66,34 +66,14 @@ export default function Navbar() {
   const enquiry = useAuditEnquiry("audit-popup");
   const pathname = usePathname();
   const currentPath = pathname || "/";
-  const [activeSection, setActiveSection] = useState("");
 
-  // scroll-spy: the active section is the last one whose top has scrolled up to just
-  // under the navbar; above the first one, Home is active
-  useEffect(() => {
-    const update = () => {
-      let current = "";
-      for (const id of SECTION_IDS) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= 140) current = id;
-      }
-      setActiveSection(current);
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, [pathname]);
+  // the page itself or one under it (/services/seo lights up Services)
+  const isActiveLink = (href: string) =>
+    currentPath === href || (href !== "/" && currentPath.startsWith(`${href}/`));
 
-  const isActiveLink = (href: string) => {
-    if (currentPath !== "/") return false;
-    if (href === "/") return activeSection === "";
-    const id = href.slice(2); // "/#about" → "about"
-    return activeSection === id;
-  };
+  // where the honey bar sits: under the pointer, on Services while its menu is open, else on this page
+  const barLink =
+    hoveredLink ?? (servicesOpen ? "/services" : NAV_LINKS.find((link) => isActiveLink(link.href))?.href);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -130,6 +110,8 @@ export default function Navbar() {
 
   useEffect(() => {
     setMounted(true);
+    // the popup's picture (md up only), ready before it opens instead of queueing behind the page's
+    if (window.matchMedia("(min-width: 768px)").matches) new window.Image().src = AUDIT_IMAGE;
   }, []);
 
   // other parts of the page open the popup via openAuditPopup() (lib/audit-popup.ts)
@@ -221,7 +203,7 @@ export default function Navbar() {
           }}
           className="fixed inset-0 z-[100] bg-black/45 backdrop-blur-sm flex overflow-y-auto overscroll-contain p-4"
         >
-          {/* Two panels from md up: the offer on the left (lavender, light in both themes),
+          {/* Two panels from md up: the offer on the left (lavender, deep purple in dark mode),
               the form on the right. Phones get the offer's heading only, then the form. The
               backdrop scrolls when the card is taller than the screen, not the card itself:
               a scrolling card would clip the form's dropdowns. */}
@@ -244,8 +226,8 @@ export default function Navbar() {
               <X className="h-4 w-4" />
             </button>
 
-            <div className="relative overflow-hidden rounded-t-[23px] bg-gradient-to-br from-[#f3eeff] via-[#f7f3ff] to-[#fdfbff] px-6 pb-6 pt-6 text-[#12141c] md:rounded-l-[23px] md:rounded-r-[96px] md:px-7 md:pb-6 md:pt-7">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#6d3df2]/10 px-3 py-1 text-[13px] font-semibold text-[#5b2fd6]">
+            <div className="relative overflow-hidden rounded-t-[23px] bg-gradient-to-br from-[#f3eeff] via-[#f7f3ff] to-[#fdfbff] px-6 pb-6 pt-6 text-ink dark:from-[#2c2150] dark:via-[#251d42] dark:to-[#1f1a33] md:rounded-l-[23px] md:rounded-r-[96px] md:px-7 md:pb-6 md:pt-7">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#6d3df2]/10 px-3 py-1 text-[13px] font-semibold text-[#5b2fd6] dark:bg-[#a78bfa]/20 dark:text-[#cbb8ff]">
                 <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
                 Free Business Audit
               </span>
@@ -253,20 +235,21 @@ export default function Navbar() {
                 Get Your Free Audit
               </h2>
               <span aria-hidden="true" className="mt-2.5 block h-1 w-16 rounded-full bg-[#fdb905]" />
-              <p className="mt-3 max-w-[34ch] text-[14px] leading-relaxed text-[#4a4d5a]">
+              <p className="mt-3 max-w-[34ch] text-[14px] leading-relaxed text-[#4a4d5a] dark:text-[#c8cbd4]">
                 Share a few details and we&apos;ll send you a custom growth plan for your business.
               </p>
               <img
-                src="/assets/home/audit-popup.webp"
+                src={AUDIT_IMAGE}
                 alt=""
                 width={600}
                 height={348}
+                fetchPriority="high"
                 className="mt-4 hidden w-full max-w-[280px] md:block"
               />
-              <ul className="mt-4 hidden grid-cols-3 divide-x divide-[#6d3df2]/20 text-center md:grid">
+              <ul className="mt-4 hidden grid-cols-3 divide-x divide-[#6d3df2]/20 dark:divide-[#a78bfa]/25 text-center md:grid">
                 {AUDIT_PERKS.map(({ icon: Icon, label, color }) => (
                   <li key={label} className="flex flex-col items-center gap-1.5 px-2">
-                    <Icon aria-hidden="true" className="h-5 w-5" style={{ color }} />
+                    <Icon aria-hidden="true" className={`h-5 w-5 ${color}`} />
                     <span className="text-[12px] font-semibold leading-tight">{label}</span>
                   </li>
                 ))}
@@ -306,10 +289,12 @@ export default function Navbar() {
 
   return (
     <>
-      <header
-        className={`fixed top-0 left-0 right-0 z-50 font-jakarta transition-all duration-300 ${
+      {/* layoutRoot: the bar's slide is measured inside this fixed header, not against the scrolled page */}
+      <motion.header
+        layoutRoot
+        className={`fixed top-0 left-0 right-0 z-50 font-jakarta ${
           scrolled
-            ? "bg-paper/55 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_1px_0_rgba(18,20,28,0.08)]"
+            ? "bg-paper shadow-[0_1px_0_rgba(18,20,28,0.08)]"
             : "bg-transparent"
         }`}
       >
@@ -342,7 +327,10 @@ export default function Navbar() {
             </Link>
 
             {/* Desktop nav */}
-            <div className="hidden xl:flex flex-1 items-center justify-center gap-7 2xl:gap-9 min-w-0">
+            <div
+              onMouseLeave={() => setHoveredLink(null)}
+              className="hidden xl:flex flex-1 items-center justify-center gap-7 2xl:gap-9 min-w-0"
+            >
               {NAV_LINKS.map((link) => {
                 const active = isActiveLink(link.href);
                 const linkClass = `relative inline-flex items-center gap-1.5 py-2 text-[16px] transition-colors duration-300 ${
@@ -350,13 +338,23 @@ export default function Navbar() {
                     ? "font-bold text-ink"
                     : "font-medium text-ink/85 hover:text-ink"
                 }`;
-                const underline = active && (
-                  <span className="absolute left-0 -bottom-1.5 h-[3px] w-full rounded-full bg-[#fdb905]" />
+                const underline = barLink === link.href && (
+                  <motion.span
+                    layoutId="nav-bar"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    className="absolute left-0 bottom-1.5 h-[3px] w-full rounded-full bg-[#fdb905]"
+                  />
                 );
 
                 if (link.label !== "Services") {
                   return (
-                    <Link key={link.href} href={link.href} className={linkClass}>
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onMouseEnter={() => setHoveredLink(link.href)}
+                      aria-current={active ? "page" : undefined}
+                      className={linkClass}
+                    >
                       {link.href === "/startup" ? (
                         <span className="text-run-gradient font-bold">{link.label}</span>
                       ) : (
@@ -375,13 +373,14 @@ export default function Navbar() {
                     type="button"
                     // hover already opened it; a click must not toggle it shut again
                     onClick={hoverOpenServices}
-                    onMouseEnter={hoverOpenServices}
+                    onMouseEnter={() => {
+                      setHoveredLink(link.href);
+                      hoverOpenServices();
+                    }}
                     onMouseLeave={hoverCloseServices}
                     aria-expanded={servicesOpen}
                     aria-controls="services-menu"
-                    className={`${linkClass} rounded-full px-4 -mx-4 ${
-                      servicesOpen ? "ring-2 ring-[#fdb905] text-ink" : ""
-                    }`}
+                    className={linkClass}
                   >
                     {link.label}
                     <ChevronDown
@@ -451,14 +450,15 @@ export default function Navbar() {
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.3 }}
-              className="xl:hidden bg-paper/75 backdrop-blur-2xl backdrop-saturate-150 border-t border-[#fdb905]/25 overflow-hidden"
+              className="xl:hidden bg-paper border-t border-[#fdb905]/25 overflow-hidden"
             >
               <div className="px-4 py-6 space-y-2">
                 {NAV_LINKS.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
-                    onClick={() => setMobileOpen(false)} // same-page section jumps don't change the route
+                    aria-current={isActiveLink(link.href) ? "page" : undefined}
+                    onClick={() => setMobileOpen(false)} // a tap on the current page doesn't change the route
                     className={`relative block text-base py-2 pl-3 rounded-md transition-colors duration-300 ${
                       isActiveLink(link.href)
                         ? "font-bold text-ink bg-[#fdb905]/15"
@@ -505,7 +505,7 @@ export default function Navbar() {
             </motion.div>
           )}
         </AnimatePresence>
-      </header>
+      </motion.header>
       {mounted ? createPortal(enquiryModal, document.body) : null}
     </>
   );

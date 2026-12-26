@@ -107,6 +107,19 @@ h6 {
 }
 
 @layer utilities {
+  /* Illustrations melt into the page: .img-fade on all four sides, .img-fade-b into the card
+     text below. Light mode only: their cream background would glow on a dark page. */
+  html:not(.dark) .img-fade {
+    mask-image:
+      linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
+      linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+    mask-composite: intersect;
+  }
+
+  html:not(.dark) .img-fade-b {
+    mask-image: linear-gradient(to bottom, #000 72%, transparent);
+  }
+
   .text-balance {
     text-wrap: balance;
   }

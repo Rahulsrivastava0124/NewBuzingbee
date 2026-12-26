@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock, Globe, Mail, Phone } from "lucide-react";
-import { FaWhatsapp } from "react-icons/fa6";
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock, Globe, Phone } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/constants";
 import AuditEnquiryForm, { useAuditEnquiry } from "@/components/AuditEnquiryForm";
 import { WRAP, Reveal, SectionIntro } from "./shared";
@@ -229,17 +229,6 @@ export default function BookCall() {
     transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] as const },
   };
 
-  const contacts = [
-    {
-      icon: FaWhatsapp,
-      label: "WhatsApp",
-      href: `https://wa.me/${SITE_CONFIG.whatsapp}?text=${encodeURIComponent("Hi BuzingBee, I'd like a free audit.")}`,
-      external: true,
-    },
-    { icon: Phone, label: SITE_CONFIG.phone, href: `tel:${SITE_CONFIG.phoneTel}` },
-    { icon: Mail, label: SITE_CONFIG.email, href: `mailto:${SITE_CONFIG.email}` },
-  ];
-
   return (
     <section id="book-call" aria-labelledby="book-call-heading" className="scroll-mt-20 bg-paper py-10 lg:py-12">
       <div className={WRAP}>
@@ -255,47 +244,41 @@ export default function BookCall() {
           className="mx-auto mt-8 grid max-w-[1060px] lg:mt-10 rounded-[28px] border border-ink/10 bg-surface shadow-[0_20px_50px_rgba(31,27,18,0.05)] lg:grid-cols-[380px_1fr]"
         >
           {/* left: the event, and the chosen time once picked */}
-          <aside className="rounded-t-[28px] border-b border-ink/10 bg-comb/60 p-6 sm:p-8 lg:rounded-l-[28px] lg:rounded-tr-none lg:border-b-0 lg:border-r">
-            {/* brand logo (decorative: the name is written just below); dark-mode version as in the navbar */}
-            <img src="/buzingbee-logo-v2-88.webp" alt="" width={334} height={88} loading="lazy" className="h-10 w-auto dark:hidden" />
-            <img src="/buzingbee-logo-v2-dark-88.webp" alt="" width={334} height={88} loading="lazy" className="hidden h-10 w-auto dark:block" />
-            <p className="mt-5 text-[15px] font-medium text-slate">BuzingBee</p>
-            <h3 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">Free growth consultation</h3>
+          <aside className="rounded-t-[28px] border-b border-ink/10 bg-comb/60 px-5 py-4 sm:p-8 lg:rounded-l-[28px] lg:rounded-tr-none lg:border-b-0 lg:border-r">
+            {/* brand logo, dark-mode version as in the navbar, with the number to call beside it */}
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
+              <img src="/buzingbee-logo-v2-88.webp" alt="BuzingBee" width={334} height={88} loading="lazy" className="h-8 w-auto sm:h-10 dark:hidden" />
+              <img src="/buzingbee-logo-v2-dark-88.webp" alt="BuzingBee" width={334} height={88} loading="lazy" className="hidden h-8 w-auto sm:h-10 dark:block" />
+              <a
+                href={`tel:${SITE_CONFIG.phoneTel}`}
+                className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap text-[15px] font-semibold sm:text-[16px] text-ink underline-offset-4 hover:underline"
+              >
+                <Phone aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
+                {SITE_CONFIG.phone}
+              </a>
+            </div>
+            <h3 className="mt-2 text-[21px] font-semibold sm:mt-5 sm:text-[26px] leading-tight tracking-[-0.02em] text-ink">Free growth consultation</h3>
 
-            <ul className="mt-5 space-y-2.5 text-[15px] font-medium text-slate">
-              <li className="flex items-center gap-3">
-                <Clock aria-hidden="true" className="h-5 w-5 shrink-0" />
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[14px] font-medium text-slate sm:mt-5 sm:flex-col sm:gap-y-2.5 sm:text-[15px]">
+              <li className="flex items-center gap-2 sm:gap-3">
+                <Clock aria-hidden="true" className="h-[18px] w-[18px] sm:h-5 sm:w-5 shrink-0" />
                 {CALL_MINUTES} min
               </li>
               {day !== null && step !== "date" && (
-                <li className="flex items-start gap-3 text-ink">
-                  <CalendarDays aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+                <li className="flex items-start gap-2 sm:gap-3 text-ink">
+                  <CalendarDays aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] sm:h-5 sm:w-5 shrink-0" />
                   {slot !== null && step === "details" ? `${fmtTime(slot)} - ${fmtTime(slot + CALL_MINUTES)}, ` : ""}
                   {fmtDay(day, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
                 </li>
               )}
-              <li className="flex items-center gap-3">
-                <Globe aria-hidden="true" className="h-5 w-5 shrink-0" />
+              <li className="flex items-center gap-2 sm:gap-3">
+                <Globe aria-hidden="true" className="h-[18px] w-[18px] sm:h-5 sm:w-5 shrink-0" />
                 India Standard Time (IST)
               </li>
             </ul>
 
-            <p className="mt-6 border-t border-ink/10 pt-6 text-[14px] font-semibold text-ink">Free, with no obligation to sign up.</p>
-
-            <ul className="mt-6 flex flex-wrap gap-2 border-t border-ink/10 pt-6">
-              {contacts.map(({ icon: Icon, label, href, external }) => (
-                <li key={href}>
-                  <a
-                    href={href}
-                    {...(external ? { target: "_blank", rel: "noopener" } : {})}
-                    className="inline-flex items-center gap-2 rounded-full border border-ink/15 px-3.5 py-1.5 text-[13px] font-medium text-ink transition-colors hover:border-[#fdb905] hover:bg-[#fdb905]/10"
-                  >
-                    <Icon aria-hidden="true" className="h-4 w-4" />
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
+            {/* desktop only: phones go straight to the calendar */}
+            <Image src="/assets/home/book-call.webp" alt="" width={760} height={440} sizes="316px" className="mt-6 hidden h-auto w-full lg:block" />
           </aside>
 
           {/* right: one step at a time: date, then time, then details */}

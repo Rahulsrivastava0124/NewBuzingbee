@@ -4,7 +4,8 @@ import { fetchCaseStudyCards } from "@/lib/caseStudy";
 import { SITE_CONFIG } from "@/lib/constants";
 import { jsonLd } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Built ahead and refreshed every 5 minutes, like /blog
+export const revalidate = 300;
 
 const baseMetadata: Metadata = {
   title: "Case Studies — Real Results for Real Businesses",
@@ -49,6 +50,8 @@ export default async function CaseStudiesPage() {
     items = await fetchCaseStudyCards();
   } catch (err) {
     console.error("[CaseStudiesPage] Failed to fetch case studies:", err);
+    // on a refresh, throwing keeps the last good page instead of caching an empty one
+    if (process.env.NEXT_PHASE !== "phase-production-build") throw err;
     items = [];
   }
 

@@ -24,7 +24,7 @@ export default function HomeAbout() {
               height={1086}
               loading="lazy"
               decoding="async"
-              className="aspect-[4/3] w-full rounded-2xl object-cover shadow-lg"
+              className="img-fade aspect-[4/3] w-full rounded-2xl object-cover shadow-lg"
             />
           </Reveal>
           <Reveal delay={0.1}>

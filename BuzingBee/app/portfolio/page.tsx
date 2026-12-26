@@ -1,6 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Briefcase } from "lucide-react";
 import { HOME_PROJECTS } from "@/lib/home";
+import { publicImage } from "@/lib/publicImage";
 
 // Shows the same named client projects as the homepage. The entries in lib/data.ts
 // portfolioItems are samples, so they stay off the page.
@@ -24,12 +26,32 @@ export default function PortfolioPage() {
       <section className="section-padding pt-4">
         <div className="container-max">
           <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {HOME_PROJECTS.map((p) => (
-              <li key={p.name} className="rounded-[14px] border border-border bg-card p-6">
-                <h2 className="font-heading text-lg font-bold text-textHeading">{p.name}</h2>
-                <p className="mt-2 text-[15px] leading-relaxed text-textBody">{p.desc}</p>
-              </li>
-            ))}
+            {HOME_PROJECTS.map((p) => {
+              const image = publicImage(p.image);
+              return (
+                <li key={p.name} className="overflow-hidden rounded-[14px] border border-border bg-card">
+                  <div className="relative aspect-[4/3] bg-bgSection">
+                    {image ? (
+                      <Image
+                        src={image}
+                        alt={p.imageAlt}
+                        fill
+                        sizes="(min-width: 1024px) 400px, (min-width: 768px) 50vw, 100vw"
+                        className="object-cover object-top"
+                      />
+                    ) : (
+                      <div aria-hidden="true" className="flex h-full items-center justify-center bg-gradient-to-br from-accent/20 to-transparent">
+                        <Briefcase className="h-10 w-10 text-ink/30" strokeWidth={1.75} />
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-6">
+                    <h2 className="font-heading text-lg font-bold text-textHeading">{p.name}</h2>
+                    <p className="mt-2 text-[15px] leading-relaxed text-textBody">{p.desc}</p>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
           <div className="mt-12 text-center">
             <Link href="/case-studies" className="btn-honey">

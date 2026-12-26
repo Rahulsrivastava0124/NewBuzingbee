@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motion, useReducedMotion } from "framer-motion";
@@ -41,7 +42,7 @@ export default function FinalCTA() {
   }, []);
 
   const item = {
-    hidden: { opacity: 0, y: 24 },
+    hidden: { y: 24 },
     show: (i: number) => ({ opacity: 1, y: 0, transition: { delay: 0.1 * i, duration: 0.6 } }),
   };
 
@@ -52,6 +53,15 @@ export default function FinalCTA() {
           {/* honeycomb-ish rings */}
           <span aria-hidden="true" className="absolute -left-20 -top-20 h-64 w-64 rounded-full border-[28px] border-[#12141c]/5" />
           <span aria-hidden="true" className="absolute -bottom-24 -right-16 h-80 w-80 rounded-full border-[36px] border-white/20" />
+          {/* wide screens only, where it stays clear of the text */}
+          <Image
+            src="/assets/home/final-cta-bee.webp"
+            alt=""
+            width={700}
+            height={700}
+            sizes="260px"
+            className="absolute bottom-8 right-10 hidden h-auto w-[260px] xl:block"
+          />
           <motion.div initial={reduce ? false : "hidden"} whileInView="show" viewport={{ once: true, amount: 0.5 }} className="relative">
             <motion.p custom={0} variants={item} className="text-[14px] font-semibold uppercase tracking-[0.12em] text-[#12141c]/70">
               Free growth consultation

@@ -52,7 +52,7 @@ const list: Variants = {
   show: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } },
 };
 const item: Variants = {
-  hidden: { opacity: 0, y: 28 },
+  hidden: { y: 28 },
   show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 140, damping: 18 } },
 };
 
@@ -137,7 +137,7 @@ export default function MissionSection() {
         </motion.ul>
 
         <motion.div
-          initial={reduce ? false : { opacity: 0, y: 40, scale: 0.98 }}
+          initial={reduce ? false : { y: 40, scale: 0.98 }}
           whileInView={{ opacity: 1, y: 0, scale: 1 }}
           viewport={{ once: true, amount: 0.5 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
