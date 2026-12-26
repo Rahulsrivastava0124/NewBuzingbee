@@ -221,6 +221,15 @@ export const PILLARS: Pillar[] = [
   },
 ];
 
+/* While this runs, each Core Services button flips between its label and its own `offer`. Every offer is
+   one the site already makes, so change it there too: 20% off (/services), free audit and 1:1 call (top
+   bar), starting prices and the free domain (plans in lib/data.ts). After `endsAt` the buttons go back
+   to their plain label by themselves. */
+export const NEW_YEAR_OFFER = {
+  terms: "New Year offer: 20% off your first service package when you book this week. Free domain comes with our website plans.",
+  endsAt: "2027-01-10T23:59:59+05:30",
+};
+
 /* Core Services cards: one per service page, each with the logos of the platforms it covers.
    A logo without a color (ChatGPT, Next.js) takes the text color, so it works in dark mode. */
 export type BrandLogo = { name: string; icon: Icon; color?: string };
@@ -230,6 +239,8 @@ export type CoreService = {
   summary: string;
   href: string;
   cta: string;
+  /** what the button flips to while NEW_YEAR_OFFER runs */
+  offer: string;
   accent: string;
   logos: BrandLogo[];
 };
@@ -239,7 +250,8 @@ export const CORE_SERVICES: CoreService[] = [
     title: "Search Engine Optimization",
     summary: "Rank higher on Google Search and Maps with technical SEO, content, local SEO and a well-run Google Business Profile.",
     href: "/services/seo",
-    cta: "Explore SEO",
+    cta: "Rank on Google",
+    offer: "Free SEO Audit",
     accent: "#4285f4",
     logos: [
       { name: "Google", icon: FcGoogle },
@@ -251,7 +263,8 @@ export const CORE_SERVICES: CoreService[] = [
     title: "AI Search (GEO & AEO)",
     summary: "Help ChatGPT, Gemini, Perplexity and Google AI Overviews find your business and mention it in their answers.",
     href: "/services/ai-seo-geo",
-    cta: "Explore AI Search",
+    cta: "Show Up in AI",
+    offer: "New Year 20% OFF",
     accent: "#8e75b2",
     logos: [
       { name: "ChatGPT", icon: SiOpenai },
@@ -263,7 +276,8 @@ export const CORE_SERVICES: CoreService[] = [
     title: "Google & Meta Ads",
     summary: "Google Ads and Meta Ads campaigns with landing pages and conversion tracking, measured by the leads and sales they bring.",
     href: "/services/performance-marketing",
-    cta: "Explore Paid Ads",
+    cta: "Get More Leads",
+    offer: "Free 1:1 Ads Call",
     accent: "#0081fb",
     logos: [
       { name: "Google Ads", icon: SiGoogleads, color: "#4285f4" },
@@ -275,7 +289,8 @@ export const CORE_SERVICES: CoreService[] = [
     title: "Social Media Marketing",
     summary: "Posts, reels and campaigns for Instagram, Facebook, LinkedIn and YouTube that build your brand and bring enquiries.",
     href: "/services/social-media-marketing",
-    cta: "Explore Social Media",
+    cta: "Grow My Brand",
+    offer: "From ₹14,999/mo",
     accent: "#e4405f",
     logos: [
       { name: "Instagram", icon: SiInstagram, color: "#e4405f" },
@@ -288,7 +303,8 @@ export const CORE_SERVICES: CoreService[] = [
     title: "Websites & E-commerce",
     summary: "Fast, mobile-friendly business websites and Shopify stores, designed to turn visitors into enquiries and orders.",
     href: "/services/website-development",
-    cta: "Explore Websites",
+    cta: "Build My Website",
+    offer: "1 Year Free Domain",
     accent: "#95bf47",
     logos: [
       { name: "Shopify", icon: SiShopify, color: "#7ab55c" },
@@ -300,7 +316,8 @@ export const CORE_SERVICES: CoreService[] = [
     title: "AI & Business Automation",
     summary: "AI chatbots, WhatsApp automation and CRM workflows that answer customers, follow up on leads and cut repetitive work.",
     href: "/services/ai-automation",
-    cta: "Explore Automation",
+    cta: "Automate My Work",
+    offer: "From ₹24,999",
     accent: "#4f46e5",
     logos: [
       { name: "WhatsApp", icon: SiWhatsapp, color: "#25d366" },

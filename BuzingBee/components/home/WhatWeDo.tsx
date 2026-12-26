@@ -1,13 +1,18 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
-import { CORE_SERVICES } from "@/lib/home";
+import { CORE_SERVICES, NEW_YEAR_OFFER } from "@/lib/home";
+import OfferButton from "./OfferButton";
 import { WRAP, SectionIntro, staggerList, riseItem } from "./shared";
 
 /* 4. Core Services: one card per service page, showing the platforms each service covers. */
 export default function WhatWeDo() {
   const reduce = useReducedMotion();
+  // checked in the browser, so a cached page can't keep showing an offer that has ended
+  const [offerOn, setOfferOn] = useState(false);
+  useEffect(() => setOfferOn(Date.now() < Date.parse(NEW_YEAR_OFFER.endsAt)), []);
   return (
     <section id="about" aria-labelledby="what-heading" className="scroll-mt-4 bg-paper py-10 lg:py-12">
       <div className={WRAP}>
@@ -66,14 +71,19 @@ export default function WhatWeDo() {
                 {/* logo names for screen readers, since the chips are pictures */}
                 <span className="sr-only">Platforms: {p.logos.map((l) => l.name).join(", ")}</span>
                 {/* looks like a button; the whole card is the link */}
-                <span className="btn-light relative mt-8 self-start font-semibold transition-colors group-hover:border-[#fdb905]">
-                  {p.cta}
-                  <ArrowUpRight className="h-5 w-5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                </span>
+                {offerOn ? (
+                  <OfferButton cta={p.cta} offer={p.offer} index={i} />
+                ) : (
+                  <span className="btn-honey relative mt-8 self-start font-semibold">
+                    {p.cta}
+                    <ArrowUpRight className="h-5 w-5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  </span>
+                )}
               </motion.a>
             </motion.li>
           ))}
         </motion.ul>
+        {offerOn && <p className="mt-6 text-center text-[15px] text-slate">{NEW_YEAR_OFFER.terms}</p>}
       </div>
     </section>
   );

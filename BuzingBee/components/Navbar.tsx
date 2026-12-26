@@ -77,6 +77,7 @@ export default function Navbar() {
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
+    handleScroll(); // the page can open already scrolled (refresh, back button)
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -292,10 +293,10 @@ export default function Navbar() {
       {/* layoutRoot: the bar's slide is measured inside this fixed header, not against the scrolled page */}
       <motion.header
         layoutRoot
-        className={`fixed top-0 left-0 right-0 z-50 font-jakarta ${
-          scrolled
-            ? "bg-paper shadow-[0_1px_0_rgba(18,20,28,0.08)]"
-            : "bg-transparent"
+        // always solid: a see-through header let page text show behind the menu whenever the page was
+        // scrolled before the scripts had loaded
+        className={`fixed top-0 left-0 right-0 z-50 bg-paper font-jakarta ${
+          scrolled ? "shadow-[0_1px_0_rgba(18,20,28,0.08)]" : ""
         }`}
       >
         <OfferBar />

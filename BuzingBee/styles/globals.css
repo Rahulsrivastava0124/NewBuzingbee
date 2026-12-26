@@ -558,3 +558,43 @@ h6 {
     animation: none;
   }
 }
+
+/* Core Services buttons during an offer (OfferButton.tsx): a light sweeps across and two stars twinkle. */
+.offer-shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.offer-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  transform: translateX(-120%);
+  animation: offer-shine 3s ease-in-out infinite;
+}
+@keyframes offer-shine {
+  60%, 100% { transform: translateX(270%); }
+}
+.offer-spark {
+  position: absolute;
+  /* solid star with a soft glow; purple on light cards, where white would not show */
+  color: #6d3df2;
+  fill: currentColor;
+  stroke: none;
+  filter: drop-shadow(0 0 4px currentColor);
+  animation: offer-spark 1.6s ease-in-out infinite;
+}
+.dark .offer-spark {
+  color: #ffffff;
+}
+@keyframes offer-spark {
+  0%, 100% { transform: scale(0.4) rotate(0); opacity: 0.2; }
+  50% { transform: scale(1) rotate(45deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .offer-shine::after,
+  .offer-spark { animation: none; }
+}
