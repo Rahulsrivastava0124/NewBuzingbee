@@ -23,7 +23,6 @@ import {
   ChevronRight,
   Clock,
   Mail,
-  MessageCircle,
   MessagesSquare,
   Pencil,
   Phone,
@@ -41,7 +40,7 @@ import {
 import { leadAPI, mobileAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import useDialOnPhone from "./useDialOnPhone";
-import { LoadingState } from "../../components/common";
+import { LoadingState, WhatsAppIcon } from "../../components/common";
 import { dueLabel, fmtDate, money } from "../finance/format";
 import { ACTIVITY_TYPES, BUDGET_TYPES, INTEREST_LEVELS, TEMPERATURES, fmtDateTime } from "./labels";
 import FollowUpPicker from "./FollowUpPicker";
@@ -66,7 +65,7 @@ const ago = (date) => {
 const time = (d) => new Date(d).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 const isToday = (d) => new Date(d).toDateString() === new Date().toDateString();
 
-const ACTIVITY_ICONS = { call: Phone, message: MessageCircle, email: Mail, conversation: MessagesSquare, meeting: CalendarCheck, note: StickyNote };
+const ACTIVITY_ICONS = { call: Phone, message: WhatsAppIcon, email: Mail, conversation: MessagesSquare, meeting: CalendarCheck, note: StickyNote };
 // Activity filter chips; "All" shows everything
 const KINDS = [
   ["all", "All", null],
@@ -582,7 +581,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
             <Button
               variant="outlined"
               color="success"
-              startIcon={<MessageCircle size={17} />}
+              startIcon={<WhatsAppIcon size={17} />}
               href={canReach ? whatsappLink(lead.phone) : undefined}
               target="_blank"
               rel="noopener noreferrer"

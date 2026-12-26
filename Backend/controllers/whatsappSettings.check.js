@@ -75,6 +75,17 @@ const put = async (body) => {
   assert.strictEqual(wa.widFor("overdue"), "60001");
   assert.strictEqual(wa.isOtpEnabled("loginOtp"), true);
 
+  // the template's number is kept with it, tidied up, and leaves the WID alone
+  const senderOf = (res_) => res_.body.messages.find((m) => m.key === "loginOtp").sender;
+  assert.strictEqual(senderOf(await put({ loginOtp: { sender: "+91 85858 91883" } })), "918585891883");
+  assert.strictEqual(senderOf(await put({ loginOtp: { sender: "8585891883" } })), "918585891883");
+  assert.strictEqual(senderOf(await put({ loginOtp: { sender: "15558952001" } })), "15558952001", "not only Indian numbers");
+  assert.strictEqual((await put({ loginOtp: { sender: "12345" } })).code, 400);
+  assert.strictEqual((await put({ loginOtp: { sender: "call 8585891883" } })).code, 400);
+  assert.strictEqual(senderOf(await put({ loginOtp: { enabled: true } })), "15558952001", "refused input changed nothing");
+  assert.strictEqual(senderOf(await put({ loginOtp: { sender: "" } })), "");
+  assert.strictEqual(wa.isOtpEnabled("loginOtp"), true);
+
   // bad input is refused and changes nothing
   assert.strictEqual((await put({ overdue: { wid: "abc" } })).code, 400);
   assert.strictEqual((await put({ nope: { enabled: true } })).code, 400);

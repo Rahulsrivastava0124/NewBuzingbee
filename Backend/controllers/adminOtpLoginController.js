@@ -1,5 +1,5 @@
 // Admin panel sign-in. There are no passwords: an admin gets a one-time code by
-// WhatsApp (to the phone saved on the account, template "login_otp") or by email
+// WhatsApp (to the phone saved on the account, template "login_otp_1") or by email
 // (to the account's address). Works for every role, including the super admin;
 // finishLogin applies the portal check and issues the token.
 const Admin = require("../models/Admin");

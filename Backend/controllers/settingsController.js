@@ -294,13 +294,13 @@ const removeLogo = async (_req, res) => {
   }
 };
 
-// ---- WhatsApp messages: on/off and template WID per message ----
+// ---- WhatsApp messages: on/off, template WID and its sender number per message ----
 
 const savedWhatsApp = (doc) =>
   Object.fromEntries(
     WHATSAPP_KEYS.map((key) => {
       const saved = doc.whatsapp?.[key] || {};
-      return [key, { enabled: saved.enabled ?? null, wid: saved.wid || "" }];
+      return [key, { enabled: saved.enabled ?? null, wid: saved.wid || "", sender: saved.sender || "" }];
     }),
   );
 
@@ -323,6 +323,7 @@ const whatsappView = (doc) => {
         variables,
         enabled: saved[key].enabled !== false,
         wid: saved[key].wid,
+        sender: saved[key].sender,
         defaultWid: defaultWid(key),
         // what actually goes out now ("" = nothing is sent)
         activeWid: widFor(key),
@@ -339,7 +340,7 @@ const getWhatsApp = async (_req, res) => {
   }
 };
 
-// PUT /settings/whatsapp { [key]: { enabled?: boolean, wid?: "57645" | "" } }
+// PUT /settings/whatsapp { [key]: { enabled?: boolean, wid?: "57645" | "", sender?: "918585891883" | "" } }
 const updateWhatsApp = async (req, res) => {
   try {
     const body = req.body && typeof req.body === "object" ? req.body : {};
@@ -356,6 +357,15 @@ const updateWhatsApp = async (req, res) => {
         const wid = String(change.wid ?? "").trim();
         if (wid && !/^\d{1,12}$/.test(wid)) return fail(res, 400, "The WID is the template's number, like 57645");
         doc.set(`whatsapp.${key}.wid`, wid);
+      }
+      if (change.sender !== undefined) {
+        // digits with the country code; a plain Indian mobile gets its 91
+        const typed = String(change.sender ?? "").trim();
+        const sender = normalizeIndianMobile(typed) ? `91${normalizeIndianMobile(typed)}` : typed.replace(/\D/g, "");
+        if (typed && (!/^\+?[\d\s-]+$/.test(typed) || !/^\d{10,15}$/.test(sender))) {
+          return fail(res, 400, "Enter the WhatsApp number with its country code, like 918585891883");
+        }
+        doc.set(`whatsapp.${key}.sender`, sender);
       }
     }
     await doc.save();

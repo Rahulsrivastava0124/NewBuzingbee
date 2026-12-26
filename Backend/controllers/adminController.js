@@ -367,7 +367,8 @@ const listAdmins = async (req, res) => {
   try {
     // Only the super admin (who pays expense wallets) also gets each person's UPI
     // ID and account name, to show a pay-by-UPI QR code
-    const fields = "username email phone services role showBills showCrm access createdAt";
+    // telecaller.enabled only: the Users page leaves telecallers out (salary and phone stay private)
+    const fields = "username email phone services role showBills showCrm access createdAt telecaller.enabled";
     const admins = await Admin.find(
       {},
       req.admin?.role === "super" ? `${fields} payment.upiId payment.bankAccountName` : fields,

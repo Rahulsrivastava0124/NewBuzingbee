@@ -78,7 +78,7 @@ global.fetch = async (url) => {
   assert.strictEqual(res.body.provider, "Submitted Successfully");
   assert.match(res.body.message, /••••••1942/);
   assert.strictEqual(sent.length, 1);
-  assert.strictEqual(sent[0].get("wid"), "55579");
+  assert.strictEqual(sent[0].get("wid"), "60080");
   assert.strictEqual(sent[0].get("mobile"), "9507981942");
   const code = sent[0].get("1");
   assert.strictEqual(codes[0].codeHash, hashCode("admin-login:9507981942", code));

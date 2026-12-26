@@ -24,7 +24,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { financeAPI, settingsAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, SummaryCard } from "../../components/common";
+import { LoadingState, SummaryCard, WhatsAppIcon } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { Modal, StatusBadge } from "./shared";
 import {
@@ -47,7 +47,6 @@ import {
   Copy,
   IndianRupee,
   Link2,
-  MessageCircle,
   MoreVertical,
   Pencil,
   Printer,
@@ -520,7 +519,7 @@ export default function InvoiceDetails() {
               <Button
                 variant="outlined"
                 color="success"
-                startIcon={<MessageCircle />}
+                startIcon={<WhatsAppIcon />}
                 onClick={sendInvoice}
                 disabled={sending}
               >
@@ -896,7 +895,7 @@ export default function InvoiceDetails() {
                       fullWidth
                       variant="contained"
                       color="success"
-                      startIcon={<MessageCircle />}
+                      startIcon={<WhatsAppIcon />}
                       onClick={sendWhatsApp}
                     >
                       Open in my WhatsApp

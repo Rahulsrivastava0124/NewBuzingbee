@@ -10,7 +10,7 @@ import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { adminAPI, hasAccess } from "../services/api";
-import { IconTile, LoadingState, PageHeader } from "../components/common";
+import { IconTile, LoadingState, PageHeader, WhatsAppIcon } from "../components/common";
 import CompanyTab from "./settings/CompanyTab";
 import EmailTab from "./settings/EmailTab";
 import WhatsAppTab from "./settings/WhatsAppTab";
@@ -23,7 +23,7 @@ import CallOutcomesTab from "./settings/CallOutcomesTab";
 import ProductsTab from "./settings/ProductsTab";
 import ServicesTab from "./settings/ServicesTab";
 import ButtonBase from "@mui/material/ButtonBase";
-import { BriefcaseBusiness, Building2, Database, GitBranch, KeyRound, Landmark, ListChecks, ListTodo, Mail, MessageCircle, Package, Save, ScrollText, User } from "lucide-react";
+import { BriefcaseBusiness, Building2, Database, GitBranch, KeyRound, Landmark, ListChecks, ListTodo, Mail, Package, Save, ScrollText, User } from "lucide-react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 
 function SectionTitle({ icon, title, subtitle }) {
@@ -176,7 +176,7 @@ function ProfileSettings() {
             />
             <Stack spacing={2}>
               <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
-                <MessageCircle size={20} style={{ flexShrink: 0, marginTop: 2 }} />
+                <WhatsAppIcon size={20} style={{ flexShrink: 0, marginTop: 2 }} />
                 <Typography variant="body2">
                   <strong>WhatsApp:</strong> a code goes to the mobile number saved on your account
                   {profile?.phone ? ` (${profile.phone})` : " (none saved yet; ask the super admin to add it)"}.
@@ -203,7 +203,7 @@ const TABS = [
   { key: "payment", label: "Payment details", icon: <Landmark size={18} />, notSuper: true, group: "Account" },
   { key: "company", label: "Company", icon: <Building2 size={18} />, superOnly: true, group: "Workspace" },
   { key: "email", label: "Email (SMTP)", icon: <Mail size={18} />, superOnly: true, group: "Workspace" },
-  { key: "whatsapp", label: "WhatsApp", icon: <MessageCircle size={18} />, superOnly: true, group: "Workspace" },
+  { key: "whatsapp", label: "WhatsApp", icon: <WhatsAppIcon size={18} />, superOnly: true, group: "Workspace" },
   // what BuzingBee sells; invoice line items pick from it
   { key: "services", label: "Services", icon: <BriefcaseBusiness size={18} />, superOnly: true, group: "Workspace" },
   { key: "activity", label: "Activity log", icon: <ScrollText size={18} />, superOnly: true, group: "Workspace" },

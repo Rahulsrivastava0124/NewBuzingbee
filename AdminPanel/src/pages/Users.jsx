@@ -109,7 +109,9 @@ export default function Users() {
   const isSuper = me?.role === "super";
   // the Users feature: manage the team (team members only, edit only: no roles, bills, pay or delete)
   const canManageTeam = hasAccess(me, "users");
-  const rows = isSuper ? users : users.filter((u) => u.role === "team");
+  // Telecallers sign in with a team account too, but they are managed on the Telecallers page.
+  // An admin who is also a telecaller still belongs here.
+  const rows = users.filter((u) => (isSuper || u.role === "team") && !(u.role === "team" && u.telecaller?.enabled));
 
   useEffect(() => {
     adminAPI

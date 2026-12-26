@@ -53,11 +53,16 @@ const settingsSchema = new mongoose.Schema(
       from: { type: String, trim: true, default: "" },
     },
     // WhatsApp messages (utils/whatsappOtp.js WHATSAPP_MESSAGES): enabled null = on;
-    // wid "" = the environment's or built-in template
+    // wid "" = the environment's or built-in template; sender = the WhatsApp number that
+    // template belongs to on authkey.io, kept as a note (their API takes only the WID)
     whatsapp: Object.fromEntries(
       WHATSAPP_KEYS.map((key) => [
         key,
-        { enabled: { type: Boolean, default: null }, wid: { type: String, trim: true, default: "" } },
+        {
+          enabled: { type: Boolean, default: null },
+          wid: { type: String, trim: true, default: "" },
+          sender: { type: String, trim: true, default: "" },
+        },
       ]),
     ),
     // CRM master lists for the lead dropdowns (services/leadOptions.js); the lead

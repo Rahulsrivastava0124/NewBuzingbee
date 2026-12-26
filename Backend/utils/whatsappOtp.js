@@ -26,7 +26,7 @@ const WHATSAPP_MESSAGES = {
     variables: "{{1}} code",
     sample: () => ["123456"],
     env: "AUTHKEY_LOGIN_OTP_WID",
-    fallback: "55579", // "login_otp"
+    fallback: "60080", // "login_otp_1" (Authentication)
   },
   leadAlert: {
     label: "New lead alert",

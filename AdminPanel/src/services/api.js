@@ -701,7 +701,7 @@ export const settingsAPI = {
   },
   removeLogo: () => settingsRequest("/company/logo", { method: "DELETE" }),
   testSmtp: (body) => settingsRequest("/smtp/test", { method: "POST", body }),
-  // WhatsApp messages: on/off and template WID per message (super admin)
+  // WhatsApp messages: on/off, template WID and its number per message (super admin)
   getWhatsApp: () => settingsRequest("/whatsapp"),
   saveWhatsApp: (body) => settingsRequest("/whatsapp", { method: "PUT", body }),
   // sample message to a number (default: your own), with the typed or saved WID

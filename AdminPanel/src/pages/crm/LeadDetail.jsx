@@ -37,7 +37,6 @@ import {
   ChevronRight,
   ClipboardCopy,
   Mail,
-  MessageCircle,
   MessagesSquare,
   Pencil,
   Phone,
@@ -53,7 +52,7 @@ import {
 import { adminAPI, canUseCrm, hasAccess, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import useDialOnPhone from "./useDialOnPhone";
-import { LoadingState } from "../../components/common";
+import { LoadingState, WhatsAppIcon } from "../../components/common";
 import { Modal } from "../finance/shared";
 import { dateToApi, dueLabel, fmtDate, money } from "../finance/format";
 import LeadForm from "./LeadForm";
@@ -106,7 +105,7 @@ const OUTCOME_ICONS = {
   busy: PhoneOff,
 };
 const FIXED_OUTCOMES = [
-  { key: "whatsapp", label: "WhatsApp sent", icon: MessageCircle, tone: TONE.whatsapp, type: "message", text: "WhatsApp sent" },
+  { key: "whatsapp", label: "WhatsApp sent", icon: WhatsAppIcon, tone: TONE.whatsapp, type: "message", text: "WhatsApp sent" },
   { key: "note", label: "Just a note", icon: StickyNote, tone: TONE.slate, type: "note", text: "" },
 ];
 const buildOutcomes = (configured) => [
@@ -127,7 +126,7 @@ const buildOutcomes = (configured) => [
 
 const ACTIVITY_ICONS = {
   call: Phone,
-  message: MessageCircle,
+  message: WhatsAppIcon,
   email: Mail,
   conversation: MessagesSquare,
   meeting: CalendarCheck,
@@ -543,7 +542,7 @@ export default function LeadDetail() {
           </Button>
           <Button
             size="large"
-            startIcon={<MessageCircle size={18} />}
+            startIcon={<WhatsAppIcon size={18} />}
             href={lead.phone ? whatsappLink(lead.phone) : undefined}
             target="_blank"
             rel="noopener noreferrer"

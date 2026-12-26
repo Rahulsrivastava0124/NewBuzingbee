@@ -31,7 +31,6 @@ import {
   FileSpreadsheet,
   Kanban,
   Layers,
-  MessageCircle,
   Phone,
   PhoneCall,
   Plus,
@@ -45,7 +44,7 @@ import {
 import { adminAPI, canUseCrm, hasAccess, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import useDialOnPhone from "./useDialOnPhone";
-import { LoadingState, SearchField } from "../../components/common";
+import { LoadingState, SearchField, WhatsAppIcon } from "../../components/common";
 import { dueLabel, fmtDate } from "../finance/format";
 import LeadForm from "./LeadForm";
 import LeadPanel from "./LeadPanel";
@@ -314,7 +313,7 @@ function LeadRow({ lead, onOpen }) {
                 onClick={stop}
                 aria-label={`WhatsApp ${lead.businessName}`}
               >
-                <MessageCircle size={16} />
+                <WhatsAppIcon size={16} />
               </IconButton>
             </Tooltip>
           </>
