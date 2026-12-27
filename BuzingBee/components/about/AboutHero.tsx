@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
+import AuditButton from "@/components/AuditButton";
 
 export default function AboutHero() {
   return (
@@ -21,9 +22,9 @@ export default function AboutHero() {
             measurable business growth.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/contact" className="btn-primary gap-2">
-              Connect With Us <ArrowRight className="w-4 h-4" />
-            </Link>
+            <AuditButton className="btn-primary gap-2">
+              <ArrowRight className="w-4 h-4" />
+            </AuditButton>
             <Link href="/portfolio" className="btn-outline gap-2">
               See Our Work
             </Link>

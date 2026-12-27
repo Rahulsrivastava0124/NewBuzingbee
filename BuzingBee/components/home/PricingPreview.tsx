@@ -4,14 +4,51 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Check } from "lucide-react";
-import { pricingPlans } from "@/lib/data";
+import AuditButton from "@/components/AuditButton";
+import PlanDetails from "@/components/PlanDetails";
+import { pricingPlans, servicePlansByCategory } from "@/lib/data";
 import { WRAP, SectionIntro, Reveal, staggerList, riseItem } from "./shared";
 
-/* 14. Pricing: the website plans with a monthly/yearly toggle (design adapted from the
-   21st.dev "Pricing Section with Monthly/Yearly Toggle"). Full feature lists are on /pricing. */
+/* Pricing: a tab per service with its plans, the same ones as on /pricing (lib/data.ts). Websites come
+   first and have a monthly/yearly toggle (design adapted from the 21st.dev "Pricing Section with
+   Monthly/Yearly Toggle"). `websitesOnly` leaves the tabs out, for the website service pages. */
 
 type Billing = "monthly" | "yearly";
-const FEATURES_SHOWN = 6;
+const FEATURES_SHOWN = 8;
+
+const WEBSITES = "websites";
+const TABS = [{ id: WEBSITES, label: "Websites" }, ...servicePlansByCategory.map(({ id, label }) => ({ id, label }))];
+
+// one card, whichever list the plan comes from; `amount` counts up and down, `price` is shown as written
+type Card = {
+  name: string;
+  description: string;
+  features: string[];
+  featured: boolean;
+  amount?: number;
+  price?: string;
+  period: string;
+  saving?: number;
+  href: string;
+};
+
+function cardsFor(tab: string, yearly: boolean): Card[] {
+  const service = servicePlansByCategory.find((c) => c.id === tab);
+  if (service)
+    return service.plans.map((plan, i) => ({
+      ...plan,
+      featured: i === 1,
+      period: plan.period === "/month" ? "/ month" : plan.period,
+      href: `/contact?service=${service.id}&plan=${encodeURIComponent(plan.name)}`,
+    }));
+  return pricingPlans.map((plan) => ({
+    ...plan,
+    amount: yearly ? plan.yearlyPrice : plan.monthlyPrice,
+    period: yearly ? "/ year" : "/ month",
+    saving: yearly ? plan.monthlyPrice * 12 - plan.yearlyPrice : 0,
+    href: `/contact?plan=${plan.id}`,
+  }));
+}
 
 // Counts from the old price to the new one when the billing period changes
 function Price({ value }: { value: number }) {
@@ -48,10 +85,49 @@ const BRACKETS = [
   "-bottom-2 -right-2 border-b-2 border-r-2",
 ];
 
-export default function PricingPreview() {
+// scalloped edge of the sticker: 14 bumps around a circle, in a 100 × 100 box
+const STICKER_EDGE = (() => {
+  const at = (r: number, i: number) => {
+    const t = (i * Math.PI) / 14;
+    return `${(50 + r * Math.cos(t)).toFixed(1)} ${(50 + r * Math.sin(t)).toFixed(1)}`;
+  };
+  return `M${at(41, 0)}${Array.from({ length: 14 }, (_, i) => `Q${at(52, i * 2 + 1)} ${at(41, i * 2 + 2)}`).join("")}Z`;
+})();
+
+// "Value Pack" sticker, stuck over the corner of the middle plan
+function ValueSticker() {
+  return (
+    <span className="pointer-events-none absolute -right-2 -top-7 z-10 flex h-[92px] w-[92px] rotate-12 items-center justify-center drop-shadow-[0_6px_10px_rgba(18,20,28,0.3)] sm:-right-5">
+      <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute inset-0 h-full w-full">
+        <path d={STICKER_EDGE} fill="#fdb905" stroke="#fff" strokeWidth="5" strokeLinejoin="round" />
+        <circle cx="50" cy="50" r="34" fill="none" stroke="#12141c" strokeOpacity="0.35" strokeDasharray="2.5 3" />
+      </svg>
+      <span className="relative text-center text-[15px] font-extrabold uppercase leading-[1.05] text-[#12141c]">
+        Value
+        <br />
+        Pack
+      </span>
+    </span>
+  );
+}
+
+export default function PricingPreview({ websitesOnly = false }: { websitesOnly?: boolean }) {
   const reduce = useReducedMotion();
   const [billing, setBilling] = useState<Billing>("monthly");
   const yearly = billing === "yearly";
+  const [tab, setTab] = useState(WEBSITES);
+  const [details, setDetails] = useState<Card | null>(null); // the plan open in the popup
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // arrow keys, Home and End move between the tabs
+  const onTabKey = (e: React.KeyboardEvent, i: number) => {
+    const last = TABS.length - 1;
+    const to = { ArrowRight: i === last ? 0 : i + 1, ArrowLeft: i === 0 ? last : i - 1, Home: 0, End: last }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    setTab(TABS[to].id);
+    tabRefs.current[to]?.focus();
+  };
 
   return (
     <section id="pricing" aria-labelledby="pricing-heading" className="scroll-mt-4 bg-paper py-10 lg:py-12">
@@ -59,114 +135,185 @@ export default function PricingPreview() {
         <SectionIntro
           id="pricing-heading"
           eyebrow="Pricing"
-          title="Website Plans That Fit Your Business"
-          lead="Domain, hosting, SSL and support included. Marketing and automation are quoted after we understand what you need."
+          title={websitesOnly ? "Website Plans That Fit Your Business" : "Plans and Prices for Every Service"}
+          lead={
+            websitesOnly
+              ? "Every plan includes the first year of domain, hosting and maintenance, with SSL."
+              : "Pick a service to see its plans. For ads, your ad budget is separate and paid directly to Google or Meta."
+          }
         />
 
-        {/* Billing toggle: a pill slides under the active option */}
-        <Reveal className="mt-8 flex justify-center">
-          <div role="group" aria-label="Billing period" className="relative inline-grid grid-cols-2 rounded-full border border-ink/10 bg-surface p-1">
-            <span
-              aria-hidden
-              className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-[#fdb905] transition-transform duration-300 ease-out"
-              style={{ transform: yearly ? "translateX(100%)" : "none" }}
-            />
-            {(["monthly", "yearly"] as const).map((b) => (
-              <button
-                key={b}
-                type="button"
-                aria-pressed={billing === b}
-                onClick={() => setBilling(b)}
-                className={`relative z-10 rounded-full px-6 py-2 text-sm font-semibold capitalize transition-colors ${
-                  billing === b ? "text-[#12141c]" : "text-slate hover:text-ink"
-                }`}
-              >
-                {b}
-              </button>
-            ))}
-          </div>
-        </Reveal>
-
-        <motion.ul
-          variants={staggerList}
-          initial={reduce ? false : "hidden"}
-          whileInView="show"
-          viewport={{ once: true, amount: 0.15 }}
-          className="mt-8 grid items-stretch gap-6 lg:mt-10 md:grid-cols-3"
+        {/* services on the left, billing period on the right; stacked below lg */}
+        <div
+          className={`mt-8 flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-6 ${websitesOnly ? "items-center lg:justify-center" : "lg:justify-between"}`}
         >
-          {pricingPlans.map((plan) => {
-            const hot = plan.featured;
-            const saving = plan.monthlyPrice * 12 - plan.yearlyPrice;
-            const href = plan.id === "basic" ? "/contact?plan=basic" : `/contact?plan=${plan.id}&intent=enquiry`;
-            return (
-              <motion.li key={plan.id} variants={riseItem} className="relative flex">
-                {hot &&
-                  BRACKETS.map((c) => (
-                    <span key={c} aria-hidden className={`pointer-events-none absolute h-4 w-4 border-[#fdb905] ${c}`} />
-                  ))}
-                <article
-                  className={`flex w-full flex-col rounded-[28px] border p-8 ${
-                    hot ? "border-transparent bg-[#12141c] text-white" : "border-ink/10 bg-surface text-ink"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className={`text-[20px] font-semibold ${hot ? "text-white" : "text-ink"}`}>{plan.name}</h3>
-                    {hot && (
-                      <span className="rounded-full bg-[#fdb905] px-3 py-1 text-xs font-bold text-[#12141c]">Most popular</span>
-                    )}
-                  </div>
-                  <p className={`mt-2 text-[15px] leading-relaxed ${hot ? "text-white/70" : "text-slate"}`}>{plan.description}</p>
-
-                  <p className="mt-6 flex items-baseline gap-1.5">
-                    <span className="text-[36px] font-bold tracking-tight">
-                      {plan.currency}
-                      <Price value={yearly ? plan.yearlyPrice : plan.monthlyPrice} />
-                    </span>
-                    <span className={`text-sm ${hot ? "text-white/60" : "text-slate"}`}>/ {yearly ? "year" : "month"}</span>
-                  </p>
-                  <p className={`mt-1 h-5 text-sm font-medium ${hot ? "text-[#fdb905]" : "text-[#b07f00] dark:text-[#fdb905]"}`}>
-                    {yearly && saving > 0 ? `Save ${plan.currency}${saving.toLocaleString("en-IN")} a year` : ""}
-                  </p>
-
-                  <ul className="mt-6 space-y-3">
-                    {plan.features.slice(0, FEATURES_SHOWN).map((f) => (
-                      <li key={f} className="flex gap-2.5 text-[15px]">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#fdb905]" />
-                        <span className={hot ? "text-white/85" : "text-ink/85"}>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href="/pricing"
-                    className={`mt-3 text-sm font-medium underline-offset-4 hover:underline ${hot ? "text-white/60" : "text-slate"}`}
+          {/* one tab per service; the row scrolls sideways on phones */}
+          {!websitesOnly && (
+            <Reveal className="-mx-4 min-w-0 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+              <div role="tablist" aria-label="Services" className="flex w-max gap-2.5 sm:w-auto sm:flex-wrap">
+                {TABS.map((t, i) => (
+                  <button
+                    key={t.id}
+                    ref={(el) => {
+                      tabRefs.current[i] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    id={`pricing-tab-${t.id}`}
+                    aria-selected={tab === t.id}
+                    aria-controls="pricing-plans"
+                    tabIndex={tab === t.id ? 0 : -1}
+                    onClick={(e) => {
+                      setTab(t.id);
+                      // bring a half-hidden tab into the middle of the row
+                      const row = e.currentTarget.closest<HTMLElement>(".overflow-x-auto");
+                      row?.scrollTo({
+                        left: e.currentTarget.offsetLeft - (row.clientWidth - e.currentTarget.offsetWidth) / 2,
+                        behavior: reduce ? "auto" : "smooth",
+                      });
+                    }}
+                    onKeyDown={(e) => onTabKey(e, i)}
+                    className={`whitespace-nowrap rounded-full border px-5 py-2.5 text-[15px] lg:px-4 2xl:px-5 font-semibold transition-colors ${
+                      tab === t.id
+                        ? "border-[#fdb905] bg-[#fdb905] text-[#12141c]"
+                        : "border-ink/15 bg-surface text-ink hover:border-[#fdb905]"
+                    }`}
                   >
-                    + {plan.features.length - FEATURES_SHOWN} more features
-                  </Link>
-                  <div className="mt-auto pt-7">
-                    <Link href={href} className={`w-full justify-center ${hot ? "btn-honey" : "btn-light"}`}>
-                      {plan.id === "basic" ? "Get Started" : "Enquire Now"}
-                      <ArrowUpRight className="h-5 w-5" />
-                    </Link>
-                  </div>
-                </article>
-              </motion.li>
-            );
-          })}
-        </motion.ul>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </Reveal>
+          )}
+
+          {/* Billing toggle: a pill slides under the active option */}
+          {tab === WEBSITES ? (
+            <Reveal className="flex shrink-0">
+              <div
+                role="group"
+                aria-label="Billing period"
+                className="relative inline-grid grid-cols-2 rounded-full border border-ink/10 bg-surface p-1"
+              >
+                <span
+                  aria-hidden
+                  className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-[#fdb905] transition-transform duration-300 ease-out"
+                  style={{ transform: yearly ? "translateX(100%)" : "none" }}
+                />
+                {(["monthly", "yearly"] as const).map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    aria-pressed={billing === b}
+                    onClick={() => setBilling(b)}
+                    className={`relative z-10 rounded-full px-6 py-2 text-sm font-semibold capitalize transition-colors ${
+                      billing === b ? "text-[#12141c]" : "text-slate hover:text-ink"
+                    }`}
+                  >
+                    {b}
+                  </button>
+                ))}
+              </div>
+            </Reveal>
+          ) : (
+            <p className="flex min-h-[46px] shrink-0 items-center text-[15px] font-semibold text-slate">
+              {cardsFor(tab, false)[0].period === "/ month" ? "Billed monthly" : "One-time price"}
+            </p>
+          )}
+        </div>
+
+        <div id="pricing-plans" {...(!websitesOnly && { role: "tabpanel", "aria-labelledby": `pricing-tab-${tab}` })}>
+          <motion.ul
+            key={tab}
+            variants={staggerList}
+            initial={reduce ? false : "hidden"}
+            whileInView="show"
+            viewport={{ once: true, amount: 0.15 }}
+            className="mt-8 grid items-stretch gap-6 lg:mt-10 md:grid-cols-3"
+          >
+            {cardsFor(tab, yearly).map((plan) => {
+              const hot = plan.featured;
+              return (
+                <motion.li key={plan.name} variants={riseItem} className="relative flex">
+                  {hot &&
+                    BRACKETS.map((c) => (
+                      <span key={c} aria-hidden className={`pointer-events-none absolute h-4 w-4 border-[#fdb905] ${c}`} />
+                    ))}
+                  {hot && <ValueSticker />}
+                  <article
+                    className={`flex w-full flex-col rounded-[28px] border p-8 ${
+                      hot ? "border-transparent bg-[#12141c] text-white" : "border-ink/10 bg-surface text-ink"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className={`text-[20px] font-semibold ${hot ? "text-white" : "text-ink"}`}>{plan.name}</h3>
+                    </div>
+                    <p className={`mt-2 text-[15px] leading-relaxed ${hot ? "text-white/70" : "text-slate"}`}>{plan.description}</p>
+
+                    <p className="mt-6 flex items-baseline gap-1.5">
+                      <span className="text-[36px] font-bold tracking-tight">
+                        {plan.amount === undefined ? (
+                          plan.price
+                        ) : (
+                          <>
+                            ₹<Price value={plan.amount} />
+                          </>
+                        )}
+                      </span>
+                      <span className={`text-sm ${hot ? "text-white/60" : "text-slate"}`}>{plan.period}</span>
+                    </p>
+                    {plan.saving !== undefined && (
+                      <p className={`mt-1 h-5 text-sm font-medium ${hot ? "text-[#fdb905]" : "text-[#b07f00] dark:text-[#fdb905]"}`}>
+                        {plan.saving > 0 && `Save ₹${plan.saving.toLocaleString("en-IN")} a year`}
+                      </p>
+                    )}
+
+                    <ul className="mt-6 space-y-3">
+                      {plan.features.slice(0, FEATURES_SHOWN).map((f) => (
+                        <li key={f} className="flex gap-2.5 text-[15px]">
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#fdb905]" />
+                          <span className={hot ? "text-white/85" : "text-ink/85"}>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {plan.features.length > FEATURES_SHOWN && (
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        onClick={() => setDetails(plan)}
+                        className={`mt-3 self-start text-sm font-medium underline-offset-4 hover:underline ${hot ? "text-white/60" : "text-slate"}`}
+                      >
+                        + {plan.features.length - FEATURES_SHOWN} more features
+                      </button>
+                    )}
+                    <div className="mt-auto pt-7">
+                      <Link href={plan.href} className={`w-full justify-center ${hot ? "btn-honey" : "btn-light"}`}>
+                        Enquire Now
+                        <ArrowUpRight className="h-5 w-5" />
+                      </Link>
+                    </div>
+                  </article>
+                </motion.li>
+              );
+            })}
+          </motion.ul>
+        </div>
 
         <Reveal className="mt-8 text-center">
-          <p className="text-[18px] font-semibold text-ink">Need marketing or automation too? Get a clear quote within a day.</p>
+          <p className="text-[18px] font-semibold text-ink">Not sure which plan fits? Ask us and we will suggest one.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-4">
-            <a href="/contact" className="btn-honey">
-              Get a Quote
+            <AuditButton className="btn-honey">
               <ArrowUpRight className="h-5 w-5" />
-            </a>
+            </AuditButton>
             <a href="/pricing" className="btn-light">
               See all plans
             </a>
           </div>
         </Reveal>
       </div>
+
+      {details?.amount !== undefined && (
+        <PlanDetails {...details} price={details.amount} period={yearly ? "year" : "month"} onClose={() => setDetails(null)} />
+      )}
     </section>
   );
 }

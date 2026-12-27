@@ -3,17 +3,12 @@
 import type { MouseEvent } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
+import { stats } from "@/lib/data";
 import { HOME_REASONS } from "@/lib/home";
 import { WRAP, SectionIntro, staggerList, riseItem } from "./shared";
 
-/* 6. Why Choose BuzingBee: eight reasons as a bento grid. The first reason is a large dark
-   card, "Focused on Results" a wide honey card; a soft honey glow follows the cursor. */
-
-// 4 columns on desktop: [big 2×2][ ][ ] / [ ][ ] / [ ][wide 2][ ]
-const LAYOUT: Record<number, string> = {
-  0: "sm:col-span-2 lg:row-span-2",
-  6: "sm:col-span-2",
-};
+/* 6. Why Choose BuzingBee: five reasons as a bento grid. The first reason is a large dark
+   card, "Focused on Results" a honey card; a soft honey glow follows the cursor. The agency totals sit below. */
 
 // Each card gets the cursor position as CSS vars for its glow
 const trackGlow = (e: MouseEvent<HTMLElement>) => {
@@ -42,7 +37,7 @@ export default function WhyBuzingBee() {
         >
           {HOME_REASONS.map(({ title, description, icon: Icon }, i) => {
             const big = i === 0;
-            const honey = i === 6;
+            const honey = i === 4;
             const tone = big
               ? "bg-[#12141c] text-white border-transparent"
               : honey
@@ -54,7 +49,9 @@ export default function WhyBuzingBee() {
                 variants={riseItem}
                 whileHover={reduce ? undefined : { y: -6 }}
                 onMouseMove={trackGlow}
-                className={`group relative flex flex-col overflow-hidden rounded-3xl border p-7 transition-colors ${tone} ${LAYOUT[i] ?? ""} ${big ? "lg:p-10" : ""}`}
+                className={`group relative flex overflow-hidden rounded-3xl border p-5 transition-colors sm:flex-col sm:p-7 ${tone} ${
+                  big ? "flex-col sm:col-span-2 lg:row-span-2 lg:p-10" : "gap-4 sm:gap-0"
+                }`}
               >
                 {/* cursor glow */}
                 <span
@@ -70,7 +67,7 @@ export default function WhyBuzingBee() {
                 <span
                   aria-hidden
                   className={`pointer-events-none absolute right-5 top-3 font-bold leading-none tracking-tight ${
-                    big ? "text-[120px] text-white/[.06]" : honey ? "text-[72px] text-[#12141c]/10" : "text-[72px] text-ink/[.05]"
+                    big ? "text-[120px] text-white/[.06]" : honey ? "hidden text-[72px] text-[#12141c]/10 sm:block" : "hidden text-[72px] text-ink/[.05] sm:block"
                   }`}
                 >
                   {String(i + 1).padStart(2, "0")}
@@ -89,7 +86,7 @@ export default function WhyBuzingBee() {
                 )}
 
                 <span
-                  className={`relative inline-flex items-center justify-center rounded-2xl transition-all duration-300 group-hover:-rotate-6 group-hover:scale-110 ${
+                  className={`relative inline-flex shrink-0 items-center justify-center rounded-2xl transition-all duration-300 group-hover:-rotate-6 group-hover:scale-110 ${
                     big
                       ? "h-16 w-16 bg-[#fdb905] text-[#12141c]"
                       : honey
@@ -100,10 +97,10 @@ export default function WhyBuzingBee() {
                   <Icon className={big ? "h-8 w-8" : "h-6 w-6"} />
                 </span>
 
-                <div className={`relative ${big ? "mt-auto pt-10" : "mt-5"}`}>
+                <div className={`relative ${big ? "mt-auto pt-6 sm:pt-10" : "sm:mt-5"}`}>
                   <h3
                     className={`font-semibold ${
-                      big ? "text-[28px] leading-tight text-white lg:text-[34px]" : honey ? "text-[19px] text-[#12141c]" : "text-[19px] text-ink"
+                      big ? "text-[24px] leading-tight sm:text-[28px] text-white lg:text-[34px]" : honey ? "text-[19px] text-[#12141c]" : "text-[19px] text-ink"
                     }`}
                   >
                     {title}
@@ -126,6 +123,19 @@ export default function WhyBuzingBee() {
             );
           })}
         </motion.ul>
+
+        {/* agency totals (lib/data.ts) */}
+        <dl className="mt-4 grid grid-cols-2 gap-y-5 rounded-3xl border border-ink/10 bg-surface px-4 py-6 lg:grid-cols-4">
+          {stats.map((s) => (
+            <div key={s.label} className="flex flex-col-reverse text-center">
+              <dt className="mt-1.5 text-[15px] text-slate">{s.label}</dt>
+              <dd className="text-[32px] font-bold leading-none tracking-[-0.03em] text-ink sm:text-[40px]">
+                {s.value.toLocaleString("en-IN")}
+                {s.suffix}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );

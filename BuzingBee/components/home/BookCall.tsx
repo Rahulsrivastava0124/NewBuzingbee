@@ -241,7 +241,7 @@ export default function BookCall() {
 
         <Reveal
           delay={0.1}
-          className="mx-auto mt-8 grid max-w-[1060px] lg:mt-10 rounded-[28px] border border-ink/10 bg-surface shadow-[0_20px_50px_rgba(31,27,18,0.05)] lg:grid-cols-[380px_1fr]"
+          className="mt-8 grid lg:mt-10 rounded-[28px] border border-ink/10 bg-surface shadow-[0_20px_50px_rgba(31,27,18,0.05)] lg:grid-cols-[380px_1fr] xl:grid-cols-[460px_1fr]"
         >
           {/* left: the event, and the chosen time once picked */}
           <aside className="rounded-t-[28px] border-b border-ink/10 bg-comb/60 px-5 py-4 sm:p-8 lg:rounded-l-[28px] lg:rounded-tr-none lg:border-b-0 lg:border-r">
@@ -278,7 +278,7 @@ export default function BookCall() {
             </ul>
 
             {/* desktop only: phones go straight to the calendar */}
-            <Image src="/assets/home/book-call.webp" alt="" width={760} height={440} sizes="316px" className="mt-6 hidden h-auto w-full lg:block" />
+            <Image src="/assets/home/book-call.webp" alt="" width={760} height={440} sizes="340px" className="mx-auto mt-6 hidden h-auto w-full max-w-[340px] lg:block" />
           </aside>
 
           {/* right: one step at a time: date, then time, then details */}

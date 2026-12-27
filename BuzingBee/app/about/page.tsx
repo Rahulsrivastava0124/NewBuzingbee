@@ -7,6 +7,7 @@ import {
   Timeline,
   WhyUs,
 } from "@/components/about";
+import HomeAbout from "@/components/home/HomeAbout";
 
 export const metadata: Metadata = {
   title: "About BuzingBee — Story, Mission & Process",
@@ -41,6 +42,7 @@ export default function AboutPage() {
   return (
     <>
       <AboutHero />
+      <HomeAbout />
       <OurStory />
       <MissionVision />
       <WhyUs />

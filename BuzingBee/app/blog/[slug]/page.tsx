@@ -231,7 +231,8 @@ export default async function BlogDetailPage({
               {slug.includes("dhanbad") ? (
                 <>
                   Based in Dhanbad? See our{" "}
-                  <Link href="/services/digital-marketing-agency-dhanbad" className="font-medium text-accent underline underline-offset-2">digital marketing agency in Dhanbad</Link>.{" "}
+                  <Link href="/services/digital-marketing-agency-dhanbad" className="font-medium text-accent underline underline-offset-2">digital marketing agency in Dhanbad</Link> and{" "}
+                  <Link href="/services/website-development-company-dhanbad" className="font-medium text-accent underline underline-offset-2">website development in Dhanbad</Link>.{" "}
                 </>
               ) : null}
               See <Link href="/services" className="font-medium text-accent underline underline-offset-2">all our services</Link> or{" "}

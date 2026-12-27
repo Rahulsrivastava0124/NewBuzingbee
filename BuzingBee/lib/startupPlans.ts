@@ -15,7 +15,7 @@ export type StartupService = {
 
 const starter = (categoryId: string) => {
   const plan = servicePlansByCategory.find((c) => c.id === categoryId)!.plans[0];
-  return { price: Number(plan.price.replace(/\D/g, "")), points: plan.features };
+  return { price: Number(plan.price.replace(/\D/g, "")), points: plan.features.slice(0, 4) }; // the full list is on /pricing
 };
 const basic = pricingPlans.find((p) => p.id === "basic")!;
 
@@ -26,7 +26,7 @@ export const STARTUP_SERVICES: StartupService[] = [
     price: basic.monthlyPrice,
     billing: "monthly",
     points: [
-      "5-page website",
+      "Website with up to 8 pages",
       "1 year free domain and hosting",
       "1 year free maintenance",
       "WhatsApp button and enquiry form",
@@ -147,7 +147,7 @@ export const CUSTOMER_CHECKS: { service: StartupServiceId; question: string; doe
     service: "website",
     question: "Is this right for me?",
     does: "Opens your website to see what you offer.",
-    need: "A clear 5-page website that works on mobile",
+    need: "A clear website that works on mobile",
   },
   {
     service: "whatsapp",

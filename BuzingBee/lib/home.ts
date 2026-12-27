@@ -1,33 +1,17 @@
 import type { ComponentType } from "react";
 import {
   BarChart3,
-  Bot,
   Briefcase,
   Building2,
-  Code2,
   GraduationCap,
   HeartPulse,
   Layers,
-  LineChart,
-  MapPin,
-  Megaphone,
-  MessageSquare,
   MessagesSquare,
-  Palette,
-  PenTool,
   Search,
-  ShoppingBag,
-  Smartphone,
-  Sparkles,
   Store,
-  Target,
   TrendingUp,
   UtensilsCrossed,
-  Workflow,
-  Cpu,
-  Users,
 } from "lucide-react";
-import { FaShopify, FaWhatsapp, FaGoogle, FaMeta } from "react-icons/fa6";
 import { FcGoogle } from "react-icons/fc";
 import {
   SiFacebook,
@@ -53,173 +37,6 @@ import {
 /* Homepage copy (the approved "Website Content & SEO" document). */
 
 type Icon = ComponentType<{ className?: string; style?: React.CSSProperties }>;
-
-export type PillarItem = { title: string; desc: string; icon: Icon; color: string };
-
-export type Pillar = {
-  id: string;
-  number: string;
-  /** the pillar's own section */
-  label: string;
-  title: string;
-  lead: string;
-  tagline?: string;
-  cta: string;
-  ctaHref: string;
-  accent: string;
-  icon: Icon;
-  /** illustration beside the intro (public/assets/home, 1448 × 1086) */
-  image: string;
-  imageAlt: string;
-  items: PillarItem[];
-};
-
-export const PILLARS: Pillar[] = [
-  {
-    id: "ai-automation",
-    number: "01",
-    label: "AI & Automation Services",
-    title: "AI Automation for Everyday Business Work",
-    lead:
-      "We set up AI automation for businesses across India: chatbots that reply to enquiries, WhatsApp follow-ups, and workflows that move data between your tools, so your team spends less time on repetitive tasks.",
-    cta: "Explore AI Automation",
-    ctaHref: "/services/ai-automation",
-    accent: "#4f46e5",
-    icon: Bot,
-    image: "/assets/home/pillar-ai-automation.webp",
-    imageAlt: "AI chatbot, WhatsApp automation and CRM workflow handling customer enquiries automatically",
-    items: [
-      {
-        title: "AI Agents & Virtual Assistants",
-        desc: "Assistants that answer customer questions, qualify leads and book appointments, trained on your business details.",
-        icon: Cpu,
-        color: "#4f46e5",
-      },
-      {
-        title: "WhatsApp Business Automation",
-        desc: "Auto-replies, lead follow-ups, order updates and broadcasts on the WhatsApp Business API.",
-        icon: FaWhatsapp,
-        color: "#25d366",
-      },
-      {
-        title: "AI Chatbot Development",
-        desc: "A chatbot on your website that answers common questions, collects enquiries and passes them to your team.",
-        icon: MessageSquare,
-        color: "#6d3df2",
-      },
-      {
-        title: "CRM & Workflow Automation",
-        desc: "Forms, CRM, sheets, email and payments connected, so leads and orders move without copy-paste.",
-        icon: Workflow,
-        color: "#0ea5e9",
-      },
-    ],
-  },
-  {
-    id: "commerce",
-    number: "02",
-    label: "Website & E-commerce Development",
-    title: "Websites That Load Fast and Bring in Enquiries",
-    lead:
-      "For most customers, your website is the first place they check you out. As a website development company in India, we build sites that are quick, work well on phones, are set up for SEO and make it easy to contact you.",
-    cta: "Start Your Website",
-    ctaHref: "/contact",
-    accent: "#95bf47",
-    icon: ShoppingBag,
-    image: "/assets/home/pillar-website-ecommerce.webp",
-    imageAlt: "Fast business website and online store on laptop and phone, with a new order notification",
-    items: [
-      {
-        title: "Custom Website Development",
-        desc: "Business websites with clear pages, simple navigation and contact forms placed where people look for them.",
-        icon: Code2,
-        color: "#f97316",
-      },
-      {
-        title: "E-commerce & Shopify Development",
-        desc: "Shopify and custom stores with good product pages, a short checkout and payment and shipping set up.",
-        icon: FaShopify,
-        color: "#95bf47",
-      },
-      {
-        title: "Mobile Application Development",
-        desc: "Android and iOS apps for bookings, orders or customer accounts, connected to the tools you already use.",
-        icon: Smartphone,
-        color: "#0ea5e9",
-      },
-      {
-        title: "UI/UX Design",
-        desc: "Page layouts and screens planned around what your customers need to find and do.",
-        icon: PenTool,
-        color: "#e0349a",
-      },
-    ],
-  },
-  {
-    id: "growth",
-    number: "03",
-    label: "Digital Marketing & Growth Services",
-    title: "Digital Marketing Services in India",
-    lead:
-      "We help businesses get found on Google, run ads that bring enquiries and keep their social media active. Every campaign is tracked, so you can see what each rupee brings back.",
-    cta: "Get a Marketing Plan",
-    ctaHref: "/contact",
-    accent: "#6d3df2",
-    icon: Megaphone,
-    image: "/assets/home/pillar-digital-marketing.webp",
-    imageAlt: "SEO, Google and Meta ads and social media bringing more leads, shown on search, phone and analytics",
-    items: [
-      {
-        title: "Search Engine Optimization (SEO)",
-        desc: "Keyword research, competitor checks, on-page and technical SEO, content and link building to rank higher on Google.",
-        icon: Search,
-        color: "#4285f4",
-      },
-      {
-        title: "Local SEO & Google Business Profile",
-        desc: "A complete Google Business Profile and local SEO so you show up in “near me” searches and on Google Maps.",
-        icon: MapPin,
-        color: "#ea4335",
-      },
-      {
-        title: "AI Search Optimization (GEO & AEO)",
-        desc: "Clear answers and business details set up so ChatGPT, Gemini and Google's AI Overviews can find, quote and mention you.",
-        icon: Sparkles,
-        color: "#9b3ff0",
-      },
-      {
-        title: "Google Ads Management",
-        desc: "Search, Display and remarketing campaigns that show your business to people already searching for it.",
-        icon: FaGoogle,
-        color: "#4285f4",
-      },
-      {
-        title: "Meta Ads Management",
-        desc: "Facebook and Instagram ads with clear targeting, lead forms and regular creative testing.",
-        icon: FaMeta,
-        color: "#0866ff",
-      },
-      {
-        title: "Performance Marketing & Lead Generation",
-        desc: "Ads, landing pages and tracking planned around cost per lead, adjusted every week from the numbers.",
-        icon: LineChart,
-        color: "#e0349a",
-      },
-      {
-        title: "Social Media Marketing",
-        desc: "Regular posts, reels and page management that keep your brand in front of customers.",
-        icon: Users,
-        color: "#f97316",
-      },
-      {
-        title: "Branding & Creative Design",
-        desc: "Logos, brand colours, ad creatives and social media designs that look consistent everywhere.",
-        icon: Palette,
-        color: "#e0349a",
-      },
-    ],
-  },
-];
 
 /* While this runs, each Core Services button flips between its label and its own `offer`. Every offer is
    one the site already makes, so change it there too: 20% off (/services), free audit and 1:1 call (top
@@ -248,7 +65,7 @@ export type CoreService = {
 export const CORE_SERVICES: CoreService[] = [
   {
     title: "Search Engine Optimization",
-    summary: "Rank higher on Google Search and Maps with technical SEO, content, local SEO and a well-run Google Business Profile.",
+    summary: "Rank higher on Google Search and Maps, so customers find you first.",
     href: "/services/seo",
     cta: "Rank on Google",
     offer: "Free SEO Audit",
@@ -261,7 +78,7 @@ export const CORE_SERVICES: CoreService[] = [
   },
   {
     title: "AI Search (GEO & AEO)",
-    summary: "Help ChatGPT, Gemini, Perplexity and Google AI Overviews find your business and mention it in their answers.",
+    summary: "Help ChatGPT, Gemini and Google AI find and mention your business.",
     href: "/services/ai-seo-geo",
     cta: "Show Up in AI",
     offer: "New Year 20% OFF",
@@ -274,7 +91,7 @@ export const CORE_SERVICES: CoreService[] = [
   },
   {
     title: "Google & Meta Ads",
-    summary: "Google Ads and Meta Ads campaigns with landing pages and conversion tracking, measured by the leads and sales they bring.",
+    summary: "Ads measured by the leads and sales they bring, not by clicks.",
     href: "/services/performance-marketing",
     cta: "Get More Leads",
     offer: "Free 1:1 Ads Call",
@@ -287,7 +104,7 @@ export const CORE_SERVICES: CoreService[] = [
   },
   {
     title: "Social Media Marketing",
-    summary: "Posts, reels and campaigns for Instagram, Facebook, LinkedIn and YouTube that build your brand and bring enquiries.",
+    summary: "Posts, reels and campaigns that build your brand and bring enquiries.",
     href: "/services/social-media-marketing",
     cta: "Grow My Brand",
     offer: "From ₹14,999/mo",
@@ -301,7 +118,7 @@ export const CORE_SERVICES: CoreService[] = [
   },
   {
     title: "Websites & E-commerce",
-    summary: "Fast, mobile-friendly business websites and Shopify stores, designed to turn visitors into enquiries and orders.",
+    summary: "Fast, mobile-friendly websites and Shopify stores that turn visitors into customers.",
     href: "/services/website-development",
     cta: "Build My Website",
     offer: "1 Year Free Domain",
@@ -314,7 +131,7 @@ export const CORE_SERVICES: CoreService[] = [
   },
   {
     title: "AI & Business Automation",
-    summary: "AI chatbots, WhatsApp automation and CRM workflows that answer customers, follow up on leads and cut repetitive work.",
+    summary: "Chatbots and WhatsApp automation that answer customers and follow up on leads.",
     href: "/services/ai-automation",
     cta: "Automate My Work",
     offer: "From ₹24,999",
@@ -342,12 +159,9 @@ export const HOME_ABOUT = {
 export const HOME_REASONS: { title: string; description: string; icon: Icon }[] = [
   { title: "We Learn Your Business First", icon: Briefcase, description: "Before planning anything, we study your business, your competitors and how your customers decide to buy." },
   { title: "Decisions Based on Numbers", icon: BarChart3, description: "We track every campaign and change what is not working, instead of guessing." },
-  { title: "Plans for Your Industry", icon: Target, description: "A clinic, a school and a restaurant need different marketing. We plan for how your customers buy." },
-  { title: "AI Where It Helps", icon: Sparkles, description: "We use AI and automation for the repetitive work, and people for the ideas and decisions." },
   { title: "Clear Reporting", icon: MessagesSquare, description: "Regular reports in plain language, and a team you can reach on WhatsApp or a call." },
   { title: "Everything in One Team", icon: Layers, description: "Branding, website, ads, SEO and automation from one team, so you do not have to manage several agencies." },
   { title: "Focused on Results", icon: TrendingUp, description: "We measure success by enquiries, customers and sales, not likes and impressions." },
-  { title: "Clients Across India", icon: MapPin, description: "We work with businesses all over India through video calls, WhatsApp and a named contact person for your project." },
 ];
 
 /* Working process */
@@ -421,7 +235,7 @@ export const HOME_PROJECTS: { name: string; desc: string; image: string; imageAl
 
 export const HOME_FAQS: { q: string; a: string }[] = [
   { q: "What is BuzingBee?", a: "BuzingBee is a digital marketing and AI solutions agency in India offering SEO, performance marketing, Google Ads, Meta Ads, social media marketing, website development, branding and business automation services." },
-  { q: "How much does digital marketing cost in India?", a: "Digital marketing costs vary depending on the selected services, industry competition, campaign objectives and advertising budget. BuzingBee provides customized proposals based on your business requirements." },
+  { q: "How much does digital marketing cost in India?", a: "Website plans start at ₹9,999 a month, with the first year of domain, hosting and maintenance included. Google Maps and local SEO plans start at ₹12,999 a month, SEO and social media at ₹14,999, and Google and Meta ads at ₹19,999. Ad budget is separate and paid directly to Google or Meta." },
   { q: "How long does SEO take to show results?", a: "SEO typically requires several months of consistent optimization. Results depend on website quality, keyword competition, content authority and existing search visibility." },
   { q: "Can BuzingBee help my business appear in ChatGPT and Google AI Overviews?", a: "We work on AEO and GEO: clear content, structured business information and mentions on trusted sites, which make it easier for AI tools to find and mention you. No agency can guarantee a place in a specific AI answer." },
   { q: "Which industries does BuzingBee work with?", a: "Our focus industries include real estate, healthcare, restaurants and hospitality, education, and e-commerce businesses." },

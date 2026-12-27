@@ -4,7 +4,9 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
+import AuditButton from "@/components/AuditButton";
 import CTABanner from "@/components/CTABanner";
+import Industries from "@/components/home/Industries";
 import { serviceCategories } from "@/lib/data";
 import { SERVICE_PAGES } from "@/lib/servicePages";
 import { SITE_CONFIG } from "@/lib/constants";
@@ -142,18 +144,20 @@ export default function ServicesPage() {
                       Brands ready to scale this channel
                     </p>
                   </div>
-                  <Link
-                    href={`/contact?service=${encodeURIComponent(service.title)}`}
+                  <AuditButton
+                    service={service.title}
                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:text-accentHover transition-colors shrink-0"
                   >
-                    Start <ArrowRight className="w-4 h-4" />
-                  </Link>
+                    <ArrowRight className="w-4 h-4" />
+                  </AuditButton>
                 </div>
               </div>
             ))}
           </div>
         </div>
       </section>
+
+      <Industries />
 
       <section className="py-10 lg:py-12 px-4 sm:px-6 lg:px-8 bg-bgSection">
         <div className="container-max">
@@ -209,12 +213,7 @@ export default function ServicesPage() {
                 >
                   Call Now
                 </a>
-                <Link
-                  href="/contact"
-                  className="inline-flex items-center justify-center px-6 py-3 rounded-lg border border-accent text-accent font-semibold hover:bg-accent/5 transition-all"
-                >
-                  Get in Touch
-                </Link>
+                <AuditButton className="inline-flex items-center justify-center px-6 py-3 rounded-lg border border-accent text-accent font-semibold hover:bg-accent/5 transition-all" />
               </div>
             </div>
             <div className="bg-card border border-border rounded-2xl p-8 md:p-10">

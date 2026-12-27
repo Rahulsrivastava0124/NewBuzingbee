@@ -33,6 +33,7 @@ const FOOTER_GROUPS = [
       { label: "WhatsApp Automation", href: "/services/whatsapp-automation" },
       { label: "AI Automation", href: "/services/ai-automation" },
       { label: "Digital Marketing in Dhanbad", href: "/services/digital-marketing-agency-dhanbad" },
+      { label: "Website Development in Dhanbad", href: "/services/website-development-company-dhanbad" },
     ],
   },
 ];

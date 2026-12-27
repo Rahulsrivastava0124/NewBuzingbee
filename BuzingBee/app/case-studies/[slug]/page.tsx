@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowLeft, Building2, Tag, TrendingUp } from "lucide-react";
 import Link from "next/link";
+import AuditButton from "@/components/AuditButton";
 import CmsImage from "@/components/CmsImage";
 import { notFound } from "next/navigation";
 import { fetchCaseStudyBySlug, fetchCaseStudyCards } from "@/lib/caseStudy";
@@ -316,12 +317,7 @@ export default async function CaseStudyDetailPage({
               <p className="text-textMuted mb-6">
                 Let&apos;s talk about how BuzingBee can help you grow.
               </p>
-              <Link
-                href="/contact"
-                className="btn-primary gap-2"
-              >
-                Get a Free Consultation
-              </Link>
+              <AuditButton className="btn-primary gap-2" />
             </div>
 
             {/* Related */}

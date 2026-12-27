@@ -86,7 +86,7 @@ export default function FinalCTA() {
                 whileTap={{ scale: 0.97 }}
                 className="inline-flex items-center gap-2 rounded-full bg-[#12141c] px-7 py-4 font-semibold text-white"
               >
-                Let&apos;s Grow Together
+                Get Free Audit
                 <ArrowUpRight className="h-5 w-5" />
               </motion.button>
               <motion.a

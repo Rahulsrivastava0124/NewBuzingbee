@@ -33,6 +33,20 @@ const items = [
     purpose: "Keeps your chat assistant conversation together while the page is open.",
     duration: "Until you close or reload the page",
   },
+  {
+    name: "_clck, _clsk",
+    type: "Analytics (first-party)",
+    provider: "Microsoft Clarity",
+    purpose: "Recognise a returning browser and join its page views into one visit, so we can see how the Website is used.",
+    duration: "_clck up to 1 year, _clsk 1 day",
+  },
+  {
+    name: "CLID, MUID, ANONCHK, MR, SM",
+    type: "Analytics (third-party)",
+    provider: "Microsoft",
+    purpose: "Identify browsers across sites that use Clarity and Microsoft services. Microsoft may also use MUID for advertising.",
+    duration: "Set by Microsoft",
+  },
 ];
 
 const sections: LegalSection[] = [
@@ -53,9 +67,10 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          We keep cookies to a minimum. We do <strong>not</strong> use
-          advertising cookies or sell your browsing data. Our page-view counter
-          works without setting any cookie.
+          We keep cookies to a minimum and do <strong>not</strong> sell your
+          browsing data. Our own page-view counter works without setting any
+          cookie. We also use Microsoft Clarity, which sets the analytics
+          cookies listed below.
         </p>
         <div className="mt-4 overflow-x-auto rounded-card border border-border">
           <table className="w-full min-w-[560px] text-left text-sm">
@@ -92,7 +107,7 @@ const sections: LegalSection[] = [
         Some pages may embed or link to content from other services, such as
         social media profiles, videos, or maps. Those services may set their
         own cookies under their own policies, which we do not control. If we
-        add analytics or advertising cookies in the future, we will update this
+        add other analytics or advertising cookies in the future, we will update this
         policy and ask for your consent first where the law requires it.
       </p>
     ),
@@ -132,7 +147,7 @@ export default function CookiePolicyPage() {
   return (
     <LegalPage
       title="Cookie Policy"
-      lastUpdated="25 November 2026"
+      lastUpdated="27 December 2026"
       currentHref={PATH}
       intro={
         <p>

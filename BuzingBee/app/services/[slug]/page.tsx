@@ -2,14 +2,23 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight, Check, Clock, MapPin, Phone, Star } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa6";
+import AuditButton from "@/components/AuditButton";
+import GoogleReviews from "@/components/home/GoogleReviews";
 import HomeFAQ from "@/components/home/HomeFAQ";
+import HomePortfolio from "@/components/home/HomePortfolio";
+import PricingPreview from "@/components/home/PricingPreview";
+import OfficeMap from "@/components/OfficeMap";
+import { fetchGoogleReviews } from "@/lib/googleReviews";
 import { SERVICE_PAGES, getServicePage } from "@/lib/servicePages";
-import { SITE_CONFIG } from "@/lib/constants";
+import { SITE_CONFIG, WHATSAPP_URL } from "@/lib/constants";
 import { canonicalForPath, jsonLd } from "@/lib/seo";
 
 // only the slugs listed in lib/servicePages.ts exist; anything else is a 404
 export const dynamicParams = false;
+// city pages show Google reviews, which refresh hourly
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return SERVICE_PAGES.map((p) => ({ slug: p.slug }));
@@ -47,6 +56,8 @@ export default async function ServiceLandingPage({ params }: Params) {
   const { slug } = await params;
   const page = getServicePage(slug);
   if (!page) notFound();
+  const city = page.areaServed?.type === "City" ? page.areaServed.name : null;
+  const reviews = city ? await fetchGoogleReviews() : null;
 
   const url = canonicalForPath(`/services/${page.slug}`);
   const structuredData = {
@@ -118,14 +129,41 @@ export default async function ServiceLandingPage({ params }: Params) {
             </h1>
             <p className="mt-6 max-w-[60ch] text-lg leading-relaxed text-slate">{page.intro}</p>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Link href="/contact" className="btn-honey">
-                Get a free consultation
-                <ArrowUpRight className="h-5 w-5" />
-              </Link>
-              <Link href="/pricing" className="btn-light">
-                View pricing
-              </Link>
+              {city ? (
+                <>
+                  <a href={`tel:${SITE_CONFIG.phoneTel}`} className="btn-honey">
+                    <Phone className="h-5 w-5" aria-hidden="true" />
+                    Call {SITE_CONFIG.phone}
+                  </a>
+                  <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn-light">
+                    <FaWhatsapp className="h-5 w-5 text-[#25d366]" aria-hidden="true" />
+                    Chat on WhatsApp
+                  </a>
+                </>
+              ) : (
+                <>
+                  <AuditButton service={page.name} className="btn-honey">
+                    <ArrowUpRight className="h-5 w-5" />
+                  </AuditButton>
+                  <Link href="/pricing" className="btn-light">
+                    View pricing
+                  </Link>
+                </>
+              )}
             </div>
+            {city && (
+              <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px] text-slate">
+                {reviews && (
+                  <a href={reviews.mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:text-ink">
+                    <Star className="h-4 w-4 fill-[#fdb905] text-[#fdb905]" aria-hidden="true" />
+                    <strong className="font-semibold text-ink">{reviews.rating.toFixed(1)}</strong> from {reviews.total.toLocaleString("en-IN")} Google reviews
+                  </a>
+                )}
+                <Link href="/pricing" className="hover:text-ink">
+                  Website plans from <strong className="font-semibold text-ink">₹9,999</strong> a month
+                </Link>
+              </p>
+            )}
           </div>
           <Image
             src={page.image ?? `/assets/services/${page.slug}-hero.webp`}
@@ -142,15 +180,26 @@ export default async function ServiceLandingPage({ params }: Params) {
       {/* What we do */}
       <section className="bg-comb/50 px-4 py-10 lg:py-12 sm:px-6 lg:px-12">
         <div className="mx-auto max-w-[1100px]">
-          <h2 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[36px]">
-            What we do
-          </h2>
+          <div className="lg:flex lg:items-end lg:justify-between lg:gap-16">
+            <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[36px]">
+              {page.offeringsTitle ?? "What we do"}
+            </h2>
+            {page.offeringsLead && (
+              <p className="mt-4 leading-relaxed text-slate lg:mt-0 lg:w-[42%] lg:shrink-0">{page.offeringsLead}</p>
+            )}
+          </div>
           <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {page.offerings.map((o) => (
               <li key={o.title} className="rounded-card border border-ink/10 bg-surface p-6">
                 <h3 className="flex items-start gap-3 text-lg font-semibold text-ink">
                   <Check className="mt-1 h-5 w-5 shrink-0 text-[#fdb905]" aria-hidden="true" />
-                  {o.title}
+                  {o.href ? (
+                    <Link href={o.href} className="underline decoration-[#fdb905] decoration-2 underline-offset-4">
+                      {o.title}
+                    </Link>
+                  ) : (
+                    o.title
+                  )}
                 </h3>
                 <p className="mt-2 pl-8 leading-relaxed text-slate">{o.desc}</p>
               </li>
@@ -158,6 +207,35 @@ export default async function ServiceLandingPage({ params }: Params) {
           </ul>
         </div>
       </section>
+
+      {page.showWebsites && (
+        <>
+          <HomePortfolio />
+          <PricingPreview websitesOnly />
+        </>
+      )}
+
+      {/* Who it is for */}
+      {page.audience && (
+        <section className="bg-paper px-4 py-10 sm:px-6 lg:px-12 lg:py-12">
+          <div className="mx-auto max-w-[1100px]">
+            <div className="lg:flex lg:items-end lg:justify-between lg:gap-16">
+              <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[36px]">{page.audience.title}</h2>
+              <p className="mt-4 leading-relaxed text-slate lg:mt-0 lg:w-[42%] lg:shrink-0">{page.audience.lead}</p>
+            </div>
+            <dl className="mt-8 grid gap-x-10 sm:grid-cols-2">
+              {page.audience.items.map((a) => (
+                <div key={a.title} className="border-t border-ink/10 py-5">
+                  <dt className="text-lg font-semibold text-ink">{a.title}</dt>
+                  <dd className="mt-1 leading-relaxed text-slate">{a.desc}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+      )}
+
+      {reviews && <GoogleReviews data={reviews} />}
 
       {/* Process */}
       <section className="bg-paper px-4 py-10 lg:py-12 sm:px-6 lg:px-12">
@@ -179,17 +257,48 @@ export default async function ServiceLandingPage({ params }: Params) {
 
       <HomeFAQ faqs={page.faqs} />
 
+      {/* Office: address, hours and map */}
+      {city && (
+        <section className="bg-comb/50 px-4 py-10 sm:px-6 lg:px-12 lg:py-12">
+          <div className="mx-auto grid max-w-[1100px] items-center gap-8 lg:grid-cols-2 lg:gap-12">
+            <div>
+              <h2 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[36px]">Visit our {city} office</h2>
+              <ul className="mt-6 space-y-4 text-ink">
+                <li className="flex gap-3">
+                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#fdb905]" aria-hidden="true" />
+                  {SITE_CONFIG.address}
+                </li>
+                <li className="flex gap-3">
+                  <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#fdb905]" aria-hidden="true" />
+                  {SITE_CONFIG.workingHours}
+                </li>
+                <li className="flex gap-3">
+                  <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#fdb905]" aria-hidden="true" />
+                  <a href={`tel:${SITE_CONFIG.phoneTel}`} className="hover:underline">{SITE_CONFIG.phone}</a>
+                </li>
+              </ul>
+              <a href={SITE_CONFIG.googleBusiness.mapUrl} target="_blank" rel="noopener noreferrer" className="btn-light mt-7">
+                Get directions
+                <ArrowUpRight className="h-5 w-5" />
+              </a>
+            </div>
+            <div className="h-72 overflow-hidden rounded-[28px] border border-ink/10 lg:h-80">
+              <OfficeMap />
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* CTA + related */}
       <section className="bg-paper px-4 py-10 lg:py-12 sm:px-6 lg:px-12">
         <div className="mx-auto max-w-[1100px] rounded-card bg-[#0b0d14] p-8 text-white sm:p-12">
-          <h2 className="text-[26px] font-semibold sm:text-[32px]">Ready to talk about {page.name.toLowerCase()}?</h2>
+          <h2 className="text-[26px] font-semibold text-white sm:text-[32px]">Ready to talk about {page.name}?</h2>
           <p className="mt-3 max-w-[55ch] text-white/70">
             Book a free one-to-one consultation. We will look at where you are today and suggest the next steps.
           </p>
-          <Link href="/contact" className="btn-honey mt-6">
-            Book a free call
+          <AuditButton service={page.name} className="btn-honey mt-6">
             <ArrowUpRight className="h-5 w-5" />
-          </Link>
+          </AuditButton>
         </div>
         <div className="mx-auto mt-12 max-w-[1100px]">
           <p className="text-sm font-semibold uppercase tracking-[0.08em] text-slate">More services</p>

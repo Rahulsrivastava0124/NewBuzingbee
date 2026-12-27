@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Phone } from "lucide-react";
+import AuditButton from "@/components/AuditButton";
 import { SITE_CONFIG } from "@/lib/constants";
 
 export default function AboutCTA() {
@@ -22,9 +23,9 @@ export default function AboutCTA() {
                 blend of strategy, technology, and performance execution.
               </p>
               <div className="mt-8 flex flex-col sm:flex-row gap-4">
-                <Link href="/contact" className="btn-primary gap-2">
-                  Start Your Project <ArrowRight className="w-4 h-4" />
-                </Link>
+                <AuditButton className="btn-primary gap-2">
+                  <ArrowRight className="w-4 h-4" />
+                </AuditButton>
                 <Link href={`tel:${SITE_CONFIG.phoneTel}`} className="btn-outline gap-2">
                   Call Us <Phone className="w-4 h-4" />
                 </Link>

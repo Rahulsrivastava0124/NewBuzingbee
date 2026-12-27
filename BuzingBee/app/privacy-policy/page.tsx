@@ -85,7 +85,7 @@ const sections: LegalSection[] = [
       <>
         <p>We do not sell or rent your personal information. We share it only with:</p>
         <ul>
-          <li><strong>Service providers</strong> that help us run the business: cloud hosting and database providers, email delivery services, WhatsApp/SMS messaging providers for OTPs, Cloudflare for bot protection, and the automation and AI services that power our chat assistant.</li>
+          <li><strong>Service providers</strong> that help us run the business: cloud hosting and database providers, email delivery services, WhatsApp/SMS messaging providers for OTPs, Cloudflare for bot protection, Microsoft Clarity for website analytics, and the automation and AI services that power our chat assistant.</li>
           <li><strong>Payment providers</strong> such as PhonePe or other authorised payment gateways, and banks, when you pay an invoice. They process your payment details under their own security standards; we never see or store your card number, CVV, UPI PIN, or net-banking password.</li>
           <li><strong>Authorities</strong>, when required by law or to protect our rights or the safety of others.</li>
         </ul>
@@ -167,11 +167,20 @@ const sections: LegalSection[] = [
     id: "cookies",
     title: "Cookies and local storage",
     body: (
-      <p>
-        We use only a small number of essential cookies and browser storage
-        items. See our <Link href="/cookie-policy">Cookie Policy</Link> for
-        details.
-      </p>
+      <>
+        <p>
+          We use a small number of cookies and browser storage items. See our{" "}
+          <Link href="/cookie-policy">Cookie Policy</Link> for details.
+        </p>
+        <p>
+          We use Microsoft Clarity to see how visitors use the Website, through
+          usage metrics, heatmaps, and session replay (clicks, scrolling, and
+          pages viewed). This data is collected with first-party and
+          third-party cookies, and we use it to improve the Website. Microsoft
+          also receives this data; see the{" "}
+          <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener noreferrer">Microsoft Privacy Statement</a>.
+        </p>
+      </>
     ),
   },
   {
@@ -216,7 +225,7 @@ export default function PrivacyPolicyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      lastUpdated="5 December 2026"
+      lastUpdated="27 December 2026"
       currentHref={PATH}
       intro={
         <p>

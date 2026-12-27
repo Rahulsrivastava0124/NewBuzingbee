@@ -41,8 +41,8 @@ function SiteCard({ site, repeat = false }: { site: WorkSite; repeat?: boolean }
 
 /*
  * Portfolio: live websites we built sliding by in an endless loop (the shared .marquee animation;
- * pauses on hover or keyboard focus, stops for reduced motion and scrolls by hand), then a link
- * to the full portfolio. Case studies have their own section (HomeCaseStudies).
+ * pauses on hover or keyboard focus, stops for reduced motion and scrolls by hand), then links
+ * to the full portfolio and the case studies.
  */
 export default function HomePortfolio() {
   return (
@@ -77,9 +77,12 @@ export default function HomePortfolio() {
           </div>
         </div>
 
-        <div className="mt-8 text-center">
+        <div className="mt-8 flex flex-wrap justify-center gap-4">
           <Link href="/portfolio" className="btn-honey">
             View Our Portfolio <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link href="/case-studies" className="btn-light">
+            See Case Studies
           </Link>
         </div>
       </div>

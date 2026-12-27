@@ -31,9 +31,7 @@ export default function PricingCard({
 }: PricingCardProps) {
   const visibleFeatures = features.slice(0, 7);
   const remainingCount = Math.max(features.length - visibleFeatures.length, 0);
-  const isBasicPlan = id === "basic";
-  const ctaLabel = isBasicPlan ? "Get Started" : "Enquiry Now";
-  const href = isBasicPlan
+  const href = id === "basic"
     ? "/contact?plan=basic"
     : `/contact?plan=${id}&intent=enquiry`;
 
@@ -68,32 +66,16 @@ export default function PricingCard({
       </div>
 
       <div className="mb-6">
-        {isBasicPlan ? (
-          <>
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-textMuted mb-2">
-              Starts At
-            </div>
-            <span className="text-4xl md:text-5xl font-bold text-textHeading font-heading font-numeric">
-              {currency}
-              {price.toLocaleString("en-IN")}
-            </span>
-            <span className="text-textMuted text-sm font-numeric">
-              /{period}
-            </span>
-          </>
-        ) : (
-          <>
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-textMuted mb-2">
-              Custom Pricing
-            </div>
-            <div className="text-3xl md:text-4xl font-bold text-textHeading font-heading">
-              On Conversation
-            </div>
-            <div className="text-textMuted text-sm mt-1">
-              Share your goals and get a quote for your project.
-            </div>
-          </>
-        )}
+        <div className="text-xs font-semibold uppercase tracking-[0.2em] text-textMuted mb-2">
+          Starts At
+        </div>
+        <span className="text-4xl md:text-5xl font-bold text-textHeading font-heading font-numeric">
+          {currency}
+          {price.toLocaleString("en-IN")}
+        </span>
+        <span className="text-textMuted text-sm font-numeric">
+          /{period}
+        </span>
       </div>
 
       <ul className="space-y-3 flex-1 mb-8">
@@ -118,7 +100,7 @@ export default function PricingCard({
                       featured ? "btn-honey" : "btn-light"
                     }`}
       >
-        {ctaLabel}
+        Enquire Now
       </Link>
     </motion.div>
   );

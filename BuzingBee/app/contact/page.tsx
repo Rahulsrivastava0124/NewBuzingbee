@@ -1,5 +1,6 @@
 "use client";
 
+import OfficeMap from "@/components/OfficeMap";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { motion } from "framer-motion";
@@ -23,7 +24,6 @@ interface ContactFormData {
   email: string;
   phone: string;
   service: string;
-  budget: string;
   message: string;
 }
 
@@ -60,11 +60,26 @@ export default function ContactPage() {
       return;
     }
 
+    // plan and service buttons link here as /contact?plan=…&service=…: pass the choice on to the team
+    const asked = new URLSearchParams(window.location.search);
+    const message = [
+      data.message.trim(),
+      ...["plan", "service"].map((k) => asked.get(k) && `Asked about ${k}: ${asked.get(k)!.slice(0, 100)}`),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
     try {
       const res = await fetch(ENQUIRY_API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...data, source: "contact-form", captchaToken }),
+        body: JSON.stringify({
+          ...data,
+          // the API needs a message; here it is optional
+          message: message || "No message (contact form)",
+          source: "contact-form",
+          captchaToken,
+        }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.message || "Submission failed");
@@ -142,7 +157,7 @@ export default function ContactPage() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="lg:col-span-3 bg-card border border-border rounded-[14px] p-6 md:p-10"
+            className="self-start lg:col-span-3 bg-card border border-border rounded-[14px] p-6 md:p-10"
           >
             <h2 className="heading-sub mb-6">
               Send Us a Message
@@ -163,6 +178,30 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <input
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    {...register("phone", {
+                      required: "WhatsApp number is required",
+                      pattern: {
+                        value: /^(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}$/,
+                        message: "Enter a valid 10-digit mobile number",
+                      },
+                    })}
+                    placeholder="WhatsApp Number *"
+                    className={inputClasses}
+                  />
+                  {errors.phone && (
+                    <p className="text-red-400 text-xs mt-1">
+                      {errors.phone.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <input
                     {...register("email", {
                       required: "Email is required",
                       pattern: {
@@ -179,69 +218,35 @@ export default function ContactPage() {
                     </p>
                   )}
                 </div>
-              </div>
-
-              <div>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  {...register("phone", {
-                    required: "WhatsApp number is required",
-                    pattern: {
-                      value: /^(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}$/,
-                      message: "Enter a valid 10-digit mobile number",
-                    },
-                  })}
-                  placeholder="WhatsApp Number *"
-                  className={inputClasses}
-                />
-                {errors.phone && (
-                  <p className="text-red-400 text-xs mt-1">
-                    {errors.phone.message}
-                  </p>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <select {...register("service")} className={inputClasses}>
-                  <option value="">Select a Service</option>
-                  <option value="web-development">Web Development</option>
-                  <option value="mobile-app">Mobile App Development</option>
-                  <option value="ai-ml">AI & ML Development</option>
-                  <option value="seo">SEO Optimization</option>
-                  <option value="social-media">Social Media Marketing</option>
-                  <option value="ppc">Google & Meta Ads</option>
-                  <option value="email-marketing">Email Marketing</option>
-                  <option value="branding">Brand Identity & Logo</option>
-                  <option value="ecommerce">E-Commerce Solutions</option>
-                  <option value="other">Other</option>
-                </select>
-                <select {...register("budget")} className={inputClasses}>
-                <option value="">Select Budget Range</option>
-                <option value="below-5k">Below ₹5,000</option>
-                <option value="5k-10k">₹5,000 — ₹10,000</option>
-                <option value="10k-25k">₹10,000 — ₹25,000</option>
-                <option value="25k-50k">₹25,000 — ₹50,000</option>
-                <option value="50k-1l">₹50,000 — ₹1,00,000</option>
-                  <option value="above-1l">Above ₹1,00,000</option>
-                </select>
+                <div>
+                  <select {...register("service", { required: "Please choose a service" })} aria-label="Service" className={inputClasses}>
+                    <option value="">Select Service *</option>
+                    <option value="web-development">Web Development</option>
+                    <option value="mobile-app">Mobile App Development</option>
+                    <option value="ai-ml">AI & ML Development</option>
+                    <option value="seo">SEO Optimization</option>
+                    <option value="social-media">Social Media Marketing</option>
+                    <option value="ppc">Google & Meta Ads</option>
+                    <option value="email-marketing">Email Marketing</option>
+                    <option value="branding">Brand Identity & Logo</option>
+                    <option value="ecommerce">E-Commerce Solutions</option>
+                    <option value="other">Other</option>
+                  </select>
+                  {errors.service && (
+                    <p className="text-red-400 text-xs mt-1">
+                      {errors.service.message}
+                    </p>
+                  )}
+                </div>
               </div>
 
               <div>
                 <textarea
-                  {...register("message", {
-                    required: "Please share some details",
-                  })}
-                  placeholder="Tell us about your project *"
-                  rows={5}
+                  {...register("message")}
+                  placeholder="Tell us about your project (optional)"
+                  rows={4}
                   className={inputClasses}
                 />
-                {errors.message && (
-                  <p className="text-red-400 text-xs mt-1">
-                    {errors.message.message}
-                  </p>
-                )}
               </div>
 
               <TurnstileWidget
@@ -350,18 +355,8 @@ export default function ContactPage() {
               </div>
             </div>
 
-            {/* Office map: finds the Google Business Profile listing, so the pin shows the business name */}
             <div className="bg-card border border-border rounded-[14px] overflow-hidden h-64">
-              <iframe
-                src={`https://maps.google.com/maps?q=${encodeURIComponent(SITE_CONFIG.googleBusiness.mapQuery)}&z=16&output=embed`}
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                allowFullScreen
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                title="BuzingBee office, Bank More, Dhanbad"
-              />
+              <OfficeMap />
             </div>
           </motion.div>
         </div>

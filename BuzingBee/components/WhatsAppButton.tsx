@@ -1,14 +1,12 @@
 import { FaWhatsapp } from "react-icons/fa6";
-import { SITE_CONFIG } from "@/lib/constants";
-
-const MESSAGE = "Hi BuzingBee, I'm interested in your services.";
+import { WHATSAPP_URL } from "@/lib/constants";
 
 // Floating WhatsApp contact button, bottom-right on every page. Opens a chat with
 // the BuzingBee WhatsApp number (lib/constants.ts) with a starter message filled in.
 export default function WhatsAppButton() {
   return (
     <a
-      href={`https://wa.me/${SITE_CONFIG.whatsapp}?text=${encodeURIComponent(MESSAGE)}`}
+      href={WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"

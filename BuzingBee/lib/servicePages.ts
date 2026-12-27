@@ -17,10 +17,18 @@ export type ServicePage = {
   eyebrow: string;
   heading: string;
   intro: string;
-  offerings: { title: string; desc: string }[];
+  /** heading (default "What we do") and intro of the offerings section */
+  offeringsTitle?: string;
+  offeringsLead?: string;
+  offerings: { title: string; desc: string; href?: string }[];
+  /** who it is for: shown between the offerings and the process */
+  audience?: { title: string; lead: string; items: { title: string; desc: string }[] };
+  /** live website screenshots and website plans (home page sections) */
+  showWebsites?: boolean;
   process: { title: string; desc: string }[];
   faqs: { q: string; a: string }[];
-  /** where the service is offered, for the Service schema; defaults to India */
+  /** where the service is offered, for the Service schema; defaults to India.
+      A City page also gets call and WhatsApp buttons, Google reviews and the office map. */
   areaServed?: { type: "City" | "Country"; name: string };
 };
 
@@ -112,6 +120,8 @@ export const SERVICE_PAGES: ServicePage[] = [
     heading: "Ads that bring leads and sales, not just clicks",
     intro:
       "Full-funnel campaigns on Google and Meta, planned around your margins and buying intent, with clear tracking so every rupee of spend can be traced to results.",
+    offeringsLead:
+      "We help businesses get found on Google and run ads that bring enquiries. Every campaign is tracked, so you can see what each rupee brings back.",
     offerings: [
       {
         title: "Google Ads",
@@ -180,6 +190,9 @@ export const SERVICE_PAGES: ServicePage[] = [
     heading: "AI agents and automation that work 24/7",
     intro:
       "We build AI agents, chatbots and automated workflows that answer customers, qualify leads and connect your tools, so your team spends time on work that needs people.",
+    offeringsTitle: "AI Automation for Everyday Business Work",
+    offeringsLead:
+      "We set up AI automation for businesses across India: chatbots that reply to enquiries, WhatsApp follow-ups, and workflows that move data between your tools, so your team spends less time on repetitive tasks.",
     offerings: [
       {
         title: "AI agents",
@@ -520,6 +533,9 @@ export const SERVICE_PAGES: ServicePage[] = [
     heading: "Websites built to load fast and win customers",
     intro:
       "We design and build business websites, landing pages and web apps that load quickly on any phone, are ready for search engines from day one, and make it easy for visitors to contact you.",
+    offeringsTitle: "Websites That Load Fast and Bring in Enquiries",
+    offeringsLead:
+      "For most customers, your website is the first place they check you out. As a website development company in India, we build sites that are quick, work well on phones, are set up for SEO and make it easy to contact you.",
     offerings: [
       {
         title: "Business websites",
@@ -530,8 +546,8 @@ export const SERVICE_PAGES: ServicePage[] = [
         desc: "Focused pages for ads and campaigns, built to turn visitors into enquiries.",
       },
       {
-        title: "Web apps",
-        desc: "Custom dashboards, portals and booking systems built around how your business works.",
+        title: "Web & mobile apps",
+        desc: "Custom dashboards, portals and booking systems, and Android and iOS apps, connected to the tools you already use.",
       },
       {
         title: "E-commerce",
@@ -579,7 +595,6 @@ export const SERVICE_PAGES: ServicePage[] = [
       "digital marketing company dhanbad",
       "seo services dhanbad",
       "social media marketing dhanbad",
-      "website development dhanbad",
       "digital marketing jharkhand",
     ],
     eyebrow: "Dhanbad, Jharkhand",
@@ -602,6 +617,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       {
         title: "Website development",
         desc: "Fast, mobile-friendly websites and landing pages for local businesses.",
+        href: "/services/website-development-company-dhanbad",
       },
       {
         title: "WhatsApp & AI automation",
@@ -612,6 +628,18 @@ export const SERVICE_PAGES: ServicePage[] = [
         desc: "Online presence for doctors, founders and professionals in Dhanbad.",
       },
     ],
+    audience: {
+      title: "Marketing for Dhanbad businesses",
+      lead: "A patient looking for a doctor and a parent choosing a coaching institute search in different ways. We plan the work around how your customers decide.",
+      items: [
+        { title: "Clinics & doctors", desc: "Show up when people search for a doctor nearby, with timings, directions and a call button that work." },
+        { title: "Coaching & schools", desc: "Admission campaigns timed to the session, with every enquiry followed up on WhatsApp." },
+        { title: "Real estate", desc: "Site-visit enquiries for flats, plots and projects through Google, Facebook and Instagram ads." },
+        { title: "Shops & showrooms", desc: "Bring nearby buyers to the store with Google Maps, reviews and local offers." },
+        { title: "Restaurants & banquets", desc: "Reels, photos and local ads that bring table bookings and event enquiries." },
+        { title: "Service businesses", desc: "Calls and quote requests from people who need the job done now." },
+      ],
+    },
     process: [
       { title: "Meet", desc: "Visit us at Bank More or talk on a call about your business and goals." },
       { title: "Audit", desc: "We check your Google listing, website, social media and competitors." },
@@ -629,7 +657,97 @@ export const SERVICE_PAGES: ServicePage[] = [
       },
       {
         q: "Can you help my business show up on Google Maps in Dhanbad?",
-        a: "Yes. We set up and optimise your Google Business Profile, local listings and reviews so you appear in local map results.",
+        a: "We set up and improve your Google Business Profile, local listings and reviews, which are what Google looks at for map results. No agency can guarantee a fixed position.",
+      },
+      {
+        q: "How much does digital marketing cost in Dhanbad?",
+        a: "Website plans start at ₹9,999 a month. Google Maps and local SEO plans start at ₹12,999 a month, SEO and social media at ₹14,999, and Google and Meta ads at ₹19,999. Ad budget is separate and paid directly to Google or Meta.",
+      },
+      {
+        q: "Can you show my ads only to people in Dhanbad?",
+        a: "Yes. Google and Meta both let us choose the area, so your ads can run only in Dhanbad, or also in nearby places you serve.",
+      },
+      {
+        q: "Can we talk in Hindi?",
+        a: "Yes. You can talk to our team in Hindi or English, on a call, on WhatsApp or at our Bank More office.",
+      },
+    ],
+    areaServed: { type: "City", name: "Dhanbad" },
+  },
+  {
+    slug: "website-development-company-dhanbad",
+    image: "/assets/services/website-development-hero.webp",
+    imageAlt: "A business website shown on a laptop and a phone",
+    name: "Website Development in Dhanbad",
+    metaTitle: "Website Development Company in Dhanbad",
+    metaDescription:
+      "Website development company in Dhanbad, at Bank More. Business websites, online stores and landing pages with hosting and support. Plans from ₹9,999 a month.",
+    keywords: [
+      "website development company in dhanbad",
+      "website development in dhanbad",
+      "web development company dhanbad",
+      "website design dhanbad",
+      "website designer in dhanbad",
+      "ecommerce website dhanbad",
+    ],
+    eyebrow: "Bank More, Dhanbad",
+    heading: "Website development company in Dhanbad",
+    intro:
+      "We design and build websites for shops, clinics, institutes and companies in Dhanbad. Sit with us at our Bank More office, tell us what your customers ask for, and we build a site that answers them and gets you calls.",
+    offeringsTitle: "What you get with your website",
+    offeringsLead:
+      "You do not need to arrange a domain, a server and a designer separately. One team handles it, and you know who to call when something needs changing.",
+    offerings: [
+      { title: "Design for your business", desc: "Pages planned around your services, photos and customers." },
+      { title: "Works well on phones", desc: "Easy to read and quick to open on a phone, with call and WhatsApp buttons in reach." },
+      { title: "Domain & hosting", desc: "Included for the first year in our website plans, and we set it all up for you." },
+      { title: "Ready for Google", desc: "Page titles, sitemap and Google Search Console set up at launch." },
+      { title: "Online store", desc: "Sell on Shopify or a custom store, with payments and delivery set up.", href: "/services/shopify-development" },
+      { title: "Help after launch", desc: "Send us a change on WhatsApp or drop in at the office." },
+    ],
+    audience: {
+      title: "What a good local website needs",
+      lead: "Most visitors want one or two things and leave if they cannot find them. These are the pages we put first for each type of business.",
+      items: [
+        { title: "Clinic or hospital", desc: "Doctors, timings, treatments and an appointment button on the first screen." },
+        { title: "Coaching or school", desc: "Courses, faculty, results and an admission enquiry form." },
+        { title: "Builder or property dealer", desc: "Project photos, floor plans, location map and a site-visit form." },
+        { title: "Shop or showroom", desc: "Products, prices, directions and WhatsApp ordering." },
+        { title: "Hotel, restaurant or banquet", desc: "Menu, rooms or halls, photos and a booking enquiry." },
+        { title: "Contractor or supplier", desc: "Services, completed work, certificates and a quote request form." },
+      ],
+    },
+    showWebsites: true,
+    process: [
+      { title: "Meet", desc: "At our office or on a call. We list the pages you need and give you a price." },
+      { title: "Design", desc: "You see the design first and tell us what to change." },
+      { title: "Build", desc: "We build the site, add your content and test it on phones." },
+      { title: "Launch", desc: "Your site goes live on your domain, and we stay on for updates." },
+    ],
+    faqs: [
+      {
+        q: "How much does a website cost in Dhanbad?",
+        a: "Our website plans start at ₹9,999 a month, with the first year of domain, hosting and maintenance included. Online stores with up to 100 products are ₹14,999 a month. Anything beyond the plans is quoted after a short call.",
+      },
+      {
+        q: "How many days does it take to make a website?",
+        a: "A standard business website usually takes two to four weeks, depending on how soon the text and photos are ready. Online stores and custom work take longer.",
+      },
+      {
+        q: "What do I need to give you to start?",
+        a: "Your business name, logo, list of services, contact details and some photos. If you do not have the text ready, we help you write it.",
+      },
+      {
+        q: "Can you redesign my old website?",
+        a: "Yes. We keep what works, fix what does not, and redirect the old page addresses so your Google results are not lost.",
+      },
+      {
+        q: "Will my website come on Google?",
+        a: "We set it up so Google can find and read it. Ranking above other businesses for a search takes ongoing SEO, and nobody can guarantee a fixed position.",
+      },
+      {
+        q: "Can I visit your office?",
+        a: "Yes. We are at 01, Bank Rd, Bank More, Dhanbad, Jharkhand 826007. Call before you come so the right person is free to meet you.",
       },
     ],
     areaServed: { type: "City", name: "Dhanbad" },

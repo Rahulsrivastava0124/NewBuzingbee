@@ -62,28 +62,31 @@ export function Reveal({
   );
 }
 
-/** Section heading block: eyebrow, H2 and optional lead, revealed on scroll. */
+/** Section heading, revealed on scroll: eyebrow and H2 on the left, the lead on the right from lg up.
+ *  `align="left"` keeps the lead under the H2, for headings that sit in a column of their own. */
 export function SectionIntro({
   eyebrow,
   title,
   lead,
-  align = "center",
+  align = "split",
   id,
 }: {
   eyebrow: string;
   title: ReactNode;
   lead?: ReactNode;
-  align?: "center" | "left";
+  align?: "split" | "left";
   id?: string;
 }) {
-  const center = align === "center";
+  const split = align === "split";
   return (
-    <Reveal className={center ? "text-center" : ""}>
-      <Eyebrow align={align}>{eyebrow}</Eyebrow>
-      <h2 id={id} className={`${H2} mt-6 ${center ? "mx-auto max-w-[22ch]" : "max-w-[20ch]"}`}>
-        {title}
-      </h2>
-      {lead && <p className={`mt-4 ${LEAD} ${center ? "mx-auto max-w-[56ch]" : "max-w-[52ch]"}`}>{lead}</p>}
+    <Reveal className={split ? "lg:flex lg:items-end lg:justify-between lg:gap-16" : ""}>
+      <div>
+        <Eyebrow align="left">{eyebrow}</Eyebrow>
+        <h2 id={id} className={`${H2} mt-6 ${split ? "max-w-[24ch] lg:max-w-none" : "max-w-[20ch]"}`}>
+          {title}
+        </h2>
+      </div>
+      {lead && <p className={`mt-4 ${LEAD} ${split ? "max-w-[56ch] lg:mt-0 lg:w-[46%] lg:shrink-0" : "max-w-[52ch]"}`}>{lead}</p>}
     </Reveal>
   );
 }

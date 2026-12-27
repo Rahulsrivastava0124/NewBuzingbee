@@ -23,7 +23,7 @@ gsap.registerPlugin(ScrollTrigger);
 // where on screen the tip of the line stays, as a share of the window height
 const TIP_LINE = 0.6;
 
-// desktop drawing space: the box keeps this ratio, so a point at (x, y) sits at (x/W %, y/H %)
+// desktop drawing space, stretched to fill the (shorter) box: a point at (x, y) sits at (x/W %, y/H %)
 const W = 1000;
 const H = 1400;
 const DESKTOP_PATH =
@@ -196,9 +196,9 @@ export default function HowItWorks() {
 
         <ol
           ref={listRef}
-          className="relative mt-8 grid gap-12 lg:mx-auto lg:mt-10 lg:block lg:aspect-[1000/1400] lg:max-w-[1100px]"
+          className="relative mt-8 grid gap-12 lg:mx-auto lg:mt-10 lg:block lg:aspect-[1000/840] lg:max-w-[1100px]"
         >
-          <svg ref={desktopRef} aria-hidden="true" viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 hidden h-full w-full lg:block">
+          <svg ref={desktopRef} aria-hidden="true" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 hidden h-full w-full lg:block">
             <defs>
               <filter id="how-glow" x="-20%" y="-20%" width="140%" height="140%">
                 <feGaussianBlur stdDeviation="8" />

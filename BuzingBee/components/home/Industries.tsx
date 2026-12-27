@@ -6,7 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { INDUSTRIES } from "@/lib/home";
 import { WRAP, SectionIntro, staggerList, riseItem } from "./shared";
 
-/* 11. Industries We Serve: each sector links to the service that fits it best. */
+/* Services page, Industries We Serve: each sector links to the service that fits it best. */
 export default function Industries() {
   const reduce = useReducedMotion();
   return (
@@ -16,6 +16,7 @@ export default function Industries() {
           id="industries-heading"
           eyebrow="Industries We Serve"
           title="Digital Marketing for Your Industry"
+          lead="A clinic, a school and a restaurant need different marketing. We plan for how your customers buy."
         />
         <motion.ul
           variants={staggerList}
@@ -54,12 +55,6 @@ export default function Industries() {
             </motion.li>
           ))}
         </motion.ul>
-        <div className="mt-8 text-center">
-          <a href="/services" className="btn-light">
-            Discover Industry-Specific Solutions
-            <ArrowUpRight className="h-5 w-5" />
-          </a>
-        </div>
       </div>
     </section>
   );

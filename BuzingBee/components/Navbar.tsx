@@ -35,14 +35,6 @@ const AUDIT_PERKS = [
   { icon: Clock, label: "Quick Response", color: "text-[#6d3df2] dark:text-[#a78bfa]" },
 ];
 
-// The enquiry popup also opens on its own once per browser session, when the visitor has
-// scrolled AUTO_POPUP_SCROLL of the way down a page (not on pages that already have a form).
-// Only that automatic opening (or a sent enquiry) uses up the one time: opening it from a
-// button does not, so it still comes up once while the visitor scrolls.
-const AUTO_POPUP_SCROLL = 0.4;
-const AUTO_POPUP_SEEN = "bb-enquiry-popup-auto-shown";
-const NO_AUTO_POPUP_PATHS = ["/contact"];
-
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -130,33 +122,6 @@ export default function Navbar() {
   const verificationOpen = useRef(false);
   verificationOpen.current = enquiry.verification !== null;
 
-  // open on its own once per session, at AUTO_POPUP_SCROLL of the page
-  useEffect(() => {
-    if (NO_AUTO_POPUP_PATHS.includes(currentPath)) return;
-    const seen = () => {
-      try {
-        return Boolean(sessionStorage.getItem(AUTO_POPUP_SEEN));
-      } catch {
-        return true; // storage blocked: skip rather than risk showing it on every page
-      }
-    };
-    if (seen()) return;
-    const onScroll = () => {
-      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-      if (scrollable <= 0 || window.scrollY / scrollable < AUTO_POPUP_SCROLL) return;
-      window.removeEventListener("scroll", onScroll);
-      if (seen()) return; // an enquiry was sent since this page loaded
-      try {
-        sessionStorage.setItem(AUTO_POPUP_SEEN, "1");
-      } catch {}
-      prepare();
-      setMobileOpen(false);
-      setEnquiryOpen(true);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [currentPath, prepare]);
-
   useEffect(() => {
     if (!enquiryOpen) return;
 
@@ -178,10 +143,6 @@ export default function Navbar() {
   // thank-you screen closes the popup on its own
   useEffect(() => {
     if (thanksName === null) return;
-    // enquiry sent: don't bring the popup up on its own any more this session
-    try {
-      sessionStorage.setItem(AUTO_POPUP_SEEN, "1");
-    } catch {}
     const timer = setTimeout(() => setEnquiryOpen(false), THANKS_CLOSE_MS);
     return () => clearTimeout(timer);
   }, [thanksName]);

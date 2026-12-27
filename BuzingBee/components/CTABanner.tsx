@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import AuditButton from "@/components/AuditButton";
 
 export default function CTABanner() {
   return (
@@ -23,9 +23,9 @@ export default function CTABanner() {
           Tell us about your business and we&apos;ll suggest a clear plan for
           your marketing, website or automation.
         </p>
-        <Link href="/contact" className="btn-primary gap-2">
-          Start Your Project <ArrowRight className="w-5 h-5" />
-        </Link>
+        <AuditButton className="btn-primary gap-2">
+          <ArrowRight className="w-5 h-5" />
+        </AuditButton>
       </motion.div>
     </section>
   );

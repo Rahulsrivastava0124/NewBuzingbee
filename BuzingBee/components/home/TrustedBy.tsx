@@ -24,16 +24,16 @@ const CLIENT_LOGOS = [
 // w/hh: the SVG viewBox size, so the browser reserves the right box before it loads.
 // invertDark: black wordmarks; in dark mode invert + hue-rotate(180) flips light/dark but keeps hues
 const PLATFORMS = [
-  { name: "Google", src: "/brands/google.svg", w: 512, hh: 168, h: "h-7" },
-  { name: "Meta", src: "/brands/meta.svg", w: 512, hh: 104, h: "h-6", invertDark: true },
-  { name: "Instagram", src: "/brands/instagram.svg", w: 512, hh: 146, h: "h-7", invertDark: true },
-  { name: "YouTube", src: "/brands/youtube.svg", w: 512, hh: 116, h: "h-6", invertDark: true },
-  { name: "LinkedIn", src: "/brands/linkedin.svg", w: 512, hh: 128, h: "h-6" },
-  { name: "Shopify", src: "/brands/shopify.svg", w: 256, hh: 292, h: "h-7", label: true },
+  { name: "Google", href: "https://ads.google.com/intl/en_in/home/", src: "/brands/google.svg", w: 512, hh: 168, h: "h-7" },
+  { name: "Meta", href: "https://www.facebook.com/business", src: "/brands/meta.svg", w: 512, hh: 104, h: "h-6", invertDark: true },
+  { name: "Instagram", href: "https://business.instagram.com/", src: "/brands/instagram.svg", w: 512, hh: 146, h: "h-7", invertDark: true },
+  { name: "YouTube", href: "https://www.youtube.com/ads/", src: "/brands/youtube.svg", w: 512, hh: 116, h: "h-6", invertDark: true },
+  { name: "LinkedIn", href: "https://business.linkedin.com/", src: "/brands/linkedin.svg", w: 512, hh: 128, h: "h-6" },
+  { name: "Shopify", href: "https://www.shopify.com/in", src: "/brands/shopify.svg", w: 256, hh: 292, h: "h-7", label: true },
   // Hostinger + PhonePe: Simple Icons (CC0); Cashfree: Wikimedia Commons (public domain)
-  { name: "Hostinger", src: "/brands/hostinger.svg", w: 24, hh: 24, h: "h-6", label: true },
-  { name: "Cashfree", src: "/brands/cashfree.svg", w: 148, hh: 25, h: "h-5", invertDark: true },
-  { name: "PhonePe", src: "/brands/phonepe.svg", w: 24, hh: 24, h: "h-6", label: true },
+  { name: "Hostinger", href: "https://www.hostinger.com/in", src: "/brands/hostinger.svg", w: 24, hh: 24, h: "h-6", label: true },
+  { name: "Cashfree", href: "https://www.cashfree.com/", src: "/brands/cashfree.svg", w: 148, hh: 25, h: "h-5", invertDark: true },
+  { name: "PhonePe", href: "https://www.phonepe.com/business-solutions/", src: "/brands/phonepe.svg", w: 24, hh: 24, h: "h-6", label: true },
 ];
 
 export default function TrustedBy() {
@@ -89,27 +89,32 @@ export function Platforms() {
               {[0, 1].map((copy) => (
                 <ul key={copy} className="flex" aria-hidden={copy === 1}>
                   {PLATFORMS.map((brand, i) => (
-                    <li
-                      key={brand.name}
-                      className="flex shrink-0 items-center gap-2 border-l border-ink/10 px-8 py-6 lg:py-8 xl:px-10"
-                    >
-                      <img
-                        src={brand.src}
-                        alt={`${brand.name} logo`}
-                        width={brand.w}
-                        height={brand.hh}
-                        // the first logo is the page's first content image: don't delay it
-                        loading={copy === 0 && i === 0 ? "eager" : "lazy"}
-                        decoding="async"
-                        className={`${brand.h} w-auto ${
-                          "invertDark" in brand ? "dark:invert dark:hue-rotate-180" : ""
-                        }`}
-                      />
-                      {brand.label && (
-                        <span aria-hidden="true" className="text-lg font-semibold text-ink">
-                          {brand.name}
-                        </span>
-                      )}
+                    <li key={brand.name} className="flex shrink-0 border-l border-ink/10">
+                      <a
+                        href={brand.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        tabIndex={copy === 1 ? -1 : undefined} // the second copy is only for the loop
+                        className="flex items-center gap-2 px-8 py-6 transition-opacity hover:opacity-70 lg:py-8 xl:px-10"
+                      >
+                        <img
+                          src={brand.src}
+                          alt={`${brand.name} logo`}
+                          width={brand.w}
+                          height={brand.hh}
+                          // the first logo is the page's first content image: don't delay it
+                          loading={copy === 0 && i === 0 ? "eager" : "lazy"}
+                          decoding="async"
+                          className={`${brand.h} w-auto ${
+                            "invertDark" in brand ? "dark:invert dark:hue-rotate-180" : ""
+                          }`}
+                        />
+                        {brand.label && (
+                          <span aria-hidden="true" className="text-lg font-semibold text-ink">
+                            {brand.name}
+                          </span>
+                        )}
+                      </a>
                     </li>
                   ))}
                 </ul>

@@ -35,7 +35,7 @@ export default function WhatWeDo() {
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.3 }}
-          className="mt-8 grid gap-6 lg:mt-10 md:grid-cols-2 lg:grid-cols-3"
+          className="mt-8 grid gap-4 sm:gap-6 lg:mt-10 md:grid-cols-2 lg:grid-cols-3"
         >
           {CORE_SERVICES.map((p, i) => (
             <motion.li key={p.href} variants={riseItem}>
@@ -43,7 +43,7 @@ export default function WhatWeDo() {
                 href={p.href}
                 whileHover={reduce ? undefined : { y: -8 }}
                 transition={{ type: "spring", stiffness: 260, damping: 20 }}
-                className="group relative flex h-full flex-col overflow-hidden rounded-[28px] border border-ink/10 bg-surface p-8 shadow-[0_20px_50px_rgba(31,27,18,0.05)]"
+                className="group relative flex h-full flex-col overflow-hidden rounded-[28px] border border-ink/10 bg-surface p-5 sm:p-8 shadow-[0_20px_50px_rgba(31,27,18,0.05)]"
               >
                 {/* accent wash that grows on hover */}
                 <span
@@ -66,15 +66,15 @@ export default function WhatWeDo() {
                   </span>
                   <span className="text-[15px] font-semibold text-slate">{String(i + 1).padStart(2, "0")}</span>
                 </span>
-                <h3 className="relative mt-8 text-[22px] font-semibold text-ink">{p.title}</h3>
-                <p className="relative mt-3 flex-1 text-[16px] leading-relaxed text-slate">{p.summary}</p>
+                <h3 className="relative mt-4 text-[20px] font-semibold sm:mt-8 sm:text-[22px] text-ink">{p.title}</h3>
+                <p className="relative mt-2 flex-1 text-[16px] sm:mt-3 leading-relaxed text-slate">{p.summary}</p>
                 {/* logo names for screen readers, since the chips are pictures */}
                 <span className="sr-only">Platforms: {p.logos.map((l) => l.name).join(", ")}</span>
                 {/* looks like a button; the whole card is the link */}
                 {offerOn ? (
                   <OfferButton cta={p.cta} offer={p.offer} index={i} />
                 ) : (
-                  <span className="btn-honey relative mt-8 self-start font-semibold">
+                  <span className="btn-honey relative mt-5 self-start sm:mt-8 font-semibold">
                     {p.cta}
                     <ArrowUpRight className="h-5 w-5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </span>

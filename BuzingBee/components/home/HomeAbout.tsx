@@ -1,10 +1,9 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
 import { HOME_ABOUT } from "@/lib/home";
 import { WRAP, Eyebrow, LEAD, Reveal } from "./shared";
 
-/* 3. About BuzingBee: centred label on top, then the team picture on the left and the heading and story on the right. */
+/* About page intro: centred label on top, then the team picture on the left and the heading and story on the right. */
 export default function HomeAbout() {
   return (
     <section aria-labelledby="about-heading" className="bg-paper py-10 lg:py-12">
@@ -43,10 +42,6 @@ export default function HomeAbout() {
               ))}
             </div>
             <p className="mt-6 border-l-4 border-[#fdb905] pl-4 text-[19px] font-semibold text-ink">{HOME_ABOUT.closing}</p>
-            <a href="/about" className="btn-honey mt-8">
-              Discover BuzingBee
-              <ArrowUpRight className="h-5 w-5" />
-            </a>
           </Reveal>
         </div>
       </div>

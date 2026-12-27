@@ -36,7 +36,7 @@ const OFFERS: Offer[] = [
     tag: "Free",
     title: "Free website & SEO audit",
     note: "Find what's holding your growth back",
-    cta: "Get free audit",
+    cta: "Get Free Audit",
     audit: true,
   },
   {

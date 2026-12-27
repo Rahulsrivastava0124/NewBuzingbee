@@ -36,6 +36,9 @@ export const SITE_CONFIG = {
   },
 };
 
+// opens a chat with the main number, with a starter message filled in
+export const WHATSAPP_URL = `https://wa.me/${SITE_CONFIG.whatsapp}?text=${encodeURIComponent("Hi BuzingBee, I'm interested in your services.")}`;
+
 export const COLORS = {
   bg: {
     primary: "#0d0c0b",

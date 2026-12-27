@@ -2,23 +2,19 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
-import { TrendingUp, ArrowUpRight, PlayCircle, BarChart3, Sparkles, MapPin } from "lucide-react";
+import { TrendingUp, ArrowUpRight, BarChart3, Sparkles, MapPin } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa6";
 import HeroStories from "@/components/HeroStories";
 import BrandFilm from "@/components/home/BrandFilm";
 import TrustedBy, { Platforms } from "@/components/home/TrustedBy";
 import HomePortfolio from "./HomePortfolio";
 import WhatWeDo from "@/components/home/WhatWeDo";
 import WhyBuzingBee from "@/components/home/WhyBuzingBee";
-import PillarSection from "@/components/home/PillarSection";
 import HowItWorks from "@/components/home/HowItWorks";
-import Results from "@/components/home/Results";
-import Industries from "@/components/home/Industries";
 import PricingPreview from "@/components/home/PricingPreview";
 import HomeFAQ from "@/components/home/HomeFAQ";
 import BookCall from "@/components/home/BookCall";
-import FinalCTA from "@/components/home/FinalCTA";
-import HomeAbout from "@/components/home/HomeAbout";
-import { PILLARS } from "@/lib/home";
+import { WHATSAPP_URL } from "@/lib/constants";
 import { RollingText } from "@/components/animate-ui/primitives/texts/rolling";
 import { openAuditPopup } from "@/lib/audit-popup";
 
@@ -110,15 +106,11 @@ function RollingWord({ words }: { words: string[] }) {
 }
 
 // The whole homepage; app/page.tsx (a server page) passes in the parts it
-// fetches on the server, like the latest case studies.
+// fetches on the server, like the Google reviews.
 export default function HomeContent({
-  caseStudies,
   reviews,
-  blog,
 }: {
-  caseStudies?: ReactNode;
   reviews?: ReactNode;
-  blog?: ReactNode;
 }) {
   return (
     <>
@@ -158,12 +150,12 @@ export default function HomeContent({
 
             <div className="mt-10 flex flex-wrap items-center justify-center gap-4 sm:gap-6 lg:justify-start">
               <button type="button" onClick={() => openAuditPopup()} className={BTN_HONEY}>
-                Get a Free Growth Audit
+                Get Free Audit
                 <ArrowUpRight className="w-4 h-4" />
               </button>
-              <a href="/services" className="btn-light">
-                <PlayCircle className="w-5 h-5" />
-                Explore Our Services
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn-light">
+                <FaWhatsapp className="h-5 w-5 text-[#25d366]" aria-hidden="true" />
+                Chat on WhatsApp
               </a>
             </div>
 
@@ -172,8 +164,16 @@ export default function HomeContent({
                 { icon: TrendingUp, line1: "Plans Built", line2: "on Your Goals" },
                 { icon: BarChart3, line1: "Clear Monthly", line2: "Reports" },
                 { icon: Sparkles, line1: "AI Chatbots &", line2: "Automation" },
-                { icon: MapPin, line1: "Clients", line2: "Across India" },
-              ].map(({ icon: Icon, line1, line2 }, i) => (
+                { icon: MapPin, line1: "Office in Dhanbad,", line2: "Clients Across India", href: "/services/digital-marketing-agency-dhanbad" },
+              ].map(({ icon: Icon, line1, line2, href }, i) => {
+                const text = (
+                  <>
+                    {line1}
+                    <br />
+                    {line2}
+                  </>
+                );
+                return (
                 <div
                   key={line1}
                   className={`flex items-center gap-2.5 pr-4 2xl:pr-7 ${
@@ -182,12 +182,17 @@ export default function HomeContent({
                 >
                   <Icon className="w-6 h-6 2xl:w-7 2xl:h-7 shrink-0 text-[#fdb905]" strokeWidth={2} />
                   <span className="text-[14px] 2xl:text-[16px] font-medium leading-snug whitespace-nowrap text-ink/85">
-                    {line1}
-                    <br />
-                    {line2}
+                    {href ? (
+                      <a href={href} className="underline decoration-[#fdb905] decoration-2 underline-offset-4">
+                        {text}
+                      </a>
+                    ) : (
+                      text
+                    )}
                   </span>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -198,58 +203,33 @@ export default function HomeContent({
       {/* Trusted by: client names as a marquee row */}
       <TrustedBy />
 
-      {/* 3. About BuzingBee */}
-      <HomeAbout />
-
-      {/* 4. Core services: the three service pillars */}
+      {/* Core services: one card per service page */}
       <WhatWeDo />
 
-      {/* platforms we build and grow on, as a marquee row */}
+      {/* platforms we build and grow on, as a marquee row with links */}
       <Platforms />
 
       {/* Google reviews: rating, total count and reviews (from the server page) */}
       {reviews}
 
-      {/* 4. Why BuzingBee */}
+      {/* Why BuzingBee, with the agency totals */}
       <WhyBuzingBee />
 
       {/* Brand film: grows on scroll, plays while on screen */}
       <BrandFilm />
 
-      {/* 5-7. AI & Automation, Commerce & Digital Experiences, Marketing & Growth */}
-      {PILLARS.map((pillar, i) => (
-        <PillarSection key={pillar.id} pillar={pillar} reverse={i % 2 === 1} />
-      ))}
-
-      {/* Portfolio: live websites we built */}
-      <HomePortfolio />
-
-      {/* Case studies (from the admin panel; hidden while there are none) */}
-      {caseStudies}
-
-      {/* 9. How it works */}
-      <HowItWorks />
-
-      {/* 10. Results & impact */}
-      <Results />
-
-      {/* 11. Industries we serve */}
-      <Industries />
-
-      {/* 13. Pricing / engagement */}
       <PricingPreview />
 
-      {/* Blog & insights (latest posts, from the server page) */}
-      {blog}
+      {/* Portfolio: live websites we built, with a link to the case studies */}
+      <HomePortfolio />
+
+      <HowItWorks />
 
       {/* Book a call: pick a date and time, then the free-audit form */}
       <BookCall />
 
-      {/* 14. FAQ */}
+      {/* last section; the footer comes from the root layout */}
       <HomeFAQ />
-
-      {/* 15. Final CTA (footer comes from the root layout) */}
-      <FinalCTA />
     </>
   );
 }

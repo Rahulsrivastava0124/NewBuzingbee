@@ -2,11 +2,15 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import Clarity from "@microsoft/clarity";
 
 // Sends one page view per route to the admin panel's Traffic & Leads.
 // The API counts a visitor once per page per hour, so re-renders are harmless.
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.buzingbee.com/api";
 const TRACK_URL = `${API}/analytics/track`;
+
+// Microsoft Clarity (heatmaps, session recordings). Set only in .env.production, so local visits are not recorded.
+const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID;
 
 const deviceType = () => {
   const ua = navigator.userAgent;
@@ -17,6 +21,10 @@ const deviceType = () => {
 
 export default function PageViewTracker() {
   const pathname = usePathname();
+
+  useEffect(() => {
+    if (CLARITY_ID) Clarity.init(CLARITY_ID);
+  }, []);
 
   useEffect(() => {
     // Local development would pollute the live numbers

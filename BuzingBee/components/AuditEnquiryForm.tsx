@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Check, CheckCircle, ChevronDown, Layers, Lock, Mail, MapPin, User, Wallet, XCircle, type LucideIcon } from "lucide-react";
+import { ArrowRight, Check, CheckCircle, ChevronDown, Layers, Lock, Mail, User, XCircle, type LucideIcon } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 import TurnstileWidget, { TURNSTILE_SITE_KEY } from "@/components/TurnstileWidget";
 import OtpVerifyDialog, { type EnquiryVerification } from "@/components/OtpVerifyDialog";
 import ThankYouCard from "@/components/ThankYouCard";
 
 /*
- * The free-audit enquiry: form (name, WhatsApp, email, city, service, budget), Turnstile check,
+ * The free-audit enquiry: form (name, WhatsApp, service, and email while the API needs it), Turnstile check,
  * WhatsApp OTP step and thank-you screen.
  * Used by the navbar popup and the homepage "Book a call" section.
  *
@@ -21,7 +21,7 @@ const ENQUIRY_API_URL = process.env.NEXT_PUBLIC_API_BASE_URL
   ? `${process.env.NEXT_PUBLIC_API_BASE_URL}/enquiries/submit`
   : "https://api.buzingbee.com/api/enquiries/submit";
 
-const EMPTY_FORM = { name: "", email: "", phone: "", city: "", service: "", budget: "", message: "" };
+const EMPTY_FORM = { name: "", email: "", phone: "", service: "", message: "" };
 
 // What the free audit should cover: BuzingBee's services, with the same values as
 // the contact form so the admin panel labels them the same way
@@ -36,16 +36,6 @@ export const AUDIT_OPTIONS = [
   { value: "branding", label: "Brand Identity & Logo" },
   { value: "ecommerce", label: "E-Commerce Solutions" },
   { value: "other", label: "Other" },
-];
-
-// Rough budget, saved in the enquiry's own budget field so the admin panel shows it
-export const BUDGET_OPTIONS = [
-  { value: "Under ₹25,000", label: "Under ₹25,000" },
-  { value: "₹25,000 – ₹50,000", label: "₹25,000 – ₹50,000" },
-  { value: "₹50,000 – ₹1 lakh", label: "₹50,000 – ₹1 lakh" },
-  { value: "₹1 lakh – ₹3 lakh", label: "₹1 lakh – ₹3 lakh" },
-  { value: "Above ₹3 lakh", label: "Above ₹3 lakh" },
-  { value: "Not sure yet", label: "Not sure yet" },
 ];
 
 type SubmitState = "idle" | "submitting" | "success" | "error";
@@ -66,18 +56,12 @@ export function useAuditEnquiry(source: string, note?: string) {
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    // the service and budget pickers are custom listboxes, so the browser can't enforce `required` on them
+    // the service picker is a custom listbox, so the browser can't enforce `required` on it
     if (!form.service) {
       setSubmitState("error");
       setSubmitMessage("Please choose which service you need an audit for.");
       return;
     }
-    if (!form.budget) {
-      setSubmitState("error");
-      setSubmitMessage("Please choose your budget.");
-      return;
-    }
-
     if (TURNSTILE_SITE_KEY && !captchaToken) {
       setSubmitState("error");
       setSubmitMessage("Please complete the verification below.");
@@ -96,14 +80,11 @@ export function useAuditEnquiry(source: string, note?: string) {
           email: form.email,
           phone: form.phone,
           service: form.service,
-          budget: form.budget,
-          // the API has no city field and needs a message: both go in the message text
+          // the API needs a message, and this form has no box for one
           message: [
             note,
             form.message,
             `Service: ${AUDIT_OPTIONS.find((o) => o.value === form.service)?.label ?? form.service}`,
-            `Budget: ${form.budget}`,
-            `City: ${form.city.trim()}`,
           ]
             .filter(Boolean)
             .join("\n\n"),
@@ -190,7 +171,7 @@ type Props = {
 
 type Option = { value: string; label: string };
 
-// Styled dropdown for the service and the budget (a native <select> list can't be themed). ARIA listbox
+// Styled dropdown for the service (a native <select> list can't be themed). ARIA listbox
 // pattern: arrows/Home/End move, Enter/Space picks, Escape closes, typing a letter jumps.
 // Opens upward when there isn't room below (popup on small screens, bottom of a card).
 function OptionSelect({
@@ -201,7 +182,6 @@ function OptionSelect({
   placeholder,
   label,
   icon,
-  alignRight,
 }: {
   id: string;
   value: string;
@@ -210,8 +190,6 @@ function OptionSelect({
   placeholder: string;
   label: string;
   icon: LucideIcon;
-  // right-hand column: the list is wider than the field, so it grows to the left
-  alignRight?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -314,7 +292,7 @@ function OptionSelect({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: up ? 6 : -6, scale: 0.98 }}
             transition={{ duration: 0.15 }}
-            className={`absolute left-0 right-0 ${alignRight ? "sm:left-auto" : "sm:right-auto"} z-30 max-h-64 overflow-y-auto [scrollbar-width:thin] rounded-xl border border-border bg-card p-1.5 shadow-[0_18px_40px_rgba(18,20,28,0.16)] sm:min-w-[max(100%,260px)] ${
+            className={`absolute left-0 right-0 sm:left-auto z-30 max-h-64 overflow-y-auto [scrollbar-width:thin] rounded-xl border border-border bg-card p-1.5 shadow-[0_18px_40px_rgba(18,20,28,0.16)] sm:min-w-[max(100%,260px)] ${
               up ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top"
             }`}
           >
@@ -350,12 +328,11 @@ export default function AuditEnquiryForm({
   id,
   header,
   afterThanks,
-  submitLabel = "Request My Free Audit",
+  submitLabel = "Get Free Audit",
 }: Props) {
   const { form, setForm, submitState, submitMessage, verification, thanksName } = enquiry;
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
-  const pickFor = (key: "service" | "budget") => (v: string) => setForm((prev) => ({ ...prev, [key]: v }));
 
   if (thanksName !== null) {
     return (
@@ -378,7 +355,7 @@ export default function AuditEnquiryForm({
   return (
     <>
       {header}
-      {/* two columns from sm up: name | WhatsApp, email | city, service | budget */}
+      {/* two columns from sm up: name | WhatsApp, email | service */}
       <form onSubmit={enquiry.submit} className="mt-4 grid gap-2.5 sm:grid-cols-2">
         <div className="relative">
           <FieldIcon icon={User} />
@@ -404,28 +381,14 @@ export default function AuditEnquiryForm({
           <FieldIcon icon={Mail} />
           <input type="email" required autoComplete="email" placeholder="Email Address *" aria-label="Email address" value={form.email} onChange={set("email")} className={FIELD} />
         </div>
-        <div className="relative">
-          <FieldIcon icon={MapPin} />
-          <input type="text" required autoComplete="address-level2" placeholder="Your City *" aria-label="Your city" value={form.city} onChange={set("city")} className={FIELD} />
-        </div>
         <OptionSelect
           id={`${id}-service`}
           value={form.service}
-          onChange={pickFor("service")}
+          onChange={(v) => setForm((prev) => ({ ...prev, service: v }))}
           options={AUDIT_OPTIONS}
           placeholder="Select Service *"
           label="Which service do you need an audit for?"
           icon={Layers}
-        />
-        <OptionSelect
-          id={`${id}-budget`}
-          value={form.budget}
-          onChange={pickFor("budget")}
-          options={BUDGET_OPTIONS}
-          placeholder="Your Budget *"
-          label="Your budget"
-          icon={Wallet}
-          alignRight
         />
         {/* no free-text box here (only the contact page has one); `message` still carries
             the service the visitor came from and, in the booking section, the requested time */}
