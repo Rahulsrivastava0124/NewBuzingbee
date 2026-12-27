@@ -86,6 +86,9 @@ export default function StartupPlanPage() {
         </div>
       </section>
 
+      <StartupCombos />
+      <StartupBuilder />
+
       <section aria-labelledby="checks-heading" className="bg-[#12141c] py-12 text-white lg:py-16">
         <div className={WRAP}>
           <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
@@ -144,9 +147,6 @@ export default function StartupPlanPage() {
           </div>
         </div>
       </section>
-
-      <StartupCombos />
-      <StartupBuilder />
 
       <section aria-labelledby="terms-heading" className="bg-comb/50 py-10 lg:py-12">
         <div className={WRAP}>

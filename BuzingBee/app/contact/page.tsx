@@ -3,7 +3,6 @@
 import OfficeMap from "@/components/OfficeMap";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { motion } from "framer-motion";
 import {
   MapPin,
   Phone,
@@ -14,7 +13,8 @@ import {
   AlertCircle,
   X,
 } from "lucide-react";
-import { SITE_CONFIG } from "@/lib/constants";
+import { FaWhatsapp } from "react-icons/fa6";
+import { SITE_CONFIG, WHATSAPP_URL } from "@/lib/constants";
 import TurnstileWidget, { TURNSTILE_SITE_KEY } from "@/components/TurnstileWidget";
 import OtpVerifyDialog, { type EnquiryVerification } from "@/components/OtpVerifyDialog";
 import ThankYouCard from "@/components/ThankYouCard";
@@ -132,7 +132,7 @@ export default function ContactPage() {
   return (
     <>
       {/* Hero */}
-      <section className="pt-32 pb-8 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden">
+      <section className="pt-32 md:pt-40 pb-8 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden">
         <div className="absolute top-20 right-0 w-72 h-72 bg-accent/10 rounded-full blur-[120px]" />
         <div className="container-max relative z-10">
           <span className="inline-block bg-accent/10 text-accent text-sm font-semibold px-4 py-1.5 rounded-full mb-4 border border-accent/20">
@@ -145,6 +145,16 @@ export default function ContactPage() {
             Have a project in mind? Let&apos;s discuss how we can help your
             business grow. We&apos;d love to hear from you.
           </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <a href={`tel:${SITE_CONFIG.phoneTel}`} className="btn-honey">
+              <Phone className="h-5 w-5" aria-hidden="true" />
+              Call {SITE_CONFIG.phone}
+            </a>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn-light">
+              <FaWhatsapp className="h-5 w-5 text-[#25d366]" aria-hidden="true" />
+              Chat on WhatsApp
+            </a>
+          </div>
         </div>
       </section>
 
@@ -152,11 +162,7 @@ export default function ContactPage() {
       <section className="section-padding pt-4">
         <div className="container-max grid grid-cols-1 lg:grid-cols-5 gap-8 md:gap-12">
           {/* Form */}
-          <motion.div
-            initial={{ x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
+          <div
             className="self-start lg:col-span-3 bg-card border border-border rounded-[14px] p-6 md:p-10"
           >
             <h2 className="heading-sub mb-6">
@@ -313,14 +319,10 @@ export default function ContactPage() {
                 </div>
               </div>
             )}
-          </motion.div>
+          </div>
 
           {/* Contact Info */}
-          <motion.div
-            initial={{ x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
+          <div
             className="lg:col-span-2 space-y-6"
           >
             <div className="bg-card border border-border rounded-[14px] p-6 md:p-8">
@@ -358,7 +360,7 @@ export default function ContactPage() {
             <div className="bg-card border border-border rounded-[14px] overflow-hidden h-64">
               <OfficeMap />
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
     </>

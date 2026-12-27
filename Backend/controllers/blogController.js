@@ -569,7 +569,8 @@ const updateBlog = async (req, res) => {
       blog.publishedAt = null;
     }
     blog.excerpt = excerpt ?? blog.excerpt;
-    if (slug !== undefined) {
+    // an unchanged slug is left alone: slugify caps at 100 characters and would move a longer live URL
+    if (slug !== undefined && slug !== blog.slug) {
       blog.slug = await buildSlug(resolveSite(blog.site), slug, blog.title, blog._id);
     } else if (!blog.slug && resolveSite(blog.site) !== DEFAULT_SITE) {
       blog.slug = await buildSlug(resolveSite(blog.site), "", blog.title, blog._id);

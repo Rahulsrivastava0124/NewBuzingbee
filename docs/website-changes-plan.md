@@ -1,7 +1,7 @@
 # BuzingBee website: changes ki poori list
 
 Tareekh: 27 December 2026
-Status: **Step 1 (Homepage) aur Step 2 (Dhanbad) ho gaye.** Baaki step aapke bolne par.
+Status: **Step 1, 2 aur 4 ho gaye. Step 3 mein do faisle baaki.** Step 5 (Blog) aapke bolne par.
 
 ## Maqsad
 
@@ -30,11 +30,11 @@ Status: **Step 1 (Homepage) aur Step 2 (Dhanbad) ho gaye.** Baaki step aapke bol
 
 | Step | Kaam | Status |
 |---|---|---|
-| 1 | Homepage | [x] 27 Dec, commit baaki |
-| 2 | Dhanbad ke 2 page | [x] 27 Dec, client ka kaam aur commit baaki |
+| 1 | Homepage | [x] 27 Dec, live |
+| 2 | Dhanbad ke 2 page | [x] 27 Dec, live. Client ka kaam baaki |
 | 3 | Form, button aur popup | [ ] Email khaana aur hero ka faisla baaki |
-| 4 | Baaki pages | [ ] |
-| 5 | Blog | [ ] |
+| 4 | Baaki pages | [x] 27 Dec, commit baaki |
+| 5 | Blog | [ ] 4 blog ke redirect ho gaye. Heading ke link hate. 2 guide aur 5 sudhaar live. Website aur Backend live karna baaki |
 
 Har step ke baad aap dekhoge, phir agla step shuru hoga.
 
@@ -163,6 +163,16 @@ Plan wale card par button ka naam "Enquire Now" hai, kyunki wahan plan chunte ha
 | Blog list | 20 screen | Pehle 9 post, phir "Load more" button |
 | Pricing, Portfolio, Case Studies | 3-5 screen | Sirf button ke naam ek jaise |
 
+**Result (naapa hua, phone par):**
+
+| Page | Pehle | Ab |
+|---|---|---|
+| Services (Industries jodne ke baad) | 11.8 screen | 7.4 |
+| About | 11.3 | 8.0 |
+| Blog list | 20.1 | 7.5 |
+| Startup | 18.4 | 18.4, par plans ab hero ke theek neeche |
+| Contact | 3.6 | 3.9, Call aur WhatsApp button jude |
+
 ### Galat ya alag-alag jaankari jo theek karni hai
 
 | Kya | Homepage | About aur Services page |
@@ -170,9 +180,9 @@ Plan wale card par button ka naam "Enquire Now" hai, kyunki wahan plan chunte ha
 | Projects | 261+ | 500+ |
 | Clients | 196+ | 200+ |
 
-Customer dono dekhega to bharosa kam hoga. **Sahi number aap batao**, wahi har jagah lagega.
+Ab har jagah homepage wale number (261+ aur 196+) hain, aur ek hi jagah se badalte hain: `stats` in `lib/data.ts`. **Ye sahi hain ya nahi, aap batao.**
 
-Services page par "20% off when you book this week" bhi likha hai, jo hamesha dikhta hai. Offer sach mein nahi chal raha to hatana chahiye.
+Services page se "20% off when you book this week" hata diya. Homepage par New Year offer 10 January tak hai, phir apne aap hat jayega.
 
 ---
 
@@ -189,6 +199,16 @@ Blog Admin Panel se live chalte hain. **Har merge ya delete se pehle aapse alag 
 | Top 10 Marketing Agencies for Doctors in Dhanbad | Ranking hata kar guide: "Clinic ki marketing kaise karein" |
 | Is Instagram Down Today | Delete |
 | Jin headings par click karne se homepage khulta hai | Link hatana |
+
+**27 Dec, aapki haan se:** Dhanbad, Jharkhand aur India wale merge aur Instagram blog ka redirect lag gaya (`lib/blogRedirects.json`). Blog Admin Panel mein hain, isliye wapas laana aasaan hai.
+
+**Baaki:**
+
+- [x] Real estate aur doctors wale 2 blog guide ban gaye (live)
+- [x] 11 blog ki 40 headings se homepage ka link hatana (code se, blog ka text wahi)
+- [x] Real estate blog ki pehli line "Here's your blog post — ready to copy and paste:" hatana: ho gaya (live)
+- [x] 4 blog mein headings lagi aur 2 blog se SEO wali lines hati (live). Purana text: `docs/blog-backup-2026-12-27/`
+- [ ] Website aur Backend live karna: "Build a Brand" blog ka link save karte waqt 103 se 100 akshar ka ho gaya. Redirect aur Backend ka sudhaar code mein taiyar hai
 
 Har purane link ko naye page par bheja jayega (redirect), taaki Google ranking kho na jaye.
 

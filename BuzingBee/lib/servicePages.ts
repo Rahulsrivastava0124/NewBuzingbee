@@ -10,6 +10,8 @@ export type ServicePage = {
   imageAlt: string;
   /** short name, used in menus, footer and breadcrumbs */
   name: string;
+  /** lowest plan that covers it (prices in lib/data.ts), shown on /services */
+  from: string;
   /** <title> (the site template adds " | BuzingBee") */
   metaTitle: string;
   metaDescription: string;
@@ -37,6 +39,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     slug: "shopify-development",
     imageAlt: "Boutique owner packing an order beside her online store on a laptop and phone",
     name: "Shopify Stores",
+    from: "₹14,999 a month",
     metaTitle: "Shopify Store Development Agency",
     metaDescription:
       "BuzingBee builds, customises and optimises Shopify stores that convert: theme design, custom sections, apps, migrations, speed and conversion optimisation.",
@@ -104,6 +107,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     slug: "performance-marketing",
     imageAlt: "Marketer showing how search, social and video ads turn into leads and sales",
     name: "Performance Marketing",
+    from: "₹19,999 a month",
     metaTitle: "Performance Marketing Agency: Google & Meta Ads",
     metaDescription:
       "Performance marketing by BuzingBee: Google Ads, Meta Ads, creatives, tracking and conversion optimisation, judged on leads and revenue, not clicks.",
@@ -173,6 +177,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     slug: "ai-automation",
     imageAlt: "AI agent replying to customers and moving leads into a CRM automatically at night",
     name: "AI Automation",
+    from: "₹24,999",
     metaTitle: "AI Automation Services: AI Agents, Chatbots & WhatsApp",
     metaDescription:
       "BuzingBee builds AI agents, chatbots, WhatsApp automation and workflow automation that handle support, sales and operations 24/7, so you scale without extra headcount.",
@@ -245,6 +250,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     image: "/assets/home/pillar-ai-automation.webp",
     imageAlt: "WhatsApp chatbot replying to a customer and saving the enquiry in a CRM",
     name: "WhatsApp Automation",
+    from: "₹24,999",
     metaTitle: "WhatsApp Automation Services in India: Chatbot & API",
     metaDescription:
       "WhatsApp automation for Indian businesses: chatbots, instant replies, lead follow-ups, order updates and broadcasts on the WhatsApp Business API.",
@@ -316,6 +322,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     slug: "seo",
     imageAlt: "SEO specialist moving a website to the top of the search results",
     name: "SEO Services",
+    from: "₹14,999 a month",
     metaTitle: "SEO Services in India: Rank Higher on Google",
     metaDescription:
       "SEO services by BuzingBee: technical SEO, keyword research, on-page optimisation, content and local SEO that bring more enquiries from Google search.",
@@ -383,6 +390,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     slug: "ai-seo-geo",
     imageAlt: "AI assistant recommending a local business in its answer, with sources cited",
     name: "AI SEO & GEO",
+    from: "₹27,999 a month",
     metaTitle: "AI SEO & GEO: Get Cited by ChatGPT and Google AI",
     metaDescription:
       "Generative Engine Optimization (GEO) and AI SEO by BuzingBee: help ChatGPT, Gemini, Perplexity and Google AI Overviews find, trust and cite your business.",
@@ -450,6 +458,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     slug: "social-media-marketing",
     imageAlt: "Content creator filming a reel while a teammate plans the content calendar",
     name: "Social Media Marketing",
+    from: "₹14,999 a month",
     metaTitle: "Social Media Marketing Agency: Instagram, Facebook & More",
     metaDescription:
       "Social media marketing by BuzingBee: strategy, content calendars, Reels, posts, community management and paid social that grow followers into customers.",
@@ -517,6 +526,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     slug: "website-development",
     imageAlt: "Designer and developer building a fast business website for desktop and mobile",
     name: "Website Development",
+    from: "₹9,999 a month",
     metaTitle: "Website Development Company: Fast, SEO-Ready Websites",
     metaDescription:
       "Website design and development by BuzingBee: fast, mobile-first business websites, landing pages and web apps, built SEO-ready with domain, hosting and support.",
@@ -587,6 +597,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     slug: "digital-marketing-agency-dhanbad",
     imageAlt: "Local shops, a clinic and a coaching centre in Dhanbad getting found on the map",
     name: "Digital Marketing in Dhanbad",
+    from: "₹12,999 a month",
     metaTitle: "Digital Marketing Agency in Dhanbad, Jharkhand",
     metaDescription:
       "BuzingBee is a digital marketing agency in Dhanbad, at Bank More: SEO, Google and Meta ads, social media, websites and AI automation for local businesses.",
@@ -679,6 +690,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     image: "/assets/services/website-development-hero.webp",
     imageAlt: "A business website shown on a laptop and a phone",
     name: "Website Development in Dhanbad",
+    from: "₹9,999 a month",
     metaTitle: "Website Development Company in Dhanbad",
     metaDescription:
       "Website development company in Dhanbad, at Bank More. Business websites, online stores and landing pages with hosting and support. Plans from ₹9,999 a month.",

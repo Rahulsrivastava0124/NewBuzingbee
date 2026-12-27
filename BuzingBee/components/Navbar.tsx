@@ -165,8 +165,7 @@ export default function Navbar() {
           }}
           className="fixed inset-0 z-[100] bg-black/45 backdrop-blur-sm flex overflow-y-auto overscroll-contain p-4"
         >
-          {/* Two panels from md up: the offer on the left (lavender, deep purple in dark mode),
-              the form on the right. Phones get the offer's heading only, then the form. The
+          {/* One column: the offer (lavender, deep purple in dark mode), then the form. The
               backdrop scrolls when the card is taller than the screen, not the card itself:
               a scrolling card would clip the form's dropdowns. */}
           <motion.div
@@ -177,7 +176,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="relative m-auto grid w-full max-w-[860px] rounded-[24px] border border-border bg-card shadow-2xl md:grid-cols-[0.9fr_1.1fr]"
+            className="relative m-auto w-full max-w-[520px] rounded-[24px] border border-border bg-card shadow-2xl"
           >
             <button
               type="button"
@@ -188,47 +187,47 @@ export default function Navbar() {
               <X className="h-4 w-4" />
             </button>
 
-            <div className="relative overflow-hidden rounded-t-[23px] bg-gradient-to-br from-[#f3eeff] via-[#f7f3ff] to-[#fdfbff] px-6 pb-6 pt-6 text-ink dark:from-[#2c2150] dark:via-[#251d42] dark:to-[#1f1a33] md:rounded-l-[23px] md:rounded-r-[96px] md:px-7 md:pb-6 md:pt-7">
+            <div className="flex flex-col items-center rounded-t-[23px] bg-gradient-to-b from-[#f3eeff] to-card px-5 pb-4 pt-6 text-center text-ink dark:from-[#2c2150] sm:px-6">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#6d3df2]/10 px-3 py-1 text-[13px] font-semibold text-[#5b2fd6] dark:bg-[#a78bfa]/20 dark:text-[#cbb8ff]">
                 <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
                 Free Business Audit
               </span>
-              <h2 id="audit-popup-title" className="mt-4 pr-10 text-[22px] font-bold leading-tight md:pr-0 md:text-[24px]">
+              <h2 id="audit-popup-title" className="mt-3 text-[24px] font-bold leading-tight sm:text-[28px]">
                 Get Your Free Audit
               </h2>
-              <span aria-hidden="true" className="mt-2.5 block h-1 w-16 rounded-full bg-[#fdb905]" />
-              <p className="mt-3 max-w-[34ch] text-[14px] leading-relaxed text-[#4a4d5a] dark:text-[#c8cbd4]">
+              <span aria-hidden="true" className="mt-2 block h-1 w-16 rounded-full bg-[#fdb905]" />
+              <p className="mt-2.5 max-w-[36ch] text-[14px] leading-relaxed text-[#4a4d5a] dark:text-[#c8cbd4]">
                 Share a few details and we&apos;ll send you a custom growth plan for your business.
               </p>
-              <img
-                src={AUDIT_IMAGE}
-                alt=""
-                width={600}
-                height={348}
-                fetchPriority="high"
-                className="mt-4 hidden w-full max-w-[280px] md:block"
-              />
-              <ul className="mt-4 hidden grid-cols-3 divide-x divide-[#6d3df2]/20 dark:divide-[#a78bfa]/25 text-center md:grid">
-                {AUDIT_PERKS.map(({ icon: Icon, label, color }) => (
-                  <li key={label} className="flex flex-col items-center gap-1.5 px-2">
-                    <Icon aria-hidden="true" className={`h-5 w-5 ${color}`} />
-                    <span className="text-[12px] font-semibold leading-tight">{label}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-4 flex w-full items-center justify-center gap-4 sm:gap-8">
+                <img
+                  src={AUDIT_IMAGE}
+                  alt=""
+                  width={600}
+                  height={348}
+                  fetchPriority="high"
+                  className="h-auto w-1/2 min-w-0 max-w-[240px]"
+                />
+                <ul className="shrink-0 divide-y text-left [&>li]:[border-image:linear-gradient(90deg,transparent,rgb(139_100_246/0.45),transparent)_1]">
+                  {AUDIT_PERKS.map(({ icon: Icon, label, color }) => (
+                    <li key={label} className="flex items-center gap-2 py-2.5 sm:gap-2.5 sm:py-3">
+                      <Icon aria-hidden="true" className={`h-5 w-5 shrink-0 ${color}`} />
+                      <span className="text-[12px] font-semibold leading-tight sm:text-[14px]">{label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
 
-            {/* from md up the form fills the panel's height: taller fields, rows spread out */}
-            <div className="flex flex-col justify-center px-6 pb-6 pt-2 md:px-7 md:py-8 md:[&_[role=combobox]]:py-3.5 md:[&_form]:mt-6 md:[&_form]:flex-1 md:[&_form]:content-between md:[&_input]:py-3.5">
+            <div className="px-5 pb-5 pt-4 sm:px-6">
               <AuditEnquiryForm
                 enquiry={enquiry}
                 id="audit-popup"
                 header={
-                  // desktop only: on phones the offer's heading sits right above the form already
-                  <div className="hidden md:block">
-                    <h3 className="pr-10 text-[21px] font-bold text-textHeading">Tell Us About Your Business</h3>
-                    <span aria-hidden="true" className="mt-2.5 block h-1 w-14 rounded-full bg-[#fdb905]" />
-                  </div>
+                  <>
+                    <h3 className="text-[18px] font-bold text-textHeading">Tell Us About Your Business</h3>
+                    <span aria-hidden="true" className="mt-1.5 block h-1 w-14 rounded-full bg-[#fdb905]" />
+                  </>
                 }
                 afterThanks={
                   // drains over THANKS_CLOSE_MS, then the popup closes

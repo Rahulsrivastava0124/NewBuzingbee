@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
@@ -9,7 +9,6 @@ import CTABanner from "@/components/CTABanner";
 import Industries from "@/components/home/Industries";
 import { serviceCategories } from "@/lib/data";
 import { SERVICE_PAGES } from "@/lib/servicePages";
-import { SITE_CONFIG } from "@/lib/constants";
 
 export default function ServicesPage() {
   const [activeTab, setActiveTab] = React.useState(serviceCategories[0].id);
@@ -29,7 +28,7 @@ export default function ServicesPage() {
 
   return (
     <>
-      <section className="pt-32 pb-8 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden">
+      <section className="pt-32 md:pt-40 pb-8 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden">
         <div className="absolute top-20 right-0 w-72 h-72 bg-accent/10 rounded-full blur-[120px]" />
         <div className="container-max relative z-10">
           <h1 className="heading-page">
@@ -41,14 +40,18 @@ export default function ServicesPage() {
           </p>
           {/* crawlable links to every service landing page */}
           <nav aria-label="Service pages" className="mt-8">
-            <ul className="flex flex-wrap justify-center gap-2.5">
+            <ul className="grid grid-cols-2 gap-2.5 text-left sm:gap-3 lg:grid-cols-5">
               {SERVICE_PAGES.map((p) => (
                 <li key={p.slug}>
                   <Link
                     href={`/services/${p.slug}`}
-                    className="inline-flex rounded-full border border-border bg-bgSection px-4 py-2 text-sm font-medium text-textHeading hover:border-accent/60"
+                    className="group flex h-full items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3.5 py-3 sm:px-4 sm:py-3.5 transition-colors hover:border-accent"
                   >
-                    {p.name}
+                    <span>
+                      <span className="block text-[15px] font-semibold leading-snug text-textHeading">{p.name}</span>
+                      <span className="mt-1 block text-[13px] text-textMuted">From {p.from}</span>
+                    </span>
+                    <ArrowUpRight className="hidden h-4 w-4 shrink-0 sm:block text-textMuted transition-colors group-hover:text-accent" aria-hidden="true" />
                   </Link>
                 </li>
               ))}
@@ -106,44 +109,18 @@ export default function ServicesPage() {
                 key={service.title}
                 className="bg-card border border-border rounded-[18px] p-6 md:p-7 flex flex-col hover:border-accent/35 hover:shadow-[0_12px_32px_rgba(236,173,16,0.10)] transition-all duration-300"
               >
-                <div className="flex items-center justify-between gap-3 mb-4">
-                  <span className="inline-flex items-center rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-                    {activeCategory.label}
-                  </span>
-                  <span className="text-xs text-textMuted font-medium">
-                    {service.items.length} key deliverable
-                    {service.items.length > 1 ? "s" : ""}
-                  </span>
-                </div>
-                <h3 className="text-xl font-bold text-textHeading font-heading mb-2">
+                <h3 className="text-xl font-bold text-textHeading font-heading mb-4">
                   {service.title}
                 </h3>
-                <p className="text-sm text-textMuted leading-relaxed mb-4">
-                  Planned around your business, with clear goals and regular
-                  reports on what the work brings in.
-                </p>
-                <div className="mb-4 rounded-xl bg-bgSection/60 border border-border/60 px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent mb-2">
-                    What&apos;s included
-                  </p>
-                  <ul className="space-y-2.5 text-textBody text-sm leading-relaxed">
-                    {service.items.map((item, idx) => (
-                      <li key={idx} className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-accent mt-0.5 shrink-0" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="mt-auto flex items-center justify-between gap-3 pt-3 border-t border-border/70">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.12em] text-textMuted">
-                      Ideal for
-                    </p>
-                    <p className="text-sm font-medium text-textHeading mt-1">
-                      Brands ready to scale this channel
-                    </p>
-                  </div>
+                <ul className="mb-5 space-y-2.5 text-textBody text-sm leading-relaxed">
+                  {service.items.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <CheckCircle2 className="w-4 h-4 text-accent mt-0.5 shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-auto border-t border-border/70 pt-4">
                   <AuditButton
                     service={service.title}
                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:text-accentHover transition-colors shrink-0"
@@ -158,103 +135,6 @@ export default function ServicesPage() {
       </section>
 
       <Industries />
-
-      <section className="py-10 lg:py-12 px-4 sm:px-6 lg:px-8 bg-bgSection">
-        <div className="container-max">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
-            <div>
-              <h2 className="heading-section mb-6">
-                Ready to Talk About Your{" "}
-                <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Project</span>?
-              </h2>
-              <p className="text-textBody text-base md:text-lg leading-relaxed mb-6">
-                Tell us what you want to achieve. Whether it is a quick question
-                or a full project, we will reply with honest advice and a clear
-                quote.
-              </p>
-              <ul className="space-y-4 mb-8">
-                <li className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <div className="w-2 h-2 rounded-full bg-accent" />
-                  </div>
-                  <span className="text-textBody">
-                    Quick response times — we value your time
-                  </span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <div className="w-2 h-2 rounded-full bg-accent" />
-                  </div>
-                  <span className="text-textBody">
-                    Plans made for your business, not copied templates
-                  </span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <div className="w-2 h-2 rounded-full bg-accent" />
-                  </div>
-                  <span className="text-textBody">
-                    Expert team with years of industry experience
-                  </span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <div className="w-2 h-2 rounded-full bg-accent" />
-                  </div>
-                  <span className="text-textBody">
-                    Transparent communication throughout the project
-                  </span>
-                </li>
-              </ul>
-              <div className="flex flex-col sm:flex-row gap-4">
-                <a
-                  href={`tel:${SITE_CONFIG.phoneTel}`}
-                  className="btn-primary"
-                >
-                  Call Now
-                </a>
-                <AuditButton className="inline-flex items-center justify-center px-6 py-3 rounded-lg border border-accent text-accent font-semibold hover:bg-accent/5 transition-all" />
-              </div>
-            </div>
-            <div className="bg-card border border-border rounded-2xl p-8 md:p-10">
-              <div className="grid grid-cols-2 gap-6 mb-8">
-                <div className="text-center">
-                  <div className="text-4xl font-bold text-accent font-numeric mb-2">
-                    500+
-                  </div>
-                  <p className="text-sm text-textMuted">Projects Completed</p>
-                </div>
-                <div className="text-center">
-                  <div className="text-4xl font-bold text-accent font-numeric mb-2">
-                    200+
-                  </div>
-                  <p className="text-sm text-textMuted">Happy Clients</p>
-                </div>
-              </div>
-              <div className="mb-8 p-6 bg-bgSection rounded-xl border border-border/50">
-                <h4 className="text-lg font-bold text-textHeading mb-3">
-                  Why Choose BuzingBee?
-                </h4>
-                <ul className="space-y-2 text-sm text-textMuted">
-                  <li>✓ AI-First Development Approach</li>
-                  <li>✓ Multi-Service Expertise</li>
-                  <li>✓ Proven Track Record</li>
-                  <li>✓ 24/7 Support Available</li>
-                </ul>
-              </div>
-              <div className="p-4 bg-accent/10 rounded-lg border border-accent/20">
-                <p className="text-sm font-semibold text-accent mb-2">
-                  💼 Limited Time Offer
-                </p>
-                <p className="text-xs text-textMuted">
-                  Get 20% off on your first service package when you book this
-                  week
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <CTABanner />
     </>

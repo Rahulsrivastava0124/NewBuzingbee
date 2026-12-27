@@ -2,7 +2,9 @@
 
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa6";
 import AuditButton from "@/components/AuditButton";
+import { WHATSAPP_URL } from "@/lib/constants";
 
 export default function CTABanner() {
   return (
@@ -23,9 +25,15 @@ export default function CTABanner() {
           Tell us about your business and we&apos;ll suggest a clear plan for
           your marketing, website or automation.
         </p>
-        <AuditButton className="btn-primary gap-2">
-          <ArrowRight className="w-5 h-5" />
-        </AuditButton>
+        <div className="flex flex-wrap justify-center gap-3">
+          <AuditButton className="btn-primary gap-2">
+            <ArrowRight className="w-5 h-5" />
+          </AuditButton>
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn-light">
+            <FaWhatsapp className="h-5 w-5 text-[#25d366]" aria-hidden="true" />
+            Chat on WhatsApp
+          </a>
+        </div>
       </motion.div>
     </section>
   );

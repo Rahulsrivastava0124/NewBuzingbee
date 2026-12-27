@@ -39,7 +39,7 @@ import {
 type Icon = ComponentType<{ className?: string; style?: React.CSSProperties }>;
 
 /* While this runs, each Core Services button flips between its label and its own `offer`. Every offer is
-   one the site already makes, so change it there too: 20% off (/services), free audit and 1:1 call (top
+   one the site already makes, so change it there too: 20% off (`terms` below), free audit and 1:1 call (top
    bar), starting prices and the free domain (plans in lib/data.ts). After `endsAt` the buttons go back
    to their plain label by themselves. */
 export const NEW_YEAR_OFFER = {
@@ -148,7 +148,7 @@ export const HOME_ABOUT = {
   title: "A Digital Marketing Agency That Works as Part of Your Team",
   paragraphs: [
     "BuzingBee is a digital marketing agency in India. We work with startups, small businesses and established brands on their marketing, websites and automation.",
-    "One team handles your ads, SEO, social media, website and AI automation, so everything is planned together around what your business needs.",
+    "It started with a simple belief: a growing business should not have to manage separate vendors for marketing, design, websites and automation. So one team handles all of it, planned together around what your business needs.",
     "Clicks and impressions are not the goal. We measure our work by the enquiries, customers and sales it brings you.",
     "Whether you are starting out, moving into new cities or growing an established brand, we plan the next steps with you and do the work.",
   ],

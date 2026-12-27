@@ -26,7 +26,11 @@ const sanitizeBlogHtml = (html = "") =>
     .replace(/javascript:/gi, "")
     // the page template already renders the article title as the only <h1>
     .replace(/<h1(\s[^>]*)?>/gi, "<h2$1>")
-    .replace(/<\/h1>/gi, "</h2>");
+    .replace(/<\/h1>/gi, "</h2>")
+    // headings that only link to the homepage: keep the text, drop the link
+    .replace(/<h([2-6])(?:\s[^>]*)?>[\s\S]*?<\/h\1>/gi, (heading) =>
+      heading.replace(/<a\s[^>]*href=["']https?:\/\/(?:www\.)?buzingbee\.com\/?["'][^>]*>([\s\S]*?)<\/a>/gi, "$1"),
+    );
 
 const stripTags = (html = "") =>
   html

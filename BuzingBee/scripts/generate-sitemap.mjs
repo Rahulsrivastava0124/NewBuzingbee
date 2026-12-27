@@ -44,6 +44,7 @@ const STATIC_ROUTES = [
   { path: "/services/social-media-marketing", changefreq: "monthly", priority: "0.9" },
   { path: "/services/website-development", changefreq: "monthly", priority: "0.9" },
   { path: "/services/digital-marketing-agency-dhanbad", changefreq: "monthly", priority: "0.9" },
+  { path: "/services/website-development-company-dhanbad", changefreq: "monthly", priority: "0.9" },
   { path: "/pricing", changefreq: "monthly", priority: "0.8" },
   { path: "/startup", changefreq: "monthly", priority: "0.8" },
   { path: "/portfolio", changefreq: "monthly", priority: "0.8" },

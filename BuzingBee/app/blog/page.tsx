@@ -1,22 +1,12 @@
 import type { Metadata } from "next";
-import BlogCard from "@/components/BlogCard";
-import { fetchBlogCards } from "@/lib/blog";
+import BlogList from "@/components/BlogList";
+import { fetchBlogCards, type BlogCardItem } from "@/lib/blog";
 import { SITE_CONFIG } from "@/lib/constants";
 import { jsonLd } from "@/lib/seo";
 
 // Built ahead and refreshed every 5 minutes, so visits don't wait on the API (it sends every
 // post in full). A new post shows up here within about 5 minutes.
 export const revalidate = 300;
-
-type BlogListItem = {
-  id: string | number;
-  title: string;
-  excerpt: string;
-  category: string;
-  date: string;
-  image: string;
-  slug: string;
-};
 
 export const metadata: Metadata = {
   title: "Blog — Digital Marketing & AI Insights",
@@ -54,7 +44,7 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogPage() {
-  let posts: BlogListItem[] = [];
+  let posts: BlogCardItem[] = [];
 
   try {
     posts = await fetchBlogCards();
@@ -91,7 +81,7 @@ export default async function BlogPage() {
       />
 
       {/* Hero */}
-      <section className="pt-32 pb-8 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden">
+      <section className="pt-32 md:pt-40 pb-8 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden">
         <div className="absolute top-10 left-10 w-72 h-72 bg-accent/10 rounded-full blur-[120px]" />
         <div className="container-max relative z-10">
           <span className="inline-block bg-accent/10 text-accent text-sm font-semibold px-4 py-1.5 rounded-full mb-4 border border-accent/20">
@@ -110,20 +100,7 @@ export default async function BlogPage() {
       {/* Blog Grid */}
       <section className="section-padding pt-4">
         {posts.length > 0 ? (
-          <div className="container-max grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-            {posts.map((post, i) => (
-              <BlogCard
-                key={post.id}
-                title={post.title}
-                excerpt={post.excerpt}
-                category={post.category}
-                date={post.date}
-                image={post.image}
-                slug={post.slug}
-                index={i}
-              />
-            ))}
-          </div>
+          <BlogList posts={posts} />
         ) : (
           <div className="container-max text-center text-textMuted">
             No blog posts available right now.

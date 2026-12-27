@@ -37,9 +37,9 @@ export default function Industries() {
                   width={1448}
                   height={1086}
                   sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw"
-                  className="img-fade-b aspect-[4/3] w-full object-cover"
+                  className="img-fade-b hidden aspect-[4/3] w-full object-cover sm:block"
                 />
-                <span className="flex items-start gap-5 p-6">
+                <span className="flex items-start gap-4 p-4 sm:gap-5 sm:p-6">
                   <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#fdb905]/20 text-ink transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
                     <Icon className="h-6 w-6" />
                   </span>

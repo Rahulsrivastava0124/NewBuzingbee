@@ -3,9 +3,7 @@ import {
   AboutCTA,
   AboutHero,
   MissionVision,
-  OurStory,
   Timeline,
-  WhyUs,
 } from "@/components/about";
 import HomeAbout from "@/components/home/HomeAbout";
 
@@ -43,9 +41,7 @@ export default function AboutPage() {
     <>
       <AboutHero />
       <HomeAbout />
-      <OurStory />
       <MissionVision />
-      <WhyUs />
       <Timeline />
       <AboutCTA />
     </>
