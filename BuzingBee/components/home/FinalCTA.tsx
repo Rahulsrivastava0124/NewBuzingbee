@@ -1,5 +1,6 @@
 "use client";
 
+import GradientTitle from "@/components/GradientTitle";
 import { useEffect, useRef } from "react";
 import Image from "next/image";
 import gsap from "gsap";
@@ -72,7 +73,7 @@ export default function FinalCTA() {
               variants={item}
               className="mx-auto mt-4 max-w-[22ch] text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-[#12141c] sm:text-[28px] lg:text-[30px]"
             >
-              Ready to Get More Customers Online?
+              <GradientTitle on="honey">Ready to Get More Customers Online?</GradientTitle>
             </motion.h2>
             <motion.p custom={1} variants={item} className="mx-auto mt-5 max-w-[52ch] text-[18px] leading-relaxed text-[#12141c]/80">
               Tell us about your business and what you want to achieve. We&apos;ll look at where you stand today and

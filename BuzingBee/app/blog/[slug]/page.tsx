@@ -1,3 +1,4 @@
+import GradientTitle from "@/components/GradientTitle";
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -175,7 +176,7 @@ export default async function BlogDetailPage({
               {category}
             </span>
             <h1 className="heading-page">
-              {title}
+              <GradientTitle>{title}</GradientTitle>
             </h1>
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-textMuted text-sm">
               <span>BuzingBee Team</span>
@@ -304,7 +305,7 @@ export default async function BlogDetailPage({
                   Recommended Blogs
                 </p>
                 <h2 className="heading-sub mt-2">
-                  More articles you may like
+                  <GradientTitle>More articles you may like</GradientTitle>
                 </h2>
               </div>
 

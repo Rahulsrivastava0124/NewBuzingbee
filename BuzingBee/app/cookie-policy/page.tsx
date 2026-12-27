@@ -27,11 +27,11 @@ const items = [
     duration: "Short-lived, during the check",
   },
   {
-    name: "Chat session ID",
-    type: "Functional (in memory, not saved)",
-    provider: SITE_CONFIG.name,
-    purpose: "Keeps your chat assistant conversation together while the page is open.",
-    duration: "Until you close or reload the page",
+    name: "_ga, _ga_2TSCVP96Q6",
+    type: "Analytics (first-party)",
+    provider: "Google Analytics",
+    purpose: "Tell visitors and visits apart, so we can count them and see which pages and sources bring people to the Website.",
+    duration: "Up to 2 years",
   },
   {
     name: "_clck, _clsk",
@@ -69,8 +69,8 @@ const sections: LegalSection[] = [
         <p>
           We keep cookies to a minimum and do <strong>not</strong> sell your
           browsing data. Our own page-view counter works without setting any
-          cookie. We also use Microsoft Clarity, which sets the analytics
-          cookies listed below.
+          cookie. We also use Google Analytics and Microsoft Clarity, which set
+          the analytics cookies listed below.
         </p>
         <div className="mt-4 overflow-x-auto rounded-card border border-border">
           <table className="w-full min-w-[560px] text-left text-sm">
@@ -119,8 +119,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           You can block or delete cookies in your browser settings. Blocking
-          essential cookies may stop our contact form or chat assistant from
-          working. Browser help pages:
+          essential cookies may stop our contact form from working. Browser help pages:
         </p>
         <ul>
           <li><a href="https://support.google.com/chrome/answer/95647" target="_blank" rel="noopener noreferrer">Google Chrome</a></li>
@@ -147,7 +146,7 @@ export default function CookiePolicyPage() {
   return (
     <LegalPage
       title="Cookie Policy"
-      lastUpdated="27 December 2026"
+      lastUpdated="28 December 2026"
       currentHref={PATH}
       intro={
         <p>

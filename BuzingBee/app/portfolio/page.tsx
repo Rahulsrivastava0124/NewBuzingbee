@@ -14,7 +14,7 @@ export default function PortfolioPage() {
         <div className="absolute bottom-0 left-20 w-72 h-72 bg-accent/10 rounded-full blur-[120px]" />
         <div className="container-max relative z-10">
           <h1 className="heading-page">
-            Website &amp; Marketing <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Portfolio</span>
+            Website &amp; Marketing <span className="text-gradient">Portfolio</span>
           </h1>
           <p className="mt-4 text-textBody max-w-2xl mx-auto text-base md:text-lg leading-relaxed">
             Websites, ad campaigns, SEO and social media work for businesses in different industries.

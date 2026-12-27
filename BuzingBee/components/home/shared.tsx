@@ -1,5 +1,6 @@
 "use client";
 
+import GradientTitle from "@/components/GradientTitle";
 import type { ReactNode } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 
@@ -72,7 +73,7 @@ export function SectionIntro({
   id,
 }: {
   eyebrow: string;
-  title: ReactNode;
+  title: string;
   lead?: ReactNode;
   align?: "split" | "left";
   id?: string;
@@ -83,7 +84,7 @@ export function SectionIntro({
       <div>
         <Eyebrow align="left">{eyebrow}</Eyebrow>
         <h2 id={id} className={`${H2} mt-6 ${split ? "max-w-[24ch] lg:max-w-none" : "max-w-[20ch]"}`}>
-          {title}
+          <GradientTitle>{title}</GradientTitle>
         </h2>
       </div>
       {lead && <p className={`mt-4 ${LEAD} ${split ? "max-w-[56ch] lg:mt-0 lg:w-[46%] lg:shrink-0" : "max-w-[52ch]"}`}>{lead}</p>}

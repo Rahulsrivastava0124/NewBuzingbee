@@ -13,8 +13,8 @@ import {
   FaCode,
   FaWhatsapp,
 } from "react-icons/fa6";
-import type { ComponentType, CSSProperties } from "react";
 import { SiGoogleads, SiMeta, SiShopify } from "react-icons/si";
+import IconTile, { type ServiceIcon } from "@/components/IconTile";
 import { SERVICES } from "@/lib/services";
 import { openAuditPopup } from "@/lib/audit-popup";
 
@@ -28,8 +28,7 @@ const PAGES: Record<string, string> = {
 };
 
 // one coloured, filled icon per service, matched by title
-type IconComp = ComponentType<{ className?: string; style?: CSSProperties; "aria-hidden"?: boolean | "true" }>;
-const ICONS: Record<string, { icon: IconComp; color: string }> = {
+const ICONS: Record<string, ServiceIcon> = {
   "Performance Marketing": { icon: FaBullhorn, color: "#6d3df2" },
   "Creative Strategy & Production": { icon: FaClapperboard, color: "#e0349a" },
   "Website Development": { icon: FaCode, color: "#14b8a6" },
@@ -56,21 +55,12 @@ export default function ServicesMegaMenu({ onNavigate }: Props) {
         <ul className="grid w-full grid-cols-2 gap-x-2 gap-y-2">
           {SERVICES.map((svc) => {
             const meta = ICONS[svc.title] ?? { icon: FaBullhorn, color: "#fdb905" };
-            const Icon = meta.icon;
             const page = PAGES[svc.title];
             const itemClass =
               "group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-ink/[0.04] focus-visible:bg-ink/[0.04] focus-visible:outline-none";
             const content = (
               <>
-                  <span
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-105"
-                    style={{
-                      borderColor: `${meta.color}26`,
-                      background: `linear-gradient(145deg, ${meta.color}0d, ${meta.color}24)`,
-                    }}
-                  >
-                    <Icon className="h-5 w-5" style={{ color: meta.color }} aria-hidden="true" />
-                  </span>
+                  <IconTile {...meta} />
                   <span className="min-w-0">
                     <span className="block text-[15px] font-semibold text-ink">{svc.title}</span>
                     <span className="block truncate text-[13px] text-slate">{svc.tags.join(" · ")}</span>

@@ -1,3 +1,4 @@
+import GradientTitle from "@/components/GradientTitle";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Check } from "lucide-react";
@@ -37,7 +38,7 @@ export default function StartupPlanPage() {
                 {/* two lines from tablet up; phones wrap on their own so the text stays large */}
                 <span className="sm:block sm:whitespace-nowrap">Startup Plans for New Brands</span>{" "}
                 <span className="sm:block">
-                  on a <span className="whitespace-nowrap rounded-lg bg-[#fdb905] px-2 text-[#12141c]">Small Budget</span>
+                  on a <span className="text-gradient whitespace-nowrap">Small Budget</span>
                 </span>
               </h1>
               <ul className="mt-7 max-w-[56ch] space-y-4">
@@ -97,7 +98,7 @@ export default function StartupPlanPage() {
                 id="checks-heading"
                 className="max-w-[18ch] text-[26px] font-semibold leading-[1.2] tracking-[-0.02em] text-white sm:text-[32px] lg:text-[36px]"
               >
-                How People Decide to Trust a New Brand
+                <GradientTitle on="dark">How People Decide to Trust a New Brand</GradientTitle>
               </h2>
               <p className="mt-4 max-w-[46ch] text-[17px] leading-relaxed text-white/70">
                 Nobody knows your name yet, so customers check a few things first. Our plans cover these checks one by one.

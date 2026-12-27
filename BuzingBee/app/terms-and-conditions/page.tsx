@@ -105,7 +105,7 @@ const sections: LegalSection[] = [
         <li>Monthly retainers (such as marketing or SEO plans) are billed in advance for each month and renew until cancelled.</li>
         <li>Invoices are payable within 7 days of issue unless stated otherwise. All amounts are in Indian Rupees (INR) and exclude applicable taxes such as GST, which are added where required.</li>
         <li>We may pause work, or withhold handover of source files and credentials, while payments are overdue.</li>
-        <li>Third-party costs, such as domains, hosting, paid plugins, stock media, and advertising spend on Google, Meta, or other platforms, are separate from our fees and are paid by you unless the Project Agreement includes them.</li>
+        <li>Third-party costs, such as domains, hosting, paid plugins, stock media, and advertising spend on Google, Meta, or other platforms, are separate from our fees and are paid by you unless your plan or the Project Agreement includes them.</li>
       </ul>
     ),
   },
@@ -167,14 +167,13 @@ const sections: LegalSection[] = [
   },
   {
     id: "ai",
-    title: "AI tools and our chat assistant",
+    title: "AI tools",
     body: (
       <p>
-        Some of our services and the chat assistant on this Website use
-        artificial intelligence. AI output can be incomplete or wrong, so please
-        do not rely on chat replies as professional, legal, or financial advice.
-        Anything the assistant says about prices, timelines, or scope is not
-        binding until confirmed in a Project Agreement.
+        Some of our services use artificial intelligence. AI output can be
+        incomplete or wrong, so please do not rely on it as professional, legal,
+        or financial advice. Prices, timelines, and scope are binding only once
+        confirmed in a Project Agreement.
       </p>
     ),
   },
@@ -222,7 +221,7 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>Do not try to gain unauthorised access to the Website, its servers, or our admin systems, or interfere with how they work.</li>
-        <li>Do not submit false information, spam, or automated requests through our forms, OTP verification, or chat assistant.</li>
+        <li>Do not submit false information, spam, or automated requests through our forms or OTP verification.</li>
         <li>Links to third-party sites are for convenience only; we are not responsible for their content or practices.</li>
       </ul>
     ),
@@ -257,7 +256,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms & Conditions"
-      lastUpdated="5 December 2026"
+      lastUpdated="28 December 2026"
       currentHref={PATH}
       intro={
         <p>

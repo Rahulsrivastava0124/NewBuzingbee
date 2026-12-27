@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import HomeFAQ from "@/components/home/HomeFAQ";
+import { PRICING_FAQS } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Pricing Plans: Website & Marketing Packages",
   description:
-    "Choose from our flexible pricing plans: Basic, Standard, and Premium. Get a professional website with domain, hosting, SEO, and more starting at ₹9,999.",
+    "Choose from our flexible pricing plans: Basic, Standard, and Premium. Get a professional website with domain, hosting, SEO, and more starting at ₹9,999 a month.",
   keywords: [
     "pricing plans",
     "digital marketing pricing",
@@ -17,7 +19,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Pricing Plans: Website & Marketing Packages",
     description:
-      "Compare BuzingBee subscription and project-based pricing plans for marketing, development, and AI services.",
+      "Compare BuzingBee website plans and service plans for marketing, ads, app development and AI.",
     url: "/pricing",
     type: "website",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
@@ -26,7 +28,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Pricing Plans: Website & Marketing Packages",
     description:
-      "Compare BuzingBee subscription and project-based pricing plans for marketing, development, and AI services.",
+      "Compare BuzingBee website plans and service plans for marketing, ads, app development and AI.",
   },
 };
 
@@ -35,5 +37,10 @@ export default function PricingLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <HomeFAQ faqs={PRICING_FAQS} />
+    </>
+  );
 }

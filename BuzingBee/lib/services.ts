@@ -3,7 +3,7 @@ export const SERVICES = [
   {
     title: "Performance Marketing",
     tags: ["Paid media", "Meta & Google"],
-    desc: "Full-funnel media buying engineered around data, psychology and buying intent, judged on profit, not clicks.",
+    desc: "Google and Meta ads planned around your margins and judged on the sales they bring.",
   },
   {
     title: "Website Development",
@@ -13,7 +13,7 @@ export const SERVICES = [
   {
     title: "Creative Strategy & Production",
     tags: ["Hooks", "Scripts", "UGC"],
-    desc: "Research-led angles and scroll-stopping creatives that speak your audience's language, and sell.",
+    desc: "Ad ideas, scripts and videos based on what your customers care about.",
   },
   {
     title: "Email, Retention & Loyalty",
@@ -23,17 +23,17 @@ export const SERVICES = [
   {
     title: "Conversion-led Storefronts",
     tags: ["Shopify", "Headless", "WordPress"],
-    desc: "Commerce experiences where brand, speed and conversion are engineered in from the first wireframe.",
+    desc: "Shopify and WordPress stores that load fast and make buying easy.",
   },
   {
     title: "Data & Attribution",
     tags: ["Server-side", "Dashboards"],
-    desc: "One source of truth for every rupee, so scaling decisions are backed by real purchases.",
+    desc: "Tracking that shows which ads bring real orders, so you know where to spend.",
   },
   {
     title: "Systems & Automation",
     tags: ["Integrations", "Platforms", "AI"],
-    desc: "Custom platforms and automations that let you scale revenue without scaling headcount.",
+    desc: "Custom tools and automations that take repeat work off your team.",
   },
   {
     title: "WhatsApp Automation",

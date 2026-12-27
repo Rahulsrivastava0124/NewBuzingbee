@@ -11,7 +11,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Blog — Digital Marketing & AI Insights",
   description:
-    "Read the latest insights, tips, and strategies on digital marketing, web development, AI, and business growth from the BuzingBee team.",
+    "Simple guides on digital marketing, SEO, Google and Meta ads, websites and AI for business owners in India, from the BuzingBee team.",
   keywords: [
     "digital marketing blog",
     "AI insights blog",
@@ -88,17 +88,18 @@ export default async function BlogPage() {
             Insights & Articles
           </span>
           <h1 className="heading-page">
-            Digital Marketing &amp; AI <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Blog</span>
+            Digital Marketing &amp; AI <span className="text-gradient">Blog</span>
           </h1>
           <p className="mt-4 text-textBody max-w-2xl mx-auto text-base md:text-lg leading-relaxed">
-            Stay ahead of the curve with expert insights on digital marketing,
-            AI, technology, and business growth.
+            Simple guides on digital marketing, SEO, ads, websites and AI, written
+            for business owners.
           </p>
         </div>
       </section>
 
       {/* Blog Grid */}
       <section className="section-padding pt-4">
+        <h2 className="sr-only">All articles</h2>
         {posts.length > 0 ? (
           <BlogList posts={posts} />
         ) : (

@@ -28,10 +28,29 @@ export type ServicePage = {
   /** live website screenshots and website plans (home page sections) */
   showWebsites?: boolean;
   process: { title: string; desc: string }[];
+  /** heading (default "How we work"), intro, small print and step label (default "Step") of the process section */
+  processIntro?: { title: string; lead: string; note: string; label: string };
   faqs: { q: string; a: string }[];
   /** where the service is offered, for the Service schema; defaults to India.
       A City page also gets call and WhatsApp buttons, Google reviews and the office map. */
   areaServed?: { type: "City" | "Country"; name: string };
+};
+
+// The 4-day promise, on both website pages. Its limits (up to 8 pages, counted from when the content is in)
+// are part of it: keep them wherever it is repeated.
+const WEBSITE_IN_4_DAYS: Pick<ServicePage, "process" | "processIntro"> = {
+  processIntro: {
+    title: "Your Website, Live in 4 Days",
+    lead: "AI handles the slow, repetitive work, so we move fast. Our developers plan, design and check everything.",
+    note: "For business websites of up to 8 pages. The 4 days start once we have your text, photos and logo. Online stores, web apps and larger sites take longer; we share a timeline after the first call.",
+    label: "Day",
+  },
+  process: [
+    { title: "Plan", desc: "On a call or at our Dhanbad office, we agree the pages you need. AI speeds up our research on your competitors." },
+    { title: "Design", desc: "You see the homepage design first and tell us what to change." },
+    { title: "Build", desc: "AI helps us code faster. Our developers review the work and add your content." },
+    { title: "Test & launch", desc: "We check it on phones and desktop, then take it live on your domain." },
+  ],
 };
 
 export const SERVICE_PAGES: ServicePage[] = [
@@ -42,7 +61,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     from: "₹14,999 a month",
     metaTitle: "Shopify Store Development Agency",
     metaDescription:
-      "BuzingBee builds, customises and optimises Shopify stores that convert: theme design, custom sections, apps, migrations, speed and conversion optimisation.",
+      "Shopify development agency in India for new stores, theme design, custom sections, apps, migration and speed. We build Shopify stores that are easy to buy from.",
     keywords: [
       "shopify store development",
       "shopify development agency",
@@ -55,7 +74,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     eyebrow: "Shopify Stores",
     heading: "Shopify stores built to sell",
     intro:
-      "We design, build and optimise Shopify stores where brand, speed and conversion are planned from the first wireframe, so more of your visitors become customers.",
+      "We are a Shopify development agency in India. We design and build stores that load fast, look like your brand and make it easy to buy, so more of your visitors place an order.",
     offerings: [
       {
         title: "New Shopify store setup",
@@ -63,7 +82,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       },
       {
         title: "Theme customisation",
-        desc: "Custom sections, landing pages and product templates that match your brand instead of a stock theme.",
+        desc: "Custom sections, landing pages and product pages, so your store does not look like everyone else's.",
       },
       {
         title: "Migration to Shopify",
@@ -71,22 +90,22 @@ export const SERVICE_PAGES: ServicePage[] = [
       },
       {
         title: "Apps & integrations",
-        desc: "Reviews, subscriptions, WhatsApp, shipping, accounting and marketing tools connected and configured.",
+        desc: "We connect reviews, subscriptions, WhatsApp, shipping, accounting and marketing tools and set them up for you.",
       },
       {
         title: "Speed & Core Web Vitals",
-        desc: "Leaner themes, optimised images and fewer scripts for faster pages and better search rankings.",
+        desc: "Lighter themes, smaller images and fewer scripts, so pages open faster for buyers and for Google.",
       },
       {
         title: "Conversion rate optimisation",
-        desc: "Product pages, cart and checkout improvements, tested to lift orders and average order value.",
+        desc: "We improve and test your product pages, cart and checkout to get more orders and bigger ones.",
       },
     ],
     process: [
       { title: "Discover", desc: "We study your products, customers and competitors and agree the goals for the store." },
       { title: "Design", desc: "Wireframes and designs for the home, collection, product and cart pages." },
-      { title: "Build", desc: "Theme development, apps, content and tracking set up and tested on every device." },
-      { title: "Launch & grow", desc: "Go live, then keep improving speed and conversion with real store data." },
+      { title: "Build", desc: "We build the theme, add apps, content and tracking, and test it all on phones and desktop." },
+      { title: "Launch & grow", desc: "Your store goes live, and we keep improving it from what real buyers do." },
     ],
     faqs: [
       {
@@ -123,9 +142,9 @@ export const SERVICE_PAGES: ServicePage[] = [
     eyebrow: "Performance Marketing",
     heading: "Ads that bring leads and sales, not just clicks",
     intro:
-      "Full-funnel campaigns on Google and Meta, planned around your margins and buying intent, with clear tracking so every rupee of spend can be traced to results.",
+      "We are a performance marketing agency for Google Ads and Meta Ads. We plan campaigns around your margins and what people are ready to buy, and track them so you know what your money brought back.",
     offeringsLead:
-      "We help businesses get found on Google and run ads that bring enquiries. Every campaign is tracked, so you can see what each rupee brings back.",
+      "From the first ad to the monthly report, one team runs it all. You always know what you spent and how many enquiries came in.",
     offerings: [
       {
         title: "Google Ads",
@@ -137,7 +156,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       },
       {
         title: "Creative strategy",
-        desc: "Hooks, scripts, statics and UGC-style videos tested to find the messages that sell.",
+        desc: "Scripts, images and customer-style videos, tested to find the message that sells.",
       },
       {
         title: "Landing pages",
@@ -145,7 +164,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       },
       {
         title: "Tracking & attribution",
-        desc: "Pixels, conversion APIs and server-side tracking so reports match real leads and purchases.",
+        desc: "Pixels, conversion APIs and server-side tracking, so your reports match the leads and orders you really got.",
       },
       {
         title: "Reporting",
@@ -154,9 +173,9 @@ export const SERVICE_PAGES: ServicePage[] = [
     ],
     process: [
       { title: "Audit", desc: "We review your current ads, tracking, offers and landing pages." },
-      { title: "Plan", desc: "Channels, budgets, audiences and creatives mapped to your targets." },
-      { title: "Launch", desc: "Campaigns go live with tracking checked end to end." },
-      { title: "Optimise & scale", desc: "Weekly testing of creatives, audiences and bids; budget moves to what works." },
+      { title: "Plan", desc: "We decide where to advertise, how much to spend, who to reach and what to show them." },
+      { title: "Launch", desc: "Your ads go live once we have checked that every call, form and order is tracked." },
+      { title: "Optimise & scale", desc: "We test ads, audiences and bids every week and move the budget to what works." },
     ],
     faqs: [
       {
@@ -178,9 +197,9 @@ export const SERVICE_PAGES: ServicePage[] = [
     imageAlt: "AI agent replying to customers and moving leads into a CRM automatically at night",
     name: "AI Automation",
     from: "₹24,999",
-    metaTitle: "AI Automation Services: AI Agents, Chatbots & WhatsApp",
+    metaTitle: "AI Automation Services: AI Agents & Chatbots",
     metaDescription:
-      "BuzingBee builds AI agents, chatbots, WhatsApp automation and workflow automation that handle support, sales and operations 24/7, so you scale without extra headcount.",
+      "BuzingBee builds AI agents, chatbots, WhatsApp automation and workflow automation that handle support, sales and operations 24/7.",
     keywords: [
       "ai automation services",
       "ai agents for business",
@@ -194,14 +213,14 @@ export const SERVICE_PAGES: ServicePage[] = [
     eyebrow: "Automation Products & Services",
     heading: "AI agents and automation that work 24/7",
     intro:
-      "We build AI agents, chatbots and automated workflows that answer customers, qualify leads and connect your tools, so your team spends time on work that needs people.",
+      "Our AI automation services take care of repeat work. AI agents and chatbots answer customers and sort your leads, and your tools share data on their own, so your team can focus on work that needs people.",
     offeringsTitle: "AI Automation for Everyday Business Work",
     offeringsLead:
-      "We set up AI automation for businesses across India: chatbots that reply to enquiries, WhatsApp follow-ups, and workflows that move data between your tools, so your team spends less time on repetitive tasks.",
+      "Think of the questions you answer ten times a day, or the leads someone types into a sheet by hand. We set up AI automation for businesses across India to do that for you.",
     offerings: [
       {
         title: "AI agents",
-        desc: "Agents that handle support questions, book appointments and follow up on leads, trained on your business.",
+        desc: "Trained on your business, they answer support questions, book appointments and follow up on leads.",
       },
       {
         title: "WhatsApp automation",
@@ -217,7 +236,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       },
       {
         title: "CRM & lead automation",
-        desc: "Leads routed, scored and followed up automatically, with alerts for your sales team.",
+        desc: "Each lead goes to the right person and gets a follow-up, and your sales team gets an alert.",
       },
       {
         title: "Custom AI tools",
@@ -226,9 +245,9 @@ export const SERVICE_PAGES: ServicePage[] = [
     ],
     process: [
       { title: "Map", desc: "We find the repetitive tasks that cost your team the most time." },
-      { title: "Design", desc: "Conversation flows, integrations and hand-off rules agreed with you." },
-      { title: "Build", desc: "Agents and automations built, connected and tested with real scenarios." },
-      { title: "Run & improve", desc: "We monitor results and keep improving answers and workflows." },
+      { title: "Design", desc: "We agree with you what the bot says, which tools it connects to and when a person takes over." },
+      { title: "Build", desc: "We build it, connect it to your tools and test it with real customer questions." },
+      { title: "Run & improve", desc: "We read the chats, fix weak answers and improve the setup." },
     ],
     faqs: [
       {
@@ -251,7 +270,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     imageAlt: "WhatsApp chatbot replying to a customer and saving the enquiry in a CRM",
     name: "WhatsApp Automation",
     from: "₹24,999",
-    metaTitle: "WhatsApp Automation Services in India: Chatbot & API",
+    metaTitle: "WhatsApp Automation & API Services in India",
     metaDescription:
       "WhatsApp automation for Indian businesses: chatbots, instant replies, lead follow-ups, order updates and broadcasts on the WhatsApp Business API.",
     keywords: [
@@ -295,8 +314,8 @@ export const SERVICE_PAGES: ServicePage[] = [
     ],
     process: [
       { title: "Plan", desc: "We list the questions customers ask most and the messages your team sends every day." },
-      { title: "Set up", desc: "Business API number, templates and opt-ins prepared and sent for approval." },
-      { title: "Build & test", desc: "Chat flows and integrations built, then tested with real customer questions." },
+      { title: "Set up", desc: "We prepare your Business API number, message templates and opt-ins and send them for approval." },
+      { title: "Build & test", desc: "We build the chat flows, connect your tools and test with real customer questions." },
       { title: "Improve", desc: "We read where chats get stuck and fix the replies, timing and hand-off." },
     ],
     faqs: [
@@ -338,23 +357,23 @@ export const SERVICE_PAGES: ServicePage[] = [
     eyebrow: "Search Engine Optimisation",
     heading: "SEO services that bring enquiries from Google",
     intro:
-      "We fix what stops Google from ranking your site, target the searches your customers really make, and build pages that answer them, then report on the traffic and enquiries it brings in.",
+      "Our SEO services start with what is stopping Google from ranking your site. We fix that, then build pages for the searches your customers make. Every month you see the traffic and enquiries it brought.",
     offerings: [
       {
         title: "SEO audit",
-        desc: "A full check of indexing, speed, structure, content and links, with a prioritised list of fixes.",
+        desc: "A full check of your site's indexing, speed, structure, content and links, with a list of what to fix first.",
       },
       {
         title: "Technical SEO",
-        desc: "Crawlability, sitemaps, redirects, Core Web Vitals, structured data and mobile issues fixed.",
+        desc: "We fix crawling, sitemaps, redirects, Core Web Vitals, structured data and mobile problems.",
       },
       {
         title: "Keyword research",
-        desc: "The searches your buyers use, grouped by intent, so every page targets something worth ranking for.",
+        desc: "We find what your buyers type into Google and give each page a search worth ranking for.",
       },
       {
         title: "On-page optimisation",
-        desc: "Titles, descriptions, headings, internal links and copy improved page by page.",
+        desc: "We go page by page and improve titles, descriptions, headings, links and text.",
       },
       {
         title: "Content strategy",
@@ -367,8 +386,8 @@ export const SERVICE_PAGES: ServicePage[] = [
     ],
     process: [
       { title: "Audit", desc: "We review your site, rankings, competitors and Search Console data." },
-      { title: "Plan", desc: "Keywords, pages and fixes ranked by how much they can move results." },
-      { title: "Fix & publish", desc: "Technical fixes, page improvements and new content go live." },
+      { title: "Plan", desc: "We list the keywords, pages and fixes, and start with the ones that can help most." },
+      { title: "Fix & publish", desc: "We make the fixes, improve your pages and publish new content." },
       { title: "Measure", desc: "Monthly reports on rankings, traffic and enquiries, with the next steps." },
     ],
     faqs: [
@@ -406,7 +425,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     eyebrow: "Generative Engine Optimization",
     heading: "Get your business recommended by AI search",
     intro:
-      "More buyers now ask ChatGPT, Gemini, Perplexity or Google's AI Overviews before they search. We make your business easy for these tools to find, understand and cite.",
+      "More buyers now ask ChatGPT, Gemini, Perplexity or Google's AI Overviews before they choose. Our AI SEO and GEO services make your business easy for these tools to find, understand and mention.",
     offerings: [
       {
         title: "AI visibility audit",
@@ -418,7 +437,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       },
       {
         title: "Structured data",
-        desc: "Schema for your organisation, services, FAQs and articles, so machines read your facts correctly.",
+        desc: "Code on your pages (schema) that tells search engines and AI tools who you are, what you do and where.",
       },
       {
         title: "Entity consistency",
@@ -435,8 +454,8 @@ export const SERVICE_PAGES: ServicePage[] = [
     ],
     process: [
       { title: "Test", desc: "We ask the AI tools your buyers use about your market and record the answers." },
-      { title: "Fix the basics", desc: "Crawler access, structured data and consistent business facts." },
-      { title: "Build answers", desc: "Content that answers the questions you want to be cited for." },
+      { title: "Fix the basics", desc: "We let AI crawlers in, add structured data and make your business details match everywhere." },
+      { title: "Build answers", desc: "We write pages that answer the questions your buyers ask AI." },
       { title: "Re-test", desc: "We repeat the same questions each month and report what changed." },
     ],
     faqs: [
@@ -459,7 +478,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     imageAlt: "Content creator filming a reel while a teammate plans the content calendar",
     name: "Social Media Marketing",
     from: "₹14,999 a month",
-    metaTitle: "Social Media Marketing Agency: Instagram, Facebook & More",
+    metaTitle: "Social Media Marketing Agency in India",
     metaDescription:
       "Social media marketing by BuzingBee: strategy, content calendars, Reels, posts, community management and paid social that grow followers into customers.",
     keywords: [
@@ -474,7 +493,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     eyebrow: "Social Media Marketing",
     heading: "Social media that turns followers into customers",
     intro:
-      "We plan, create and run your Instagram, Facebook, LinkedIn and YouTube presence, with content built around what your customers care about and a clear path from post to enquiry.",
+      "As your social media marketing agency, we plan, make and post content for Instagram, Facebook, LinkedIn and YouTube. We build it around what your customers care about, and make it easy for them to message you.",
     offerings: [
       {
         title: "Social media strategy",
@@ -486,7 +505,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       },
       {
         title: "Reels & short video",
-        desc: "Scripts, shoots and edits for Reels and Shorts that hook viewers in the first seconds.",
+        desc: "We script, shoot and edit Reels and Shorts that catch people in the first few seconds.",
       },
       {
         title: "Community management",
@@ -503,8 +522,8 @@ export const SERVICE_PAGES: ServicePage[] = [
     ],
     process: [
       { title: "Understand", desc: "We learn your audience, competitors and what makes your business different." },
-      { title: "Plan", desc: "Content pillars, formats and a monthly calendar." },
-      { title: "Create & post", desc: "Design, video and copy produced, approved and published on schedule." },
+      { title: "Plan", desc: "We pick the topics and formats and make a monthly calendar for you to approve." },
+      { title: "Create & post", desc: "We design, shoot and write the posts, and publish them on time once you approve." },
       { title: "Review", desc: "Monthly reports on reach, engagement and enquiries, and what to change." },
     ],
     faqs: [
@@ -527,7 +546,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     imageAlt: "Designer and developer building a fast business website for desktop and mobile",
     name: "Website Development",
     from: "₹9,999 a month",
-    metaTitle: "Website Development Company: Fast, SEO-Ready Websites",
+    metaTitle: "Website Development Company: SEO-Ready Sites",
     metaDescription:
       "Website design and development by BuzingBee: fast, mobile-first business websites, landing pages and web apps, built SEO-ready with domain, hosting and support.",
     keywords: [
@@ -542,10 +561,10 @@ export const SERVICE_PAGES: ServicePage[] = [
     eyebrow: "Website Development",
     heading: "Websites built to load fast and win customers",
     intro:
-      "We design and build business websites, landing pages and web apps that load quickly on any phone, are ready for search engines from day one, and make it easy for visitors to contact you.",
+      "We design and build business websites, landing pages and web apps. They open quickly on any phone, are ready for Google from day one and make it easy to contact you. A business website of up to 8 pages is live in 4 days once we have your content.",
     offeringsTitle: "Websites That Load Fast and Bring in Enquiries",
     offeringsLead:
-      "For most customers, your website is the first place they check you out. As a website development company in India, we build sites that are quick, work well on phones, are set up for SEO and make it easy to contact you.",
+      "Most customers look at your website before they call. As a website development company in India, we build sites that answer their questions and make that call easy.",
     offerings: [
       {
         title: "Business websites",
@@ -572,16 +591,11 @@ export const SERVICE_PAGES: ServicePage[] = [
         desc: "Domain, hosting, backups, security updates and changes after launch.",
       },
     ],
-    process: [
-      { title: "Discover", desc: "We agree goals, pages, features and content with you." },
-      { title: "Design", desc: "Layouts and designs for desktop and mobile, revised with your feedback." },
-      { title: "Build", desc: "Development, content, forms and tracking, tested on real devices." },
-      { title: "Launch & support", desc: "Go live with SEO basics checked, then ongoing updates and help." },
-    ],
+    ...WEBSITE_IN_4_DAYS,
     faqs: [
       {
         q: "How long does it take to build a website?",
-        a: "A standard business website usually takes two to four weeks. Web apps and larger sites take longer; we give you a timeline after the first call.",
+        a: "A business website of up to 8 pages takes 4 days, counted from when we have your text, photos and logo. Online stores, web apps and larger sites take longer; we give you a timeline after the first call.",
       },
       {
         q: "How much does a website cost?",
@@ -589,7 +603,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       },
       {
         q: "Will my website work on mobile phones?",
-        a: "Yes. Every site we build is designed mobile-first and tested on phones and tablets before launch.",
+        a: "Yes. We design for phones first and test every site on phones and tablets before launch.",
       },
     ],
   },
@@ -705,7 +719,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     eyebrow: "Bank More, Dhanbad",
     heading: "Website development company in Dhanbad",
     intro:
-      "We design and build websites for shops, clinics, institutes and companies in Dhanbad. Sit with us at our Bank More office, tell us what your customers ask for, and we build a site that answers them and gets you calls.",
+      "We design and build websites for shops, clinics, institutes and companies in Dhanbad. Sit with us at our Bank More office, tell us what your customers ask for, and we build a site that answers them and gets you calls. Up to 8 pages, live in 4 days once we have your content.",
     offeringsTitle: "What you get with your website",
     offeringsLead:
       "You do not need to arrange a domain, a server and a designer separately. One team handles it, and you know who to call when something needs changing.",
@@ -730,12 +744,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       ],
     },
     showWebsites: true,
-    process: [
-      { title: "Meet", desc: "At our office or on a call. We list the pages you need and give you a price." },
-      { title: "Design", desc: "You see the design first and tell us what to change." },
-      { title: "Build", desc: "We build the site, add your content and test it on phones." },
-      { title: "Launch", desc: "Your site goes live on your domain, and we stay on for updates." },
-    ],
+    ...WEBSITE_IN_4_DAYS,
     faqs: [
       {
         q: "How much does a website cost in Dhanbad?",
@@ -743,7 +752,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       },
       {
         q: "How many days does it take to make a website?",
-        a: "A standard business website usually takes two to four weeks, depending on how soon the text and photos are ready. Online stores and custom work take longer.",
+        a: "A business website of up to 8 pages takes 4 days, counted from when we have your text, photos and logo. Online stores and custom work take longer.",
       },
       {
         q: "What do I need to give you to start?",

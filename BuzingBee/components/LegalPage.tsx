@@ -1,3 +1,4 @@
+import GradientTitle from "@/components/GradientTitle";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SITE_CONFIG } from "@/lib/constants";
@@ -36,7 +37,7 @@ export default function LegalPage({
       <div className="container-max">
         <header className="max-w-3xl">
           <p className="text-sm font-semibold text-accent">Legal</p>
-          <h1 className="heading-page mt-3">{title}</h1>
+          <h1 className="heading-page mt-3"><GradientTitle>{title}</GradientTitle></h1>
           <p className="mt-3 text-sm text-textMuted">
             Last updated: {lastUpdated}
           </p>
@@ -111,7 +112,7 @@ export default function LegalPage({
                 <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>,
                 call <a href={`tel:${SITE_CONFIG.phoneTel}`}>{SITE_CONFIG.phone}</a>,
                 or use our <Link href="/contact">contact page</Link>. We usually
-                reply within 2 working days.
+                reply within 24 hours on working days.
               </p>
             </section>
           </article>

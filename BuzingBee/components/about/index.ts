@@ -1,4 +1,3 @@
 export { default as AboutHero } from "./AboutHero";
-export { default as MissionVision } from "./MissionVision";
-export { default as Timeline } from "./Timeline";
+export { AboutServices, CoreTeam, CoreValues, HowWeUseAI, HowWeWork, MissionVision } from "./AboutSections";
 export { default as AboutCTA } from "./AboutCTA";

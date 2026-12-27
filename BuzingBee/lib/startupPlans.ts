@@ -170,7 +170,7 @@ export const STARTUP_TIMELINE = [
     image: "/assets/services/website-development-hero.webp",
     imageAlt: "Two team members putting a website together",
     title: "Set up",
-    text: "Website pages, Google Business Profile, ad accounts and tracking, depending on what is in your plan.",
+    text: "Your website goes live first, 4 days after we have your content. Then Google Business Profile, ad accounts and tracking, as your plan needs.",
   },
   {
     when: "Month 2",

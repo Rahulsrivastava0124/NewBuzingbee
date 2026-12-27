@@ -104,9 +104,9 @@ export default function Footer() {
           {/* Company, Legal and Services link groups */}
           {FOOTER_GROUPS.map((group) => (
             <nav key={group.title} aria-label={group.title}>
-              <h4 className="text-textHeading font-bold font-heading mb-4">
+              <h3 className="text-textHeading font-bold font-heading mb-4">
                 {group.title}
-              </h4>
+              </h3>
               <ul className="space-y-2">
                 {group.links.map((link) => (
                   <li key={link.label}>

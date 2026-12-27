@@ -1,50 +1,68 @@
-import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
-import AuditButton from "@/components/AuditButton";
-import { stats } from "@/lib/data";
+"use client";
 
+import GradientTitle from "@/components/GradientTitle";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
+import AuditButton from "@/components/AuditButton";
+import { WRAP, LEAD } from "@/components/home/shared";
+import { ABOUT_HERO } from "@/lib/about";
+
+/* About page header: the team picture on the left and the heading and story on the
+   right, with four highlights in a row below. */
 export default function AboutHero() {
   return (
-    <section className="pt-32 md:pt-40 pb-8 md:pb-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+    <section aria-labelledby="about-heading" className="relative overflow-hidden pb-8 pt-28 md:pb-12 md:pt-36">
       <div className="absolute -top-10 left-0 w-72 h-72 rounded-full bg-accent/10 blur-[120px]" />
       <div className="absolute top-24 right-0 w-80 h-80 rounded-full bg-accent/10 blur-[140px]" />
-      <div className="container-max relative z-10">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent">
-            <Sparkles className="w-4 h-4" />
-            Built for modern growth
-          </div>
-          <h1 className="heading-page mt-6">
-            We build brands, products, and growth systems that move faster.
-          </h1>
-          <p className="mt-5 max-w-2xl mx-auto text-base md:text-lg leading-relaxed text-textBody">
-            BuzingBee combines strategy, creative execution, and AI-first
-            delivery to help startups, SMEs, and scaling teams turn ideas into
-            measurable business growth.
-          </p>
-          <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
-            <AuditButton className="btn-primary gap-2">
-              <ArrowRight className="w-4 h-4" />
-            </AuditButton>
-            <Link href="/portfolio" className="btn-outline gap-2">
-              See Our Work
-            </Link>
-          </div>
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {stats.map(({ value, suffix, label }) => (
-              <div
-                key={label}
-                className="rounded-2xl border border-border bg-card px-5 py-4"
-              >
-                <div className="text-2xl font-bold font-numeric text-textHeading">
-                  {value}
-                  {suffix}
-                </div>
-                <div className="mt-1 text-sm text-textMuted">{label}</div>
-              </div>
-            ))}
+      <div className={`${WRAP} relative z-10`}>
+        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
+          <img
+            src="/assets/home/about-team.webp"
+            srcSet="/assets/home/about-team-800.webp 800w, /assets/home/about-team.webp 1448w"
+            sizes="(min-width: 1024px) 600px, 100vw"
+            alt="BuzingBee team planning ads, SEO, social media and automation together for a client's growth"
+            width={1448}
+            height={1086}
+            fetchPriority="high"
+            className="img-fade aspect-[4/3] w-full rounded-2xl object-cover"
+          />
+          <div>
+            <h1
+              id="about-heading"
+              className="text-[28px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[34px] xl:text-[38px]"
+            >
+              <GradientTitle>{ABOUT_HERO.title}</GradientTitle>
+            </h1>
+            <div className="mt-5 space-y-4">
+              {ABOUT_HERO.paragraphs.map((p) => (
+                <p key={p} className={LEAD}>
+                  {p}
+                </p>
+              ))}
+            </div>
+            <p className="mt-6 border-l-4 border-[#fdb905] pl-4 text-[19px] font-semibold text-ink">{ABOUT_HERO.closing}</p>
+            <div className="mt-7 flex flex-col gap-4 sm:flex-row">
+              <AuditButton className="btn-primary gap-2">
+                <ArrowRight className="w-4 h-4" />
+              </AuditButton>
+              <Link href="/portfolio" className="btn-outline gap-2">
+                See Our Work
+              </Link>
+            </div>
           </div>
         </div>
+
+        <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {ABOUT_HERO.highlights.map((h) => (
+            <li
+              key={h}
+              className="flex items-center gap-2.5 rounded-2xl border border-border bg-card px-4 py-4 text-[15px] font-semibold text-textHeading lg:justify-center"
+            >
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+              {h}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

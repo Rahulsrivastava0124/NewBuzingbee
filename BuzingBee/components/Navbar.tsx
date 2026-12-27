@@ -1,5 +1,6 @@
 "use client";
 
+import GradientTitle from "@/components/GradientTitle";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -40,7 +41,7 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
   const [hoveredLink, setHoveredLink] = useState<string | null>(null);
-  const servicesBtnRef = useRef<HTMLButtonElement>(null);
+  const servicesBtnRef = useRef<HTMLAnchorElement>(null);
   const servicesPanelRef = useRef<HTMLDivElement>(null);
   // hover: open on enter; close shortly after the pointer leaves both the button and
   // the menu, so moving across the small gap between them doesn't close it
@@ -193,7 +194,7 @@ export default function Navbar() {
                 Free Business Audit
               </span>
               <h2 id="audit-popup-title" className="mt-3 text-[24px] font-bold leading-tight sm:text-[28px]">
-                Get Your Free Audit
+                <GradientTitle>Get Your Free Audit</GradientTitle>
               </h2>
               <span aria-hidden="true" className="mt-2 block h-1 w-16 rounded-full bg-[#fdb905]" />
               <p className="mt-2.5 max-w-[36ch] text-[14px] leading-relaxed text-[#4a4d5a] dark:text-[#c8cbd4]">
@@ -326,14 +327,13 @@ export default function Navbar() {
                   );
                 }
 
-                // Services: opens the floating services menu below the bar
+                // Services: hover opens the floating services menu below the bar, a click opens the page
                 return (
-                  <button
+                  <Link
                     key={link.href}
+                    href={link.href}
                     ref={servicesBtnRef}
-                    type="button"
-                    // hover already opened it; a click must not toggle it shut again
-                    onClick={hoverOpenServices}
+                    onClick={() => setServicesOpen(false)}
                     onMouseEnter={() => {
                       setHoveredLink(link.href);
                       hoverOpenServices();
@@ -341,6 +341,7 @@ export default function Navbar() {
                     onMouseLeave={hoverCloseServices}
                     aria-expanded={servicesOpen}
                     aria-controls="services-menu"
+                    aria-current={active ? "page" : undefined}
                     className={linkClass}
                   >
                     {link.label}
@@ -348,7 +349,7 @@ export default function Navbar() {
                       className={`w-4 h-4 transition-transform duration-200 ${servicesOpen ? "rotate-180" : ""}`}
                     />
                     {underline}
-                  </button>
+                  </Link>
                 );
               })}
             </div>

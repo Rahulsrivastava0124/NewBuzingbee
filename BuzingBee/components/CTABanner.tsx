@@ -1,5 +1,6 @@
 "use client";
 
+import GradientTitle from "@/components/GradientTitle";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
@@ -19,7 +20,7 @@ export default function CTABanner() {
         className="container-max relative z-10 text-center"
       >
         <h2 className="heading-section mb-4">
-          Ready to Grow Your Business?
+          <GradientTitle>Ready to Grow Your Business?</GradientTitle>
         </h2>
         <p className="text-textBody text-base md:text-lg max-w-xl mx-auto mb-8 leading-relaxed">
           Tell us about your business and we&apos;ll suggest a clear plan for

@@ -1,5 +1,6 @@
 "use client";
 
+import GradientTitle from "@/components/GradientTitle";
 import { motion } from "framer-motion";
 
 interface SectionHeadingProps {
@@ -20,7 +21,7 @@ export default function SectionHeading({ title, subtitle, align = "split" }: Sec
       className={`mb-12 md:mb-16 ${split ? "lg:flex lg:items-end lg:justify-between lg:gap-16" : ""}`}
     >
       <div>
-        <h2 className="heading-section">{title}</h2>
+        <h2 className="heading-section"><GradientTitle>{title}</GradientTitle></h2>
         <div className="mt-4 h-1 w-16 rounded-full bg-accent" />
       </div>
       {subtitle && (

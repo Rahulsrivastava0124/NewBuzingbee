@@ -1,5 +1,6 @@
 "use client";
 
+import GradientTitle from "@/components/GradientTitle";
 import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { TrendingUp, ArrowUpRight, BarChart3, Sparkles, MapPin } from "lucide-react";
@@ -127,7 +128,7 @@ export default function HomeContent({
             {/* one heading: the H1 (the primary keyword, one line on desktop) and the rotating services line
                 at the same size under it, kept outside the H1 so the crawled heading is just the keyword */}
             <div className="mt-4 font-jakarta text-[30px] font-extrabold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[40px] lg:text-[36px] xl:text-[42px] 2xl:text-[46px]">
-              <h1 className="lg:whitespace-nowrap">Digital Marketing Agency in India</h1>
+              <h1 className="lg:whitespace-nowrap"><GradientTitle>Digital Marketing Agency in India</GradientTitle></h1>
               <div aria-hidden="true" className="relative mt-2">
                 {/* honey marker sized to the word (sweeps in from the left); text stays dark on yellow */}
                 <span className="relative mr-1 inline-block px-2 text-[#12141c]">

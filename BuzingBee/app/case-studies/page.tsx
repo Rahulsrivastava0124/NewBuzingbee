@@ -88,7 +88,7 @@ export default async function CaseStudiesPage() {
             Proven Results
           </span>
           <h1 className="heading-page">
-            Digital Marketing <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Case Studies</span>
+            Digital Marketing <span className="text-gradient">Case Studies</span>
           </h1>
           <p className="mt-4 text-textBody max-w-2xl mx-auto text-base md:text-lg leading-relaxed">
             What each client needed, what we did and the results, for businesses
@@ -100,6 +100,7 @@ export default async function CaseStudiesPage() {
       {/* Grid */}
       <section className="section-padding pt-4">
         <div className="container-max">
+          <h2 className="sr-only">All case studies</h2>
           {items.length === 0 ? (
             <div className="text-center py-20">
               <p className="text-textMuted text-lg">

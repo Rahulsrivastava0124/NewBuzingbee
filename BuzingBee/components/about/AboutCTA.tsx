@@ -1,3 +1,4 @@
+import GradientTitle from "@/components/GradientTitle";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Phone } from "lucide-react";
@@ -6,21 +7,21 @@ import { SITE_CONFIG } from "@/lib/constants";
 
 export default function AboutCTA() {
   return (
-    <section className="section-padding pt-0">
+    <section className="section-padding">
       <div className="container-max">
         <div className="relative overflow-hidden rounded-[32px] border border-border bg-card px-6 py-10 md:px-10 lg:px-14 lg:py-14">
           <div className="absolute inset-0 bg-gradient-to-r from-accent/10 via-accent/5 to-transparent" />
           <div className="relative z-10 grid gap-8 lg:grid-cols-[1fr_320px] items-center">
             <div>
               <div className="inline-flex items-center rounded-full border border-accent/20 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent">
-                Let&apos;s build your next growth stage
+                Your ambition. Our expertise. Shared growth.
               </div>
               <h2 className="heading-section mt-5">
-                Need a team that can think, create, ship, and scale with you?
+                <GradientTitle>Great Businesses Deserve Great Digital Strategies</GradientTitle>
               </h2>
               <p className="mt-4 max-w-2xl text-textBody text-base md:text-lg leading-relaxed">
-                Tell us what you are building and we&apos;ll help map the right
-                blend of strategy, technology, and performance execution.
+                Starting a new brand, entering a new market or growing the one you
+                have? Tell us your goal and we&apos;ll plan the next step with you.
               </p>
               <div className="mt-8 flex flex-col sm:flex-row gap-4">
                 <AuditButton className="btn-primary gap-2">

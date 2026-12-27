@@ -43,7 +43,7 @@ type Icon = ComponentType<{ className?: string; style?: React.CSSProperties }>;
    bar), starting prices and the free domain (plans in lib/data.ts). After `endsAt` the buttons go back
    to their plain label by themselves. */
 export const NEW_YEAR_OFFER = {
-  terms: "New Year offer: 20% off your first service package when you book this week. Free domain comes with our website plans.",
+  terms: "New Year offer: 20% off your first service package when you book by 10 January. Free domain comes with our website plans.",
   endsAt: "2027-01-10T23:59:59+05:30",
 };
 
@@ -118,7 +118,7 @@ export const CORE_SERVICES: CoreService[] = [
   },
   {
     title: "Websites & E-commerce",
-    summary: "Fast, mobile-friendly websites and Shopify stores that turn visitors into customers.",
+    summary: "Business websites of up to 8 pages in 4 days once we have your content, and Shopify stores that sell.",
     href: "/services/website-development",
     cta: "Build My Website",
     offer: "1 Year Free Domain",
@@ -144,17 +144,6 @@ export const CORE_SERVICES: CoreService[] = [
   },
 ];
 
-export const HOME_ABOUT = {
-  title: "A Digital Marketing Agency That Works as Part of Your Team",
-  paragraphs: [
-    "BuzingBee is a digital marketing agency in India. We work with startups, small businesses and established brands on their marketing, websites and automation.",
-    "It started with a simple belief: a growing business should not have to manage separate vendors for marketing, design, websites and automation. So one team handles all of it, planned together around what your business needs.",
-    "Clicks and impressions are not the goal. We measure our work by the enquiries, customers and sales it brings you.",
-    "Whether you are starting out, moving into new cities or growing an established brand, we plan the next steps with you and do the work.",
-  ],
-  closing: "Your goals set the plan. Your results show whether it worked.",
-};
-
 /* Why Choose BuzingBee */
 export const HOME_REASONS: { title: string; description: string; icon: Icon }[] = [
   { title: "We Learn Your Business First", icon: Briefcase, description: "Before planning anything, we study your business, your competitors and how your customers decide to buy." },
@@ -166,10 +155,10 @@ export const HOME_REASONS: { title: string; description: string; icon: Icon }[] 
 
 /* Working process */
 export const HOME_PROCESS = [
-  { step: "01", title: "Discover & Analyze", description: "We learn your goals, study your competitors and customers, and check how your website, ads and social pages are doing today." },
-  { step: "02", title: "Strategize & Plan", description: "We write a plan: which channels to use, which keywords to target, what content to make and the numbers we aim for." },
-  { step: "03", title: "Execute & Implement", description: "We run the campaigns, create the content and build the website or automation, keeping you updated as we go." },
-  { step: "04", title: "Measure & Optimize", description: "We check the results every week, keep what works, fix what does not and report back to you." },
+  { step: "01", title: "Understand Your Business", description: "We learn your goals, study your competitors and customers, and check how your website, ads and social pages are doing today." },
+  { step: "02", title: "Make a Plan", description: "We write a plan: which channels to use, which keywords to target, what content to make and the numbers we aim for." },
+  { step: "03", title: "Do the Work", description: "We run the campaigns, create the content and build the website or automation, keeping you updated as we go." },
+  { step: "04", title: "Check and Improve", description: "We check the results every week, keep what works, fix what does not and report back to you." },
 ];
 
 /* Industries: each links to the service that fits it best. */
@@ -219,11 +208,11 @@ export const INDUSTRIES: { name: string; desc: string; icon: Icon; href: string;
 /* Portfolio projects named in the approved content. `image` is a file in public/assets/work;
    the card shows a plain panel until that file exists. */
 export const HOME_PROJECTS: { name: string; desc: string; image: string; imageAlt: string }[] = [
-  { name: "Exalt World School, Patna", desc: "Google Ads, Meta Ads and SEO solutions focused on admission enquiries and digital visibility.",
+  { name: "Exalt World School, Patna", desc: "Google Ads, Meta Ads and SEO to bring in admission enquiries.",
     image: "/assets/work/exalt-world-school-cover.webp", imageAlt: "Admission campaign illustration for Exalt World School, Patna" },
-  { name: "Astropoints", desc: "Website design and digital marketing for an astrology services platform.",
+  { name: "Astropoints", desc: "Website design and digital marketing for an astrology platform.",
     image: "/assets/work/astropoints-cover.webp", imageAlt: "Astrology services website illustration for Astropoints" },
-  { name: "Sanvi Footwear", desc: "Social media marketing, targeted advertising and creative brand promotion.",
+  { name: "Sanvi Footwear", desc: "Social media marketing and ads for a footwear brand.",
     image: "/assets/work/sanvi-footwear-cover.webp", imageAlt: "Social media campaign illustration for Sanvi Footwear" },
   { name: "Peachwave Cakes & Cafe", desc: "Facebook ads and local campaigns to bring more people to the cafe.",
     image: "/assets/work/peachwave.webp", imageAlt: "Peachwave Cakes & Cafe website home page" },
@@ -234,12 +223,12 @@ export const HOME_PROJECTS: { name: string; desc: string; image: string; imageAl
 ];
 
 export const HOME_FAQS: { q: string; a: string }[] = [
-  { q: "What is BuzingBee?", a: "BuzingBee is a digital marketing and AI solutions agency in India offering SEO, performance marketing, Google Ads, Meta Ads, social media marketing, website development, branding and business automation services." },
+  { q: "What is BuzingBee?", a: "BuzingBee is a digital marketing and AI agency in India, with its office in Dhanbad. One team handles your SEO, performance marketing on Google Ads and Meta Ads, social media marketing, website development, branding and business automation." },
   { q: "How much does digital marketing cost in India?", a: "Website plans start at ₹9,999 a month, with the first year of domain, hosting and maintenance included. Google Maps and local SEO plans start at ₹12,999 a month, SEO and social media at ₹14,999, and Google and Meta ads at ₹19,999. Ad budget is separate and paid directly to Google or Meta." },
-  { q: "How long does SEO take to show results?", a: "SEO typically requires several months of consistent optimization. Results depend on website quality, keyword competition, content authority and existing search visibility." },
+  { q: "How long does SEO take to show results?", a: "Some technical fixes help within weeks, but steady gains on Google usually take three to six months. It depends on your competition and how much work your website needs." },
   { q: "Can BuzingBee help my business appear in ChatGPT and Google AI Overviews?", a: "We work on AEO and GEO: clear content, structured business information and mentions on trusted sites, which make it easier for AI tools to find and mention you. No agency can guarantee a place in a specific AI answer." },
-  { q: "Which industries does BuzingBee work with?", a: "Our focus industries include real estate, healthcare, restaurants and hospitality, education, and e-commerce businesses." },
-  { q: "How do I get started with BuzingBee?", a: "You can request a free growth consultation through our website. Our team will understand your requirements and recommend a customized digital strategy." },
+  { q: "Which industries does BuzingBee work with?", a: "Mostly real estate, healthcare, restaurants and hospitality, education and e-commerce. If yours is not on this list, ask us and we will tell you honestly whether we can help." },
+  { q: "How do I get started with BuzingBee?", a: "Book a free growth consultation on this website or message us on WhatsApp. We will ask about your business, look at what you have online today and suggest where to begin." },
 ];
 
 /* Portfolio strip on the home page: live websites we built, with a home page screenshot each

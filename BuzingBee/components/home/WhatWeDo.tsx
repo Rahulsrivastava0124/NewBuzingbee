@@ -19,14 +19,7 @@ export default function WhatWeDo() {
         <SectionIntro
           id="what-heading"
           eyebrow="Core Services"
-          title={
-            <>
-              Everything You Need to{" "}
-              <span className="bg-gradient-to-r from-[#6d3df2] via-[#9b3ff0] to-[#e0349a] bg-clip-text text-transparent">
-                Grow Online
-              </span>
-            </>
-          }
+          title="Everything You Need to Grow Online"
           lead="Search, ads, social media, websites and automation, done by one team and planned together around the customers you want to reach."
         />
 

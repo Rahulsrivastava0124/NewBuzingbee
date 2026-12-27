@@ -1,5 +1,6 @@
 "use client";
 
+import TabPill from "@/components/TabPill";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
@@ -101,7 +102,14 @@ function ValueSticker() {
       <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute inset-0 h-full w-full">
         <path d={STICKER_EDGE} fill="#fdb905" stroke="#fff" strokeWidth="5" strokeLinejoin="round" />
         <circle cx="50" cy="50" r="34" fill="none" stroke="#12141c" strokeOpacity="0.35" strokeDasharray="2.5 3" />
+        <clipPath id="sticker-edge" clipPathUnits="objectBoundingBox">
+          <path d={STICKER_EDGE} transform="scale(0.01)" />
+        </clipPath>
       </svg>
+      {/* light sweeping across, cut to the sticker's shape */}
+      <span aria-hidden="true" className="absolute inset-0 [clip-path:url(#sticker-edge)]">
+        <span className="offer-shine" />
+      </span>
       <span className="relative text-center text-[15px] font-extrabold uppercase leading-[1.05] text-[#12141c]">
         Value
         <br />
@@ -143,21 +151,21 @@ export default function PricingPreview({ websitesOnly = false }: { websitesOnly?
           }
         />
 
-        {/* services on the left, billing period on the right; stacked below lg */}
+        {/* services on the left, billing period on the right; stacked below xl */}
         <div
-          className={`mt-8 flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-6 ${websitesOnly ? "items-center lg:justify-center" : "lg:justify-between"}`}
+          className={`mt-8 flex flex-col gap-5 xl:flex-row xl:items-start xl:gap-6 ${websitesOnly ? "items-center xl:justify-center" : "xl:justify-between"}`}
         >
           {/* one tab per service; the row scrolls sideways on phones */}
           {!websitesOnly && (
-            <Reveal className="-mx-4 min-w-0 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-              <div role="tablist" aria-label="Services" className="flex w-max gap-2.5 sm:w-auto sm:flex-wrap">
+            <Reveal className="tab-scroll">
+              <div role="tablist" aria-label="Services" className="tab-track">
                 {TABS.map((t, i) => (
-                  <button
+                  <TabPill
+                    track="home-pricing"
                     key={t.id}
                     ref={(el) => {
                       tabRefs.current[i] = el;
                     }}
-                    type="button"
                     role="tab"
                     id={`pricing-tab-${t.id}`}
                     aria-selected={tab === t.id}
@@ -166,21 +174,16 @@ export default function PricingPreview({ websitesOnly = false }: { websitesOnly?
                     onClick={(e) => {
                       setTab(t.id);
                       // bring a half-hidden tab into the middle of the row
-                      const row = e.currentTarget.closest<HTMLElement>(".overflow-x-auto");
+                      const row = e.currentTarget.closest<HTMLElement>(".tab-scroll");
                       row?.scrollTo({
                         left: e.currentTarget.offsetLeft - (row.clientWidth - e.currentTarget.offsetWidth) / 2,
                         behavior: reduce ? "auto" : "smooth",
                       });
                     }}
                     onKeyDown={(e) => onTabKey(e, i)}
-                    className={`whitespace-nowrap rounded-full border px-5 py-2.5 text-[15px] lg:px-4 2xl:px-5 font-semibold transition-colors ${
-                      tab === t.id
-                        ? "border-[#fdb905] bg-[#fdb905] text-[#12141c]"
-                        : "border-ink/15 bg-surface text-ink hover:border-[#fdb905]"
-                    }`}
                   >
                     {t.label}
-                  </button>
+                  </TabPill>
                 ))}
               </div>
             </Reveal>

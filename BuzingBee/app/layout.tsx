@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import "@/styles/globals.css";
 import Navbar from "@/components/Navbar";
 import RouteProgress from "@/components/RouteProgress";
@@ -8,6 +9,9 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import PageViewTracker from "@/components/PageViewTracker";
 import { SITE_CONFIG } from "@/lib/constants";
 import { jsonLd } from "@/lib/seo";
+
+// Google Analytics 4. Set only in .env.production, so local visits are not counted.
+const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
 // General Sans, self-hosted from app/fonts (the regular weights the site uses)
 const generalSans = localFont({
@@ -222,6 +226,14 @@ export default function RootLayout({
         <Footer />
         <WhatsAppButton />
         <PageViewTracker />
+        {GA_ID && (
+          <>
+            <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} />
+            <Script id="google-analytics">
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`}
+            </Script>
+          </>
+        )}
       </body>
     </html>
   );

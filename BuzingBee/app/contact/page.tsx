@@ -1,5 +1,6 @@
 "use client";
 
+import GradientTitle from "@/components/GradientTitle";
 import OfficeMap from "@/components/OfficeMap";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -139,11 +140,11 @@ export default function ContactPage() {
             Let&apos;s Talk
           </span>
           <h1 className="heading-page">
-            Contact <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Us</span>
+            Contact <span className="text-gradient">Us</span>
           </h1>
           <p className="mt-4 text-textBody max-w-2xl mx-auto text-base md:text-lg leading-relaxed">
-            Have a project in mind? Let&apos;s discuss how we can help your
-            business grow. We&apos;d love to hear from you.
+            Tell us about your business and what you need. Call, message us on
+            WhatsApp or fill in the form, whichever is easier for you.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <a href={`tel:${SITE_CONFIG.phoneTel}`} className="btn-honey">
@@ -166,7 +167,7 @@ export default function ContactPage() {
             className="self-start lg:col-span-3 bg-card border border-border rounded-[14px] p-6 md:p-10"
           >
             <h2 className="heading-sub mb-6">
-              Send Us a Message
+              <GradientTitle>Send Us a Message</GradientTitle>
             </h2>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">

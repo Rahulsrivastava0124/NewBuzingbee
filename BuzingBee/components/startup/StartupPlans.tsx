@@ -1,5 +1,6 @@
 "use client";
 
+import TabPill from "@/components/TabPill";
 import { useRef, useState, type ComponentType, type CSSProperties } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Check } from "lucide-react";
@@ -318,24 +319,23 @@ export function StartupBuilder() {
           lead={`Choose your type of business, then add or remove services. The ${COMBO_DISCOUNT}% discount applies to the three ready plans.`}
         />
         <Reveal className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_380px]">
-          <div>
-            <div role="group" aria-label="Type of business" className="flex flex-wrap gap-2.5">
-              {BUSINESS_TYPES.map((b) => {
-                const on = same(b.services);
-                return (
-                  <button
+          <div className="min-w-0">
+            <div className="tab-scroll">
+              <div role="group" aria-label="Type of business" className="tab-track">
+                {BUSINESS_TYPES.map((b) => (
+                  <TabPill
+                    track="business-type"
                     key={b.label}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setPicked(b.services)}
-                    className={`rounded-full border px-4 py-2.5 text-[14px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
-                      on ? "border-[#fdb905] bg-[#fdb905] text-[#12141c]" : "border-ink/15 bg-surface text-ink hover:border-[#fdb905]"
-                    }`}
+                    aria-pressed={same(b.services)}
+                    onClick={(e) => {
+                      setPicked(b.services);
+                      e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+                    }}
                   >
                     {b.label}
-                  </button>
-                );
-              })}
+                  </TabPill>
+                ))}
+              </div>
             </div>
             <ul className="mt-5 grid gap-4 sm:grid-cols-2">
               {STARTUP_SERVICES.map((s) => {

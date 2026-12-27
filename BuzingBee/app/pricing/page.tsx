@@ -1,5 +1,6 @@
 "use client";
 
+import TabPill from "@/components/TabPill";
 import { useState } from "react";
 import Link from "next/link";
 import PlanDetails from "@/components/PlanDetails";
@@ -33,52 +34,43 @@ export default function PricingPage() {
         <div className="absolute top-20 left-0 w-72 h-72 bg-accent/10 rounded-full blur-[120px]" />
         <div className="container-max relative z-10">
           <h1 className="heading-page">
-            Pricing <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Plans</span>
+            Pricing <span className="text-gradient">Plans</span>
           </h1>
           <p className="mt-4 text-textBody max-w-2xl mx-auto text-base md:text-lg leading-relaxed">
-            Explore all pricing in one place — subscription plans with
-            monthly/yearly billing or project-based plans by service category.
+            Website plans, billed monthly or yearly, and plans for marketing, ads,
+            AI and app development, all in one place.
           </p>
 
           {/* Pricing mode and billing period, at the two ends of the row; stacked on phones */}
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4 md:justify-between">
-            <div className="inline-flex rounded-full border border-border bg-card p-1.5">
-              <button
+            <div role="group" aria-label="Type of plan" className="tab-track">
+              <TabPill
+                track="plan-type"
+                aria-pressed={pricingMode === "subscription"}
                 onClick={() => setPricingMode("subscription")}
-                className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
-                  pricingMode === "subscription"
-                    ? "bg-accent text-textHeading"
-                    : "text-textMuted hover:text-textHeading"
-                }`}
               >
-                Subscription Plans
-              </button>
-              <button
+                Website Plans
+              </TabPill>
+              <TabPill
+                track="plan-type"
+                aria-pressed={pricingMode === "project"}
                 onClick={() => setPricingMode("project")}
-                className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
-                  pricingMode === "project"
-                    ? "bg-accent text-textHeading"
-                    : "text-textMuted hover:text-textHeading"
-                }`}
               >
-                Project Based Plans
-              </button>
+                Service Plans
+              </TabPill>
             </div>
             {/* only for subscription mode */}
             {pricingMode === "subscription" && (
-              <div role="group" aria-label="Billing period" className="inline-flex rounded-full border border-border bg-card p-1.5">
+              <div role="group" aria-label="Billing period" className="tab-track">
                 {[false, true].map((yearly) => (
-                  <button
+                  <TabPill
+                    track="billing"
                     key={String(yearly)}
-                    type="button"
                     aria-pressed={isYearly === yearly}
                     onClick={() => setIsYearly(yearly)}
-                    className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                      isYearly === yearly ? "bg-accent text-[#12141c]" : "text-textMuted hover:text-textHeading"
-                    }`}
                   >
                     {yearly ? `Yearly (Save up to ${MAX_YEARLY_SAVING}%)` : "Monthly"}
-                  </button>
+                  </TabPill>
                 ))}
               </div>
             )}
@@ -93,8 +85,8 @@ export default function PricingPage() {
             title="All Pricing Plans"
             subtitle={
               pricingMode === "subscription"
-                ? "Compare monthly/yearly subscription plans for ongoing support."
-                : "Choose project-based plans by service category."
+                ? "Compare our website plans, billed monthly or yearly."
+                : "Choose a service. Marketing, ads and local plans are monthly; app and AI plans are one-time."
             }
           />
 
@@ -118,25 +110,26 @@ export default function PricingPage() {
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap justify-center gap-3 mb-8">
-                {servicePlansByCategory.map((cat) => (
-                  <button
-                    key={cat.id}
-                    onClick={() => setActiveServicePlanTab(cat.id)}
-                    className={`px-5 py-2 rounded-full text-sm md:text-base font-semibold border transition-all
-                      ${
-                        activeServicePlanTab === cat.id
-                          ? "bg-accent text-textHeading border-accent"
-                          : "bg-card text-textHeading border-border hover:border-accent/40 hover:text-accent"
-                      }`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
+              <div className="tab-scroll mb-8">
+                <div role="group" aria-label="Services" className="tab-track mx-auto">
+                  {servicePlansByCategory.map((cat) => (
+                    <TabPill
+                      track="plan-services"
+                      key={cat.id}
+                      aria-pressed={activeServicePlanTab === cat.id}
+                      onClick={(e) => {
+                        setActiveServicePlanTab(cat.id);
+                        e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+                      }}
+                    >
+                      {cat.label}
+                    </TabPill>
+                  ))}
+                </div>
               </div>
 
               {activeServicePlanCategory && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+                <div key={activeServicePlanTab} className="tab-panel grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
                   {activeServicePlanCategory.plans.map((plan, idx) => (
                     <div
                       key={plan.name}

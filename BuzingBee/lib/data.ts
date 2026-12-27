@@ -6,40 +6,40 @@ export const serviceCategories = [
     imageAlt: "Marketing team member managing SEO, content, social media and email from one desk",
     label: "Digital Marketing",
     description:
-      "These services focus on building brand authority and driving organic growth.",
+      "Get found on Google, stay in touch with customers and bring in more enquiries.",
     services: [
       {
         title: "Search Engine Optimization (SEO)",
         items: [
-          "On-page, Off-page, and Technical SEO to improve search engine rankings.",
+          "On-page, off-page and technical SEO that helps you rank higher on Google.",
         ],
       },
       {
         title: "Content Marketing",
         items: [
-          "Developing blogs, videos, and infographics to educate and attract customers.",
+          "Blogs, videos and infographics that answer what your customers ask.",
         ],
       },
       {
         title: "Social Media Marketing (SMM)",
         items: [
-          "Managing platforms like Facebook, Instagram, LinkedIn, and TikTok to build communities.",
+          "We plan, post and reply for you on Facebook, Instagram, LinkedIn and YouTube.",
         ],
       },
       {
         title: "Email & SMS Marketing",
         items: [
-          "Targeted automation for nurturing leads and customer retention.",
+          "Automatic emails and messages that follow up on leads and bring customers back.",
         ],
       },
       {
         title: "Influencer & Affiliate Marketing",
-        items: ["Partnering with creators for performance-based promotion."],
+        items: ["Creators who suit your brand promote it, paid on performance."],
       },
       {
         title: "Conversion Rate Optimization (CRO)",
         items: [
-          "Using A/B testing to increase the percentage of users taking desired actions.",
+          "A/B tests on your pages, so more visitors call, enquire or buy.",
         ],
       },
     ],
@@ -49,30 +49,30 @@ export const serviceCategories = [
     imageAlt: "Developer building a website and a mobile app on two screens",
     label: "Web & App Development",
     description:
-      "These technical services provide the functional foundation for your digital presence.",
+      "Websites, online stores and apps, built around how your business works.",
     services: [
       {
         title: "Website Development",
         items: [
-          "Front-end, Back-end, and Full-stack development using various frameworks.",
+          "Business websites, from the design you see to the system behind it.",
         ],
       },
       {
         title: "Mobile App Development",
         items: [
-          "Building native or cross-platform apps for iOS and Android using tools like Flutter or React Native.",
+          "Android and iOS apps, native or built once for both with Flutter or React Native.",
         ],
       },
       {
         title: "E-commerce Development",
         items: [
-          "Specialized stores built on Shopify, Magento, or WooCommerce.",
+          "Online stores on Shopify, WooCommerce or Magento.",
         ],
       },
       {
         title: "Web Application Development",
         items: [
-          "Creating complex SaaS platforms and internal business portals.",
+          "SaaS products, customer portals and tools for your own team.",
         ],
       },
       {
@@ -88,36 +88,36 @@ export const serviceCategories = [
     imageAlt: "Marketer setting an ad budget for search, social, video and shopping ads",
     label: "Advertising (Ads)",
     description:
-      "Paid strategies designed for immediate visibility and rapid traffic.",
+      "Paid ads that put you in front of buyers as soon as they go live.",
     services: [
       {
         title: "Search Engine Marketing (SEM/PPC)",
         items: [
-          "Managing Google Ads and Bing Ads to appear at the top of search results.",
+          "Google Ads and Bing Ads that reach people while they search for what you sell.",
         ],
       },
       {
         title: "Social Media Advertising",
         items: [
-          "Running Sponsored Posts, Carousel Ads, and Story Ads on Meta, LinkedIn, and TikTok.",
+          "Sponsored posts, carousel ads and story ads on Meta, LinkedIn and YouTube.",
         ],
       },
       {
         title: "Display & Video Advertising",
         items: [
-          "Placing banner ads across the Google Display Network and video ads on YouTube.",
+          "Banner ads on websites in the Google Display Network, and video ads on YouTube.",
         ],
       },
       {
         title: "Shopping Ads",
         items: [
-          "Product Listing Ads (PLAs), specifically for e-commerce products.",
+          "Product Listing Ads (PLAs) that show your photo and price in Google results.",
         ],
       },
       {
         title: "Retargeting Ads",
         items: [
-          "Reconnecting with previous website visitors to encourage conversion.",
+          "Ads for people who visited your website but did not enquire or buy.",
         ],
       },
     ],
@@ -127,34 +127,34 @@ export const serviceCategories = [
     imageAlt: "AI assistant helping a marketing team with chat, content and predictions",
     label: "AI (Artificial Intelligence)",
     description:
-      "Next-generation services that use machine learning to automate and optimize marketing.",
+      "AI tools that save time on marketing and customer replies, checked by our team.",
     services: [
       {
         title: "AI-Assisted SEO",
         items: [
-          "Using tools to analyze search intent and predict trending keywords.",
+          "AI tools help us see what people search for and spot new keywords early.",
         ],
       },
       {
         title: "AI Content Generation",
         items: [
-          "Automating the creation of SEO-friendly copy, ad headlines, and visual assets.",
+          "Quick drafts of SEO copy, ad headlines and visuals, edited by our team.",
         ],
       },
       {
         title: "Predictive Analytics",
         items: [
-          "Forecasting campaign performance and audience behavior before spending budget.",
+          "An estimate of how a campaign may do before you spend the budget.",
         ],
       },
       {
         title: "AI Chatbots & Conversational Marketing",
-        items: ["Providing 24/7 automated support and lead qualification."],
+        items: ["Chatbots that answer questions and collect leads 24/7."],
       },
       {
         title: "Automated Bidding",
         items: [
-          "Using AI algorithms to adjust ad bids in real-time for maximum ROI.",
+          "AI adjusts your ad bids in real time to get more from your budget.",
         ],
       },
     ],
@@ -164,30 +164,30 @@ export const serviceCategories = [
     imageAlt: "Local shop shown in an AI answer and on a map",
     label: "GEO (Generative Engine & Local)",
     description:
-      "Strategies focused on being found in 'AI answers' and location-specific searches.",
+      "Get found in AI answers and in searches near you.",
     services: [
       {
         title: "Generative Engine Optimization (GEO)",
         items: [
-          "Optimizing brand visibility specifically for AI search results like Google's AI Overviews and LLM recommendations.",
+          "Help Google AI Overviews, ChatGPT and other AI tools find and mention your brand.",
         ],
       },
       {
         title: "Local SEO & GEO-Targeting",
         items: [
-          "Optimizing Google Business Profiles and maps to attract local foot traffic.",
+          "Google Business Profile and Maps work that brings nearby people to your door.",
         ],
       },
       {
         title: "Location-Based Advertising",
         items: [
-          "Running Local Search Ads that trigger when users are physically near a business.",
+          "Local search ads shown to people who are near your shop or office.",
         ],
       },
       {
         title: "AEO (Answer Engine Optimization)",
         items: [
-          "Structuring content to be the primary spoken or text answer for voice assistants and AI chatbots.",
+          "Clear answers on your pages that voice assistants and AI chatbots can quote.",
         ],
       },
     ],
@@ -204,7 +204,7 @@ export const servicePlansByCategory = [
         name: "Starter",
         price: "₹14,999",
         period: "/month",
-        description: "Best for local businesses starting digital growth.",
+        description: "For local businesses starting with digital marketing.",
         features: [
           "SEO audit, setup and keyword map",
           "10 keywords tracked on Google",
@@ -220,7 +220,7 @@ export const servicePlansByCategory = [
         name: "Growth",
         price: "₹29,999",
         period: "/month",
-        description: "For businesses ready to scale leads consistently.",
+        description: "For businesses that want a steady flow of leads.",
         features: [
           "Everything in Starter",
           "25 keywords tracked on Google",
@@ -229,14 +229,14 @@ export const servicePlansByCategory = [
           "Technical SEO fixes and backlinks",
           "Google and Meta ads optimization",
           "Comment and message replies",
-          "Bi-weekly strategy calls",
+          "Strategy call every 2 weeks",
         ],
       },
       {
         name: "Scale",
         price: "Custom",
         period: "",
-        description: "Omnichannel growth engine for aggressive scaling.",
+        description: "SEO, ads and PR run together, for brands growing fast.",
         features: [
           "Everything in Growth",
           "Full-funnel campaign management",
@@ -258,7 +258,7 @@ export const servicePlansByCategory = [
         name: "MVP",
         price: "₹49,999",
         period: "starting",
-        description: "Launch fast with a clean, focused product build.",
+        description: "Get the first version of your app live, with only what it needs.",
         features: [
           "Web app or Android app, up to 10 screens",
           "Custom UI/UX design, 2 revision rounds",
@@ -274,7 +274,7 @@ export const servicePlansByCategory = [
         name: "Business",
         price: "₹1,19,999",
         period: "starting",
-        description: "Advanced website/app for serious business workflows.",
+        description: "A full website or app for your day-to-day business work.",
         features: [
           "Everything in MVP, on web or Android + iOS",
           "Up to 20 screens with custom modules",
@@ -290,7 +290,7 @@ export const servicePlansByCategory = [
         name: "Enterprise",
         price: "Custom",
         period: "",
-        description: "Built to handle high traffic and large catalogues.",
+        description: "For high traffic, large catalogues and many users.",
         features: [
           "Everything in Business",
           "Web, Android and iOS apps together",
@@ -312,7 +312,7 @@ export const servicePlansByCategory = [
         name: "Test Budget",
         price: "₹19,999",
         period: "/month",
-        description: "Validate your channel with controlled ad experiments.",
+        description: "Try ads on a small budget and see what works for you.",
         features: [
           "Google Search and Meta ads setup",
           "Call and form lead tracking",
@@ -328,7 +328,7 @@ export const servicePlansByCategory = [
         name: "Performance",
         price: "₹39,999",
         period: "/month",
-        description: "Reliable lead flow with tighter CPA control.",
+        description: "For steady leads, with a close watch on what each one costs.",
         features: [
           "Everything in Test Budget",
           "Search, Display, YouTube and Shopping ads",
@@ -344,7 +344,7 @@ export const servicePlansByCategory = [
         name: "Aggressive Scale",
         price: "Custom",
         period: "",
-        description: "For brands optimizing at volume across channels.",
+        description: "For brands with bigger budgets on several ad platforms.",
         features: [
           "Everything in Performance",
           "Cross-platform budget strategy",
@@ -366,7 +366,7 @@ export const servicePlansByCategory = [
         name: "AI Starter",
         price: "₹24,999",
         period: "starting",
-        description: "Quick wins using AI automation in your workflow.",
+        description: "Start with one chatbot and see how much time it saves.",
         features: [
           "1 chatbot on WhatsApp or your website",
           "Trained on your services and FAQs",
@@ -398,7 +398,7 @@ export const servicePlansByCategory = [
         name: "AI Custom",
         price: "Custom",
         period: "",
-        description: "Custom AI implementation built for your business model.",
+        description: "AI built around your own data and the way you work.",
         features: [
           "Everything in AI Growth",
           "Model strategy + deployment",
@@ -420,7 +420,7 @@ export const servicePlansByCategory = [
         name: "Local Boost",
         price: "₹12,999",
         period: "/month",
-        description: "Improve local visibility and map rankings quickly.",
+        description: "Show up more in local searches and on Google Maps.",
         features: [
           "Google Business Profile optimization",
           "8 Google posts a month",
@@ -436,7 +436,7 @@ export const servicePlansByCategory = [
         name: "Regional Growth",
         price: "₹27,999",
         period: "/month",
-        description: "Scale from local to regional search dominance.",
+        description: "For businesses that serve several towns or a whole region.",
         features: [
           "Everything in Local Boost",
           "2 location landing pages a month",
@@ -453,7 +453,7 @@ export const servicePlansByCategory = [
         price: "Custom",
         period: "",
         description:
-          "For multi-branch brands with location-heavy growth goals.",
+          "For brands with several branches that each need to be found.",
         features: [
           "Everything in Regional Growth",
           "Multi-location SEO architecture",
@@ -688,7 +688,7 @@ export const pricingPlans = [
     monthlyPrice: 9999,
     yearlyPrice: 49990,
     currency: "₹",
-    description: "Perfect for small businesses and startups getting online.",
+    description: "For small businesses and startups getting online.",
     featured: false,
     features: [
       "Up to 8 Pages",
@@ -722,7 +722,7 @@ export const pricingPlans = [
     monthlyPrice: 14999,
     yearlyPrice: 99990,
     currency: "₹",
-    description: "Best for growing businesses that need advanced features.",
+    description: "For growing businesses that need more pages or an online store.",
     featured: true,
     features: [
       "Up to 20 Pages or a Store with 100 Products",
@@ -776,6 +776,36 @@ export const pricingPlans = [
       "90 Minute Training for Your Team",
       "Priority Support (6hr Response)",
     ],
+  },
+];
+
+/* ─── PRICING FAQ ─── every answer repeats a plan above, the Refund Policy or the Terms: change them together */
+const [basicPlan, standardPlan, premiumPlan] = pricingPlans;
+const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+export const PRICING_FAQS = [
+  {
+    q: "Which website plan is right for me?",
+    a: `Basic suits a small business that needs up to 8 pages. Standard is for up to 20 pages or an online store with 100 products. Premium is for up to 40 pages or a store with 500 products. They start at ${inr(basicPlan.monthlyPrice)}, ${inr(standardPlan.monthlyPrice)} and ${inr(premiumPlan.monthlyPrice)} a month. If you are not sure, tell us what you need and we will suggest one.`,
+  },
+  {
+    q: "What is included in the price of a website plan?",
+    a: "Design, the pages in your plan, the first year of domain, hosting and maintenance, business email IDs, an SSL certificate and on-page SEO setup. Open any plan above to see its full list.",
+  },
+  {
+    q: "Is it cheaper to pay yearly?",
+    a: `Yes. The Basic plan is ${inr(basicPlan.monthlyPrice)} a month, or ${inr(basicPlan.yearlyPrice)} if you pay for the year in one go. Use the Monthly and Yearly buttons at the top to compare every website plan.`,
+  },
+  {
+    q: "Do the prices include GST?",
+    a: "No. Prices are in rupees and GST is added on the invoice where it applies.",
+  },
+  {
+    q: "Is the ad budget included in the ads plans?",
+    a: "No. The plan price is our fee for running the ads. Your ad budget is separate and goes directly to Google or Meta.",
+  },
+  {
+    q: "Can I cancel a monthly marketing plan?",
+    a: "Yes. Write to us at least 15 days before your next billing date and you will not be charged for the months after it. The month already started is not refunded. Our Refund Policy has the full terms, including for yearly plans.",
   },
 ];
 

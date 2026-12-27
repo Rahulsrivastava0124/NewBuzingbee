@@ -1,3 +1,4 @@
+import GradientTitle from "@/components/GradientTitle";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -125,7 +126,7 @@ export default async function ServiceLandingPage({ params }: Params) {
               {page.eyebrow}
             </p>
             <h1 className="max-w-[20ch] text-[34px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[48px]">
-              {page.heading}
+              <GradientTitle>{page.heading}</GradientTitle>
             </h1>
             <p className="mt-6 max-w-[60ch] text-lg leading-relaxed text-slate">{page.intro}</p>
             <div className="mt-8 flex flex-wrap gap-4">
@@ -182,7 +183,7 @@ export default async function ServiceLandingPage({ params }: Params) {
         <div className="mx-auto max-w-[1100px]">
           <div className="lg:flex lg:items-end lg:justify-between lg:gap-16">
             <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[36px]">
-              {page.offeringsTitle ?? "What we do"}
+              <GradientTitle>{page.offeringsTitle ?? "What we do"}</GradientTitle>
             </h2>
             {page.offeringsLead && (
               <p className="mt-4 leading-relaxed text-slate lg:mt-0 lg:w-[42%] lg:shrink-0">{page.offeringsLead}</p>
@@ -220,7 +221,7 @@ export default async function ServiceLandingPage({ params }: Params) {
         <section className="bg-paper px-4 py-10 sm:px-6 lg:px-12 lg:py-12">
           <div className="mx-auto max-w-[1100px]">
             <div className="lg:flex lg:items-end lg:justify-between lg:gap-16">
-              <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[36px]">{page.audience.title}</h2>
+              <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[36px]"><GradientTitle>{page.audience.title}</GradientTitle></h2>
               <p className="mt-4 leading-relaxed text-slate lg:mt-0 lg:w-[42%] lg:shrink-0">{page.audience.lead}</p>
             </div>
             <dl className="mt-8 grid gap-x-10 sm:grid-cols-2">
@@ -240,18 +241,24 @@ export default async function ServiceLandingPage({ params }: Params) {
       {/* Process */}
       <section className="bg-paper px-4 py-10 lg:py-12 sm:px-6 lg:px-12">
         <div className="mx-auto max-w-[1100px]">
-          <h2 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[36px]">
-            How we work
-          </h2>
+          <div className="lg:flex lg:items-end lg:justify-between lg:gap-16">
+            <h2 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[36px]">
+              <GradientTitle>{page.processIntro?.title ?? "How we work"}</GradientTitle>
+            </h2>
+            {page.processIntro && (
+              <p className="mt-4 leading-relaxed text-slate lg:mt-0 lg:w-[42%] lg:shrink-0">{page.processIntro.lead}</p>
+            )}
+          </div>
           <ol className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {page.process.map((step, i) => (
               <li key={step.title} className="border-t-2 border-[#fdb905] pt-4">
-                <span className="text-sm font-semibold text-slate">Step {i + 1}</span>
+                <span className="text-sm font-semibold text-slate">{page.processIntro?.label ?? "Step"} {i + 1}</span>
                 <h3 className="mt-1 text-lg font-semibold text-ink">{step.title}</h3>
                 <p className="mt-2 leading-relaxed text-slate">{step.desc}</p>
               </li>
             ))}
           </ol>
+          {page.processIntro && <p className="mt-8 text-[15px] leading-relaxed text-slate">{page.processIntro.note}</p>}
         </div>
       </section>
 
@@ -262,7 +269,7 @@ export default async function ServiceLandingPage({ params }: Params) {
         <section className="bg-comb/50 px-4 py-10 sm:px-6 lg:px-12 lg:py-12">
           <div className="mx-auto grid max-w-[1100px] items-center gap-8 lg:grid-cols-2 lg:gap-12">
             <div>
-              <h2 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[36px]">Visit our {city} office</h2>
+              <h2 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[36px]"><GradientTitle>{`Visit our ${city} office`}</GradientTitle></h2>
               <ul className="mt-6 space-y-4 text-ink">
                 <li className="flex gap-3">
                   <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#fdb905]" aria-hidden="true" />
@@ -292,7 +299,7 @@ export default async function ServiceLandingPage({ params }: Params) {
       {/* CTA + related */}
       <section className="bg-paper px-4 py-10 lg:py-12 sm:px-6 lg:px-12">
         <div className="mx-auto max-w-[1100px] rounded-card bg-[#0b0d14] p-8 text-white sm:p-12">
-          <h2 className="text-[26px] font-semibold text-white sm:text-[32px]">Ready to talk about {page.name}?</h2>
+          <h2 className="text-[26px] font-semibold text-white sm:text-[32px]"><GradientTitle on="dark">{`Ready to talk about ${page.name}?`}</GradientTitle></h2>
           <p className="mt-3 max-w-[55ch] text-white/70">
             Book a free one-to-one consultation. We will look at where you are today and suggest the next steps.
           </p>

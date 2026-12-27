@@ -32,8 +32,7 @@ const sections: LegalSection[] = [
     title: "Grievance officer",
     body: (
       <ul>
-        {/* PLACEHOLDER: the site has no grievance officer name yet */}
-        <li><strong>Name:</strong> [Grievance Officer name: to be added]</li>
+        <li><strong>Name:</strong> Grievance Officer, {SITE_CONFIG.name}</li>
         <li><strong>Email:</strong> <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a></li>
         <li><strong>Phone:</strong> <a href={`tel:${SITE_CONFIG.phoneTel}`}>{SITE_CONFIG.phone}</a></li>
       </ul>
@@ -57,7 +56,7 @@ const sections: LegalSection[] = [
     title: "How we resolve complaints",
     body: (
       <ul>
-        <li>We acknowledge your complaint within 48 hours (2 working days).</li>
+        <li>We acknowledge your complaint within 2 working days.</li>
         <li>We investigate and aim to resolve it within 15 working days, and keep you updated if it needs longer.</li>
         <li>If you are not satisfied with our answer, you can ask for it to be reviewed by the Grievance Officer, who will reply within 30 days of the original complaint.</li>
         <li>If the issue is still unresolved, you may approach the consumer forum or other authority available to you under Indian law.</li>
@@ -85,7 +84,7 @@ export default function GrievancePolicyPage() {
   return (
     <LegalPage
       title="Contact & Grievance Policy"
-      lastUpdated="5 December 2026"
+      lastUpdated="28 December 2026"
       currentHref={PATH}
       intro={
         <p>

@@ -140,6 +140,64 @@ h6 {
   }
 
   /* heading scale shared with the homepage (hero h1 = 46px, section h2 = 40px) */
+  /* the coloured words of a heading (see components/GradientTitle.tsx) */
+  .text-gradient {
+    @apply bg-gradient-to-r from-[#6d3df2] via-[#9b3ff0] to-[#e0349a] bg-clip-text text-transparent;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .text-gradient-dark,
+  .dark .text-gradient {
+    @apply from-[#a78bfa] via-[#c084fc] to-[#f472b6];
+  }
+
+  .text-gradient.text-gradient-honey {
+    @apply from-[#4c1d95] via-[#6d28d9] to-[#9d174d];
+  }
+
+  /* tabs and toggles: options in one rounded track, honey pill on the chosen one.
+     Wrap the track in .tab-scroll when the options may not fit; it then scrolls sideways. */
+  .tab-scroll {
+    @apply -mx-4 min-w-0 overflow-x-auto px-4 sm:mx-0 sm:px-0;
+    scrollbar-width: none;
+  }
+
+  .tab-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-track {
+    @apply flex w-max rounded-full border border-ink/10 bg-surface p-1;
+  }
+
+  .tab-pill {
+    @apply relative whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold text-slate transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink max-[400px]:px-3 max-[350px]:text-xs 2xl:px-5;
+  }
+
+  .tab-pill[aria-selected="true"],
+  .tab-pill[aria-pressed="true"] {
+    @apply text-[#12141c];
+  }
+
+  /* what a tab shows; give it key={tab} so it plays again on every switch */
+  .tab-panel {
+    animation: tab-panel-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes tab-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tab-panel {
+      animation: none;
+    }
+  }
+
   .heading-page {
     @apply text-[32px] sm:text-[40px] xl:text-[46px] font-semibold leading-[1.15] tracking-[-0.02em] text-textHeading;
   }
@@ -559,7 +617,8 @@ h6 {
   }
 }
 
-/* Core Services buttons during an offer (OfferButton.tsx): a light sweeps across and two stars twinkle. */
+/* Core Services buttons during an offer (OfferButton.tsx): a light sweeps across and two stars twinkle.
+   The sweep is also on the pricing "Value Pack" sticker. */
 .offer-shine {
   position: absolute;
   inset: 0;
