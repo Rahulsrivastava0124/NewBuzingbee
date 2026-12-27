@@ -1,274 +1,245 @@
-"use client";
-
-import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { servicePlansByCategory } from "@/lib/data";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowUpRight, Check } from "lucide-react";
+import { SiFacebook, SiInstagram } from "react-icons/si";
+import { PlanLogos, ServiceIcon, StartupBuilder, StartupCombos } from "@/components/startup/StartupPlans";
+import FinalCTA from "@/components/home/FinalCTA";
+import HomeFAQ from "@/components/home/HomeFAQ";
+import { WRAP, SectionIntro } from "@/components/home/shared";
+import {
+  CUSTOMER_CHECKS,
+  STARTUP_COMBOS,
+  STARTUP_FAQS,
+  STARTUP_REASONS,
+  STARTUP_TERMS,
+  STARTUP_TIMELINE,
+  WEBSITE_FROM,
+  comboTotal,
+  rupees,
+} from "@/lib/startupPlans";
+
+// hero steps: each stage is a taller honey block than the last
+const STEP_HEIGHTS = [
+  "h-[190px] sm:h-[210px] lg:h-[max(210px,32vh)]",
+  "h-[260px] sm:h-[290px] lg:h-[max(290px,44vh)]",
+  "h-[330px] sm:h-[370px] lg:h-[max(370px,56vh)]",
+];
 
 export default function StartupPlanPage() {
-  const router = useRouter();
-  // Extract first (minimal/starter) plan from each service category
-  const startupPlans = servicePlansByCategory.map((category) => ({
-    category: category.label,
-    categoryId: category.id,
-    plan: category.plans[0], // First plan is always the minimal/starter plan
-  }));
-
   return (
     <>
-      {/* Hero */}
-      <section className="pt-32 pb-8 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden">
-        <div className="absolute top-20 left-0 w-72 h-72 bg-accent/10 rounded-full blur-[120px]" />
-        <div className="absolute top-40 right-10 w-64 h-64 bg-accent/5 rounded-full blur-[120px]" />
-
-        <div className="container-max relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <div className="inline-block px-4 py-2 rounded-full border border-accent/30 bg-accent/5 text-accent font-semibold text-sm mb-6">
-              🚀 Startup Plans
+      <section className="relative overflow-hidden bg-paper font-jakarta">
+        {/* WRAP comes from a client file, so here it can only be passed as a whole className, not joined to others */}
+        <div className={WRAP}>
+          <div className="grid min-h-[90vh] items-center gap-12 pb-12 pt-32 md:pt-40 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pb-16">
+            <div>
+              <h1 className="text-[34px] font-bold leading-[1.22] tracking-[-0.03em] text-ink sm:text-[40px] lg:text-[clamp(30px,3vw,46px)]">
+                {/* two lines from tablet up; phones wrap on their own so the text stays large */}
+                <span className="sm:block sm:whitespace-nowrap">Startup Plans for New Brands</span>{" "}
+                <span className="sm:block">
+                  on a <span className="whitespace-nowrap rounded-lg bg-[#fdb905] px-2 text-[#12141c]">Small Budget</span>
+                </span>
+              </h1>
+              <ul className="mt-7 max-w-[56ch] space-y-4">
+                {STARTUP_REASONS.map((r) => (
+                  <li key={r.title} className="flex gap-3">
+                    <Check className="mt-1 h-5 w-5 shrink-0 text-[#b07f00] dark:text-[#fdb905]" aria-hidden="true" />
+                    <p className="text-[16px] leading-relaxed text-slate">
+                      <strong className="block text-[18px] font-semibold text-ink">{r.title}</strong>
+                      {r.text}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-8 flex flex-wrap gap-4">
+                <Link href="#plans" className="btn-honey">
+                  See Startup Plans
+                  <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
+                </Link>
+                <Link href="#build" className="btn-light">
+                  Build Your Own
+                </Link>
+              </div>
+              <p className="mt-5 text-[15px] text-slate">
+                Only need a website? From <span className="font-semibold text-ink">{rupees(WEBSITE_FROM.monthly)} a month</span> or{" "}
+                <span className="font-semibold text-ink">{rupees(WEBSITE_FROM.yearly)} a year</span>, plus GST.
+              </p>
             </div>
 
-            <h1 className="heading-page">
-              Minimal Cost Plans for{" "}
-              <span className="rounded-lg bg-honey/30 px-2 [box-decoration-break:clone]">Startups</span>
-            </h1>
-
-            <p className="mt-4 text-textBody max-w-3xl mx-auto text-base md:text-lg leading-relaxed">
-              Get started with our most affordable plans across all services.
-              Perfect for businesses launching or testing new services without
-              breaking the budget. Scale up as you grow.
-            </p>
-
-            <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                href="/pricing"
-                className="inline-flex items-center justify-center px-6 py-3 rounded-lg border border-accent text-accent font-semibold hover:bg-accent/5 transition-all"
-              >
-                View All Plans
-                <ArrowRight className="ml-2 w-4 h-4" />
-              </Link>
-              <Link
-                href="/contact"
-                className="btn-primary"
-              >
-                Get Customized Quote
-                <ArrowRight className="ml-2 w-4 h-4" />
-              </Link>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Startup Plans Grid */}
-      <section className="py-10 lg:py-12 px-4 sm:px-6 lg:px-8 bg-bgSection">
-        <div className="container-max">
-          <motion.div
-            initial={{ y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            viewport={{ once: true }}
-            className="text-center mb-12"
-          >
-            <h2 className="heading-section">
-              Starter Plans for All Services
-            </h2>
-            <p className="mt-3 text-textMuted max-w-2xl mx-auto">
-              Each service category offers a minimal entry point. Start small
-              and upgrade as your business grows.
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {startupPlans.map((item, index) => (
-              <motion.div
-                key={item.categoryId}
-                initial={{ y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                viewport={{ once: true }}
-                className="relative group"
-              >
-                <div className="absolute inset-0 bg-gradient-to-br from-accent/10 to-accent/5 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity blur-xl" />
-
-                <div className="relative bg-card rounded-2xl border border-border p-6 sm:p-8 hover:border-accent/30 transition-colors">
-                  {/* Category Label */}
-                  <div className="inline-block px-3 py-1 rounded-full bg-accent/10 text-accent text-sm font-semibold mb-4">
-                    {item.category}
-                  </div>
-
-                  {/* Plan Name */}
-                  <h3 className="text-2xl font-bold text-textHeading font-heading mb-2">
-                    {item.plan.name}
-                  </h3>
-
-                  {/* Description */}
-                  <p className="text-textMuted text-sm mb-4">
-                    {item.plan.description}
-                  </p>
-
-                  {/* Price */}
-                  <div className="mb-6">
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-3xl font-bold text-textHeading font-numeric">
-                        {item.plan.price}
-                      </span>
-                      {item.plan.period && (
-                        <span className="text-textMuted text-sm">
-                          {item.plan.period}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Features */}
-                  <div className="mb-6 space-y-3">
-                    {item.plan.features.map((feature, idx) => (
-                      <div key={idx} className="flex items-start gap-3">
-                        <div className="mt-1 w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
-                        <span className="text-textBody text-sm leading-relaxed">
-                          {feature}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* CTA Button */}
-                  <button
-                    className="btn-primary w-full"
-                    onClick={() => {
-                      const url = new URL("/contact", window.location.origin);
-                      url.searchParams.set("service", item.category);
-                      url.searchParams.set("plan", item.plan.name);
-                      router.push(
-                        `${url.pathname}?${url.searchParams.toString()}`,
-                      );
-                    }}
-                  >
-                    Get Started
-                  </button>
-                </div>
-              </motion.div>
-            ))}
+            <ol aria-label="The three startup stages" className="grid grid-cols-3 items-end gap-2 border-b border-ink/15 sm:gap-3">
+              {STARTUP_COMBOS.map((c, i) => (
+                <li
+                  key={c.id}
+                  className={`flex flex-col rounded-t-2xl bg-gradient-to-b from-[#ffd04a] to-[#f4aa00] p-3 text-[#12141c] sm:p-5 ${STEP_HEIGHTS[i]}`}
+                >
+                  <span className="text-[13px] font-semibold text-[#12141c]/70">{c.stage}</span>
+                  <span className="mt-1 text-[16px] font-bold leading-tight sm:text-[20px]">{c.name}</span>
+                  <PlanLogos ids={c.services} />
+                  <span className="mt-auto text-[12px] leading-tight sm:text-[13px]">
+                    <span className="block text-[15px] font-bold sm:text-[20px]">{rupees(comboTotal(c.services).monthly)}</span>a month
+                    {comboTotal(c.services).once > 0 && " + setup"}
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </section>
 
-      {/* Features Comparison Section */}
-      <section className="py-10 lg:py-12 px-4 sm:px-6 lg:px-8">
-        <div className="container-max">
-          <motion.div
-            initial={{ y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            viewport={{ once: true }}
-            className="bg-bgSection rounded-2xl border border-border p-8 sm:p-12"
-          >
-            <h2 className="heading-section mb-8">
-              What's Included in Startup Plans?
-            </h2>
+      <section aria-labelledby="checks-heading" className="bg-[#12141c] py-12 text-white lg:py-16">
+        <div className={WRAP}>
+          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+            <div>
+              <h2
+                id="checks-heading"
+                className="max-w-[18ch] text-[26px] font-semibold leading-[1.2] tracking-[-0.02em] text-white sm:text-[32px] lg:text-[36px]"
+              >
+                How People Decide to Trust a New Brand
+              </h2>
+              <p className="mt-4 max-w-[46ch] text-[17px] leading-relaxed text-white/70">
+                Nobody knows your name yet, so customers check a few things first. Our plans cover these checks one by one.
+              </p>
+              <p className="mt-8 text-[64px] font-bold leading-none tracking-[-0.04em] text-[#fdb905] lg:text-[84px]">94%</p>
+              <p className="mt-3 max-w-[36ch] text-[17px] leading-relaxed">
+                of online shoppers in India read reviews before they buy, always or sometimes.
+              </p>
+              <p className="mt-2 text-[14px] text-white/60">Source: Ipsos India survey, December 2024</p>
+            </div>
+            <div>
+              <ol className="divide-y divide-white/15 border-y border-white/15">
+                {CUSTOMER_CHECKS.map((c) => (
+                  <li key={c.question} className="flex gap-4 py-5 sm:gap-5">
+                    {c.service === "ads" ? (
+                      // the first look is on social media: both logos, stacked in the width of one icon
+                      <span className="flex w-11 shrink-0 flex-col items-center gap-1.5">
+                        {[
+                          { name: "Instagram", Icon: SiInstagram, color: "#e4405f" },
+                          { name: "Facebook", Icon: SiFacebook, color: "#0866ff" },
+                        ].map(({ name, Icon, color }) => (
+                          <span key={name} title={name} className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white">
+                            <Icon className="h-[18px] w-[18px]" style={{ color }} aria-hidden="true" />
+                          </span>
+                        ))}
+                      </span>
+                    ) : (
+                      <ServiceIcon id={c.service} />
+                    )}
+                    <div className="grid flex-1 gap-x-8 gap-y-2 sm:grid-cols-2">
+                      <div>
+                        <h3 className="text-[19px] font-semibold text-white">&ldquo;{c.question}&rdquo;</h3>
+                        <p className="mt-1 text-[15px] leading-relaxed text-white/65">{c.does}</p>
+                      </div>
+                      <p className="text-[15px] leading-relaxed">
+                        <span className="block text-[14px] text-[#fdb905]">What you need</span>
+                        {c.need}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-5 text-[16px] leading-relaxed text-white/80">
+                Short on budget? Fix the second and third first. The Launch plan covers both.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {[
-                {
-                  icon: "✓",
-                  title: "Core Service Setup",
-                  description:
-                    "Get the essential features you need to start and validate your strategy.",
-                },
-                {
-                  icon: "✓",
-                  title: "Monthly Reporting",
-                  description:
-                    "A clear report every month on what was done and what it brought in.",
-                },
-                {
-                  icon: "✓",
-                  title: "Expert Consultation",
-                  description:
-                    "Work with our team to get your strategy right from day one.",
-                },
-                {
-                  icon: "✓",
-                  title: "Room to Grow",
-                  description:
-                    "Easily upgrade to growth or enterprise plans as your business expands.",
-                },
-                {
-                  icon: "✓",
-                  title: "Dedicated Support",
-                  description:
-                    "Get timely support and quick responses to your service-related questions.",
-                },
-                {
-                  icon: "✓",
-                  title: "No Long-term Lock-in",
-                  description:
-                    "Month-to-month flexibility. Scale up, adjust, or add services anytime.",
-                },
-              ].map((item, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.6, delay: index * 0.08 }}
-                  viewport={{ once: true }}
-                  className="flex gap-4"
-                >
-                  <div className="text-3xl text-accent font-bold flex-shrink-0">
-                    {item.icon}
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-textHeading mb-2">
-                      {item.title}
-                    </h4>
-                    <p className="text-textMuted text-sm">{item.description}</p>
-                  </div>
-                </motion.div>
+      <StartupCombos />
+      <StartupBuilder />
+
+      <section aria-labelledby="terms-heading" className="bg-comb/50 py-10 lg:py-12">
+        <div className={WRAP}>
+          <SectionIntro id="terms-heading" eyebrow="Before You Pay" title="No Hidden Conditions" />
+          <div className="mt-8 grid items-center gap-10 lg:mt-10 lg:grid-cols-[440px_1fr] lg:gap-14">
+            <Image
+              src="/assets/startup/startup-clear-terms.webp"
+              alt="Startup founder and a BuzingBee team member going through a clear plan together"
+              width={1182}
+              height={1330}
+              sizes="(min-width: 1024px) 440px, 100vw"
+              className="mx-auto h-auto w-full max-w-[440px] rounded-[28px]"
+            />
+            <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+              {STARTUP_TERMS.map((t) => (
+                <div key={t.title}>
+                  <dt className="flex items-center gap-2.5 text-[18px] font-semibold text-ink">
+                    <Check className="h-5 w-5 shrink-0 text-[#b07f00] dark:text-[#fdb905]" aria-hidden="true" />
+                    {t.title}
+                  </dt>
+                  <dd className="mt-2 pl-[30px] text-[16px] leading-relaxed text-slate">{t.text}</dd>
+                </div>
               ))}
-            </div>
-          </motion.div>
+            </dl>
+          </div>
+          <p className="mt-8 text-center text-[15px] text-slate">
+            Full details are in our{" "}
+            <Link
+              href="/terms-and-conditions"
+              className="font-semibold text-ink underline decoration-[#fdb905] decoration-2 underline-offset-4"
+            >
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/refund-policy" className="font-semibold text-ink underline decoration-[#fdb905] decoration-2 underline-offset-4">
+              Refund Policy
+            </Link>
+            . Need something bigger?{" "}
+            <Link href="/pricing" className="font-semibold text-ink underline decoration-[#fdb905] decoration-2 underline-offset-4">
+              See all plans
+            </Link>
+            .
+          </p>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-10 lg:py-12 px-4 sm:px-6 lg:px-8">
-        <div className="container-max">
-          <motion.div
-            initial={{ y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            viewport={{ once: true }}
-            className="bg-gradient-to-br from-accent/5 to-accent/10 rounded-2xl border border-accent/20 p-8 sm:p-12 text-center"
-          >
-            <h2 className="heading-section mb-4">
-              Ready to Get Started?
-            </h2>
-            <p className="text-textMuted max-w-2xl mx-auto mb-8">
-              Choose any startup plan and join hundreds of growing businesses.
-              Pick a plan and we will get started within a few days.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                href="/contact"
-                className="btn-primary"
-              >
-                Get Started
-                <ArrowRight className="ml-2 w-4 h-4" />
-              </Link>
-              <Link
-                href="/pricing"
-                className="inline-flex items-center justify-center px-8 py-3 rounded-lg border border-accent text-accent font-semibold hover:bg-accent/5 transition-all"
-              >
-                Compare All Plans
-              </Link>
-            </div>
-          </motion.div>
+      <section aria-labelledby="timeline-heading" className="bg-paper py-10 lg:py-12">
+        <div className={WRAP}>
+          <SectionIntro
+            id="timeline-heading"
+            eyebrow="First 90 Days"
+            title="What Happens Next"
+            lead="A typical plan for the first three months. Exact dates depend on your services and how quickly we get your content."
+          />
+          <ol className="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4">
+            {STARTUP_TIMELINE.map((s, i) => (
+              <li key={s.when} className="flex flex-col">
+                {/* the honey line runs from one step to the next; it stops at the last one */}
+                <p className="relative mb-4">
+                  {i < STARTUP_TIMELINE.length - 1 && (
+                    <span
+                      className="absolute left-0 top-1/2 hidden h-[3px] w-[calc(100%+24px)] -translate-y-1/2 bg-[#fdb905] lg:block"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative inline-block rounded-full bg-[#fdb905] px-4 py-1.5 text-[14px] font-bold text-[#12141c]">
+                    {s.when}
+                  </span>
+                </p>
+                <div className="group flex-1 rounded-[24px] border border-ink/10 bg-surface p-3">
+                  <div className="overflow-hidden rounded-[16px]">
+                    <Image
+                      src={s.image}
+                      alt={s.imageAlt}
+                      width={1536}
+                      height={1024}
+                      sizes="(min-width: 1024px) 320px, (min-width: 640px) 50vw, 100vw"
+                      className="aspect-[3/2] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transform-none"
+                    />
+                  </div>
+                  <div className="px-2 pb-3 pt-5">
+                    <h3 className="text-[19px] font-semibold text-ink">{s.title}</h3>
+                    <p className="mt-2 text-[16px] leading-relaxed text-slate">{s.text}</p>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
+
+      <HomeFAQ faqs={STARTUP_FAQS} />
+      <FinalCTA />
     </>
   );
 }

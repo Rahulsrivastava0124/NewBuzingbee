@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Startup Plans: Low-Cost Growth Packages",
+  title: "Startup Plans: Website, Marketing & Ads Packages",
   description:
-    "Affordable startup plans across all services. Get started with minimal investment and scale as you grow. Perfect for new businesses and startups.",
+    "Startup plans for new brands on a small budget: website, Google, social media and ads, added one stage at a time. Clear prices, month to month.",
   keywords: [
     "startup plans",
     "affordable pricing",
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Startup Plans | BuzingBee",
     description:
-      "Affordable startup plans across all services. Get started with minimal investment and scale as you grow.",
+      "Website, marketing, ads and automation in small plans for each startup stage. See prices upfront or build your own.",
     type: "website",
     url: "/startup",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Startup Plans | BuzingBee",
     description:
-      "Affordable startup plans across all services. Get started with minimal investment and scale as you grow.",
+      "Website, marketing, ads and automation in small plans for each startup stage. See prices upfront or build your own.",
   },
 };
 

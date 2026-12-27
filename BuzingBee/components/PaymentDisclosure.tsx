@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SITE_CONFIG } from "@/lib/constants";
 
 // Payment disclosure required by our payment gateway (PhonePe); shared by the
-// Terms, Refund, Shipping and Grievance pages so the wording stays identical.
+// Terms, Refund and Grievance pages so the wording stays identical.
 export default function PaymentDisclosure() {
   return (
     <ul>

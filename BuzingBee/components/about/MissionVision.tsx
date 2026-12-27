@@ -1,7 +1,6 @@
 import Image from "next/image";
 import { Eye, Target } from "lucide-react";
 
-// shared with the homepage Mission section, so both pages say the same thing
 export const MISSION =
   "Help businesses grow with a clear plan, quick work and marketing whose results you can measure.";
 export const VISION =

@@ -45,31 +45,31 @@ type Props = {
 };
 
 /**
- * Full-width dropdown under the navbar: two columns of services (coloured icon
- * tile, name, short tags) and a free growth audit card on the right.
+ * Contents of the floating menu under the navbar: two columns of services (coloured icon
+ * tile, name, short tags) and a free growth audit panel filling the right side.
  * Picking a service opens the free-audit popup pre-filled with it.
  */
 export default function ServicesMegaMenu({ onNavigate }: Props) {
   return (
-    <div className="mx-auto grid max-w-[1280px] items-start gap-8 px-6 py-8 lg:grid-cols-[1fr_400px] lg:px-12">
-      <div>
-        <ul className="grid grid-cols-2 gap-x-6 gap-y-1">
+    <div className="grid lg:grid-cols-[1fr_380px]">
+      <div className="flex items-center p-4">
+        <ul className="grid w-full grid-cols-2 gap-x-2 gap-y-2">
           {SERVICES.map((svc) => {
             const meta = ICONS[svc.title] ?? { icon: FaBullhorn, color: "#fdb905" };
             const Icon = meta.icon;
             const page = PAGES[svc.title];
             const itemClass =
-              "group flex w-full items-center gap-4 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-ink/[0.04] focus-visible:bg-ink/[0.04] focus-visible:outline-none";
+              "group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-ink/[0.04] focus-visible:bg-ink/[0.04] focus-visible:outline-none";
             const content = (
               <>
                   <span
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border transition-transform duration-200 group-hover:scale-105"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-105"
                     style={{
                       borderColor: `${meta.color}26`,
                       background: `linear-gradient(145deg, ${meta.color}0d, ${meta.color}24)`,
                     }}
                   >
-                    <Icon className="h-6 w-6" style={{ color: meta.color }} aria-hidden="true" />
+                    <Icon className="h-5 w-5" style={{ color: meta.color }} aria-hidden="true" />
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[15px] font-semibold text-ink">{svc.title}</span>
@@ -101,8 +101,8 @@ export default function ServicesMegaMenu({ onNavigate }: Props) {
         </ul>
       </div>
 
-      {/* promo card: copy on the left, a small drawn growth dashboard on the right */}
-      <div className="relative hidden overflow-hidden rounded-3xl border border-ink/10 bg-[linear-gradient(135deg,#fff8e1_0%,#fdf4ff_55%,#ede9fe_100%)] p-6 shadow-[0_10px_30px_rgba(18,20,28,0.06)] dark:bg-[linear-gradient(135deg,#2a2412_0%,#211a33_60%,#1d1838_100%)] lg:block">
+      {/* promo panel: copy on the left, a small drawn growth dashboard on the right */}
+      <div className="relative hidden overflow-hidden border-l border-ink/10 bg-[linear-gradient(135deg,#fff8e1_0%,#fdf4ff_55%,#ede9fe_100%)] p-5 dark:bg-[linear-gradient(135deg,#2a2412_0%,#211a33_60%,#1d1838_100%)] lg:block">
         <AuditArt />
         <div className="relative max-w-[215px]">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fdb905]/25 px-3 py-1 text-[12px] font-semibold text-ink">
@@ -148,7 +148,7 @@ const BARS = [18, 30, 42, 58, 78];
 /** Decorative: ad-platform tiles floating over a tilted mini dashboard with a rising chart. */
 function AuditArt() {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute right-4 top-10 h-[250px] w-[170px]">
+    <div aria-hidden="true" className="pointer-events-none absolute right-2 top-10 h-[250px] w-[170px]">
       {BRANDS.map(({ icon: Icon, color, tilt, pos }) => (
         <span
           key={color}

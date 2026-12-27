@@ -350,11 +350,6 @@ export const HOME_REASONS: { title: string; description: string; icon: Icon }[] 
   { title: "Clients Across India", icon: MapPin, description: "We work with businesses all over India through video calls, WhatsApp and a named contact person for your project." },
 ];
 
-export const HOME_MISSION =
-  "To help businesses across India get more customers online, with honest marketing, good websites and useful automation.";
-export const HOME_VISION =
-  "To be the agency growing businesses in India trust for their marketing and technology, known for clear work and real results.";
-
 /* Working process */
 export const HOME_PROCESS = [
   { step: "01", title: "Discover & Analyze", description: "We learn your goals, study your competitors and customers, and check how your website, ads and social pages are doing today." },

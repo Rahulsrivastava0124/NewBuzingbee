@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, Check } from "lucide-react";
+import HomeFAQ from "@/components/home/HomeFAQ";
 import { SERVICE_PAGES, getServicePage } from "@/lib/servicePages";
 import { SITE_CONFIG } from "@/lib/constants";
 import { canonicalForPath, jsonLd } from "@/lib/seo";
@@ -176,24 +177,7 @@ export default async function ServiceLandingPage({ params }: Params) {
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="bg-comb/50 px-4 py-10 lg:py-12 sm:px-6 lg:px-12">
-        <div className="mx-auto max-w-[800px]">
-          <h2 className="text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[36px]">
-            Frequently asked questions
-          </h2>
-          <div className="mt-8 divide-y divide-ink/10 rounded-card border border-ink/10 bg-surface">
-            {page.faqs.map((f) => (
-              <details key={f.q} className="group p-6">
-                <summary className="cursor-pointer list-none text-lg font-semibold text-ink">
-                  {f.q}
-                </summary>
-                <p className="mt-3 leading-relaxed text-slate">{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
+      <HomeFAQ faqs={page.faqs} />
 
       {/* CTA + related */}
       <section className="bg-paper px-4 py-10 lg:py-12 sm:px-6 lg:px-12">

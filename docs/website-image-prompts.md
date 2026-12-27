@@ -6,7 +6,7 @@ Har page par kahan image lagni hai aur uska ready prompt. Code aur live CMS data
 
 ## Summary
 
-**Status (26 Dec 2026):** 25 images site par lag gayi hain: Home H1-H8, About A1-A4, Services S1-S5, Service pages D1-D8. Baaki: Portfolio W1-W5, Startup U1, Contact K1, social share G1, 404 G2, default covers C1/B0. Blog covers abhi nahi karne hain.
+**Status (26 Dec 2026):** 25 images site par lag gayi hain: Home H1-H8, About A1-A4, Services S1-S5, Service pages D1-D8. Baaki: Portfolio W1-W5, Startup U1, U6-U9 (U5 lag gayi, U2-U4 hata di), Contact K1, social share G1, 404 G2, default covers C1/B0. Blog covers abhi nahi karne hain.
 
 - **P1**: pehle karein (kharab image, ya khaali hero/card)
 - **P2**: page behtar banega
@@ -23,14 +23,14 @@ Har page par kahan image lagni hai aur uska ready prompt. Code aur live CMS data
 | Case study detail template | `/case-studies/[slug]` | - | - | - | 0 |
 | Blog listing | `/blog` | - | - | 1 | 1 |
 | Blog detail template | `/blog/[slug]` | 6 | 1 | - | 7 |
-| Startup plans | `/startup` | - | 1 | - | 1 |
+| Startup plans | `/startup` | - | 9 | - | 9 |
 | Pricing | `/pricing` | - | - | - | 0 |
 | Contact | `/contact` | - | 1 | - | 1 |
-| Legal pages (6) | `/privacy-policy`, `/terms-and-conditions`, `/refund-policy`, `/shipping-policy`, `/grievance-policy`, `/cookie-policy` | - | - | - | 0 |
+| Legal pages (5) | `/privacy-policy`, `/terms-and-conditions`, `/refund-policy`, `/grievance-policy`, `/cookie-policy` | - | - | - | 0 |
 | Global | `(sab pages)` | - | 1 | 1 | 2 |
-| **Total** | 18 routes | **21** | **14** | **8** | **43** |
+| **Total** | 17 routes | **21** | **22** | **8** | **51** |
 
-33 nayi images aur 10 replacement. Skip: `/pricing`, 6 legal pages aur case study detail template (wajah unke section me). `app/api/blog/route.ts` page nahi, API hai.
+33 nayi images aur 18 replacement. Skip: `/pricing`, 5 legal pages aur case study detail template (wajah unke section me). `app/api/blog/route.ts` page nahi, API hai.
 
 ## Style
 
@@ -663,7 +663,8 @@ Code: [`app/startup/page.tsx:9`](../BuzingBee/app/startup/page.tsx#L9)
 
 | Abhi kya hai | Kahan | Status |
 |---|---|---|
-| Poora page | - | Ek bhi image nahi |
+| No Hidden Conditions | - | Nayi image lag gayi hai (U5) |
+| First 90 Days | - | Site ki purani images lagi hain (U6-U9 se badlein) |
 
 #### U1. Hero (desktop par right side)
 
@@ -672,13 +673,109 @@ Code: [`app/startup/page.tsx:9`](../BuzingBee/app/startup/page.tsx#L9)
 - **File:** `/assets/startup/startup-hero.webp`
 - **Size:** 1448 × 1086 (4:3), ek hi copy
 - **Alt:** Startup founders launching their business with a small starter plan
-- **Note:** Hero abhi centered hai; do column karna padega. Mobile par chhupa dein taaki plans upar rahein.
+- **Note:** Hero me abhi right side par stage wali seedhiyan hain; ye image unki jagah aayegi.
 
 ```text
 Two young Indian startup founders, a woman and a man, at a small shared desk launch a honey yellow paper rocket from a laptop; a small honey piggy bank and a short stack of rupee coins on the desk show a low budget, and three growing steps in violet lead up to the right with a flag on the last one. Aspect ratio 4:3. Style: modern flat vector illustration with soft shading and clean thin outlines, friendly Indian characters with natural proportions, warm cream background #FEF8F1 with one soft pale-honey blob behind the subject. Palette: honey yellow #FDB905, violet #6D3DF2, dark plum, white, light lavender, small green plant accents. White rounded UI cards with soft shadows, thin dashed violet connector lines, small honey spark strokes. Uncluttered, generous margins, nothing cut off at the edges. Any text must be spelled exactly as given and nothing else written; use plain grey or lavender bars for all other copy. No watermark, no signature, no invented statistics.
 ```
 
-**Skip / note:** Plans grid, What's Included, CTA: text cards, image nahi.
+#### U2. Launch card
+
+- **Status / priority:** Bani hui hai, par plan cards se hata di (27 Dec 2026)
+- **Jagah:** `lib/startupPlans.ts`, combo `launch`
+- **File:** `/assets/startup/startup-launch.webp`
+- **Size:** 1536 × 1024 (3:2)
+- **Alt:** Shop owner opening a new shop with a website and map pin
+
+```text
+A young Indian woman shop owner in a violet apron proudly opens the shutter of her small new shop with a honey yellow striped awning. Beside her a large phone shows a simple website page, and a big honey yellow map pin stands on a small street map leading to the shop door. Aspect ratio 3:2. Style: modern flat vector illustration with soft shading and clean thin outlines, friendly Indian characters with natural proportions, warm cream background #FEF8F1 with one soft pale-honey blob behind the subject. Palette: honey yellow #FDB905, violet #6D3DF2, dark plum, white, light lavender, small green plant accents. White rounded UI cards with soft shadows, thin dashed violet connector lines, small honey spark strokes. Uncluttered, generous margins, nothing cut off at the edges. No readable text anywhere; use plain grey or lavender bars for all copy. No watermark, no signature, no invented statistics.
+```
+
+#### U3. First Customers card
+
+- **Status / priority:** Bani hui hai, par plan cards se hata di (27 Dec 2026)
+- **Jagah:** `lib/startupPlans.ts`, combo `customers`
+- **File:** `/assets/startup/startup-first-customers.webp`
+- **Size:** 1536 × 1024 (3:2)
+- **Alt:** Startup founder welcoming the first customers from online ads
+
+```text
+An Indian startup founder in a honey yellow shirt at a small counter happily welcomes three customers walking in along a dashed violet path. The path starts from floating white cards above: a search bar, a social media photo post and a video ad. A small honey yellow bell on the counter is ringing. Aspect ratio 3:2. Style: modern flat vector illustration with soft shading and clean thin outlines, friendly Indian characters with natural proportions, warm cream background #FEF8F1 with one soft pale-honey blob behind the subject. Palette: honey yellow #FDB905, violet #6D3DF2, dark plum, white, light lavender, small green plant accents. White rounded UI cards with soft shadows, thin dashed violet connector lines, small honey spark strokes. Uncluttered, generous margins, nothing cut off at the edges. No readable text anywhere; use plain grey or lavender bars for all copy. No watermark, no signature, no invented statistics.
+```
+
+#### U4. Grow & Automate card
+
+- **Status / priority:** Bani hui hai, par plan cards se hata di (27 Dec 2026)
+- **Jagah:** `lib/startupPlans.ts`, combo `automate`
+- **File:** `/assets/startup/startup-automate.webp`
+- **Size:** 1536 × 1024 (3:2)
+- **Alt:** WhatsApp automation replying to customers while the founder works
+
+```text
+A large phone in the centre shows a green messaging chat with rounded chat bubbles filled only with grey bars. A small friendly violet and white robot sends replies from the phone to three round customer portraits on the right. On the left a relaxed Indian woman founder with a cup of tea packs an order. Dashed violet lines lead from the phone to a small white lead list card. Aspect ratio 3:2. Style: modern flat vector illustration with soft shading and clean thin outlines, friendly Indian characters with natural proportions, warm cream background #FEF8F1 with one soft pale-honey blob behind the subject. Palette: honey yellow #FDB905, violet #6D3DF2, dark plum, white, light lavender, small green plant accents. White rounded UI cards with soft shadows, thin dashed violet connector lines, small honey spark strokes. Uncluttered, generous margins, nothing cut off at the edges. No readable text anywhere; use plain grey or lavender bars for all copy. No watermark, no signature, no invented statistics.
+```
+
+#### U5. No Hidden Conditions section
+
+- **Status / priority:** Lag gayi (27 Dec 2026)
+- **Jagah:** `app/startup/page.tsx`, section `terms-heading`
+- **File:** `/assets/startup/startup-clear-terms.webp`
+- **Size:** 1182 × 1330 (8:9)
+- **Alt:** Founder and BuzingBee team member going through a clear plan together
+
+```text
+An Indian startup founder and an agency team member in a violet shirt sit side by side at a small table and go through one large open document together. The document has green tick marks beside grey bars and a small rupee coin icon. A magnifying glass lies on the table. Both look relaxed and happy. Portrait composition, aspect ratio 8:9. Style: modern flat vector illustration with soft shading and clean thin outlines, friendly Indian characters with natural proportions, warm cream background #FEF8F1 with one soft pale-honey blob behind the subject. Palette: honey yellow #FDB905, violet #6D3DF2, dark plum, white, light lavender, small green plant accents. White rounded UI cards with soft shadows, thin dashed violet connector lines, small honey spark strokes. Uncluttered, generous margins, nothing cut off at the edges. No readable text anywhere; use plain grey or lavender bars for all copy. No watermark, no signature, no invented statistics.
+```
+
+#### U6. 90 days: Week 1
+
+- **Status / priority:** Abhi site ki purani image lagi hai, P2
+- **Jagah:** `lib/startupPlans.ts`, `STARTUP_TIMELINE`
+- **File:** `/assets/startup/startup-week-1-plan.webp`
+- **Size:** 1536 × 1024 (3:2)
+- **Alt:** Startup founder and BuzingBee team member planning the first steps
+
+```text
+An Indian woman startup founder and an agency team member in a violet shirt sit at a small table with a notebook and a cup of tea. The founder is explaining her idea, the team member is writing notes. Above them float three white cards: a small shop icon, a group of customers icon and a rupee coin icon. Aspect ratio 3:2. Style: modern flat vector illustration with soft shading and clean thin outlines, friendly Indian characters with natural proportions, warm cream background #FEF8F1 with one soft pale-honey blob behind the subject. Palette: honey yellow #FDB905, violet #6D3DF2, dark plum, white, light lavender, small green plant accents. White rounded UI cards with soft shadows, thin dashed violet connector lines, small honey spark strokes. Uncluttered, generous margins, nothing cut off at the edges. No readable text anywhere; use plain grey or lavender bars for all copy. No watermark, no signature, no invented statistics.
+```
+
+#### U7. 90 days: Weeks 2-4
+
+- **Status / priority:** Abhi site ki purani image lagi hai, P2
+- **Jagah:** `lib/startupPlans.ts`, `STARTUP_TIMELINE`
+- **File:** `/assets/startup/startup-weeks-2-4-setup.webp`
+- **Size:** 1536 × 1024 (3:2)
+- **Alt:** Team setting up a website, map listing and ad accounts
+
+```text
+Two Indian team members, a man in a honey yellow shirt and a woman in a violet kurta, build a large website page together like a puzzle, fitting the last piece into place. Around it are a honey yellow map pin on a small map card, a white card with a megaphone and a violet gear. Aspect ratio 3:2. Style: modern flat vector illustration with soft shading and clean thin outlines, friendly Indian characters with natural proportions, warm cream background #FEF8F1 with one soft pale-honey blob behind the subject. Palette: honey yellow #FDB905, violet #6D3DF2, dark plum, white, light lavender, small green plant accents. White rounded UI cards with soft shadows, thin dashed violet connector lines, small honey spark strokes. Uncluttered, generous margins, nothing cut off at the edges. No readable text anywhere; use plain grey or lavender bars for all copy. No watermark, no signature, no invented statistics.
+```
+
+#### U8. 90 days: Month 2
+
+- **Status / priority:** Abhi site ki purani image lagi hai, P2
+- **Jagah:** `lib/startupPlans.ts`, `STARTUP_TIMELINE`
+- **File:** `/assets/startup/startup-month-2-go-live.webp`
+- **Size:** 1536 × 1024 (3:2)
+- **Alt:** Small rocket launching from a laptop with social posts and ads going live
+
+```text
+A small honey yellow and violet rocket takes off from an open laptop on a desk, leaving a soft cream smoke trail. An Indian man in a violet shirt watches happily with one arm raised. Two white cards float on each side: a social media photo post and a video ad, with one small chat bubble arriving. Aspect ratio 3:2. Style: modern flat vector illustration with soft shading and clean thin outlines, friendly Indian characters with natural proportions, warm cream background #FEF8F1 with one soft pale-honey blob behind the subject. Palette: honey yellow #FDB905, violet #6D3DF2, dark plum, white, light lavender, small green plant accents. White rounded UI cards with soft shadows, thin dashed violet connector lines, small honey spark strokes. Uncluttered, generous margins, nothing cut off at the edges. No readable text anywhere; use plain grey or lavender bars for all copy. No watermark, no signature, no invented statistics.
+```
+
+#### U9. 90 days: Month 3
+
+- **Status / priority:** Abhi site ki purani image lagi hai, P2
+- **Jagah:** `lib/startupPlans.ts`, `STARTUP_TIMELINE`
+- **File:** `/assets/startup/startup-month-3-keep-what-works.webp`
+- **Size:** 1536 × 1024 (3:2)
+- **Alt:** Marketer keeping the plant that grew well and setting the weak one aside
+
+```text
+An Indian woman in a honey yellow kurta waters one tall healthy green plant in a white pot that carries small honey yellow coins like fruit. Beside it stand two small weak plants moved to one side. Behind her a white card shows a simple violet bar chart with rising bars and no numbers. Aspect ratio 3:2. Style: modern flat vector illustration with soft shading and clean thin outlines, friendly Indian characters with natural proportions, warm cream background #FEF8F1 with one soft pale-honey blob behind the subject. Palette: honey yellow #FDB905, violet #6D3DF2, dark plum, white, light lavender, small green plant accents. White rounded UI cards with soft shadows, thin dashed violet connector lines, small honey spark strokes. Uncluttered, generous margins, nothing cut off at the edges. No readable text anywhere; use plain grey or lavender bars for all copy. No watermark, no signature, no invented statistics.
+```
+
+**Skip / note:** Build your own, CTA: image nahi.
 
 ### Pricing: `/pricing`
 
@@ -714,7 +811,7 @@ A smiling Indian woman and an Indian man from a support team sit at one desk, sh
 
 **Skip / note:** Form: image nahi.
 
-### Legal pages (6): `/privacy-policy`, `/terms-and-conditions`, `/refund-policy`, `/shipping-policy`, `/grievance-policy`, `/cookie-policy`
+### Legal pages (5): `/privacy-policy`, `/terms-and-conditions`, `/refund-policy`, `/grievance-policy`, `/cookie-policy`
 
 Code: [`components/LegalPage.tsx:28`](../BuzingBee/components/LegalPage.tsx#L28)
 

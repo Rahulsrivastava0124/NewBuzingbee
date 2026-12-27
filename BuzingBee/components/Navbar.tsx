@@ -366,7 +366,7 @@ export default function Navbar() {
                   );
                 }
 
-                // Services: click opens the full-width services menu below the bar
+                // Services: opens the floating services menu below the bar
                 return (
                   <button
                     key={link.href}
@@ -434,11 +434,12 @@ export default function Navbar() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.2 }}
-              className="absolute inset-x-0 top-full hidden border-y border-ink/10 bg-paper shadow-[0_24px_48px_rgba(18,20,28,0.10)] xl:block"
+              // the gap under the bar is padding, so the pointer can cross it without closing the menu
+              className="absolute inset-x-0 top-full mx-auto hidden max-w-[1060px] pt-1 xl:block"
             >
-              <ServicesMegaMenu
-                onNavigate={() => setServicesOpen(false)}
-              />
+              <div className="overflow-hidden rounded-3xl border border-ink/10 bg-paper shadow-[0_24px_48px_rgba(18,20,28,0.14)]">
+                <ServicesMegaMenu onNavigate={() => setServicesOpen(false)} />
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

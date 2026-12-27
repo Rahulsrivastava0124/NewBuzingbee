@@ -10,7 +10,7 @@ import { WRAP, SectionIntro, Reveal } from "./shared";
  * 14. FAQ: accordion; Framer Motion animates height and the plus/cross icon.
  * Every answer stays mounted (so crawlers and AI assistants read all of them); buttons use aria-expanded/controls.
  */
-export default function HomeFAQ() {
+export default function HomeFAQ({ faqs = HOME_FAQS }: { faqs?: typeof HOME_FAQS }) {
   const [open, setOpen] = useState<number | null>(0);
   const reduce = useReducedMotion();
 
@@ -46,7 +46,7 @@ export default function HomeFAQ() {
         </div>
         <Reveal>
           <ul className="divide-y divide-ink/10 rounded-[28px] border border-ink/10 bg-surface px-6 sm:px-8">
-            {HOME_FAQS.map((f, i) => {
+            {faqs.map((f, i) => {
               const isOpen = open === i;
               // fixed ids (one FAQ per page) so server and browser always agree
               const panelId = `home-faq-${i}`;

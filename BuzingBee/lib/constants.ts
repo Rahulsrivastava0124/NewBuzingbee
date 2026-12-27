@@ -63,7 +63,7 @@ export const NAV_LINKS = [
   { label: "About", href: "/about" },
   { label: "Services", href: "/services" },
   { label: "Startup", href: "/startup" },
-  { label: "Our Work", href: "/portfolio" },
+  { label: "Portfolio", href: "/portfolio" },
   { label: "Case Studies", href: "/case-studies" },
   { label: "Blogs", href: "/blog" },
   { label: "Contact", href: "/contact" },

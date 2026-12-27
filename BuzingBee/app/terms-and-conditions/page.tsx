@@ -23,7 +23,6 @@ const sections: LegalSection[] = [
         agree to these Terms &amp; Conditions, our{" "}
         <Link href="/privacy-policy">Privacy Policy</Link>, our{" "}
         <Link href="/refund-policy">Refund &amp; Cancellation Policy</Link>,
-        our <Link href="/shipping-policy">Shipping &amp; Delivery Policy</Link>,
         and our <Link href="/cookie-policy">Cookie Policy</Link>. If you do not agree,
         please do not use the Website or our services.
       </p>
@@ -66,8 +65,7 @@ const sections: LegalSection[] = [
         <p>
           All our deliverables are digital. We deliver them by email, shared
           drive links, access to your accounts, or by publishing them to your
-          website, store, or platform, as explained in our{" "}
-          <Link href="/shipping-policy">Shipping &amp; Delivery Policy</Link>.
+          website, store, or platform.
           A deliverable counts as accepted when you approve it in writing, or
           if you raise no specific issues within 7 days of delivery.
         </p>

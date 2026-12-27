@@ -51,6 +51,8 @@ const nextConfig = {
         destination: "https://buzingbee.com/:path*",
         permanent: true,
       },
+      // removed page; Google may still link to it
+      { source: "/shipping-policy", destination: "/terms-and-conditions", permanent: true },
       // retired/duplicate blog URLs Google still shows: pass them (and their ranking) to the closest live page
       ...require("./lib/blogRedirects.json").redirects.map(([from, destination]) => ({ source: `/blog/${from}`, destination, permanent: true })),
     ];

@@ -139,9 +139,8 @@ export function useAuditEnquiry(source: string, note?: string) {
 
   // prefill the message with a service, clear the last result (a send still in flight reports back)
   const prepare = useCallback((service?: string) => {
-    if (service) {
-      setForm((prev) => ({ ...prev, message: prev.message || `I'm interested in ${service}.` }));
-    }
+    // always replaced: the form doesn't show the message, so an earlier pick would go out unseen
+    setForm((prev) => ({ ...prev, message: service ? `I'm interested in ${service}.` : "" }));
     setSubmitState((state) => (state === "submitting" ? state : "idle"));
     setSubmitMessage("");
   }, []);

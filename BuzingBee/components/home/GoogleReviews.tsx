@@ -1,17 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Star, ExternalLink } from "lucide-react";
+import { Star } from "lucide-react";
+import { SiTrustpilot } from "react-icons/si";
 import type { GoogleReview, GoogleReviewsData } from "@/lib/googleReviews";
 import { WRAP, SectionIntro, Reveal } from "./shared";
-
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
 /** Stars filled to the rating, including a part-filled last star (4.7 → 70% of the fifth). */
 function Stars({ value, size = "h-5 w-5" }: { value: number; size?: string }) {
@@ -32,10 +25,55 @@ function Stars({ value, size = "h-5 w-5" }: { value: number; size?: string }) {
   );
 }
 
-/** Google-hosted profile photo; initials if there is none or it fails to load. */
+const BACKDROPS = ["#fdd66b", "#cdbcfb", "#bfe5cf", "#ffcdb8", "#bcdcf7"];
+const SHIRTS = ["#6d3df2", "#fdb905", "#12141c", "#1f9d78"];
+const SKINS = ["#e8b48c", "#d39a6e", "#b97b50"];
+const HAIRS = [
+  "M17 27C15 13 24 8 33 9c10 0 16 7 14 18-2-5-6-8-11-8-7 1-14 1-19 8z",
+  "M17 28c-3-12 4-20 15-20s18 8 15 20c-1-4-3-7-6-9-6 2-13 1-17-2-3 2-6 6-7 11z",
+  "M17 28c-5-4-3-11 2-13 1-6 9-9 14-6 6-2 13 2 13 8 4 3 4 8 1 11-1-4-3-7-6-8-6 1-12 1-18 0-3 1-5 4-6 8z",
+];
+
+/** A drawn face, plainly an illustration: the look is picked from the name, so it stays the same on every visit. */
+function DrawnAvatar({ name }: { name: string }) {
+  let n = 7;
+  for (const c of name) n = (n * 31 + c.codePointAt(0)!) >>> 0;
+  const pick = <T,>(list: T[]) => {
+    const item = list[n % list.length];
+    n = Math.floor(n / list.length);
+    return item;
+  };
+  const backdrop = pick(BACKDROPS);
+  const shirt = pick(SHIRTS);
+  const skin = pick(SKINS);
+  const hair = pick(HAIRS);
+  const glasses = pick([true, false]);
+  return (
+    <svg viewBox="0 0 64 64" aria-hidden="true" className="h-11 w-11 shrink-0 rounded-full" style={{ background: backdrop }}>
+      <path d="M8 66c0-14 10-20 24-20s24 6 24 20z" fill={shirt} />
+      <path d="M26 38h12v9a6 6 0 0 1-12 0z" fill={skin} />
+      <ellipse cx="32" cy="29" rx="13" ry="15" fill={skin} />
+      <path d={hair} fill="#2b1a33" />
+      <circle cx="27" cy="30" r="1.6" fill="#2b1a33" />
+      <circle cx="37" cy="30" r="1.6" fill="#2b1a33" />
+      <path d="M27.5 36.5q4.5 4 9 0" fill="none" stroke="#2b1a33" strokeWidth="1.8" strokeLinecap="round" />
+      {glasses && (
+        <g fill="none" stroke="#2b1a33" strokeWidth="1.4">
+          <circle cx="26.5" cy="30" r="4.5" />
+          <circle cx="37.5" cy="30" r="4.5" />
+          <path d="M31 30h2" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/** The reviewer's own Google photo; a drawn face if they have none (Google sends a letter) or it fails to load. */
 function Avatar({ name, photo }: { name: string; photo?: string }) {
   const [failed, setFailed] = useState(false);
-  if (photo && !failed)
+  // ponytail: goes by the URL ("/a-/" = own photo, "/a/" = usually Google's letter), so a few own photos
+  // under "/a/" get a drawn face too; compare the image itself if that matters
+  if (photo?.includes("/a-/") && !failed)
     return (
       // a plain <img> keeps Google's photo off the image optimiser
       <img
@@ -49,11 +87,7 @@ function Avatar({ name, photo }: { name: string; photo?: string }) {
         className="h-11 w-11 shrink-0 rounded-full object-cover"
       />
     );
-  return (
-    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#fdb905] font-bold text-[#12141c]">
-      {initials(name)}
-    </span>
-  );
+  return <DrawnAvatar name={name} />;
 }
 
 const GoogleG = () => (
@@ -64,6 +98,12 @@ const GoogleG = () => (
     <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
   </svg>
 );
+
+/* Our profiles on other review sites, shown as pills on the rating card. Add `rating` and `count` only
+   as the site itself shows them; until a profile has reviews its badge asks for one instead. */
+const REVIEW_SITES: { name: string; url: string; icon: typeof SiTrustpilot; color: string; rating?: number; count?: number }[] = [
+  { name: "Trustpilot", url: "https://www.trustpilot.com/review/buzingbee.com", icon: SiTrustpilot, color: "#00b67a" },
+];
 
 // `repeat`: a filler copy in a short list, kept away from screen readers and the keyboard
 function ReviewCard({ r, repeat = false }: { r: GoogleReview; repeat?: boolean }) {
@@ -106,7 +146,7 @@ const SECONDS_PER_CARD = 7;
  * from Google (lib/googleReviews.ts) sliding by in an endless loop: the list is drawn twice and slid -50%
  * (the shared .marquee animation). It pauses on hover or keyboard focus; with reduced motion it stops
  * and the row scrolls sideways by hand instead.
- * Below the cards: the overall rating and total review count, with links to all reviews and to write one.
+ * Beside the heading: the overall rating and total review count, with a link to write one.
  * Data comes from the server page (lib/googleReviews.ts); the section is not rendered without it.
  */
 export default function GoogleReviews({ data }: { data: GoogleReviewsData }) {
@@ -117,12 +157,61 @@ export default function GoogleReviews({ data }: { data: GoogleReviewsData }) {
   return (
     <section aria-labelledby="reviews-heading" className="bg-comb/50 py-10 lg:py-12">
       <div className={WRAP}>
-        <SectionIntro
-          id="reviews-heading"
-          eyebrow="Google Reviews"
-          title="What Our Clients Say"
-          lead="Reviews from business owners we have worked with, straight from our Google Business Profile."
-        />
+        <div className="flex flex-col gap-10 xl:flex-row xl:items-end xl:justify-between">
+          <SectionIntro
+            id="reviews-heading"
+            eyebrow="Google Reviews"
+            align="left"
+            title="What Our Clients Say"
+            lead="Reviews from business owners we have worked with, straight from our Google Business Profile."
+          />
+          {/* Google rating beside the heading, level with its lead line */}
+          <Reveal className="relative w-full max-w-[860px] xl:w-auto xl:min-w-[560px] xl:shrink-0 rounded-[28px] border border-ink/10 bg-surface p-6 pt-9 sm:p-8">
+            {/* pills on the top edge of the card, so they take no extra height */}
+            <ul className="absolute right-6 top-0 flex -translate-y-1/2 gap-2 sm:right-8">
+              {REVIEW_SITES.map(({ name, url, icon: Icon, color, rating, count: reviews }) => (
+                <li key={name}>
+                  <a href={url} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-1.5 rounded-full border border-ink/15 bg-surface px-3.5 py-1.5 text-[14px] text-slate transition-colors hover:border-ink/40">
+                    <Icon className="h-4 w-4 shrink-0" style={{ color }} aria-hidden="true" />
+                    <span className="font-semibold text-ink">{name}</span>
+                    {rating && reviews ? (
+                      <>
+                        <Stars value={rating} size="h-4 w-4" />
+                        {rating.toFixed(1)} ({reviews})
+                      </>
+                    ) : (
+                      <span className="underline-offset-4 group-hover:underline">Review us</span>
+                    )}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-between">
+            <div className="flex items-center gap-5">
+              <span className="text-[48px] font-semibold leading-none tracking-[-0.02em] text-ink">
+                {data.rating.toFixed(1)}
+              </span>
+              <span>
+                <Stars value={data.rating} size="h-6 w-6" />
+                <span className="mt-2 flex items-center gap-2 text-[15px] text-slate sm:whitespace-nowrap">
+                  <GoogleG />
+                  Based on {count} Google review{data.total === 1 ? "" : "s"}
+                </span>
+              </span>
+            </div>
+            <div className="flex flex-wrap justify-center gap-3 whitespace-nowrap sm:flex-nowrap">
+              <a
+                href={data.writeReviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center rounded-full bg-[#fdb905] px-5 py-2.5 text-[15px] font-semibold text-[#12141c] transition-opacity hover:opacity-90"
+              >
+                Write a review
+              </a>
+            </div>
+            </div>
+          </Reveal>
+        </div>
 
         {data.reviews.length > 0 && (
           <Reveal className="mt-8 lg:mt-10">
@@ -150,41 +239,6 @@ export default function GoogleReviews({ data }: { data: GoogleReviewsData }) {
             </div>
           </Reveal>
         )}
-
-        {/* summary below the cards: rating, stars and total count */}
-        <Reveal className="mx-auto mt-8 flex max-w-[860px] flex-col items-center gap-6 rounded-[28px] border border-ink/10 bg-surface p-6 sm:flex-row sm:justify-between sm:p-8">
-          <div className="flex items-center gap-5">
-            <span className="text-[48px] font-semibold leading-none tracking-[-0.02em] text-ink">
-              {data.rating.toFixed(1)}
-            </span>
-            <span>
-              <Stars value={data.rating} size="h-6 w-6" />
-              <span className="mt-2 flex items-center gap-2 text-[15px] text-slate">
-                <GoogleG />
-                Based on {count} Google review{data.total === 1 ? "" : "s"}
-              </span>
-            </span>
-          </div>
-          <div className="flex flex-wrap justify-center gap-3">
-            <a
-              href={data.mapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-ink/15 px-5 py-2.5 text-[15px] font-medium text-ink transition-colors hover:bg-ink/5"
-            >
-              See all {count} reviews
-              <ExternalLink aria-hidden="true" className="h-4 w-4" />
-            </a>
-            <a
-              href={data.writeReviewUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center rounded-full bg-[#fdb905] px-5 py-2.5 text-[15px] font-semibold text-[#12141c] transition-opacity hover:opacity-90"
-            >
-              Write a review
-            </a>
-          </div>
-        </Reveal>
       </div>
     </section>
   );

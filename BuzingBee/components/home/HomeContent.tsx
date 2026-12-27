@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { TrendingUp, ArrowUpRight, PlayCircle, BarChart3, Sparkles, MapPin } from "lucide-react";
 import HeroStories from "@/components/HeroStories";
-import MissionSection from "@/components/MissionSection";
+import BrandFilm from "@/components/home/BrandFilm";
 import TrustedBy, { Platforms } from "@/components/home/TrustedBy";
 import HomePortfolio from "./HomePortfolio";
 import WhatWeDo from "@/components/home/WhatWeDo";
@@ -207,11 +207,14 @@ export default function HomeContent({
       {/* platforms we build and grow on, as a marquee row */}
       <Platforms />
 
+      {/* Google reviews: rating, total count and reviews (from the server page) */}
+      {reviews}
+
       {/* 4. Why BuzingBee */}
       <WhyBuzingBee />
 
-      {/* Mission & vision: statement scrubbed in with GSAP, pillars and vision via Framer Motion */}
-      <MissionSection />
+      {/* Brand film: grows on scroll, plays while on screen */}
+      <BrandFilm />
 
       {/* 5-7. AI & Automation, Commerce & Digital Experiences, Marketing & Growth */}
       {PILLARS.map((pillar, i) => (
@@ -232,9 +235,6 @@ export default function HomeContent({
 
       {/* 11. Industries we serve */}
       <Industries />
-
-      {/* 12. Google reviews: rating, total count and reviews (from the server page) */}
-      {reviews}
 
       {/* 13. Pricing / engagement */}
       <PricingPreview />
