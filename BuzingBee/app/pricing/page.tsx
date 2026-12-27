@@ -4,8 +4,10 @@ import TabPill from "@/components/TabPill";
 import { useState } from "react";
 import Link from "next/link";
 import PlanDetails from "@/components/PlanDetails";
+import PlanSwiper from "@/components/PlanSwiper";
 import PricingCard from "@/components/PricingCard";
 import SectionHeading from "@/components/SectionHeading";
+import { Reveal } from "@/components/home/shared";
 import { pricingPlans, servicePlansByCategory } from "@/lib/data";
 
 type PricingPlan = (typeof pricingPlans)[number];
@@ -79,7 +81,7 @@ export default function PricingPage() {
       </section>
 
       {/* All Pricing Plans (single section) */}
-      <section className="section-padding pt-4 md:pt-6 bg-bgSection/40">
+      <section className="section-padding overflow-x-clip pt-4 md:pt-6 bg-bgSection/40">
         <div className="container-max">
           <SectionHeading
             title="All Pricing Plans"
@@ -91,8 +93,9 @@ export default function PricingPage() {
           />
 
           {pricingMode === "subscription" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 items-start">
-              {pricingPlans.map((plan, i) => (
+            <Reveal>
+            <PlanSwiper>
+              {pricingPlans.map((plan) => (
                 <PricingCard
                   key={plan.id}
                   id={plan.id}
@@ -103,11 +106,11 @@ export default function PricingPage() {
                   description={plan.description}
                   features={plan.features}
                   featured={plan.featured}
-                  index={i}
                   onReadMore={() => setSelectedPlan(plan)}
                 />
               ))}
-            </div>
+            </PlanSwiper>
+            </Reveal>
           ) : (
             <>
               <div className="tab-scroll mb-8">
@@ -129,11 +132,12 @@ export default function PricingPage() {
               </div>
 
               {activeServicePlanCategory && (
-                <div key={activeServicePlanTab} className="tab-panel grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+                <div key={activeServicePlanTab} className="tab-panel">
+                  <PlanSwiper>
                   {activeServicePlanCategory.plans.map((plan, idx) => (
                     <div
                       key={plan.name}
-                      className={`rounded-2xl border p-6 md:p-7 bg-card transition-all
+                      className={`flex w-full flex-col rounded-2xl border p-6 md:p-7 bg-card transition-all
                         ${
                           idx === 1
                             ? "border-accent/50 shadow-[0_0_24px_rgba(224,138,42,0.14)]"
@@ -141,7 +145,7 @@ export default function PricingPage() {
                         }`}
                     >
                       {idx === 1 && (
-                        <div className="inline-flex mb-4 rounded-full bg-accent/15 border border-accent/30 text-accent text-xs font-semibold px-3 py-1">
+                        <div className="mb-4 self-start rounded-full bg-accent/15 border border-accent/30 text-accent text-xs font-semibold px-3 py-1">
                           Most Popular
                         </div>
                       )}
@@ -170,16 +174,19 @@ export default function PricingPage() {
                         ))}
                       </ul>
 
+                      <div className="mt-auto pt-6">
                       <Link
                         href={`/contact?service=${activeServicePlanCategory.id}&plan=${encodeURIComponent(plan.name)}`}
-                        className={`mt-6 w-full ${
+                        className={`w-full ${
                           idx === 1 ? "btn-honey" : "btn-light"
                         }`}
                       >
                         Enquire Now
                       </Link>
+                      </div>
                     </div>
                   ))}
+                  </PlanSwiper>
                 </div>
               )}
             </>

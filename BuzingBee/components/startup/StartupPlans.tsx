@@ -1,5 +1,6 @@
 "use client";
 
+import PlanSwiper from "@/components/PlanSwiper";
 import TabPill from "@/components/TabPill";
 import { useRef, useState, type ComponentType, type CSSProperties } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
@@ -227,7 +228,7 @@ function DrawnTick({ index }: { index: number }) {
 export function StartupCombos() {
   const reduce = useReducedMotion();
   return (
-    <section id="plans" aria-labelledby="plans-heading" className="scroll-mt-24 bg-comb/50 py-10 lg:py-12">
+    <section id="plans" aria-labelledby="plans-heading" className="scroll-mt-24 overflow-x-clip bg-comb/50 py-10 lg:py-12">
       <div className={WRAP}>
         <SectionIntro
           id="plans-heading"
@@ -235,17 +236,18 @@ export function StartupCombos() {
           title="Pick the Plan for Your Stage"
           lead="Each plan joins the few services that work best together at that point, so you do not pay for everything at once."
         />
-        <motion.ul
+        <motion.div
           variants={staggerList}
           initial={reduce ? false : "hidden"}
           whileInView="show"
           viewport={{ once: true, amount: 0.15 }}
-          className="mt-8 grid items-stretch gap-6 lg:mt-10 lg:grid-cols-3"
+          className="mt-8 lg:mt-10"
         >
+          <PlanSwiper>
           {STARTUP_COMBOS.map((combo) => {
             const hot = combo.featured;
             return (
-              <motion.li key={combo.id} variants={riseItem} className="flex">
+              <motion.div key={combo.id} variants={riseItem} className="flex w-full">
                 <article
                   className={`relative flex w-full flex-col rounded-[28px] border p-6 sm:p-8 ${
                     hot ? "border-transparent bg-[#12141c] text-white dark:border-[#fdb905]/60" : "border-ink/10 bg-surface text-ink"
@@ -290,10 +292,11 @@ export function StartupCombos() {
                     </button>
                   </div>
                 </article>
-              </motion.li>
+              </motion.div>
             );
           })}
-        </motion.ul>
+          </PlanSwiper>
+        </motion.div>
         <p className="mt-6 text-center text-[14px] text-slate">
           {COMBO_DISCOUNT}% off compared with taking the same services separately. Ad budget and GST are extra. Automation prices are
           starting prices.

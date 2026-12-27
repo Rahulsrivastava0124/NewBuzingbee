@@ -272,6 +272,50 @@ h6 {
     box-shadow: inset 0 2px 4px rgba(18, 20, 28, 0.2);
   }
 
+  /* pricing cards (components/PlanSwiper.tsx); doubled class to win over swiper's own css */
+  .plan-swiper.swiper {
+    overflow: visible;
+    padding-bottom: 40px;
+    --swiper-pagination-color: #fdb905;
+    --swiper-pagination-bottom: 0;
+    --swiper-pagination-bullet-size: 10px;
+    --swiper-pagination-bullet-inactive-color: var(--text-muted);
+    --swiper-pagination-bullet-inactive-opacity: 0.35;
+  }
+  .plan-swiper .swiper-slide {
+    display: flex;
+    width: 95%;
+    height: auto;
+  }
+  @media (min-width: 640px) {
+    .plan-swiper .swiper-slide {
+      width: 47%;
+    }
+  }
+  @media (min-width: 1024px) {
+    .plan-swiper.swiper {
+      padding-bottom: 0;
+    }
+    .plan-swiper .swiper-slide {
+      width: calc((100% - 48px) / 3);
+    }
+  }
+
+  /* two buttons side by side on phones: smaller text and padding; still wraps if they cannot fit */
+  @media (max-width: 639px) {
+    .btn-row {
+      gap: 8px !important;
+    }
+    .btn-row > * {
+      flex: 1 1 auto;
+      justify-content: center;
+      gap: 6px !important;
+      padding-inline: 8px !important;
+      font-size: clamp(12.5px, 3.75vw, 15px) !important;
+      white-space: nowrap;
+    }
+  }
+
   /* older names kept for existing pages */
   .btn-primary {
     @apply btn-honey;

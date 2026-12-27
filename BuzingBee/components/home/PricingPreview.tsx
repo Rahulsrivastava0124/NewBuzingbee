@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Check } from "lucide-react";
 import AuditButton from "@/components/AuditButton";
 import PlanDetails from "@/components/PlanDetails";
+import PlanSwiper from "@/components/PlanSwiper";
 import { pricingPlans, servicePlansByCategory } from "@/lib/data";
 import { WRAP, SectionIntro, Reveal, staggerList, riseItem } from "./shared";
 
@@ -138,7 +139,7 @@ export default function PricingPreview({ websitesOnly = false }: { websitesOnly?
   };
 
   return (
-    <section id="pricing" aria-labelledby="pricing-heading" className="scroll-mt-4 bg-paper py-10 lg:py-12">
+    <section id="pricing" aria-labelledby="pricing-heading" className="scroll-mt-4 overflow-x-clip bg-paper py-10 lg:py-12">
       <div className={WRAP}>
         <SectionIntro
           id="pricing-heading"
@@ -158,7 +159,7 @@ export default function PricingPreview({ websitesOnly = false }: { websitesOnly?
           {/* one tab per service; the row scrolls sideways on phones */}
           {!websitesOnly && (
             <Reveal className="tab-scroll">
-              <div role="tablist" aria-label="Services" className="tab-track">
+              <div role="tablist" aria-label="Services" className="tab-track mx-auto xl:mx-0">
                 {TABS.map((t, i) => (
                   <TabPill
                     track="home-pricing"
@@ -191,7 +192,7 @@ export default function PricingPreview({ websitesOnly = false }: { websitesOnly?
 
           {/* Billing toggle: a pill slides under the active option */}
           {tab === WEBSITES ? (
-            <Reveal className="flex shrink-0">
+            <Reveal className="flex shrink-0 self-center xl:self-auto">
               <div
                 role="group"
                 aria-label="Billing period"
@@ -218,25 +219,26 @@ export default function PricingPreview({ websitesOnly = false }: { websitesOnly?
               </div>
             </Reveal>
           ) : (
-            <p className="flex min-h-[46px] shrink-0 items-center text-[15px] font-semibold text-slate">
+            <p className="flex min-h-[46px] shrink-0 items-center self-center xl:self-auto text-[15px] font-semibold text-slate">
               {cardsFor(tab, false)[0].period === "/ month" ? "Billed monthly" : "One-time price"}
             </p>
           )}
         </div>
 
         <div id="pricing-plans" {...(!websitesOnly && { role: "tabpanel", "aria-labelledby": `pricing-tab-${tab}` })}>
-          <motion.ul
+          <motion.div
             key={tab}
             variants={staggerList}
             initial={reduce ? false : "hidden"}
             whileInView="show"
             viewport={{ once: true, amount: 0.15 }}
-            className="mt-8 grid items-stretch gap-6 lg:mt-10 md:grid-cols-3"
+            className="mt-8 lg:mt-10"
           >
+            <PlanSwiper>
             {cardsFor(tab, yearly).map((plan) => {
               const hot = plan.featured;
               return (
-                <motion.li key={plan.name} variants={riseItem} className="relative flex">
+                <motion.div key={plan.name} variants={riseItem} className="relative flex w-full">
                   {hot &&
                     BRACKETS.map((c) => (
                       <span key={c} aria-hidden className={`pointer-events-none absolute h-4 w-4 border-[#fdb905] ${c}`} />
@@ -295,10 +297,11 @@ export default function PricingPreview({ websitesOnly = false }: { websitesOnly?
                       </Link>
                     </div>
                   </article>
-                </motion.li>
+                </motion.div>
               );
             })}
-          </motion.ul>
+            </PlanSwiper>
+          </motion.div>
         </div>
 
         <Reveal className="mt-8 text-center">

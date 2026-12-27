@@ -26,7 +26,7 @@ export default function CTABanner() {
           Tell us about your business and we&apos;ll suggest a clear plan for
           your marketing, website or automation.
         </p>
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="btn-row flex flex-wrap justify-center gap-3">
           <AuditButton className="btn-primary gap-2">
             <ArrowRight className="w-5 h-5" />
           </AuditButton>

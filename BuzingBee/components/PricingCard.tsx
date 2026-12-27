@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Link from "next/link";
 import FeatureItem from "./FeatureItem";
 
@@ -13,7 +12,6 @@ interface PricingCardProps {
   description: string;
   features: string[];
   featured: boolean;
-  index: number;
   onReadMore: () => void;
 }
 
@@ -26,7 +24,6 @@ export default function PricingCard({
   description,
   features,
   featured,
-  index,
   onReadMore,
 }: PricingCardProps) {
   const visibleFeatures = features.slice(0, 7);
@@ -36,12 +33,8 @@ export default function PricingCard({
     : `/contact?plan=${id}&intent=enquiry`;
 
   return (
-    <motion.div
-      initial={{ y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-30px" }}
-      transition={{ duration: 0.5, delay: index * 0.15 }}
-      className={`relative bg-card rounded-[14px] p-6 md:p-8 flex flex-col
+    <div
+      className={`relative w-full bg-card rounded-[14px] p-6 md:p-8 flex flex-col
                   transition-all duration-300
                   ${
                     featured
@@ -102,6 +95,6 @@ export default function PricingCard({
       >
         Enquire Now
       </Link>
-    </motion.div>
+    </div>
   );
 }

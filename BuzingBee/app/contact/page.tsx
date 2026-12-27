@@ -146,14 +146,14 @@ export default function ContactPage() {
             Tell us about your business and what you need. Call, message us on
             WhatsApp or fill in the form, whichever is easier for you.
           </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <div className="btn-row mt-6 flex flex-wrap justify-center gap-3">
             <a href={`tel:${SITE_CONFIG.phoneTel}`} className="btn-honey">
               <Phone className="h-5 w-5" aria-hidden="true" />
               Call {SITE_CONFIG.phone}
             </a>
             <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn-light">
               <FaWhatsapp className="h-5 w-5 text-[#25d366]" aria-hidden="true" />
-              Chat on WhatsApp
+              <span><span className="max-sm:hidden">Chat on </span>WhatsApp</span>
             </a>
           </div>
         </div>

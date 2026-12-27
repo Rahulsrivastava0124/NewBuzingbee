@@ -129,7 +129,7 @@ export default async function ServiceLandingPage({ params }: Params) {
               <GradientTitle>{page.heading}</GradientTitle>
             </h1>
             <p className="mt-6 max-w-[60ch] text-lg leading-relaxed text-slate">{page.intro}</p>
-            <div className="mt-8 flex flex-wrap gap-4">
+            <div className="btn-row mt-8 flex flex-wrap gap-4">
               {city ? (
                 <>
                   <a href={`tel:${SITE_CONFIG.phoneTel}`} className="btn-honey">
@@ -138,7 +138,7 @@ export default async function ServiceLandingPage({ params }: Params) {
                   </a>
                   <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn-light">
                     <FaWhatsapp className="h-5 w-5 text-[#25d366]" aria-hidden="true" />
-                    Chat on WhatsApp
+                    <span><span className="max-sm:hidden">Chat on </span>WhatsApp</span>
                   </a>
                 </>
               ) : (

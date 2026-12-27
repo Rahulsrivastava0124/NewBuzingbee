@@ -149,7 +149,7 @@ export default function HomeContent({
               build websites and set up AI automation, and we report on the enquiries and sales it brings in.
             </p>
 
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-4 sm:gap-6 lg:justify-start">
+            <div className="btn-row mt-10 flex flex-wrap items-center justify-center gap-4 sm:gap-6 lg:justify-start">
               <button type="button" onClick={() => openAuditPopup()} className={BTN_HONEY}>
                 Get Free Audit
                 <ArrowUpRight className="w-4 h-4" />
