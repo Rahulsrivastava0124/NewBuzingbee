@@ -245,7 +245,7 @@ export default function PricingPreview({ websitesOnly = false }: { websitesOnly?
                     ))}
                   {hot && <ValueSticker />}
                   <article
-                    className={`flex w-full flex-col rounded-[28px] border p-8 ${
+                    className={`flex w-full flex-col rounded-[28px] border px-4 py-6 sm:p-6 ${
                       hot ? "border-transparent bg-[#12141c] text-white" : "border-ink/10 bg-surface text-ink"
                     }`}
                   >
@@ -274,7 +274,7 @@ export default function PricingPreview({ websitesOnly = false }: { websitesOnly?
 
                     <ul className="mt-6 space-y-3">
                       {plan.features.slice(0, FEATURES_SHOWN).map((f) => (
-                        <li key={f} className="flex gap-2.5 text-[15px]">
+                        <li key={f} className="flex gap-2 text-pretty text-[clamp(13.5px,4vw,15px)]">
                           <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#fdb905]" />
                           <span className={hot ? "text-white/85" : "text-ink/85"}>{f}</span>
                         </li>
@@ -306,7 +306,7 @@ export default function PricingPreview({ websitesOnly = false }: { websitesOnly?
 
         <Reveal className="mt-8 text-center">
           <p className="text-[18px] font-semibold text-ink">Not sure which plan fits? Ask us and we will suggest one.</p>
-          <div className="mt-5 flex flex-wrap justify-center gap-4">
+          <div className="btn-row mt-5 flex flex-wrap justify-center gap-4">
             <AuditButton className="btn-honey">
               <ArrowUpRight className="h-5 w-5" />
             </AuditButton>

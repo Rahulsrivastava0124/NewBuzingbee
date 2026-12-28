@@ -44,9 +44,10 @@ export default function Footer() {
   return (
     <footer className="bg-card border-t border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+        {/* on phones Company and Legal share a row; Legal gets more room for its longer names */}
+        <div className="grid grid-cols-[2fr_3fr] md:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10 md:gap-10">
           {/* Brand */}
-          <div>
+          <div className="max-md:col-span-2">
             {/* Same logo as the navbar; the dark copy has off-white lettering */}
             <Link href="/" className="mb-4 inline-flex">
               <img
@@ -103,7 +104,7 @@ export default function Footer() {
 
           {/* Company, Legal and Services link groups */}
           {FOOTER_GROUPS.map((group) => (
-            <nav key={group.title} aria-label={group.title}>
+            <nav key={group.title} aria-label={group.title} className={group.title === "Services" ? "max-md:col-span-2" : undefined}>
               <h3 className="text-textHeading font-bold font-heading mb-4">
                 {group.title}
               </h3>

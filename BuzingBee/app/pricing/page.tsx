@@ -137,7 +137,7 @@ export default function PricingPage() {
                   {activeServicePlanCategory.plans.map((plan, idx) => (
                     <div
                       key={plan.name}
-                      className={`flex w-full flex-col rounded-2xl border p-6 md:p-7 bg-card transition-all
+                      className={`flex w-full flex-col rounded-2xl border px-4 py-6 sm:p-6 bg-card transition-all
                         ${
                           idx === 1
                             ? "border-accent/50 shadow-[0_0_24px_rgba(224,138,42,0.14)]"

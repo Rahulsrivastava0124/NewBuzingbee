@@ -41,7 +41,7 @@ export default function AboutHero() {
               ))}
             </div>
             <p className="mt-6 border-l-4 border-[#fdb905] pl-4 text-[19px] font-semibold text-ink">{ABOUT_HERO.closing}</p>
-            <div className="mt-7 flex flex-col gap-4 sm:flex-row">
+            <div className="btn-row mt-7 flex flex-wrap gap-4">
               <AuditButton className="btn-primary gap-2">
                 <ArrowRight className="w-4 h-4" />
               </AuditButton>

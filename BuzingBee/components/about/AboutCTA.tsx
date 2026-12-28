@@ -23,7 +23,7 @@ export default function AboutCTA() {
                 Starting a new brand, entering a new market or growing the one you
                 have? Tell us your goal and we&apos;ll plan the next step with you.
               </p>
-              <div className="mt-8 flex flex-col sm:flex-row gap-4">
+              <div className="btn-row mt-8 flex flex-wrap gap-4">
                 <AuditButton className="btn-primary gap-2">
                   <ArrowRight className="w-4 h-4" />
                 </AuditButton>

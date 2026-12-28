@@ -81,10 +81,11 @@ export default function BrandFilm() {
               <button
                 type="button"
                 onClick={playWithSound}
-                className="absolute right-3 top-3 inline-flex items-center gap-2 rounded-full bg-[#fdb905] px-4 py-2 text-[13px] font-semibold text-[#12141c] shadow-lg transition-colors hover:bg-[#f0ad00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:right-5 lg:top-5 lg:text-[14px]"
+                className="absolute right-3 top-3 inline-flex items-center gap-2 rounded-full bg-[#fdb905] p-3 text-[13px] sm:px-4 sm:py-2 font-semibold text-[#12141c] shadow-lg transition-colors hover:bg-[#f0ad00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:right-5 lg:top-5 lg:text-[14px]"
               >
                 <Volume2 className="h-4 w-4" aria-hidden="true" />
-                Play with sound
+                {/* phones show only the speaker, so the button covers less of the film */}
+                <span className="max-sm:sr-only">Play with sound</span>
               </button>
             )}
           </motion.div>

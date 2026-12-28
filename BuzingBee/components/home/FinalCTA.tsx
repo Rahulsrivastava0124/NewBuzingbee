@@ -79,7 +79,7 @@ export default function FinalCTA() {
               Tell us about your business and what you want to achieve. We&apos;ll look at where you stand today and
               suggest a plan, free and with no obligation.
             </motion.p>
-            <motion.div custom={2} variants={item} className="btn-row mt-8 flex flex-wrap justify-center gap-4">
+            <motion.div custom={2} variants={item} className="mt-8 flex flex-wrap justify-center gap-4">
               <motion.button
                 type="button"
                 onClick={() => openAuditPopup()}
@@ -96,10 +96,10 @@ export default function FinalCTA() {
                 rel="noopener"
                 whileHover={reduce ? undefined : { scale: 1.04 }}
                 whileTap={{ scale: 0.97 }}
-                className="inline-flex items-center gap-2 rounded-full border-2 border-[#15803d] bg-[#15803d] px-7 py-4 font-semibold text-white shadow-[0_10px_24px_rgba(21,128,61,0.3)] transition-colors hover:border-[#166534] hover:bg-[#166534]"
+                className="hidden items-center gap-2 rounded-full border-2 border-[#15803d] bg-[#15803d] px-7 py-4 font-semibold text-white shadow-[0_10px_24px_rgba(21,128,61,0.3)] transition-colors sm:inline-flex hover:border-[#166534] hover:bg-[#166534]"
               >
                 <FaWhatsapp className="h-5 w-5" />
-                <span><span className="max-sm:hidden">Chat on </span>WhatsApp</span>
+                Chat on WhatsApp
               </motion.a>
             </motion.div>
           </motion.div>

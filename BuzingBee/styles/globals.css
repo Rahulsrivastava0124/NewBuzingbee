@@ -284,7 +284,7 @@ h6 {
   }
   .plan-swiper .swiper-slide {
     display: flex;
-    width: 95%;
+    width: 100%;
     height: auto;
   }
   @media (min-width: 640px) {
@@ -313,6 +313,11 @@ h6 {
       padding-inline: 8px !important;
       font-size: clamp(12.5px, 3.75vw, 15px) !important;
       white-space: nowrap;
+    }
+    .btn-row svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
     }
   }
 

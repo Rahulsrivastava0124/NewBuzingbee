@@ -34,7 +34,7 @@ export default function PricingCard({
 
   return (
     <div
-      className={`relative w-full bg-card rounded-[14px] p-6 md:p-8 flex flex-col
+      className={`relative w-full bg-card rounded-[14px] px-4 py-6 sm:p-6 flex flex-col
                   transition-all duration-300
                   ${
                     featured

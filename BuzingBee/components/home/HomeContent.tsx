@@ -156,7 +156,7 @@ export default function HomeContent({
               </button>
               <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn-light">
                 <FaWhatsapp className="h-5 w-5 text-[#25d366]" aria-hidden="true" />
-                Chat on WhatsApp
+                <span><span className="max-[350px]:hidden">Chat on </span>WhatsApp</span>
               </a>
             </div>
 

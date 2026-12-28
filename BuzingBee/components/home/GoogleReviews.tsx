@@ -105,15 +105,16 @@ const REVIEW_SITES: { name: string; url: string; icon: typeof SiTrustpilot; colo
   { name: "Trustpilot", url: "https://www.trustpilot.com/review/buzingbee.com", icon: SiTrustpilot, color: "#00b67a" },
 ];
 
-// `repeat`: a filler copy in a short list, kept away from screen readers and the keyboard
+// `repeat`: a copy for the loop, kept away from screen readers and the keyboard; its links still take
+// clicks (no `inert`), since visitors cannot tell a copy from the original
 function ReviewCard({ r, repeat = false }: { r: GoogleReview; repeat?: boolean }) {
   return (
-    <li aria-hidden={repeat || undefined} inert={repeat || undefined} className="flex w-[300px] shrink-0 flex-col rounded-[24px] border border-ink/10 bg-surface p-6 sm:w-[360px]">
+    <li aria-hidden={repeat || undefined} className="flex w-[300px] shrink-0 flex-col rounded-[24px] border border-ink/10 bg-surface p-6 sm:w-[360px]">
       <div className="flex items-center gap-3">
         <Avatar name={r.author} photo={r.authorPhoto} />
         <span className="min-w-0 flex-1">
           {r.authorUrl ? (
-            <a href={r.authorUrl} target="_blank" rel="noopener noreferrer" className="block truncate font-semibold text-ink hover:underline">
+            <a href={r.authorUrl} tabIndex={repeat ? -1 : undefined} target="_blank" rel="noopener noreferrer" className="block truncate font-semibold text-ink hover:underline">
               {r.author}
             </a>
           ) : (
@@ -128,7 +129,7 @@ function ReviewCard({ r, repeat = false }: { r: GoogleReview; repeat?: boolean }
       </div>
       <p className="mt-3 line-clamp-6 text-[16px] leading-relaxed text-ink">{r.text}</p>
       {r.url && (
-        <a href={r.url} target="_blank" rel="noopener noreferrer" className="mt-auto pt-4 text-[14px] font-medium text-slate hover:text-ink hover:underline">
+        <a href={r.url} tabIndex={repeat ? -1 : undefined} target="_blank" rel="noopener noreferrer" className="mt-auto pt-4 text-[14px] font-medium text-slate hover:text-ink hover:underline">
           Read on Google
         </a>
       )}
@@ -230,9 +231,9 @@ export default function GoogleReviews({ data }: { data: GoogleReviewsData }) {
                   ))}
                 </ul>
                 {/* second copy for the seamless loop: hidden from screen readers and keyboard */}
-                <ul aria-hidden="true" inert className="flex gap-5 pr-5 motion-reduce:hidden">
+                <ul aria-hidden="true" className="flex gap-5 pr-5 motion-reduce:hidden">
                   {pass.map((r, i) => (
-                    <ReviewCard key={`${r.id}-copy-${i}`} r={r} />
+                    <ReviewCard key={`${r.id}-copy-${i}`} r={r} repeat />
                   ))}
                 </ul>
               </div>

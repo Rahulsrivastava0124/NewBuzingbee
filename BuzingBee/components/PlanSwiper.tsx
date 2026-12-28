@@ -7,7 +7,7 @@ import "swiper/css";
 import "swiper/css/pagination";
 
 /** Pricing cards: swipe on phones and tablets, three in a row from lg up. Widths are in globals.css
- *  (.plan-swiper). The section around it needs overflow-x-clip, as the next card peeks past the edge. */
+ *  (.plan-swiper). The section around it needs overflow-x-clip, as the other cards sit past the edge. */
 export default function PlanSwiper({ children }: { children: ReactNode }) {
   return (
     <Swiper

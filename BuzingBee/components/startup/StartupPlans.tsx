@@ -249,7 +249,7 @@ export function StartupCombos() {
             return (
               <motion.div key={combo.id} variants={riseItem} className="flex w-full">
                 <article
-                  className={`relative flex w-full flex-col rounded-[28px] border p-6 sm:p-8 ${
+                  className={`relative flex w-full flex-col rounded-[28px] border px-4 py-6 sm:p-6 ${
                     hot ? "border-transparent bg-[#12141c] text-white dark:border-[#fdb905]/60" : "border-ink/10 bg-surface text-ink"
                   }`}
                 >
@@ -262,7 +262,7 @@ export function StartupCombos() {
                   </div>
                   <ul className={`mt-5 space-y-5 border-t pt-6 ${hot ? "border-white/15" : "border-ink/10"}`}>
                     {pickServices(combo.services).map((s) => (
-                      <li key={s.id} className="flex gap-3.5">
+                      <li key={s.id} className="flex gap-3">
                         <ServiceIcon id={s.id} />
                         <div>
                           <ServiceName id={s.id} name={s.name} />

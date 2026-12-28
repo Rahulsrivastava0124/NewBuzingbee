@@ -52,7 +52,7 @@ export default function StartupPlanPage() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-8 flex flex-wrap gap-4">
+              <div className="btn-row mt-8 flex flex-wrap gap-4">
                 <Link href="#plans" className="btn-honey">
                   See Startup Plans
                   <ArrowUpRight className="h-5 w-5" aria-hidden="true" />

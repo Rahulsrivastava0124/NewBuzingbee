@@ -6,12 +6,13 @@ import { WORK_SITES, type WorkSite } from "@/lib/home";
 import { WRAP, SectionIntro } from "./shared";
 
 // One live website: a screenshot of its home page, then its name and sector; opens the site in a new tab.
-// `repeat`: the copy that makes the loop seamless, kept away from screen readers and the keyboard.
+// `repeat`: the copy that makes the loop seamless, kept away from screen readers and the keyboard but still clickable.
 function SiteCard({ site, repeat = false }: { site: WorkSite; repeat?: boolean }) {
   return (
-    <li aria-hidden={repeat || undefined} inert={repeat || undefined} className="w-[260px] shrink-0 sm:w-[300px]">
+    <li aria-hidden={repeat || undefined} className="w-[260px] shrink-0 sm:w-[300px]">
       <a
         href={site.url}
+        tabIndex={repeat ? -1 : undefined}
         target="_blank"
         rel="noopener noreferrer"
         className="group block overflow-hidden rounded-2xl border border-ink/10 bg-surface shadow-[0_12px_30px_rgba(31,27,18,0.06)] transition-shadow hover:shadow-[0_18px_40px_rgba(31,27,18,0.12)]"
@@ -77,7 +78,7 @@ export default function HomePortfolio() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-wrap justify-center gap-4">
+        <div className="btn-row mt-8 flex flex-wrap justify-center gap-4">
           <Link href="/portfolio" className="btn-honey">
             View Our Portfolio <ArrowRight className="h-4 w-4" />
           </Link>
