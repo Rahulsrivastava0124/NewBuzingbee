@@ -243,6 +243,24 @@ const uploadSharedFile = async (buffer, folder, fileName, contentType) => {
   return getPublicUrl(key);
 };
 
+// The field app's installer. One fixed key, so the link shared from the CRM always
+// gives the newest build; no-cache so phones don't keep an old copy.
+const uploadAppInstaller = async (buffer) => {
+  if (!isR2Configured()) throw S3_UNCONFIGURED();
+  const key = "app/BuzingBee.apk";
+  await getR2Client().send(
+    new PutObjectCommand({
+      Bucket: getR2Bucket(),
+      Key: key,
+      Body: buffer,
+      ContentType: "application/vnd.android.package-archive",
+      ContentDisposition: 'attachment; filename="BuzingBee.apk"',
+      CacheControl: "no-cache",
+    }),
+  );
+  return getPublicUrl(key);
+};
+
 // ---- Presigned uploads (field app: direct-to-R2, server never proxies bytes) ----
 // The caller declares a kind; the server owns the key and the content rules, so
 // a client can never choose where its object lands or overwrite someone else's.
@@ -352,6 +370,7 @@ const getSignedReadUrl = async (key, expiresIn = 300) => {
 module.exports = {
   uploadLogoAndGetUrl,
   uploadSharedFile,
+  uploadAppInstaller,
   checkR2Connection,
   getR2StatusSummary,
   isR2Configured,

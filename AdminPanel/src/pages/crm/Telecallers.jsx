@@ -15,6 +15,7 @@ import { LoadingState, PageHeader, StatCard } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { money } from "../finance/format";
 import { thisMonth } from "./labels";
+import GetApp from "./GetApp";
 
 // Telecallers with the month's pay. Adding or opening one goes to its own page
 // (details, salary, leaves, salary slips).
@@ -118,7 +119,7 @@ export default function Telecallers() {
       <PageHeader
         title="Telecallers"
         actions={
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+          <Stack direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
             <TextField
               type="month"
               size="small"
@@ -126,7 +127,9 @@ export default function Telecallers() {
               value={month}
               onChange={(e) => e.target.value && setMonth(e.target.value)}
               slotProps={{ inputLabel: { shrink: true } }}
+              sx={{ width: 170 }}
             />
+            <GetApp />
             <Button
               variant="contained"
               startIcon={<UserPlus size={16} />}

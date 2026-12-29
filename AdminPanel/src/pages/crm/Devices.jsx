@@ -15,6 +15,7 @@ import { useFeedback } from "../../components/Feedback";
 import { LoadingState, StatCard } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { fmtDateTime } from "./labels";
+import GetApp from "./GetApp";
 
 // Field phones running the capture app, with the health each one last reported.
 // The server works out the status; this page just shows it and lets a manager
@@ -203,7 +204,8 @@ export default function Devices() {
 
   return (
     <Box>
-      <Stack direction="row" sx={{ justifyContent: "flex-end", mb: 2 }}>
+      <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end", mb: 2 }}>
+        <GetApp />
         <Button variant="outlined" startIcon={<RefreshCw size={16} />} onClick={load} disabled={loading}>
           Refresh
         </Button>

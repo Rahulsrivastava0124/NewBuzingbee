@@ -28,6 +28,13 @@ EAS profiles (`eas.json`): `development` (dev client APK), `preview` and `produc
 (APK, for MDM distribution).
 Phase 3 deps (expo-notifications for FCM, Sentry, libphonenumber-js) are not added yet.
 
+### Release (what the CRM's "Get the app" link gives)
+Raise `version` and `android.versionCode` in `app.json`, then:
+```bash
+npm run prebuild && (cd android && ./gradlew assembleRelease)   # needs ANDROID_HOME
+cd ../Backend && npm run app:upload                             # replaces the shared file
+```
+
 ## Configure
 Dev builds call the backend at `http://<Metro host>:3001/api`, the same LAN IP the
 phone loaded the app from, so no editing is needed when your IP changes. Release builds use
