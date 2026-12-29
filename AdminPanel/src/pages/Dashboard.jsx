@@ -163,13 +163,14 @@ function Dashboard() {
         // A session from another role's portal (or after a role change) is signed
         // out; on the CRM portal, so is anyone whose CRM access was taken away
         const role = profile?.role || "admin";
-        const wrongPortal = IS_CRM_PORTAL ? !canUseCrm(profile) : role !== PORTAL;
-        if (profile && PORTAL && wrongPortal) {
+        const wrongPortal = PORTAL && (IS_CRM_PORTAL ? !canUseCrm(profile) : role !== PORTAL);
+        // Telecallers use the BuzingBee app only, on any host
+        if (profile && (profile.appOnly || wrongPortal)) {
           authHelper.removeToken();
           // Shown on the login page so the person knows where to sign in instead
           sessionStorage.setItem(
             "portalNotice",
-            JSON.stringify({ role, host: portalHost(role), noCrm: IS_CRM_PORTAL }),
+            JSON.stringify({ role, host: portalHost(role), noCrm: IS_CRM_PORTAL, appOnly: profile.appOnly }),
           );
           navigate("/login", { replace: true });
           return;

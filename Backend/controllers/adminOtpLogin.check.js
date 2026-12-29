@@ -112,6 +112,62 @@ global.fetch = async (url) => {
   assert.strictEqual(res.body.data.role, "super");
   assert.strictEqual(codes.length, 0, "code is single-use");
 
+  // One number on an admin and a telecaller account: each place signs in its own account
+  const boss = new Admin({ username: "boss", email: "boss@x.com", role: "admin", phone: "9000000001", showCrm: true });
+  const caller = new Admin({ username: "caller", email: "caller@x.com", role: "team", phone: "+91 90000 00001", showCrm: true, telecaller: { enabled: true } });
+  const caller2 = new Admin({ username: "caller2", email: "c2@x.com", role: "team", phone: "9000000001", showCrm: true, telecaller: { enabled: true } });
+  const boss2 = new Admin({ username: "boss2", email: "b2@x.com", role: "admin", phone: "9000000001" });
+  const signIn = async (accounts, portal, sendPortal = portal) => {
+    Admin.find = async () => accounts;
+    codes = [];
+    const step = fakeRes();
+    await sendLoginOtp(fakeReq({ phone: "9000000001", portal: sendPortal }), step);
+    if (step.statusCode !== 200) return step;
+    const done = fakeRes();
+    await verifyLoginOtp(fakeReq({ phone: "9000000001", code: sent.at(-1).get("1"), portal }), done);
+    return done;
+  };
+  for (const pair of [[boss, caller], [caller, boss]]) {
+    for (const [portal, who] of [["admin", "boss"], ["crm", "boss"], [undefined, "boss"], ["app", "caller"]]) {
+      res = await signIn(pair, portal);
+      assert.strictEqual(res.body.data?.username, who, `${portal}: ${JSON.stringify(res.body)}`);
+    }
+  }
+  // an app that does not send its portal with the first step yet
+  res = await signIn([boss, boss2, caller], "app", undefined);
+  assert.strictEqual(res.body.data?.username, "caller");
+  // no account fits the portal: refused with the right address, not signed in
+  res = await signIn([boss, caller], "super");
+  assert.strictEqual(res.statusCode, 403);
+  assert.ok(!res.body.token);
+  // Telecallers use the app only: refused on every web portal before a code goes out, by
+  // WhatsApp and by email, and again at the last step
+  for (const portal of ["team", "crm", "admin"]) {
+    const before = sent.length;
+    res = await signIn([caller], portal);
+    assert.strictEqual(res.statusCode, 403);
+    assert.match(res.body.message, /BuzingBee app only/);
+    assert.strictEqual(sent.length, before);
+    res = await signIn([caller], portal, undefined);
+    assert.strictEqual(res.statusCode, 403);
+    assert.ok(!res.body.token);
+  }
+  assert.strictEqual((await signIn([caller], "app")).statusCode, 200);
+  Admin.findOne = async () => caller;
+  codes = [];
+  res = fakeRes();
+  await sendEmailLoginOtp(fakeReq({ email: "caller@x.com", portal: "team" }), res);
+  assert.strictEqual(res.statusCode, 403);
+  assert.strictEqual(mails.length, 0);
+  // an admin who also takes calls keeps the panel, and gets the app too
+  const both = new Admin({ username: "both", email: "both@x.com", role: "admin", phone: "9000000001", telecaller: { enabled: true } });
+  for (const portal of ["admin", "crm", "app"]) assert.strictEqual((await signIn([both], portal)).statusCode, 200);
+
+  // two people really share the number: never guess
+  assert.strictEqual((await signIn([boss, boss2], "admin")).statusCode, 409);
+  assert.strictEqual((await signIn([boss, boss2], undefined)).statusCode, 409);
+  assert.strictEqual((await signIn([caller, caller2], "app")).statusCode, 409);
+
   // Bad input
   res = fakeRes();
   await sendLoginOtp(fakeReq({ phone: "12345" }), res);

@@ -191,7 +191,12 @@ export default function Login() {
           </Typography>
         </Stack>
 
-        {portalNotice && (
+        {portalNotice?.appOnly && (
+          <Alert severity="warning" sx={{ mb: 3 }}>
+            Telecallers sign in from the BuzingBee app only, not on the web.
+          </Alert>
+        )}
+        {portalNotice && !portalNotice.appOnly && (
           <Alert severity="warning" sx={{ mb: 3 }}>
             {portalNotice.noCrm
               ? "This account doesn't have CRM access. Ask the super admin to turn it on, or sign in at "

@@ -139,6 +139,8 @@ const adminRegister = async (req, res) => {
   }
 };
 
+const APP_ONLY = "Telecallers sign in from the BuzingBee app only, not on the web.";
+
 // Last step of every sign-in (WhatsApp or email code): keeps the super role
 // pinned, enforces the role's portal, logs the event and issues the token
 const finishLogin = async (req, res, admin) => {
@@ -158,7 +160,11 @@ const finishLogin = async (req, res, admin) => {
       return res.status(400).json({ success: false, message: "Unknown sign-in portal" });
     }
     const role = admin.role || "admin";
-    if (portal === "crm" && !Admin.canUseCrm(admin)) {
+    if (portal !== "app" && Admin.isAppOnly(admin)) {
+      logAuthEvent(req, { action: "login_failed", username: admin.username, admin: admin._id, success: false });
+      return res.status(403).json({ success: false, message: APP_ONLY });
+    }
+    if (portal === "crm" && !Admin.canSignInAt(admin, portal)) {
       logAuthEvent(req, {
         action: "login_failed",
         username: admin.username,
@@ -171,14 +177,14 @@ const finishLogin = async (req, res, admin) => {
       });
     }
     // The BuzingBee field app: telecallers only
-    if (portal === "app" && !(admin.telecaller?.enabled && Admin.canUseCrm(admin))) {
+    if (portal === "app" && !Admin.canSignInAt(admin, portal)) {
       logAuthEvent(req, { action: "login_failed", username: admin.username, admin: admin._id, success: false });
       return res.status(403).json({
         success: false,
         message: "Only telecallers can sign in to the BuzingBee app. Ask your admin to add you as a telecaller.",
       });
     }
-    if (portal !== "crm" && portal !== "app" && role !== portal) {
+    if (portal !== "crm" && portal !== "app" && !Admin.canSignInAt(admin, portal)) {
       logAuthEvent(req, {
         action: "login_failed",
         username: admin.username,
@@ -218,7 +224,7 @@ const finishLogin = async (req, res, admin) => {
 const getAdminProfile = async (req, res) => {
   try {
     const admin = await Admin.findById(req.admin.id).select(
-      "username email phone services role showBills showCrm access payment createdAt updatedAt",
+      "username email phone services role showBills showCrm access payment createdAt updatedAt telecaller.enabled",
     );
 
     if (!admin) {
@@ -230,7 +236,8 @@ const getAdminProfile = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      admin: withAccess(admin),
+      // the panel signs an app-only account out
+      admin: { ...withAccess(admin), appOnly: Admin.isAppOnly(admin) },
     });
   } catch (_error) {
     return res.status(500).json({
@@ -571,4 +578,5 @@ module.exports = {
   editAdmin,
   deleteAdmin,
   finishLogin,
+  APP_ONLY,
 };

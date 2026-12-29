@@ -6,7 +6,7 @@ const Admin = require("../models/Admin");
 const OtpCode = require("../models/OtpCode");
 const { errorDetail } = require("../utils/errors");
 const { logAuthEvent } = require("../middleware/auditLog");
-const { finishLogin } = require("./adminController");
+const { finishLogin, APP_ONLY } = require("./adminController");
 const { sendMail } = require("../services/mailService");
 const {
   OTP_TTL_MS,
@@ -31,8 +31,36 @@ const findAdminsByPhone = async (phone) => {
   return admins.filter((a) => normalizeIndianMobile(a.phone) === phone);
 };
 
+// One person can hold several accounts on the same number (say an admin account and a
+// telecaller one), so go by where they are signing in: the app takes the telecaller
+// account; the web panel takes the office account, the highest role first. More than one
+// left means two people really share the number. When none fits, all stay in and
+// finishLogin says where the account signs in.
+const accountsFor = (admins, portal) => {
+  if (admins.length < 2) return admins;
+  const fits = portal ? admins.filter((a) => Admin.canSignInAt(a, portal)) : admins;
+  let pool = fits.length ? fits : admins;
+  if (portal === "app") return pool;
+  const office = pool.filter((a) => !a.telecaller?.enabled);
+  if (office.length) pool = office;
+  const top = Admin.ROLES.find((role) => pool.some((a) => (a.role || "admin") === role));
+  return pool.filter((a) => (a.role || "admin") === top);
+};
+
+const sharedNumber = (res, portal) =>
+  res.status(409).json({
+    success: false,
+    message:
+      portal === "app"
+        ? "Two telecallers have this number. Ask your admin to give each one their own number."
+        : "Two people have this number on their accounts. Sign in with email instead.",
+  });
+
 // "9507981942" -> "••••••1942"
 const maskPhone = (phone) => `••••••${phone.slice(-4)}`;
+
+// Told before a code goes out; finishLogin refuses it again
+const isAppOnlyOnWeb = (admin, portal) => Boolean(portal) && portal !== "app" && Admin.isAppOnly(admin);
 
 const readPhone = (req) => normalizeIndianMobile(req.body?.phone);
 
@@ -64,7 +92,8 @@ const sendLoginOtp = async (req, res) => {
       });
     }
 
-    const admins = await findAdminsByPhone(phone);
+    const { portal } = req.body;
+    const admins = accountsFor(await findAdminsByPhone(phone), portal);
     if (admins.length === 0) {
       console.warn(`[admin-otp] no code sent: no admin account has phone ending ${phone.slice(-4)}`);
       logAuthEvent(req, { action: "login_failed", username: `phone:${phone}`, success: false });
@@ -73,12 +102,13 @@ const sendLoginOtp = async (req, res) => {
         message: `No account uses +91 ${maskPhone(phone)}. Ask the super admin to save this number on your profile, or sign in with email.`,
       });
     }
-    if (admins.length > 1) {
+    // app versions before this did not say where they sign in from: verifying decides then
+    if (admins.length > 1 && portal) {
       console.warn(`[admin-otp] no code sent: ${admins.length} admin accounts share phone ending ${phone.slice(-4)}`);
-      return res.status(409).json({
-        success: false,
-        message: "This number is linked to more than one account. Use email instead.",
-      });
+      return sharedNumber(res, portal);
+    }
+    if (isAppOnlyOnWeb(admins[0], portal)) {
+      return res.status(403).json({ success: false, message: APP_ONLY });
     }
 
     const code = generateCode();
@@ -156,8 +186,10 @@ const verifyLoginOtp = async (req, res) => {
     await OtpCode.deleteMany({ phone: key });
 
     // Re-check: the number may have been removed from the account since the code was sent
-    const admins = await findAdminsByPhone(phone);
-    if (admins.length !== 1) {
+    const { portal } = req.body;
+    const admins = accountsFor(await findAdminsByPhone(phone), portal);
+    if (admins.length > 1) return sharedNumber(res, portal);
+    if (admins.length === 0) {
       return res.status(401).json({ success: false, message: "This number is not linked to an account." });
     }
 
@@ -242,6 +274,10 @@ const sendEmailLoginOtp = async (req, res) => {
         success: false,
         message: `No account uses ${email}. Check the address, or sign in with WhatsApp.`,
       });
+    }
+
+    if (isAppOnlyOnWeb(admin, req.body.portal)) {
+      return res.status(403).json({ success: false, message: APP_ONLY });
     }
 
     const code = generateCode();

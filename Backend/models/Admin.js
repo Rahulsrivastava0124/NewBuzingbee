@@ -125,6 +125,18 @@ const canUseCrm = (admin) =>
   Boolean(admin) &&
   (admin.role === "super" || (admin.access?.crm ?? (admin.role !== "team" || admin.showCrm === true)));
 module.exports.canUseCrm = canUseCrm;
+// Telecallers work in the field app only, never the web panel. An admin who also takes
+// calls keeps the panel.
+const isAppOnly = (admin) => Boolean(admin?.telecaller?.enabled) && admin.role === "team";
+module.exports.isAppOnly = isAppOnly;
+// May this account sign in there? "app" is the field app (telecallers only), "crm" anyone
+// with CRM access, and super / admin / team each take their own role
+module.exports.canSignInAt = (admin, portal) => {
+  if (portal === "app") return Boolean(admin.telecaller?.enabled) && canUseCrm(admin);
+  if (isAppOnly(admin)) return false;
+  if (portal === "crm") return canUseCrm(admin);
+  return (admin.role || "admin") === portal;
+};
 // What a user may actually use: the super admin everything, others their own
 // switches, falling back to their role's default
 module.exports.accessFor = (admin) => {

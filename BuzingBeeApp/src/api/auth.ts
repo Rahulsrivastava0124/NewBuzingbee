@@ -67,10 +67,11 @@ async function post<T>(path: string, body: object): Promise<T> {
   return data as T;
 }
 
+// `portal: "app"` makes the server pick the telecaller account on this number and
+// refuse anyone who isn't a telecaller.
 export const sendLoginOtp = (phone: string) =>
-  post<{ resendAfterSeconds: number; expiresInSeconds: number }>("/admin/login/otp/send", { phone });
+  post<{ resendAfterSeconds: number; expiresInSeconds: number }>("/admin/login/otp/send", { phone, portal: "app" });
 
-// `portal: "app"` makes the server refuse anyone who isn't a telecaller.
 export async function verifyLoginOtp(phone: string, code: string): Promise<LoginResult> {
   const data = await post<{ token?: string; data: Admin }>("/admin/login/otp/verify", { phone, code, portal: "app" });
   if (!data.token) throw new Error("No token returned");

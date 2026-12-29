@@ -169,7 +169,7 @@ export const adminAPI = {
     const response = await fetch(`${API_BASE_URL}/admin/login/otp/send`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone }),
+      body: JSON.stringify({ phone, ...(PORTAL && { portal: PORTAL }) }),
     });
     return handleResponse(response);
   },
@@ -187,7 +187,7 @@ export const adminAPI = {
     const response = await fetch(`${API_BASE_URL}/admin/login/email/send`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, ...(PORTAL && { portal: PORTAL }) }),
     });
     return handleResponse(response);
   },
