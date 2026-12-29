@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Grid from "@mui/material/Grid";
@@ -8,14 +8,13 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { Eye, Headset, IndianRupee, Pencil, Trophy, UserPlus } from "lucide-react";
+import { Eye, Headset, IndianRupee, Pencil, Smartphone, Trophy, UserPlus } from "lucide-react";
 import { mobileAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState, PageHeader, StatCard } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { money } from "../finance/format";
 import { thisMonth } from "./labels";
-import GetApp from "./GetApp";
 
 // Telecallers with the month's pay. Adding or opening one goes to its own page
 // (details, salary, leaves, salary slips).
@@ -129,7 +128,15 @@ export default function Telecallers() {
               slotProps={{ inputLabel: { shrink: true } }}
               sx={{ width: 170 }}
             />
-            <GetApp />
+            <Button
+              variant="outlined"
+              startIcon={<Smartphone size={16} />}
+              component={RouterLink}
+              to="/dashboard/crm/app"
+              sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
+            >
+              Get the app
+            </Button>
             <Button
               variant="contained"
               startIcon={<UserPlus size={16} />}

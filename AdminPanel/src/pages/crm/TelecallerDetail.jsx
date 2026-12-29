@@ -381,7 +381,7 @@ export default function TelecallerDetail() {
             value={form.callingNumber}
             onChange={set("callingNumber")}
             placeholder="+91 98765 43210"
-            helperText="The work SIM they call leads from, shown in the CRM"
+            helperText="The work SIM they call leads from. It also signs them in to the app, so change it when the SIM goes to someone else"
           />
           <TextField
             label="Designation"

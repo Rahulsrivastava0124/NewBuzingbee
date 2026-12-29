@@ -28,12 +28,14 @@ EAS profiles (`eas.json`): `development` (dev client APK), `preview` and `produc
 (APK, for MDM distribution).
 Phase 3 deps (expo-notifications for FCM, Sentry, libphonenumber-js) are not added yet.
 
-### Release (what the CRM's "Get the app" link gives)
+### Release (what https://api.buzingbee.com/app and the in-app update give)
 Raise `version` and `android.versionCode` in `app.json`, then:
 ```bash
-npm run prebuild && (cd android && ./gradlew assembleRelease)   # needs ANDROID_HOME
-cd ../Backend && npm run app:upload                             # replaces the shared file
+npm run release                       # builds and signs with BuzingBee's own key
+cd ../Backend && npm run app:upload   # replaces the shared file
 ```
+The key is in `~/.buzingbee/` (`app-release.jks` and `app-release.password`), never in git. **Back up
+both files.** Without them no phone can update the app; everyone would have to uninstall and reinstall.
 
 ## Configure
 Dev builds call the backend at `http://<Metro host>:3001/api`, the same LAN IP the

@@ -7,6 +7,7 @@ import { listLeads, listTasks, ackTask, getProfile } from "../api/mobile";
 import { useCallFlow } from "../useCallFlow";
 import type { Lead, CallTask } from "../types";
 import { Icon, EmptyState, Loader, Avatar } from "../components/ui";
+import UpdateBanner from "../components/UpdateBanner";
 import TodayStats from "../components/TodayStats";
 import { TEMP_LABEL } from "../components/LeadRow";
 import { colors, tempTone } from "../theme";
@@ -151,6 +152,8 @@ export default function TodayScreen({ navigation }: TabProps<"Today">) {
           <Avatar name={me?.admin.username || "?"} size={36} />
         </Pressable>
       </View>
+
+      <UpdateBanner />
 
       {/* The day you're looking at: the one big thing on the screen */}
       <Text className="mt-5 text-[34px] font-extrabold leading-[40px] tracking-tight text-ink">

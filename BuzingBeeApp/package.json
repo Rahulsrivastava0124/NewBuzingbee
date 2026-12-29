@@ -34,7 +34,8 @@
     "go": "expo start --go",
     "android": "expo run:android",
     "prebuild": "expo prebuild --platform android --clean",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "release": "./release.sh"
   },
   "private": true
 }

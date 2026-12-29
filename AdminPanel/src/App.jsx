@@ -34,6 +34,7 @@ const Permissions = lazy(() => import("./pages/Permissions"));
 const Leads = lazy(() => import("./pages/crm/Leads"));
 const LeadDetail = lazy(() => import("./pages/crm/LeadDetail"));
 const Devices = lazy(() => import("./pages/crm/Devices"));
+const MobileApp = lazy(() => import("./pages/crm/MobileApp"));
 const Telecallers = lazy(() => import("./pages/crm/Telecallers"));
 const TelecallerDetail = lazy(() => import("./pages/crm/TelecallerDetail"));
 const DeviceDetail = lazy(() => import("./pages/crm/DeviceDetail"));
@@ -114,6 +115,7 @@ function App() {
             <Route path="crm/pipeline" element={<Navigate to="/dashboard/crm/leads?layout=board" replace />} />
             <Route path="crm/devices" element={<Devices />} />
             <Route path="crm/devices/:id" element={<DeviceDetail />} />
+            <Route path="crm/app" element={<MobileApp />} />
             <Route path="crm/telecallers" element={<Telecallers />} />
             <Route path="crm/telecallers/:id" element={<TelecallerDetail />} />
           </Route>

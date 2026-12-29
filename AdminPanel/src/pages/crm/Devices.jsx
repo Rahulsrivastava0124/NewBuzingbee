@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
@@ -15,7 +15,6 @@ import { useFeedback } from "../../components/Feedback";
 import { LoadingState, StatCard } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { fmtDateTime } from "./labels";
-import GetApp from "./GetApp";
 
 // Field phones running the capture app, with the health each one last reported.
 // The server works out the status; this page just shows it and lets a manager
@@ -205,7 +204,9 @@ export default function Devices() {
   return (
     <Box>
       <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end", mb: 2 }}>
-        <GetApp />
+        <Button variant="outlined" startIcon={<Smartphone size={16} />} component={RouterLink} to="/dashboard/crm/app">
+          Get the app
+        </Button>
         <Button variant="outlined" startIcon={<RefreshCw size={16} />} onClick={load} disabled={loading}>
           Refresh
         </Button>

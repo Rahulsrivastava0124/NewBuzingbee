@@ -307,14 +307,15 @@ export default function LeadTable({ rows, start = 0, columns, options, sort, onS
                 slotProps={{ input: { "aria-label": "Select all leads on this page" } }}
               />
             </TableCell>
-            <TableCell sx={{ ...HEAD, width: 1, whiteSpace: "nowrap" }}>S.No.</TableCell>
+            {/* "1px" = as narrow as the text; a bare 1 means 100% in sx */}
+            <TableCell sx={{ ...HEAD, width: "1px" }}>S.No.</TableCell>
             <TableCell sx={HEAD}>{sortLabel("name", "Name")}</TableCell>
             {shown.map((c) => (
               <TableCell key={c.key} sx={HEAD}>
                 {c.sort ? sortLabel(c.key, c.label) : c.label}
               </TableCell>
             ))}
-            <TableCell sx={{ ...HEAD, ...PINNED, width: 1, bgcolor: "#fafafa" }}>Actions</TableCell>
+            <TableCell sx={{ ...HEAD, ...PINNED, width: "1px", bgcolor: "#fafafa" }}>Actions</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>

@@ -25,12 +25,6 @@ const MAX_ATTEMPTS = 5;
 // Kept apart from enquiry codes for the same number
 const otpKey = (phone) => `admin-login:${phone}`;
 
-// Admin phones are stored as typed ("+91 95079 81942"), so match on the normalised number
-const findAdminsByPhone = async (phone) => {
-  const admins = await Admin.find({ phone: { $nin: ["", null] } });
-  return admins.filter((a) => normalizeIndianMobile(a.phone) === phone);
-};
-
 // One person can hold several accounts on the same number (say an admin account and a
 // telecaller one), so go by where they are signing in: the app takes the telecaller
 // account; the web panel takes the office account, the highest role first. More than one
@@ -45,6 +39,21 @@ const accountsFor = (admins, portal) => {
   if (office.length) pool = office;
   const top = Admin.ROLES.find((role) => pool.some((a) => (a.role || "admin") === role));
   return pool.filter((a) => (a.role || "admin") === top);
+};
+
+// The accounts a number may sign in to. Phones are stored as typed ("+91 95079 81942"), so
+// match on the normalised number. In the app a telecaller may also use their calling number
+// (the work SIM). Only accounts that can do nothing but take calls: whoever holds the SIM
+// must never get an office account with it. Someone's own number always comes first.
+const findAccounts = async (phone, portal) => {
+  const filled = { $nin: ["", null] };
+  const admins = await Admin.find({ $or: [{ phone: filled }, { "telecaller.callingNumber": filled }] });
+  const own = admins.filter((a) => normalizeIndianMobile(a.phone) === phone);
+  if (portal === "app" && !own.some((a) => Admin.canSignInAt(a, portal))) {
+    const bySim = admins.filter((a) => Admin.isAppOnly(a) && normalizeIndianMobile(a.telecaller.callingNumber) === phone);
+    if (bySim.length) return bySim;
+  }
+  return accountsFor(own, portal);
 };
 
 const sharedNumber = (res, portal) =>
@@ -93,13 +102,16 @@ const sendLoginOtp = async (req, res) => {
     }
 
     const { portal } = req.body;
-    const admins = accountsFor(await findAdminsByPhone(phone), portal);
+    const admins = await findAccounts(phone, portal);
     if (admins.length === 0) {
       console.warn(`[admin-otp] no code sent: no admin account has phone ending ${phone.slice(-4)}`);
       logAuthEvent(req, { action: "login_failed", username: `phone:${phone}`, success: false });
       return res.status(404).json({
         success: false,
-        message: `No account uses +91 ${maskPhone(phone)}. Ask the super admin to save this number on your profile, or sign in with email.`,
+        message:
+          portal === "app"
+            ? `No telecaller uses +91 ${maskPhone(phone)}. Ask your admin to add this number on the Telecallers page.`
+            : `No account uses +91 ${maskPhone(phone)}. Ask the super admin to save this number on your profile, or sign in with email.`,
       });
     }
     // app versions before this did not say where they sign in from: verifying decides then
@@ -187,7 +199,7 @@ const verifyLoginOtp = async (req, res) => {
 
     // Re-check: the number may have been removed from the account since the code was sent
     const { portal } = req.body;
-    const admins = accountsFor(await findAdminsByPhone(phone), portal);
+    const admins = await findAccounts(phone, portal);
     if (admins.length > 1) return sharedNumber(res, portal);
     if (admins.length === 0) {
       return res.status(401).json({ success: false, message: "This number is not linked to an account." });
@@ -356,5 +368,4 @@ module.exports = {
   verifyLoginOtp,
   sendEmailLoginOtp,
   verifyEmailLoginOtp,
-  findAdminsByPhone,
 };

@@ -1,6 +1,5 @@
 import React from "react";
 import { View, Text, Pressable, ScrollView, Alert } from "react-native";
-import Constants from "expo-constants";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RootProps } from "../navigation";
 import { getProfile } from "../api/mobile";
@@ -10,6 +9,7 @@ import { BBCapture } from "../capture/BBCapture";
 import { Avatar, Icon, Loader } from "../components/ui";
 import HrProfile from "../components/HrProfile";
 import { colors } from "../theme";
+import { APP_VERSION, downloadUpdate, useAppUpdate } from "../update";
 
 const ROLE_LABEL = { super: "Super Admin", admin: "Admin", team: "Team Member" } as const;
 
@@ -18,6 +18,16 @@ export default function ProfileScreen({ navigation }: RootProps<"Profile">) {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["me"], queryFn: getProfile, staleTime: Infinity });
   const me = data?.admin;
+
+  const { update, checking, check } = useAppUpdate();
+  const updateApp = async () => {
+    try {
+      if (update || (await check())) await downloadUpdate();
+      else Alert.alert("You're up to date", `Version ${APP_VERSION} is the latest.`);
+    } catch {
+      Alert.alert("Couldn't check for updates", "Check your internet connection and try again.");
+    }
+  };
 
   const signOut = () =>
     Alert.alert("Sign out?", "You'll need a new WhatsApp code to sign back in.", [
@@ -71,7 +81,12 @@ export default function ProfileScreen({ navigation }: RootProps<"Profile">) {
 
       <Section title="This phone">
         <Row label="Call capture" value={BBCapture.available ? "On" : "Off in Expo Go"} />
-        <Row label="App version" value={Constants.expoConfig?.version ?? "Unknown"} />
+        <Row label="App version" value={APP_VERSION} />
+        <Row
+          label={update ? `Update to ${update}` : "Check for updates"}
+          value={checking ? "Checking..." : update ? "New" : ""}
+          onPress={updateApp}
+        />
         <Row label="Sync status" onPress={() => navigation.navigate("Main", { screen: "Sync" })} last />
       </Section>
 

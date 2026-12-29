@@ -897,6 +897,8 @@ export const leadAPI = {
 
 // Calls captured by the field app (same CRM access rule; team sees only its own)
 export const mobileAPI = {
+  // the field app's newest build (public)
+  appVersion: async () => handleResponse(await fetch(`${API_BASE_URL}/app/version`)),
   calls: (params) => leadRequest("/calls", { params, base: "/mobile" }),
   // ring a lead from the BuzingBee app on my own phone
   dial: (leadId) => leadRequest("/dial", { method: "POST", body: { leadId }, base: "/mobile" }),

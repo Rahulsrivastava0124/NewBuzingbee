@@ -2,7 +2,7 @@
   "expo": {
     "name": "BuzingBee",
     "slug": "buzingbee-field",
-    "version": "1.0.1",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "platforms": [
@@ -10,7 +10,7 @@
     ],
     "android": {
       "package": "com.buzingbee",
-      "versionCode": 2,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#FDF3E7",
         "foregroundImage": "./assets/android-icon-foreground.png",

@@ -168,6 +168,27 @@ global.fetch = async (url) => {
   assert.strictEqual((await signIn([boss, boss2], undefined)).statusCode, 409);
   assert.strictEqual((await signIn([caller, caller2], "app")).statusCode, 409);
 
+  // The app also takes a telecaller's calling number (the work SIM)...
+  const work = { enabled: true, callingNumber: "+91 90000 00001" };
+  const simCaller = new Admin({ username: "sim", email: "sim@x.com", role: "team", phone: "9000000002", showCrm: true, telecaller: work });
+  assert.strictEqual((await signIn([simCaller], "app")).body.data?.username, "sim");
+  // ...also when it is an office account's own number, which still opens the panel as before
+  assert.strictEqual((await signIn([boss, simCaller], "app")).body.data?.username, "sim");
+  assert.strictEqual((await signIn([boss, simCaller], "admin")).body.data?.username, "boss");
+  // a telecaller's own number wins over someone else's calling number
+  assert.strictEqual((await signIn([simCaller, caller], "app")).body.data?.username, "caller");
+  // never on the web, never into an admin account, never when two telecallers have the SIM
+  assert.strictEqual((await signIn([simCaller], "team")).statusCode, 404);
+  const simAdmin = new Admin({ username: "sa", email: "sa@x.com", role: "admin", phone: "9000000003", telecaller: work });
+  assert.strictEqual((await signIn([simAdmin], "app")).statusCode, 404);
+  const simCaller2 = new Admin({ username: "sim2", email: "s2@x.com", role: "team", phone: "", showCrm: true, telecaller: work });
+  assert.strictEqual((await signIn([simCaller, simCaller2], "app")).statusCode, 409);
+  // someone no longer a telecaller can't use it
+  const left = new Admin({ username: "left", email: "l@x.com", role: "team", phone: "", showCrm: true, telecaller: { ...work, enabled: false } });
+  res = await signIn([left], "app");
+  assert.strictEqual(res.statusCode, 404);
+  assert.match(res.body.message, /No telecaller uses/);
+
   // Bad input
   res = fakeRes();
   await sendLoginOtp(fakeReq({ phone: "12345" }), res);

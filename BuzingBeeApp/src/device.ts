@@ -9,6 +9,7 @@ import { registerDevice, giveConsent } from "./api/mobile";
 import { getPushToken } from "./push";
 import { getToken } from "./api/auth";
 import { BBCapture } from "./capture/BBCapture";
+import { APP_VERSION } from "./update";
 
 const KEY = "buzingbee.deviceId";
 const BG_ASKED = "buzingbee.askedBackgroundLocation";
@@ -38,7 +39,7 @@ export async function ensureDeviceRegistered({ signedIn = false } = {}): Promise
     signedIn,
     model: (Platform.constants as { Model?: string }).Model || Platform.OS,
     osVersion: String(Platform.Version),
-    appVersion: "1.0.0",
+    appVersion: APP_VERSION,
     // Sent on every start, so a rotated FCM token is picked up too.
     fcmToken: await getPushToken(),
   });

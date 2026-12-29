@@ -19,6 +19,7 @@ const financeRoutes = require("./routes/financeRoutes");
 const settingsRoutes = require("./routes/settingsRoutes");
 const leadRoutes = require("./routes/leadRoutes");
 const mobileRoutes = require("./routes/mobileRoutes");
+const appRoutes = require("./routes/appRoutes");
 const { runFollowUpDigest } = require("./services/followUpDigest");
 const { runOverdueReminders } = require("./services/overdueReminders");
 const { runRecurringInvoices } = require("./services/recurringInvoices");
@@ -104,6 +105,8 @@ app.use("/api/finance", financeRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/leads", leadRoutes);
 app.use("/api/mobile", mobileRoutes);
+// /app is the short link people share; the panel and the app call it under /api
+app.use(["/app", "/api/app"], appRoutes);
 app.use("/health", healthRoutes);
 
 app.use((_req, res) => {

@@ -243,22 +243,31 @@ const uploadSharedFile = async (buffer, folder, fileName, contentType) => {
   return getPublicUrl(key);
 };
 
-// The field app's installer. One fixed key, so the link shared from the CRM always
-// gives the newest build; no-cache so phones don't keep an old copy.
-const uploadAppInstaller = async (buffer) => {
+// The field app's installer: one fixed key, replaced by each release and handed out by
+// routes/appRoutes.js. Its version travels with the file, so the two can never disagree.
+const APP_KEY = "app/BuzingBee.apk";
+const uploadAppInstaller = async (buffer, { version, versionCode }) => {
   if (!isR2Configured()) throw S3_UNCONFIGURED();
-  const key = "app/BuzingBee.apk";
   await getR2Client().send(
     new PutObjectCommand({
       Bucket: getR2Bucket(),
-      Key: key,
+      Key: APP_KEY,
       Body: buffer,
       ContentType: "application/vnd.android.package-archive",
       ContentDisposition: 'attachment; filename="BuzingBee.apk"',
       CacheControl: "no-cache",
+      Metadata: { version, versioncode: String(versionCode) },
     }),
   );
-  return getPublicUrl(key);
+};
+const getAppRelease = async () => {
+  if (!isR2Configured()) throw S3_UNCONFIGURED();
+  const { Metadata } = await getR2Client().send(new HeadObjectCommand({ Bucket: getR2Bucket(), Key: APP_KEY }));
+  return { version: Metadata?.version || "", versionCode: Number(Metadata?.versioncode) || 0 };
+};
+const openAppInstaller = async (range) => {
+  if (!isR2Configured()) throw S3_UNCONFIGURED();
+  return getR2Client().send(new GetObjectCommand({ Bucket: getR2Bucket(), Key: APP_KEY, Range: range }));
 };
 
 // ---- Presigned uploads (field app: direct-to-R2, server never proxies bytes) ----
@@ -371,6 +380,8 @@ module.exports = {
   uploadLogoAndGetUrl,
   uploadSharedFile,
   uploadAppInstaller,
+  getAppRelease,
+  openAppInstaller,
   checkR2Connection,
   getR2StatusSummary,
   isR2Configured,
