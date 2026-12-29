@@ -21,9 +21,9 @@ export const SERVICES = [
     desc: "Email and WhatsApp follow-ups that bring customers back to buy again.",
   },
   {
-    title: "Conversion-led Storefronts",
-    tags: ["Shopify", "Headless", "WordPress"],
-    desc: "Shopify and WordPress stores that load fast and make buying easy.",
+    title: "Shopify Development",
+    tags: ["Online stores", "Themes", "Migration"],
+    desc: "Shopify stores that load fast and make buying easy.",
   },
   {
     title: "Data & Attribution",

@@ -3,7 +3,11 @@
 import TabPill from "@/components/TabPill";
 import { useState } from "react";
 import Link from "next/link";
+import { PlanName } from "@/components/GradientTitle";
+import GrowthPackage from "@/components/GrowthPackage";
+import PlanCompare from "@/components/PlanCompare";
 import PlanDetails from "@/components/PlanDetails";
+import PlanGain from "@/components/PlanGain";
 import PlanSwiper from "@/components/PlanSwiper";
 import PricingCard from "@/components/PricingCard";
 import SectionHeading from "@/components/SectionHeading";
@@ -150,9 +154,12 @@ export default function PricingPage() {
                         </div>
                       )}
 
-                      <h3 className="text-xl font-bold text-textHeading font-heading">
-                        {plan.name}
-                      </h3>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <h3 className="text-xl font-bold text-textHeading font-heading">
+                          <PlanName name={plan.name} />
+                        </h3>
+                        <PlanGain plan={plan.name} />
+                      </div>
                       <p className="mt-3 text-3xl font-bold text-accent font-heading leading-none font-numeric">
                         {plan.price}
                         {plan.period ? (
@@ -187,12 +194,18 @@ export default function PricingPage() {
                     </div>
                   ))}
                   </PlanSwiper>
+                  <PlanCompare category={activeServicePlanCategory} />
+                  {activeServicePlanCategory.note && (
+                    <p className="mt-6 text-sm leading-relaxed text-textMuted">{activeServicePlanCategory.note}</p>
+                  )}
                 </div>
               )}
             </>
           )}
         </div>
       </section>
+
+      <GrowthPackage />
 
       {selectedPlan && (
         <PlanDetails

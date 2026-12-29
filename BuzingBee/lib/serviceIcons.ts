@@ -23,6 +23,7 @@ import {
   FaPhotoFilm,
   FaPlug,
   FaRobot,
+  FaStore,
   FaUsers,
   FaWandMagicSparkles,
   FaWhatsapp,
@@ -109,6 +110,7 @@ export const CARD_ICONS: Record<string, ServiceIcon & { logos: BrandLogo[] }> = 
 
   "Website Development": { icon: FaCode, color: "#14b8a6", logos: [wordpress, react, nextjs] },
   "Mobile App Development": { icon: FaMobileScreenButton, color: "#6d3df2", logos: [flutter, reactNative] },
+  "Shopify Development": { icon: FaStore, color: "#5e8e3e", logos: [shopify] },
   "E-commerce Development": { icon: FaBagShopping, color: "#f97316", logos: [shopify, magento, woocommerce] },
   "Web Application Development": { icon: FaCubes, color: "#4f46e5", logos: [react, nextjs, nodejs] },
   "API Development & Integration": { icon: FaPlug, color: "#0ea5e9", logos: [zapier, hubspot] },

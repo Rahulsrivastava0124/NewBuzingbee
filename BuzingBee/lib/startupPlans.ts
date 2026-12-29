@@ -34,7 +34,7 @@ export const STARTUP_SERVICES: StartupService[] = [
   },
   { id: "local", name: "Google Maps & Local", billing: "monthly", ...starter("geo-services") },
   { id: "social-seo", name: "SEO & Social Media", billing: "monthly", ...starter("digital-marketing") },
-  { id: "ads", name: "Google & Meta Ads", billing: "monthly", ...starter("advertising") },
+  { id: "ads", name: "Google or Meta Ads", billing: "monthly", ...starter("advertising") },
   // our entry automation plan (one chatbot / use case), set up on WhatsApp
   {
     id: "whatsapp",

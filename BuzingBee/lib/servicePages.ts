@@ -126,7 +126,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     slug: "performance-marketing",
     imageAlt: "Marketer showing how search, social and video ads turn into leads and sales",
     name: "Performance Marketing",
-    from: "₹19,999 a month",
+    from: "₹17,999 a month",
     metaTitle: "Performance Marketing Agency: Google & Meta Ads",
     metaDescription:
       "Performance marketing by BuzingBee: Google Ads, Meta Ads, creatives, tracking and conversion optimisation, judged on leads and revenue, not clicks.",
@@ -686,7 +686,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       },
       {
         q: "How much does digital marketing cost in Dhanbad?",
-        a: "Website plans start at ₹9,999 a month. Google Maps and local SEO plans start at ₹12,999 a month, SEO and social media at ₹14,999, and Google and Meta ads at ₹19,999. Ad budget is separate and paid directly to Google or Meta.",
+        a: "Website plans start at ₹9,999 a month. Google Maps and local SEO plans start at ₹12,999 a month, SEO and social media at ₹14,999, and Google or Meta ads at ₹17,999. Ad budget is separate and paid directly to Google or Meta.",
       },
       {
         q: "Can you show my ads only to people in Dhanbad?",

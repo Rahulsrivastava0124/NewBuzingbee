@@ -12,3 +12,13 @@ export default function GradientTitle({ children, on }: { children: string; on?:
     </>
   );
 }
+
+/** A plan's name; in the Bee plans (Bee Assist, Bee Local…) the part after "Bee" is in the brand gradient. */
+export function PlanName({ name, on }: { name: string; on?: "dark" }) {
+  if (!name.startsWith("Bee ")) return <>{name}</>;
+  return (
+    <>
+      Bee <span className={`text-gradient ${on ? `text-gradient-${on}` : ""}`}>{name.slice(4)}</span>
+    </>
+  );
+}

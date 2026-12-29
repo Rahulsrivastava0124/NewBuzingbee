@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import FeatureItem from "./FeatureItem";
+import PlanGain from "./PlanGain";
 
 interface PricingCardProps {
   id: string;
@@ -52,9 +53,12 @@ export default function PricingCard({
       )}
 
       <div className="mb-6">
-        <h3 className="text-xl font-bold text-textHeading font-heading">
-          {name}
-        </h3>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h3 className="text-xl font-bold text-textHeading font-heading">
+            {name}
+          </h3>
+          <PlanGain plan={name} />
+        </div>
         <p className="text-textMuted text-sm mt-1">{description}</p>
       </div>
 

@@ -2,7 +2,7 @@
 
 import TabPill from "@/components/TabPill";
 import GradientTitle from "@/components/GradientTitle";
-import { ArrowRight, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
@@ -42,20 +42,17 @@ export default function ServicesPage() {
             Websites, marketing and automation for growing businesses, planned
             around your goals and done by one team.
           </p>
-          {/* crawlable links to every service landing page */}
-          <nav aria-label="Service pages" className="mt-8">
-            <ul className="grid grid-cols-2 gap-2.5 text-left sm:gap-3 lg:grid-cols-5">
+          {/* crawlable links to every service landing page, in one line: all ten fit from lg up, below that they swipe */}
+          <nav aria-label="Service pages" className="tab-scroll mt-8 snap-x scroll-px-4 sm:scroll-px-0">
+            <ul className="flex w-max gap-2.5 py-1 lg:grid lg:w-full lg:grid-cols-10 lg:gap-2">
               {SERVICE_PAGES.map((p) => (
-                <li key={p.slug}>
+                <li key={p.slug} className="w-[100px] snap-start lg:w-auto lg:min-w-0">
                   <Link
                     href={`/services/${p.slug}`}
-                    className="group flex h-full flex-col gap-3 rounded-2xl border border-border bg-card px-3.5 py-3 sm:px-4 sm:py-3.5 transition-colors hover:border-accent"
+                    className="group flex h-full flex-col items-center gap-2.5 rounded-2xl border border-border bg-card px-1.5 py-3.5 text-center transition-colors hover:border-accent"
                   >
-                    <span className="flex items-start justify-between">
-                      {PAGE_ICONS[p.slug] && <IconTile {...PAGE_ICONS[p.slug]} />}
-                      <ArrowUpRight className="h-4 w-4 shrink-0 text-textMuted transition-colors group-hover:text-accent" aria-hidden="true" />
-                    </span>
-                    <span className="text-[15px] font-semibold leading-snug text-textHeading">{p.name}</span>
+                    {PAGE_ICONS[p.slug] && <IconTile {...PAGE_ICONS[p.slug]} />}
+                    <span className="text-[13px] font-semibold leading-snug text-textHeading lg:text-xs xl:text-[13px]">{p.name}</span>
                   </Link>
                 </li>
               ))}

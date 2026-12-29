@@ -6,7 +6,9 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Check } from "lucide-react";
 import AuditButton from "@/components/AuditButton";
+import { PlanName } from "@/components/GradientTitle";
 import PlanDetails from "@/components/PlanDetails";
+import PlanGain from "@/components/PlanGain";
 import PlanSwiper from "@/components/PlanSwiper";
 import { pricingPlans, servicePlansByCategory } from "@/lib/data";
 import { WRAP, SectionIntro, Reveal, staggerList, riseItem } from "./shared";
@@ -125,6 +127,7 @@ export default function PricingPreview({ websitesOnly = false }: { websitesOnly?
   const [billing, setBilling] = useState<Billing>("monthly");
   const yearly = billing === "yearly";
   const [tab, setTab] = useState(WEBSITES);
+  const note = servicePlansByCategory.find((c) => c.id === tab)?.note;
   const [details, setDetails] = useState<Card | null>(null); // the plan open in the popup
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -249,8 +252,10 @@ export default function PricingPreview({ websitesOnly = false }: { websitesOnly?
                       hot ? "border-transparent bg-[#12141c] text-white" : "border-ink/10 bg-surface text-ink"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <h3 className={`text-[20px] font-semibold ${hot ? "text-white" : "text-ink"}`}>{plan.name}</h3>
+                    {/* the featured card keeps its corner free for the sticker */}
+                    <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${hot ? "pr-14" : ""}`}>
+                      <h3 className={`text-[20px] font-semibold ${hot ? "text-white" : "text-ink"}`}><PlanName name={plan.name} on={hot ? "dark" : undefined} /></h3>
+                      <PlanGain plan={plan.name} dark={hot} />
                     </div>
                     <p className={`mt-2 text-[15px] leading-relaxed ${hot ? "text-white/70" : "text-slate"}`}>{plan.description}</p>
 
@@ -301,6 +306,7 @@ export default function PricingPreview({ websitesOnly = false }: { websitesOnly?
               );
             })}
             </PlanSwiper>
+            {note && <p className="mx-auto mt-6 max-w-4xl text-center text-sm leading-relaxed text-slate">{note}</p>}
           </motion.div>
         </div>
 

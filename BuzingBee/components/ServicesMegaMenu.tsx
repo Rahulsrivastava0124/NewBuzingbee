@@ -22,7 +22,7 @@ import { openAuditPopup } from "@/lib/audit-popup";
 const PAGES: Record<string, string> = {
   "Performance Marketing": "/services/performance-marketing",
   "Website Development": "/services/website-development",
-  "Conversion-led Storefronts": "/services/shopify-development",
+  "Shopify Development": "/services/shopify-development",
   "Systems & Automation": "/services/ai-automation",
   "WhatsApp Automation": "/services/whatsapp-automation",
 };
@@ -33,7 +33,7 @@ const ICONS: Record<string, ServiceIcon> = {
   "Creative Strategy & Production": { icon: FaClapperboard, color: "#e0349a" },
   "Website Development": { icon: FaCode, color: "#14b8a6" },
   "Email, Retention & Loyalty": { icon: FaEnvelopeCircleCheck, color: "#0ea5e9" },
-  "Conversion-led Storefronts": { icon: SiShopify, color: "#95bf47" },
+  "Shopify Development": { icon: SiShopify, color: "#95bf47" },
   "Data & Attribution": { icon: FaChartSimple, color: "#22c55e" },
   "Systems & Automation": { icon: FaRobot, color: "#4f46e5" },
   "WhatsApp Automation": { icon: FaWhatsapp, color: "#25d366" },
