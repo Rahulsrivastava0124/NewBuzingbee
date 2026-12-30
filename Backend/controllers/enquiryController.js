@@ -1,7 +1,7 @@
 const { errorDetail } = require("../utils/errors");
 const Enquiry = require("../models/Enquiry");
 const Lead = require("../models/Lead");
-const { createLeadFromEnquiry, leadOf } = require("../services/enquiryToLead");
+const { createLeadFromEnquiry } = require("../services/enquiryToLead");
 const { alertTeam } = require("../services/leadAlert");
 const { escapeRegex, readText, EMAIL_RE } = require("../utils/validate");
 const { verifyTurnstile } = require("../utils/turnstile");
@@ -176,8 +176,7 @@ const getEnquiryById = async (req, res) => {
       await enquiry.save();
     }
 
-    const lead = await leadOf(enquiry);
-    return res.status(200).json({ success: true, enquiry: { ...enquiry.toObject(), lead: lead?._id || null } });
+    return res.status(200).json({ success: true, enquiry });
   } catch (error) {
     return res.status(500).json({
       success: false,

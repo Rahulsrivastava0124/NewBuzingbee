@@ -121,7 +121,8 @@ export function MonthChoices({ plans, value, onChange, none }) {
   );
 }
 
-const Row = ({ title, text, children }) => (
+// A line of a form with its control at the right
+export const Row = ({ title, text, children }) => (
   <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 2, py: 1.5, borderTop: 1, borderColor: "divider" }}>
     <Box sx={{ minWidth: 0 }}>
       <Typography sx={{ fontWeight: 500 }}>{title}</Typography>
@@ -263,6 +264,13 @@ export function Payment({ value, onChange, later }) {
     </Stack>
   );
 }
+
+// In place of Payment for BuzingBee's own company; the server does the same
+export const PaidInCash = () => (
+  <Typography color="textSecondary" sx={{ fontSize: 14.5 }}>
+    Marked as paid in cash, today.
+  </Typography>
+);
 
 // "Paid 30 Dec 2026, cash", with the reference number on hover
 export const Paid = ({ bill }) => (

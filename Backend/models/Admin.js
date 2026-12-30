@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const { companyScoped, acrossCompanies, isHomeId } = require("../utils/tenant");
 const Role = require("./Role");
 require("./OfficeRole"); // for populate
-const { EVERYTHING, CLIENT, TELECALLER, isCrm, isFinance, fromSwitches } = require("../utils/permissions");
+const { OFFICE, CLIENT, TELECALLER, isFinance, fromSwitches } = require("../utils/permissions");
 
 const ROLES = ["super", "admin", "team"];
 // The older on/off switches. They still say what someone may do until the super admin gives
@@ -122,7 +122,8 @@ module.exports.ROLES = ROLES;
 module.exports.SERVICES = SERVICES;
 module.exports.SUPER_EMAIL = SUPER_EMAIL;
 // Names are display only (sign-in is by code): letters in any script, digits, spaces, . ' - _
-module.exports.validName = (name) => /^[\p{L}\p{N}_ .'-]{2,60}$/u.test(name);
+// With at least one letter, so a phone number never stands for a person in the lists
+module.exports.validName = (name) => /^(?=.*\p{L})[\p{L}\p{M}\p{N}_ .'-]{2,60}$/u.test(name);
 // Has nothing but the CRM: every client's people, and anyone on a CRM role. The rest
 // are BuzingBee's own users, whose permissions cover the website and finance too.
 const isCrmOnly = (admin) => !isHomeId(admin.company) || Boolean(admin.crmRole);
@@ -130,14 +131,12 @@ module.exports.isCrmOnly = isCrmOnly;
 // What the CRM checks read from a user; select these whenever canUseCrm is asked
 module.exports.CRM_FIELDS = "role officeRole permissions ownPermissions showBills showCrm access company isOwner crmRole telecaller.enabled";
 const listOf = (admin) => admin?.ownPermissions ?? admin?.permissions;
-// The super admin always; others as their permissions say. By the older switches: admins have
-// it unless switched off, team members when switched on.
+// Leads and telecallers belong to the CRM's clients. Of BuzingBee's own people only a telecaller
+// from before that has them, in the phone app.
 const canUseCrm = (admin) => {
   if (!admin) return false;
   if (isCrmOnly(admin)) return Boolean(admin.isOwner || admin.crmRole || admin.telecaller?.enabled);
-  if (admin.role === "super") return true;
-  if (listOf(admin)) return listOf(admin).some(isCrm);
-  return admin.access?.crm ?? (admin.role !== "team" || admin.showCrm === true);
+  return Boolean(admin.telecaller?.enabled) && (admin.access?.crm ?? (admin.role !== "team" || admin.showCrm === true));
 };
 module.exports.canUseCrm = canUseCrm;
 // Telecallers work in the field app only, never the web panel. An admin who also takes
@@ -145,17 +144,17 @@ module.exports.canUseCrm = canUseCrm;
 const isAppOnly = (admin) => Boolean(admin?.telecaller?.enabled) && admin.role === "team";
 module.exports.isAppOnly = isAppOnly;
 // May this account sign in there? "app" is the field app (telecallers only). The CRM app:
-// admin.crm is owners and admins, team.crm the rest of the office. BuzingBee's own: "crm"
-// anyone with CRM access, and super / admin / team each take their own role.
+// admin.crm is a client's owner and admins, team.crm the rest of its office; BuzingBee's own
+// people never. They have super / admin / team by role.
 module.exports.canSignInAt = (admin, portal) => {
   if (portal === "app") return Boolean(admin.telecaller?.enabled) && canUseCrm(admin);
   if (isAppOnly(admin)) return false;
   const role = admin.role || "admin";
-  if (portal === "admin.crm") return role !== "team" && canUseCrm(admin);
-  // not a client's former telecaller, who has no office login
-  if (portal === "team.crm") return role === "team" && canUseCrm(admin);
+  // canUseCrm: not a client's former telecaller, who has no office login
+  if (["admin.crm", "team.crm"].includes(portal)) {
+    return !isHomeId(admin.company) && (role === "team") === (portal === "team.crm") && canUseCrm(admin);
+  }
   if (isCrmOnly(admin)) return false;
-  if (portal === "crm") return canUseCrm(admin);
   return role === portal;
 };
 // Every permission this person has. crmRole must be populated (name permissions access).
@@ -165,11 +164,13 @@ const permissionsOf = (admin) => {
     if (admin.crmRole) return Role.permissionsOf(admin.crmRole);
     return admin.telecaller?.enabled ? TELECALLER : [];
   }
-  if (admin?.role === "super") return EVERYTHING;
-  if (listOf(admin)) return listOf(admin);
+  const calls = admin?.telecaller?.enabled && canUseCrm(admin) ? [...TELECALLER, "everyone.read"] : [];
+  if (admin?.role === "super") return [...OFFICE, ...calls];
+  // a list saved while the panel had leads still names them
+  if (listOf(admin)) return [...listOf(admin).filter((key) => OFFICE.includes(key)), ...calls];
   const defaults = ROLE_DEFAULTS[admin?.role] || ROLE_DEFAULTS.team;
   const switches = Object.fromEntries(FEATURES.map((f) => [f, (admin?.access?.[f] ?? defaults[f]) === true]));
-  return fromSwitches({ ...switches, crm: canUseCrm(admin), finance: admin?.showBills !== false });
+  return [...fromSwitches({ ...switches, finance: admin?.showBills !== false }), ...calls];
 };
 // The same as the panels and `can` read it: { "leads.read": true, ..., crm, finance }
 const accessFor = (admin) => {

@@ -15,17 +15,17 @@ import { STATES } from "../utils/plan";
 
 export function Panel({ title, hint, action, children, sx }) {
   return (
-    <Paper component="section" sx={{ p: { xs: 2.5, sm: 3 }, ...sx }}>
+    <Paper component="section" sx={{ p: 2, minWidth: 0, ...sx }}>
       {(title || action) && (
         <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 2, mb: hint ? 0.5 : 2, minHeight: 32 }}>
-          <Typography component="h2" sx={{ fontSize: 17, fontWeight: 600 }}>
+          <Typography variant="h6" component="h2" sx={{ fontSize: 18, lineHeight: 1.35 }}>
             {title}
           </Typography>
           {action}
         </Stack>
       )}
       {hint && (
-        <Typography color="text.secondary" sx={{ fontSize: 14.5, mb: children ? 2.5 : 0 }}>
+        <Typography color="text.secondary" sx={{ fontSize: 14, mb: children ? 2 : 0 }}>
           {hint}
         </Typography>
       )}
@@ -57,7 +57,7 @@ export function Used({ label, used, max }) {
 }
 
 // A dialog with one form: closes on its own after onSave, shows the server's words if it fails
-export function FormDialog({ title, save = "Save", busyLabel = "Saving...", disabled, onSave, onClose, width = "xs", extra, children }) {
+export function FormDialog({ title, save = "Save", busyLabel = "Saving...", disabled, onSave, onClose, width = "xs", children }) {
   const { notify } = useFeedback();
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
@@ -80,7 +80,6 @@ export function FormDialog({ title, save = "Save", busyLabel = "Saving...", disa
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        {extra && <Box sx={{ mr: "auto" }}>{extra}</Box>}
         <Button color="inherit" onClick={onClose} disabled={busy}>
           Cancel
         </Button>

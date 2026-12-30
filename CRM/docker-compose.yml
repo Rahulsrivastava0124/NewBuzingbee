@@ -1,0 +1,15 @@
+# The clients' CRM (nginx). One container serves both admin.crm. and team.crm.
+# The API runs on its own (../Backend, or ../AdminPanel/docker-compose.yml).
+services:
+  crm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Empty: the app calls https://api.buzingbee.com/api on *.buzingbee.com. Anywhere else
+      # give the API's public URL here, because it is baked in at build time
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+    container_name: buzingbee-crm
+    ports:
+      - "8081:80"
+    restart: unless-stopped

@@ -150,18 +150,7 @@ const createLead = async (req, res) => {
     const owner = await resolveOwner(req, body.owner);
     if (!owner) return bad(res, "Choose a sales owner who has CRM access");
 
-    let enquiry = null;
-    // website enquiries are BuzingBee's own
-    if (body.enquiry && !req.admin.crmOnly) {
-      if (!mongoose.isValidObjectId(body.enquiry) || !(await Enquiry.exists({ _id: body.enquiry }))) {
-        return bad(res, "Enquiry not found");
-      }
-      const existing = await Lead.findOne({ enquiry: body.enquiry }).select("leadId");
-      if (existing) return bad(res, `This enquiry is already lead ${existing.leadId}`);
-      enquiry = body.enquiry;
-    }
-
-    const lead = new Lead({ owner, enquiry, createdBy: req.admin.id });
+    const lead = new Lead({ owner, createdBy: req.admin.id });
     const options = await getLeadOptions();
     applyFields(lead, body, options);
     const wrong = checkLeadOptions(lead, options);

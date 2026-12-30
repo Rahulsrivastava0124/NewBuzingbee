@@ -149,7 +149,6 @@ export default function Invoices() {
         empty={{ icon: <ReceiptText />, title: "No invoices", text: "No invoices match these filters." }}
         toolbar={
           <TableToolbar>
-            <SearchField value={search} onChange={setSearch} placeholder="Search invoice number..." />
             <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1.5 }}>
               <ToggleButtonGroup exclusive size="small" value={status} onChange={(_, v) => v && setStatus(v)}>
                 {FILTERS.map((s) => (
@@ -176,6 +175,7 @@ export default function Invoices() {
                 </TextField>
               )}
             </Stack>
+            <SearchField value={search} onChange={setSearch} placeholder="Search invoice number..." />
           </TableToolbar>
         }
         actions={(inv) => (

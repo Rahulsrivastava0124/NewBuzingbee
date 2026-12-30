@@ -51,6 +51,7 @@ export default function CompanyBills() {
         countLabel="bills"
         columns={[
           { key: "company", label: "Client", mobile: "title", value: nameOf, render: (b) => <Typography sx={{ fontWeight: 600 }}>{nameOf(b)}</Typography> },
+          { key: "number", label: "Invoice", value: (b) => b.number },
           { key: "for", label: "For", value: (b) => b.lines.map((l) => l.label).join(" + ") },
           { key: "createdAt", label: "Made on", value: (b) => b.createdAt, render: (b) => fmtDate(b.createdAt) },
           { key: "total", label: "Total", align: "right", value: (b) => b.total, render: (b) => <strong>{rupees(b.total)}</strong> },

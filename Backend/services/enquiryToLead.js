@@ -1,9 +1,9 @@
-// Puts every website enquiry into the CRM as a lead, verified or not. Whether the number is
-// verified is read from the enquiry (leadController), so it is never kept twice.
-// Owner: the CRM user serving the enquiry's service who has the fewest open leads;
-// when nobody serves it, the lead stays unassigned for a manager to pick up.
+// Puts every website enquiry into BuzingBee's own CRM (the client marked `own`) as a lead,
+// verified or not. Whether the number is verified is read from the enquiry (leadController), so
+// it is never kept twice. The lead is nobody's until the CRM's owner gives it to someone.
 const Lead = require("../models/Lead");
 const Admin = require("../models/Admin");
+const Company = require("../models/Company");
 const Enquiry = require("../models/Enquiry");
 const { nextLeadId } = require("../models/Counter");
 const { HOME_ID, inCompany } = require("../utils/tenant");
@@ -17,21 +17,6 @@ const BUDGET_AMOUNTS = {
   "25k-50k": 50000,
   "50k-1l": 100000,
   "above-1l": 100000,
-};
-
-const pickOwner = async (service) => {
-  if (!service || !Admin.SERVICES.includes(service)) return null;
-  // someone who can't open leads would never see it
-  const serving = (await Admin.find({ services: service }).select(Admin.CRM_FIELDS).populate(Admin.ROLE_FIELDS)).filter(Admin.canTakeLeads);
-  if (serving.length === 0) return null;
-  const counts = await Promise.all(
-    serving.map((a) => Lead.countDocuments({ owner: a._id, dealStatus: "open" })),
-  );
-  let best = 0;
-  counts.forEach((c, i) => {
-    if (c < counts[best]) best = i;
-  });
-  return serving[best]._id;
 };
 
 // The open lead this person already has, however its number was typed
@@ -88,7 +73,6 @@ const createLeadFromEnquiry = async (enquiry) => {
     temperature: "warm",
     budget: amount ? { type: "estimated", amount } : { type: "unknown", amount: null },
     mainProblem: String(enquiry.message || "").slice(0, 2000),
-    owner: await pickOwner(service),
     enquiry: enquiry._id,
     createdAt: askedAt,
   });
@@ -104,9 +88,8 @@ const createLeadFromEnquiry = async (enquiry) => {
   return lead;
 };
 
-// Website enquiries are BuzingBee's own (nobody is signed in when they come)
+// Before BuzingBee is onboarded they wait in its back office (utils/leadsToOwnCrm.js moves them)
+const leadsCompany = async () => (await Company.findOne({ own: true }).sort({ createdAt: 1 }).select("_id").lean())?._id || HOME_ID;
 // A client asking for support is not a new sale: it stays in Enquiries (null)
-const leadFor = async (enquiry) => (enquiry.service === "support" ? null : inCompany(HOME_ID, () => createLeadFromEnquiry(enquiry)));
-// The lead an enquiry belongs to: its own, or the open one of the same person
-const leadOf = (enquiry) => inCompany(HOME_ID, async () => (await Lead.findOne({ enquiry: enquiry._id })) || openLeadOf(enquiry.phone));
-module.exports = { createLeadFromEnquiry: leadFor, leadOf, pickOwner };
+const leadFor = async (enquiry) => (enquiry.service === "support" ? null : inCompany(await leadsCompany(), () => createLeadFromEnquiry(enquiry)));
+module.exports = { createLeadFromEnquiry: leadFor, leadsCompany };

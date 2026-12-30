@@ -104,7 +104,7 @@ const escapeHtml = (value) =>
 // Tells the team a lead came in, at the company email from Settings (or the super
 // admin's address). The visitor's text only goes into the body, escaped.
 const buildTeamAlert = (e) => {
-  const next = e.service === "support" ? "Open Enquiries in the admin panel to answer." : "Open Leads in the admin panel to follow up.";
+  const next = "Open Enquiries in the admin panel to answer.";
   const rows = [
     ["Website", e.site],
     ["Name", e.name],

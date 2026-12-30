@@ -1,20 +1,26 @@
 const express = require("express");
 const { protectAdmin, requireCrm, requireAccess } = require("../middleware/authMiddleware");
 const t = require("../controllers/crmTeamController");
-const { getAnalytics } = require("../controllers/crmAnalyticsController");
+const { getMyCompany, saveBilling } = require("../controllers/crmPlanController");
+const { getAnalytics, getReport } = require("../controllers/crmAnalyticsController");
 
 const router = express.Router();
 
 router.use(protectAdmin, requireCrm);
 
 router.get("/analytics", requireAccess("reports.read"), getAnalytics);
+router.get("/reports", requireAccess("reports.read"), getReport);
+
+// The rest is a client's own office. BuzingBee's people and roles are in its own panel
+router.use((req, res, next) =>
+  req.admin.crmOnly ? next() : res.status(403).json({ success: false, message: "Only a CRM client has this" }),
+);
 
 const ownerOnly = (req, res, next) =>
   req.admin.isOwner ? next() : res.status(403).json({ success: false, message: "Only the owner can see the plan" });
-router.get("/company", ownerOnly, t.getMyCompany);
+router.get("/company", ownerOnly, getMyCompany);
+router.put("/company/billing", ownerOnly, saveBilling);
 
-// BuzingBee's older admins had no say over accounts (only its super admin did); on a Bee
-// Leads role it is the "Users" switch
 router.get("/team", requireAccess("team.read"), t.getTeam);
 router.post("/team", requireAccess("team.create"), t.addPerson);
 router.put("/team/:id", requireAccess("team.update"), t.editPerson);

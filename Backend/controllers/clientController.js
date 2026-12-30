@@ -8,6 +8,7 @@ const mongoose = require("mongoose");
 const { invoiceScope, clientScope } = require("../utils/billingScope");
 const { errorDetail } = require("../utils/errors");
 const { syncClientPayments } = require("../utils/paymentLedger");
+const { GSTIN_RE } = require("../utils/validate");
 const { normalizeIndianMobile } = require("../utils/whatsappOtp");
 
 const fail = (res, message, error, code = 500) =>
@@ -71,7 +72,7 @@ const FORMATS = {
   email: [/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, "Enter a valid email, like name@company.com"],
   phone: [/^[6-9]\d{9}$/, "Phone should be a 10-digit Indian mobile number"],
   website: [/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?(\/\S*)?$/i, "Enter a valid website, like https://example.com"],
-  gstin: [/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, "GSTIN should be 15 characters, like 22AAAAA0000A1Z5"],
+  gstin: [GSTIN_RE, "GSTIN should be 15 characters, like 22AAAAA0000A1Z5"],
   pan: [/^[A-Z]{5}\d{4}[A-Z]$/, "PAN should be 10 characters, like ABCDE1234F"],
   pincode: [/^\d{6}$/, "PIN code should be 6 digits"],
 };

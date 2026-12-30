@@ -12,8 +12,12 @@ const DAY = 86400000;
 const ownerId = "64b000000000000000000001";
 const otherId = "64b000000000000000000002";
 // "Team" by the older switches: every lead to see and change, none to give away or delete
-const team = { admin: { id: ownerId, role: "team", username: "anshu", access: Admin.accessFor({ role: "team", showCrm: true }) } };
-const boss = { admin: { id: otherId, role: "super", username: "rahul" } };
+// a client's people: its owner, and someone who sells for it
+const AT = { company: "64b0000000000000000000cc" };
+const OWNER = { ...AT, role: "admin", isOwner: true };
+const SELLER = { ...AT, role: "team", crmRole: { permissions: ["leads.create", "leads.read", "leads.update", "everyone.read", "import.create", "reports.read"] } };
+const team = { admin: { id: ownerId, role: "team", username: "anshu", access: Admin.accessFor(SELLER) } };
+const boss = { admin: { id: otherId, role: "admin", username: "rahul", access: Admin.accessFor(OWNER) } };
 
 const fakeRes = () => {
   const res = { statusCode: 200 };
@@ -50,9 +54,9 @@ Lead.countDocuments = async (q) => usage[JSON.stringify(q)] || 0;
 // ownerId: team member with CRM access; otherId: super admin; noCrmId: team member without it
 const noCrmId = "64b000000000000000000003";
 const USERS = {
-  [ownerId]: { role: "team", showCrm: true },
-  [otherId]: { role: "super" },
-  [noCrmId]: { role: "team", showCrm: false },
+  [ownerId]: SELLER,
+  [otherId]: OWNER,
+  [noCrmId]: { ...AT, role: "team" },
 };
 Admin.findById = (id) => ({ select: () => ({ populate() { return this; }, lean: async () => USERS[String(id)] || null }) });
 let lastQuery;
@@ -158,7 +162,7 @@ inCompany(HOME_ID, async () => {
   // CSV import: free column names, unknown columns kept as a note, duplicates skipped
   const realFind = Lead.find;
   Lead.find = () => ({ select: () => ({ lean: async () => [{ phone: "+91 98765 43210", email: "old@x.com" }] }) });
-  Admin.find = () => ({ select: () => ({ populate() { return this; }, lean: async () => [{ _id: ownerId, username: "Anshu", role: "team", showCrm: true }] }) });
+  Admin.find = () => ({ select: () => ({ populate() { return this; }, lean: async () => [{ _id: ownerId, username: "Anshu", ...SELLER }] }) });
   saved.length = 0;
   res = await call(ctrl.importLeads, {
     ...boss,

@@ -6,6 +6,7 @@ process.env.AUTHKEY_API_KEY = "test-key";
 const assert = require("assert");
 const Admin = require("../models/Admin");
 const OtpCode = require("../models/OtpCode");
+const Company = require("../models/Company");
 const mailService = require("../services/mailService");
 const mails = [];
 mailService.sendMail = async (msg) => mails.push(msg);
@@ -128,7 +129,7 @@ global.fetch = async (url) => {
     return done;
   };
   for (const pair of [[boss, caller], [caller, boss]]) {
-    for (const [portal, who] of [["admin", "boss"], ["crm", "boss"], [undefined, "boss"], ["app", "caller"]]) {
+    for (const [portal, who] of [["admin", "boss"], [undefined, "boss"], ["app", "caller"]]) {
       res = await signIn(pair, portal);
       assert.strictEqual(res.body.data?.username, who, `${portal}: ${JSON.stringify(res.body)}`);
     }
@@ -140,9 +141,34 @@ global.fetch = async (url) => {
   res = await signIn([boss, caller], "super");
   assert.strictEqual(res.statusCode, 403);
   assert.ok(!res.body.token);
+  // The CRM's addresses take clients' people only. One person may have a login at BuzingBee and one
+  // in a client company: the CRM never offers BuzingBee's, by WhatsApp or by email, and never asks
+  // to choose between accounts it would refuse
+  const inCrm = (username, role, more) => new Admin({ username, email: `${username}@x.com`, role, phone: "9000000001", company: "6b354f36187e626ffd77868c", ...more });
+  const owner = inCrm("owner", "admin", { isOwner: true });
+  const crmCaller = inCrm("crmcaller", "team", { telecaller: { enabled: true } });
+  Company.findById = () => ({ lean: async () => ({ name: "Client" }) });
+  assert.strictEqual((await signIn([boss, owner], "admin.crm")).body.data?.username, "owner");
+  for (const [accounts, portal, status, says] of [
+    [[boss, crmCaller], "admin.crm", 403, /BuzingBee app only/],
+    [[boss, crmCaller], "team.crm", 403, /BuzingBee app only/],
+    [[boss], "admin.crm", 404, /No CRM account uses/],
+    [[boss, owner], "team.crm", 403, /admin\.crm/],
+    [[boss, crmCaller], "super", 403, /admin/],
+  ]) {
+    res = await signIn(accounts, portal);
+    assert.deepStrictEqual([res.statusCode, res.body.choose], [status, undefined], `${portal}: ${JSON.stringify(res.body)}`);
+    assert.match(res.body.message, says);
+  }
+  Admin.findOne = async () => boss;
+  codes = [];
+  res = fakeRes();
+  await sendEmailLoginOtp(fakeReq({ email: "boss@x.com", portal: "admin.crm" }), res);
+  assert.deepStrictEqual([res.statusCode, mails.length], [404, 0]);
+
   // Telecallers use the app only: refused on every web portal before a code goes out, by
   // WhatsApp and by email, and again at the last step
-  for (const portal of ["team", "crm", "admin"]) {
+  for (const portal of ["team", "admin"]) {
     const before = sent.length;
     res = await signIn([caller], portal);
     assert.strictEqual(res.statusCode, 403);
@@ -161,7 +187,7 @@ global.fetch = async (url) => {
   assert.strictEqual(mails.length, 0);
   // an admin who also takes calls keeps the panel, and gets the app too
   const both = new Admin({ username: "both", email: "both@x.com", role: "admin", phone: "9000000001", telecaller: { enabled: true } });
-  for (const portal of ["admin", "crm", "app"]) assert.strictEqual((await signIn([both], portal)).statusCode, 200);
+  for (const portal of ["admin", "app"]) assert.strictEqual((await signIn([both], portal)).statusCode, 200);
 
   // two people really share the number: never guess
   assert.strictEqual((await signIn([boss, boss2], "admin")).statusCode, 409);

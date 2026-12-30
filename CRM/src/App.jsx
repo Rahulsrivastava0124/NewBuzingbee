@@ -6,6 +6,7 @@ import { authHelper, hasAccess } from "./services/api";
 
 const Shell = lazy(() => import("./components/Shell"));
 const Leads = lazy(() => import("./pages/crm/Leads"));
+const Reports = lazy(() => import("./pages/crm/Reports"));
 const LeadDetail = lazy(() => import("./pages/crm/LeadDetail"));
 const Devices = lazy(() => import("./pages/crm/Devices"));
 const DeviceDetail = lazy(() => import("./pages/crm/DeviceDetail"));
@@ -47,6 +48,7 @@ export default function App() {
             <Route path="crm/devices" element={<Devices />} />
             <Route path="crm/devices/:id" element={<DeviceDetail />} />
             <Route path="analytics" element={<Analytics />} />
+            <Route path="crm/reports" element={<Reports />} />
             <Route path="team" element={<Team />} />
             <Route path="plan" element={<Plan />} />
             <Route path="settings" element={<SettingsPage />} />

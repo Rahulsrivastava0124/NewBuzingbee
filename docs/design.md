@@ -1,0 +1,135 @@
+# Design: Admin aur CRM ka ek jaisa look
+
+Yeh file `AdminPanel/` (super, admin, team, crm.) aur `CRM/` (admin.crm, team.crm) dono ke liye
+hai. **Koi bhi screen badalne ya nayi banane se pehle isko padho.** Kuch naya tay ho to yahin
+likho, taaki dono apps saath badlein.
+
+Teen baatein sabse upar: **saaf, simple, premium.** Kam cheezein, zyada jagah, ek hi tarah ke card.
+
+## 1. Golai (corners)
+
+Sirf teen size hain, dono apps mein:
+
+| Cheez | Golai | `sx` mein | Kahan |
+|---|---|---|---|
+| **Card** | 12px | `borderRadius: 1.5` | Card, box, popup, menu, alert, chart ka tooltip, photo, chunne wale tile |
+| **Control** | 8px | `borderRadius: 1` | Button, input, sidebar ki line, tab wala switch, icon ka chaukor dabba |
+| **Badge** | 6px | `borderRadius: 0.75` | Status, stage, Hot/Warm/Cold, ginti (50), chhota tag, tooltip |
+
+Inke alawa:
+
+- **Gol** (`"50%"`): photo/naam ka gola, dot, card ke heading ka icon.
+- **Poora gol** (`999`): sirf bharne wali patti (progress bar). Button ya badge kabhi nahi.
+- **Seedha** (`0`): jo kinare se kinare tak hai: Leads page, side se khulne wala panel, card ke andar ki table.
+- Chart ke bar ka khula sira 4px.
+- Ek line mein badge ke saath chhota button ho (lead panel ka Follow-up), to wo bhi 6px.
+
+`Paper`, `Dialog`, `Menu`, `Button`, `Chip`, `TextField`, `Alert` ko golai `theme.js` se apne aap
+milti hai, wahan `borderRadius` mat likho. Koi aur size likhoge to `npm run lint` rok dega.
+
+Bill aur salary slip (PDF) chhapne wale kaagaz hain, unka apna naap hai.
+
+## 2. Card
+
+- Safed, 1px halki border, bahut halki chhaya. Rang ya gehri chhaya nahi.
+- Andar ki jagah 16px (`p: 2`). Lambe form mein 24px (`p: 3`).
+- Do card ke beech 12px (`gap: 1.5`).
+- Heading 18px, neeche ek chhoti line 14px, daayin taraf ek hi kaam ka button.
+- **Number wale card** har jagah `SummaryCard` + `SummaryRow`: ek hi chaudai aur oonchai, halka rang.
+  Apna alag card mat banao. Likhavat har card mein gehri hoti hai, rang sirf icon aur peeche.
+  Pehle se tulna aise likho: "2 before".
+
+## 3. Badge
+
+- Halka rang peeche, usi rang ka gehra text. Bhara hua gehra rang nahi.
+- **Stage ka rang ek hi jagah se:** `stageColor()` (`CRM/src/pages/crm/pipelineStages.js`). Board, table,
+  funnel, lead panel aur Leads ka stage filter sab wahi lete hain.
+- **Stage hamesha arrow mein dikhta hai:** lead panel (`StageFlow`), Leads page ka filter (`StageFilter`) aur Board, teeno
+  mein ek hi shakal. Filter mein "All leads" ke baad har stage apni ginti ke saath, chuna hua apne stage ke rang mein bhara,
+  baaki grey. Stage ka alag dropdown mat banao; "To call today", "Upcoming" jaise view **Follow-up** filter mein hain.
+- **Aag wala icon** (`LeadMarks`) sirf us lead par jo aaj aayi ho aur jiska Interest level High ho.
+- Rang ke saath hamesha shabd ho, sirf rang se baat mat samjhao.
+
+## 4. Button aur input
+
+- Oonchai: normal 38px, chhota 32px, bada 46px. Icon 18px, `lucide-react` se.
+- Ek jagah par ek hi bhara hua button, baaki border wale.
+- Leads ka Table/Board switch alag rang mein hai taaki nazar pade: chuna hua bhara hua, neela `#2563eb`, safed text. Baaki switch (7 days / 30 days jaise) safed hi rahenge.
+- Refresh button nahi. Page khud taaza rehta hai.
+- Phone par do button ek line mein tang lagein to sirf zaroori wala dikhao.
+
+## 5. Rang aur font
+
+| | AdminPanel | CRM |
+|---|---|---|
+| Main button | Peela `#ffc903` | Honey `#f5a623` |
+| Doosra rang | Violet `#7e40fa` | Neela `#3b82f6` |
+| Text | `#111827` | Gehra brown `#2b1b17` |
+| Sidebar | Safed | Gehra brown `#2b1b17` |
+| Page | `#fcfbfe` | `#fbfaf9` |
+| Font | Roboto | General Sans |
+
+Hara `#059669` = achha, laal `#dc2626` = galat ya der, narangi `#d97706` = dhyan do. Dono mein ek hi.
+
+Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
+
+## 6. Page
+
+- Kinare ki jagah 10px. Leads page (CRM) par 0.
+- **Page ki pehli line:** tab baayin taraf, button aur filter daayin taraf. Sab 40px oonche (tab ki oonchai `theme.js` mein hai).
+- Page ke andar bada heading nahi. Kahan hain, wo sidebar aur upar ka header batata hai.
+- Page ke upar samjhane wali khaali line nahi ("Compared with the 30 days before" jaisi). Sirf wahi jo kaam ki ginti ho.
+- **Pehle table, phir analytics.**
+- Nayi lead hamesha sabse upar.
+- Poori chaudai wali chetavni ki patti nahi: ginti chhote button ya badge mein.
+- Page aur popup halke se upar aate hain (`rise`, `theme.js`). Is se zyada animation nahi.
+
+## 7. Sidebar, header, logo
+
+- Sidebar mein neeche: App download aur Settings, har role ke liye. Sidebar band ho sakta hai, tab sirf icon.
+- Profile upar header mein, sidebar mein nahi.
+- **BuzingBee ka logo har panel mein.** Sidebar band ho to bee.
+- CRM ke header mein client ka logo. Na ho to company ka naam. Logo sirf Super admin daalta hai.
+
+## 8. Table aur chart
+
+- Table: `DataTable`. Phone par wahi lines card ban jaati hain.
+- Table ke upar: **pehle filter, sabse aakhir mein search.** Uske baad sirf button (Columns, Table/Board, naya jodna).
+  **Columns aur Import / Export sirf icon hain**, naam mouse le jaane par dikhta hai (`title` aur `aria-label` dono do).
+- **Telecaller office walon ke saath kabhi mile hue nahi dikhte** (`isTelecaller()`, `services/api.js`):
+  - Finance, Users, Permissions jaisi list mein telecaller aate hi nahi (`adminAPI.listOffice()`).
+  - Leads ke filter do alag hain: **Owner** (office) aur **Telecaller**.
+  - Lead dene wali har list mein do heading: **Office** aur **Telecallers** (`byKind()`, `pages/crm/people.jsx`).
+  - Naam mein kam se kam ek akshar zaroori hai, phone number naam nahi ban sakta.
+- **Call ki list mein ek number ki ek hi line** (`DeviceDetail.jsx`): number ke saath kitni call hui. Card bhi number ginte hain,
+  call ki ginti neeche chhoti line mein. Line dabane par lead ka panel khulta hai, sabse upar call timeline (`LeadCalls.jsx`).
+- **Team page** (`CRM/src/pages/Team.jsx`): do tab, **People** aur **Roles**, dono table. Har insaan ke saath uski khuli leads aur late
+  follow-up; ginti dabane par wahi leads khulti hain (`/dashboard/crm/leads?view=open&owner=`). Hatana line ke laal icon se, hamesha poochkar.
+  Role ki permission chhote badge mein: "Leads 7/10".
+- **Plan & billing** (`CRM/src/pages/Plan.jsx`, sirf owner): do tab, **Subscription** (plan, kitne din bache, renew ka daam) aur **Billing**
+  (card, invoice ki table, billing details, How to pay). Invoice `PlanInvoice.jsx` mein: kaagaz jaisa, PDF usi se banta hai.
+- Plan ki limit poori ho to button band mat karo: dabane par batao ki kyu, aur plan ka raasta do.
+- Phone number har jagah `prettyPhone()` se: 98765 43210.
+- Search ke andar ka likha chhota ho, taaki poora dikhe.
+- Chart: `components/charts.jsx`. Pehle line, button dabane par bar, phir table.
+- Chart mein do line tak, naam upar dot ke saath.
+- **Reports** (`CRM/src/pages/crm/Reports.jsx`): upar tab (Monthly, Daily, Telecallers, Office, Sources) aur filter,
+  phir card, table, aur chart. Card ki ginti hamesha neeche ki table ka jod hoti hai. Mahina abhi chal raha ho to "So far" likho.
+  Rupaye bina paise ke. File download sirf icon.
+
+## 9. Shabd
+
+- Aasaan shabd, chhote vaakya. Poore CAPITAL mein label nahi.
+- Product ka naam **CRM** (poora: BuzingBee CRM). Koi aur naam nahi.
+- "Clients" likho, "Companies" nahi. Jodna "Onboarding" hai.
+- BuzingBee ka office aur CRM alag hain. CRM app mein BuzingBee ke office ke log, leads ya calls kabhi mat dikhao. BuzingBee khud CRM le to wo aam client jaisa dikhta hai, "own use" jaisa koi alag plan nahi. Ye rok server par hai (`fromCrmApp`, `Backend/middleware/authMiddleware.js`): CRM app se office ka login har request par 401 pata hai.
+- Number kabhi andaaze se nahi. Data na ho to khaali jagah par likho ki kya karna hai.
+
+## 10. Naya kuch banate waqt
+
+1. Pehle dekho ki waisa component hai ya nahi: `components/common.jsx`, `CRM/src/components/parts.jsx`,
+   `DataTable`, `charts.jsx`, `StagePill`, filter ke liye `pages/crm/filters.jsx`.
+2. `charts.jsx`, `common.jsx` aur `AppDownload.jsx` dono apps mein lagbhag ek jaisi copy hain. **Ek badlo to doosri bhi.**
+3. **Leads, Reports, Telecallers aur Phones sirf CRM mein hain** (`CRM/src/pages/crm/`). BuzingBee ke AdminPanel mein Sales ka kuch wapas mat lao: na menu, na dashboard, na permission.
+4. Dono mein `npm run lint` chalao.
+5. Computer (1440px) aur phone (375px) dono par dekho. Kuch bhi side mein scroll na ho.

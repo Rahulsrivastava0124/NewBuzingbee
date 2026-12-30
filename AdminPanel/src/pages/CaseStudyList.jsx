@@ -126,7 +126,6 @@ export default function CaseStudyList() {
         }}
         toolbar={
           <TableToolbar>
-            <SearchField value={searchTerm} onChange={setSearchTerm} placeholder="Search case studies..." />
             <ToggleButtonGroup exclusive size="small" value={filterStatus} onChange={(_, v) => v && setFilterStatus(v)}>
               {["all", "published", "draft"].map((s) => (
                 <ToggleButton key={s} value={s}>
@@ -134,6 +133,7 @@ export default function CaseStudyList() {
                 </ToggleButton>
               ))}
             </ToggleButtonGroup>
+            <SearchField value={searchTerm} onChange={setSearchTerm} placeholder="Search case studies..." />
           </TableToolbar>
         }
         columns={[

@@ -12,6 +12,7 @@ import { Plus, X } from "lucide-react";
 import { leadAPI } from "../../services/api";
 import { useSlideOut } from "../../services/useSlideOut";
 import { useLeadOptions } from "./useLeadOptions";
+import { byKind } from "./people";
 
 const LABEL = { fontSize: 12, fontWeight: 600, color: "text.secondary" };
 
@@ -84,7 +85,7 @@ export default function QuickLead({ owners, canAssign, onClose, onSaved, onMore 
           {canAssign && (
             <TextField select fullWidth size="small" label="Assign to (optional)" value={form.owner} onChange={set("owner")} sx={{ mb: 1.5 }}>
               <MenuItem value="">Me</MenuItem>
-              {owners.map((o) => (
+              {byKind(owners, (o) => (
                 <MenuItem key={o._id} value={o._id}>
                   {o.username}
                 </MenuItem>

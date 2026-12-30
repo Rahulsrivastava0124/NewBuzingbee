@@ -1,7 +1,6 @@
 // Run: node controllers/crmAccess.check.js  (no database needed)
-// CRM access: the super admin always; everyone else as the super admin sets it
-// (never set: admins on, team members off). Covers the crm.buzingbee.com sign-in portal, the /api/leads
-// guard, the session cache, and the role or list of their own the super admin gives them.
+// CRM access: its clients' people, and of BuzingBee's own only a telecaller from before, in the
+// phone app. Covers the sign-in portals, the /api/leads guard, the session cache, and the role or list of their own the super admin gives them.
 const assert = require("assert");
 const jwt = require("jsonwebtoken");
 const Admin = require("../models/Admin");
@@ -9,7 +8,7 @@ const Company = require("../models/Company");
 const { getJwtSecret } = require("../config");
 const OfficeRole = require("../models/OfficeRole");
 const { finishLogin, setUserAccess } = require("./adminController");
-const { protectAdmin, forgetAdmin } = require("../middleware/authMiddleware");
+const { protectAdmin } = require("../middleware/authMiddleware");
 const leadRouter = require("../routes/leadRoutes");
 
 const fakeRes = () => {
@@ -30,26 +29,17 @@ const user = (role, extra = {}) =>
 
 (async () => {
   // The rule itself
-  assert.strictEqual(Admin.canUseCrm(user("super")), true);
-  assert.strictEqual(Admin.canUseCrm(user("admin")), true);
-  assert.strictEqual(Admin.canUseCrm(user("team")), false, "team needs the toggle");
-  assert.strictEqual(Admin.canUseCrm(user("team", { showCrm: true })), true);
+  for (const role of ["super", "admin", "team"]) assert.strictEqual(Admin.canUseCrm(user(role, { showCrm: true, access: { crm: true } })), false, `${role} of the office`);
+  const calls = { telecaller: { enabled: true } };
+  assert.strictEqual(Admin.canUseCrm(user("team", { ...calls, showCrm: true })), true);
+  assert.strictEqual(Admin.canUseCrm(user("team", calls)), false, "switched off for them");
   assert.strictEqual(Admin.canUseCrm(null), false);
-  assert.strictEqual(Admin.canUseCrm(user("admin", { access: { crm: false } })), false, "switched off for an admin");
-  assert.strictEqual(Admin.canUseCrm(user("super", { access: { crm: false } })), true, "super admin is never locked out");
-
-  // crm. portal: anyone with access signs in; team without it is refused
   const login = async (admin, portal) => {
     const res = fakeRes();
     await finishLogin(req({ portal }), res, admin);
     return res.statusCode;
   };
-  assert.strictEqual(await login(user("admin"), "crm"), 200);
-  assert.strictEqual(await login(user("super"), "crm"), 200);
-  assert.strictEqual(await login(user("team", { showCrm: true }), "crm"), 200);
-  assert.strictEqual(await login(user("team"), "crm"), 403);
-  assert.strictEqual(await login(user("admin", { access: { crm: false } }), "crm"), 403);
-  // Role portals still only take their own role
+  // Role portals only take their own role
   assert.strictEqual(await login(user("team"), "admin"), 403);
   assert.strictEqual(await login(user("team"), "team"), 200);
   assert.strictEqual(await login(user("team"), "nope"), 400);
@@ -65,11 +55,15 @@ const user = (role, extra = {}) =>
   };
   const DOORS = { owner: ["admin.crm"], office: ["team.crm"], telecaller: ["app"], formerTelecaller: [] };
   for (const [who, doors] of Object.entries(DOORS)) {
-    for (const portal of ["super", "admin", "team", "crm", "admin.crm", "team.crm", "app"]) {
+    for (const portal of ["super", "admin", "team", "admin.crm", "team.crm", "app"]) {
       assert.strictEqual(await login(people[who], portal), doors.includes(portal) ? 200 : 403, `${who} at ${portal}`);
     }
   }
-  assert.strictEqual(await login(user("super"), "admin.crm"), 200, "BuzingBee's own CRM");
+  // BuzingBee's own people are no client: their panel, never the CRM app, whatever they may do
+  for (const mine of [user("super"), user("admin"), user("team", { showCrm: true })]) {
+    for (const portal of ["admin.crm", "team.crm"]) assert.strictEqual(await login(mine, portal), 403, `our ${mine.role} at ${portal}`);
+    assert.strictEqual(await login(mine, "crm"), 400, "the panel's own leads are gone, and their address with them");
+  }
   assert.strictEqual(await login(user("super"), "super.crm"), 400, "no such address");
   company = { paused: true };
   assert.strictEqual(await login(people.owner, "admin.crm"), 403, "a paused company can't sign in");
@@ -99,7 +93,7 @@ const user = (role, extra = {}) =>
   };
   assert.strictEqual((await signedIn()).canCrm, false);
 
-  // The super admin gives them a role with the CRM in it; the cached session picks it up straight away
+  // The super admin gives them a role; the cached session picks it up straight away
   const roles = {};
   const role = (name, portal, permissions) => {
     const r = new OfficeRole({ name, portal, permissions });
@@ -113,13 +107,13 @@ const user = (role, extra = {}) =>
     Admin.findById = () => ({ select: () => ({ populate: async () => who }) });
     return res;
   };
-  const sales = role("Sales", "team", ["leads.read", "leads.create"]);
+  const desk = role("Desk", "team", ["enquiries.read", "leads.read"]); // saved while the panel had leads
   const writer = role("Writer", "admin", ["blogs.read"]);
   assert.strictEqual((await change(member, {})).statusCode, 400, "nothing to change");
   assert.strictEqual((await change(member, { roleId: "nope" })).statusCode, 400, "an unknown role");
-  assert.strictEqual((await change(member, { roleId: sales })).body.admin.access["leads.create"], true);
-  assert.strictEqual((await signedIn()).canCrm, true);
-  assert.strictEqual(Admin.can(await signedIn(), "leads.delete"), false, "only what the role has");
+  assert.strictEqual((await change(member, { roleId: desk })).body.admin.access["enquiries.read"], true);
+  const now = await signedIn();
+  assert.deepStrictEqual(["enquiries.read", "enquiries.delete", "leads.read"].map((p) => Admin.can(now, p)), [true, false, false], "only what the role has, and no leads");
 
   // A list of their own instead of the role's, with what it needs, and back again
   assert.strictEqual((await change(member, { permissions: [] })).statusCode, 400, "an empty list would lock them out");
@@ -127,16 +121,16 @@ const user = (role, extra = {}) =>
   await change(member, { permissions: ["payments.create", "team.create"] });
   let access = Admin.accessFor(await member);
   assert.deepStrictEqual(Object.keys(access).filter((k) => access[k]).sort(), ["finance", "invoices.read", "payments.create"]);
-  assert.strictEqual((await signedIn()).canCrm, false);
+  assert.strictEqual(Admin.can(await signedIn(), "enquiries.read"), false);
   await change(member, { permissions: null });
-  assert.strictEqual((await signedIn()).canCrm, true, "back to the role's");
+  assert.strictEqual(Admin.can(await signedIn(), "enquiries.read"), true, "back to the role's");
 
   // Another role: where they sign in follows it, and the list of their own is gone
-  await change(member, { permissions: ["leads.read"] });
+  await change(member, { permissions: ["traffic.read"] });
   await change(member, { roleId: writer });
   access = Admin.accessFor(member);
   assert.deepStrictEqual([member.role, access.crm, access["blogs.read"]], ["admin", false, true]);
-  assert.strictEqual((await change(new Admin({ username: "boss", email: Admin.SUPER_EMAIL, role: "super" }), { roleId: sales })).statusCode, 400, "the super admin is pinned");
+  assert.strictEqual((await change(new Admin({ username: "boss", email: Admin.SUPER_EMAIL, role: "super" }), { roleId: desk })).statusCode, 400, "the super admin is pinned");
 
   console.log("crm access: all checks passed");
 })().catch((err) => {

@@ -1,47 +1,19 @@
 import { useEffect, useState } from "react";
-import { Link as RouterLink, useOutletContext, useSearchParams } from "react-router-dom";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
 import MenuItem from "@mui/material/MenuItem";
-import Stack from "@mui/material/Stack";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
-import {
-  ArrowRight,
-  ArrowUp,
-  Briefcase,
-  ChartColumn,
-  Code,
-  FileText,
-  Funnel as FunnelIcon,
-  Layers,
-  Mail,
-  Megaphone,
-  MousePointer2,
-  Palette,
-  Search,
-  Share2,
-  ShoppingBag,
-  Smartphone,
-  Users,
-  Zap,
-} from "lucide-react";
-import { analyticsAPI, getBlogSite, hasAccess } from "../services/api";
-import { Funnel, Growth, growth, Sparkline, TrendPanel } from "../components/charts";
-import { LoadingState, Panel, SummaryCard, SummaryRow } from "../components/common";
+import { FileText, Mail, MousePointer2 } from "lucide-react";
+import { analyticsAPI, getBlogSite } from "../services/api";
+import { Growth, Sparkline, TrendPanel } from "../components/charts";
+import { LoadingState, SummaryCard, SummaryRow } from "../components/common";
 import { useFeedback } from "../components/Feedback";
 import FinanceOverview from "./finance/FinanceOverview";
 import { CustomizeBar, Widget } from "./DashboardWidgets";
-import { CrmClients, CrmFunnel, NewestLeads, Telecallers, Waiting } from "./DashboardWork";
+import { CrmClients, Waiting } from "./DashboardWork";
 
 const plain = (n) => n.toLocaleString("en-IN");
 
@@ -101,95 +73,8 @@ function TrafficTrend({ website }) {
   );
 }
 
-// Settings > CRM keeps the list of services; one added there gets the briefcase
-const SERVICE_ICONS = {
-  "web-development": [Code, "#2563eb"],
-  "mobile-app": [Smartphone, "#7e40fa"],
-  "ai-ml": [Zap, "#f0b400"],
-  seo: [Search, "#16a34a"],
-  "social-media": [Share2, "#db2777"],
-  ppc: [Megaphone, "#7e40fa"],
-  "email-marketing": [Mail, "#ea580c"],
-  branding: [Palette, "#db2777"],
-  ecommerce: [ShoppingBag, "#16a34a"],
-  other: [Layers, "#6b7280"],
-};
-
-function TopServices({ rows, to }) {
-  return (
-    <Panel
-      sx={{ height: "100%" }}
-      icon={<ChartColumn />}
-      title="Top Services Performance"
-      hint="Leads and revenue by service."
-      action={
-        <Button component={RouterLink} to={to} endIcon={<ArrowRight />} sx={{ px: 1, flexShrink: 0 }}>
-          View all
-        </Button>
-      }
-    >
-      {!rows.length ? (
-        <Typography color="textSecondary">No lead has a service yet. Choose one on a lead and it is counted here.</Typography>
-      ) : (
-        <Table
-          sx={{
-            "& th:first-of-type": { borderRadius: "8px 0 0 8px" },
-            "& th:last-of-type": { borderRadius: "0 8px 8px 0" },
-            "& th, & td": { px: { xs: 0.75, sm: 1.5 } },
-            "& td": { py: 1.1, fontSize: { xs: 13, sm: 14.5 } },
-          }}
-        >
-          <TableHead>
-            <TableRow>
-              <TableCell>Service</TableCell>
-              <TableCell align="right">Leads</TableCell>
-              <TableCell align="right">
-                <Tooltip title="Value of the deals won">
-                  <span>Revenue</span>
-                </Tooltip>
-              </TableCell>
-              <TableCell align="right">
-                <Tooltip title="Leads now against 30 days ago">
-                  <span>Growth</span>
-                </Tooltip>
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.map((r) => {
-              const [Icon, color] = SERVICE_ICONS[r.value] || [Briefcase, "#7e40fa"];
-              const pct = growth(r.leads, r.before);
-              return (
-                <TableRow key={r.value}>
-                  <TableCell>
-                    <Stack direction="row" sx={{ alignItems: "center", gap: 1.5 }}>
-                      <Box component={Icon} size={20} color={color} aria-hidden sx={{ display: { xs: "none", sm: "block" } }} />
-                      {r.label}
-                    </Stack>
-                  </TableCell>
-                  <TableCell align="right">{plain(r.leads)}</TableCell>
-                  <TableCell align="right">₹{plain(r.revenue)}</TableCell>
-                  <TableCell align="right">
-                    {pct ? <Chip size="small" color="success" icon={<ArrowUp size={14} />} label={`+${pct}%`} /> : <Chip size="small" label={pct === null ? "New" : "0%"} />}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      )}
-    </Panel>
-  );
-}
-
-const LeadFunnel = ({ steps }) => (
-  <Panel sx={{ height: "100%" }} icon={<FunnelIcon />} title="Lead Funnel" hint="From website visitors to qualified leads, last 30 days.">
-    <Funnel steps={steps} />
-  </Panel>
-);
-
 export default function DashboardHome() {
-  const { admin, canSeeBills, enquiriesAt } = useOutletContext() || {};
+  const { admin, canSeeBills } = useOutletContext() || {};
   const { notify } = useFeedback();
   const theme = useTheme();
   const website = getBlogSite();
@@ -221,7 +106,7 @@ export default function DashboardHome() {
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!data) return <LoadingState text="Loading your dashboard..." />;
 
-  const { primary, secondary, info, success } = theme.palette;
+  const { secondary, info, success } = theme.palette;
   const week = "in last 7 days";
   const card = (key, label, { line, since = week, ...more }) =>
     data[key] && {
@@ -242,18 +127,12 @@ export default function DashboardHome() {
 
   // Every widget this person may have; the server leaves out the numbers they may not see
   const all = {
-    leads: card("leads", "Total Leads", { icon: <Users />, tone: "amber", line: primary.main, to: "/dashboard/crm/leads?view=open" }),
-    enquiries: card("enquiries", "Total Enquiries", { icon: <Mail />, tone: "violet", line: secondary.main, to: enquiriesAt }),
+    enquiries: card("enquiries", "Total Enquiries", { icon: <Mail />, tone: "violet", line: secondary.main, to: "/dashboard/enquiries" }),
     blogs: card("blogs", "Total Blogs", { icon: <FileText />, tone: "blue", line: info.main, to: "/dashboard/blogs" }),
     traffic: card("traffic", "Website Traffic", { icon: <MousePointer2 />, tone: "green", line: success.main, since: "vs last week", to: "/dashboard/traffic" }),
     finance: panel(canSeeBills, "Finance Overview", <FinanceOverview />),
     trafficTrend: panel(data.traffic, "Traffic Trend", <TrafficTrend website={website} />),
-    services: panel(data.services, "Top Services", <TopServices rows={data.services} to="/dashboard/crm/leads?view=open" />),
-    funnel: panel(data.funnel, "Lead Funnel", <LeadFunnel steps={data.funnel} />),
-    crmFunnel: panel(hasAccess(admin, "reports.read"), "CRM Funnel", <CrmFunnel />),
-    waiting: panel(true, "Needs your attention", <Waiting items={data.waiting} enquiriesAt={enquiriesAt} />),
-    newest: panel(data.newest, "Newest leads", <NewestLeads leads={data.newest} />),
-    telecallers: panel(["reports.read", "everyone.read", "calls.read"].every((p) => hasAccess(admin, p)), "Telecallers", <Telecallers to={hasAccess(admin, "telecallers.read") && "/dashboard/crm/telecallers"} />),
+    waiting: panel(true, "Needs your attention", <Waiting items={data.waiting} />),
     beeLeads: panel(isSuper, "CRM clients", <CrmClients />),
   };
   // `chosen` may name some they can't have here (Finance on another website): kept, not shown

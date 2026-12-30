@@ -785,13 +785,19 @@ const getCalls = async (req, res) => {
   try {
     const filter = { ...callScope(req) };
     if (req.query.unmatched === "1") filter.lead = null;
-    else if (req.query.leadId && mongoose.isValidObjectId(req.query.leadId)) filter.lead = req.query.leadId;
+    else if (req.query.leadId && mongoose.isValidObjectId(req.query.leadId)) {
+      // with the calls to its number from before it was a lead
+      const lead = await Lead.findOne({ _id: req.query.leadId, ...Lead.visibleTo(req.admin) }).select("phone").lean();
+      const number = last10(lead?.phone);
+      filter.$or = [{ lead: req.query.leadId }, ...(number.length === 10 ? [{ phoneLast10: number }] : [])];
+    }
+    if (req.query.number !== undefined) filter.phoneLast10 = last10(req.query.number);
     if (req.query.device && mongoose.isValidObjectId(req.query.device)) filter.device = req.query.device;
 
     const { items, nextCursor } = await pageByIdDesc(CallRecord, filter, {
       cursor: req.query.cursor,
       limit: req.query.limit,
-      decorate: (q) => q.populate("lead", "leadId businessName").populate("recording", "_id"),
+      decorate: (q) => q.populate("lead", "leadId businessName").populate("recording", "_id").populate("admin", "username"),
     });
 
     const calls = items.map((c) => ({
@@ -802,12 +808,96 @@ const getCalls = async (req, res) => {
       durationSec: c.durationSec,
       result: c.result || CallRecord.callResult(c), // calls synced before results existed
       outcome: c.outcome,
+      by: c.admin?.username || "",
       lead: c.lead ? { id: String(c.lead._id), leadId: c.lead.leadId, businessName: c.lead.businessName } : null,
       recording: c.recording ? { id: String(c.recording._id), ready: true } : null,
     }));
     return ok(res, { calls, nextCursor });
   } catch (error) {
     return fail(res, "Failed to fetch calls", error);
+  }
+};
+
+// One phone's calls as a line per number: how many, how many connected, and the last one.
+// `total` covers every number of the phone, also those past `limit`.
+const getDeviceNumbers = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id) || !(await Device.exists({ _id: id }))) return notFound(res, "Device");
+    const oid = (v) => new mongoose.Types.ObjectId(String(v)); // aggregate doesn't cast
+    const { admin } = callScope(req);
+    const limit = Math.min(Math.max(Math.floor(Number(req.query.limit)) || 200, 1), 5000);
+    const sum = (key) => ({ $sum: `$${key}` });
+    // calls synced before results existed: one that lasted was connected
+    const connected = {
+      $or: [
+        { $eq: ["$result", "connected"] },
+        { $and: [{ $eq: [{ $ifNull: ["$result", ""] }, ""] }, { $gt: ["$durationSec", 0] }] },
+      ],
+    };
+    const [{ rows, total }] = await CallRecord.aggregate([
+      { $match: { device: oid(id), ...(admin ? { admin: oid(admin) } : {}) } },
+      {
+        $group: {
+          _id: "$phoneLast10",
+          lead: { $max: "$lead" },
+          calls: { $sum: 1 },
+          connected: { $sum: { $cond: [connected, 1, 0] } },
+          seconds: { $sum: { $cond: [connected, "$durationSec", 0] } },
+          recordings: { $sum: { $cond: [{ $ifNull: ["$recording", false] }, 1, 0] } },
+          // the greatest by its first field: the latest call
+          last: { $max: { startedAt: "$startedAt", phone: "$phone", direction: "$direction", result: "$result", durationSec: "$durationSec" } },
+        },
+      },
+      {
+        $facet: {
+          rows: [{ $sort: { "last.startedAt": -1, _id: 1 } }, { $limit: limit }],
+          total: [
+            {
+              $group: {
+                _id: null,
+                numbers: { $sum: 1 },
+                reached: { $sum: { $cond: [{ $gt: ["$connected", 0] }, 1, 0] } },
+                calls: sum("calls"),
+                connected: sum("connected"),
+                seconds: sum("seconds"),
+                recordings: sum("recordings"),
+              },
+            },
+          ],
+        },
+      },
+    ]);
+
+    // Whose number it is now, also when it became a lead after the calls
+    const leads = new Map();
+    let leadOf = () => null;
+    if (rows.length && Admin.can(req.admin, "leads.read")) {
+      const match = await getLeadMatcher(req);
+      leadOf = (r) => match(r._id) || r.lead;
+      const found = await Lead.find({ _id: { $in: rows.map(leadOf).filter(Boolean) }, ...Lead.visibleTo(req.admin) })
+        .select("leadId businessName")
+        .lean();
+      for (const l of found) leads.set(String(l._id), { id: String(l._id), leadId: l.leadId, businessName: l.businessName });
+    }
+    const { numbers = 0, reached = 0, calls = 0, connected: connectedCalls = 0, seconds = 0, recordings = 0 } = total[0] || {};
+    return ok(res, {
+      total: { numbers, reached, calls, connected: connectedCalls, seconds, recordings },
+      numbers: rows.map((r) => ({
+        number: r._id,
+        phone: r.last.phone,
+        calls: r.calls,
+        connected: r.connected,
+        seconds: r.seconds,
+        recordings: r.recordings,
+        startedAt: r.last.startedAt,
+        direction: r.last.direction,
+        result: r.last.result || CallRecord.callResult(r.last),
+        lead: leads.get(String(leadOf(r))) || null,
+      })),
+    });
+  } catch (error) {
+    return fail(res, "Failed to fetch the phone's calls", error);
   }
 };
 
@@ -979,6 +1069,7 @@ module.exports = {
   logOutcome,
   syncCallLogs,
   getCalls,
+  getDeviceNumbers,
   convertCallToLead,
   presignRecording,
   confirmRecording,

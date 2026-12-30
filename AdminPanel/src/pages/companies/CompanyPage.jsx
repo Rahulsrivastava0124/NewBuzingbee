@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -20,10 +20,9 @@ import DataTable from "../../components/DataTable";
 import { useFeedback } from "../../components/Feedback";
 import LogoField from "../../components/LogoField";
 import { LoadingState, Panel, WhatsAppIcon } from "../../components/common";
-import { androidText, PHONE_STATUS, timeAgo } from "../crm/labels";
 import { fmtDate } from "../finance/format";
-import { Bill, ExtraTelecallers, FormDialog, MarkPaid, MonthChoices, OneTime, Page, Paid, Payment, Resumes, StateChip, Used } from "./parts";
-import { ago, count, crmUrl, daysLeft, EMPTY_ORDER, paymentToApi, planText, rupees, timeUsed, useQuote, waLink, welcome } from "./plan";
+import { Bill, ExtraTelecallers, FormDialog, MarkPaid, MonthChoices, OneTime, Page, Paid, PaidInCash, Payment, Resumes, StateChip, Used } from "./parts";
+import { ago, androidText, count, crmUrl, daysLeft, EMPTY_ORDER, paymentToApi, PHONE_STATUS, planText, rupees, timeAgo, timeUsed, useQuote, waLink, welcome } from "./plan";
 import UseAnalytics from "./UseAnalytics";
 
 const DAY = 86400000;
@@ -49,19 +48,20 @@ function Order({ company, plans, onClose, onDone }) {
   const [order, setOrder] = useState({ ...EMPTY_ORDER, months: company.plan === "start" ? company.months : 3, extraTelecallers: extraNow });
   const [payment, setPayment] = useState(null); // null: they pay later
   const { quote, error } = useQuote(order, company.id);
+  const paid = company.own || payment;
   // A renewal carries on with the telecallers they have; without months the number is what is added
   const setMonths = (months) => setOrder({ ...order, months, extraTelecallers: months ? extraNow : 0 });
   return (
     <FormDialog
       title={running ? "Renew or add" : "Start a plan"}
-      save={quote ? (payment ? `Save, ${rupees(quote.total)} received` : `Make bill of ${rupees(quote.total)}`) : "Make bill"}
+      save={quote ? (paid ? `Save, ${rupees(quote.total)} received` : `Make bill of ${rupees(quote.total)}`) : "Make bill"}
       busyLabel="Making the bill..."
       disabled={!quote}
       width="md"
       onClose={onClose}
       onSave={async () => {
         await companyAPI.purchase(company.id, { ...order, paid: paymentToApi(payment) });
-        await onDone(`${order.months ? "Plan added" : "Added"}. ${payment ? "The bill is paid." : "The bill is ready."}`);
+        await onDone(`${order.months ? "Plan added" : "Added"}. ${paid ? "The bill is paid." : "The bill is ready."}`);
       }}
     >
       <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { md: "minmax(0, 1fr) 280px" }, alignItems: "start" }}>
@@ -85,8 +85,8 @@ function Order({ company, plans, onClose, onDone }) {
           <OneTime plans={plans} order={order} onChange={setOrder} />
         </Box>
         <Bill quote={quote} gstPct={plans.gstPct} note={error}>
-          {quote && <Payment later value={payment} onChange={setPayment} />}
-          {quote && payment && order.months > 0 && company.state === "paused" && (
+          {quote && (company.own ? <PaidInCash /> : <Payment later value={payment} onChange={setPayment} />)}
+          {quote && paid && order.months > 0 && company.state === "paused" && (
             <Resumes />
           )}
         </Bill>
@@ -142,16 +142,13 @@ function ExtendTrial({ company, plans, onClose, onDone }) {
   );
 }
 
-// The phones signed in to the app. BuzingBee's own with the person, and a click opens the phone;
-// a client's as the phone alone (the server sends no more).
-function Phones({ phones, home }) {
-  const navigate = useNavigate();
+// The phones signed in to the app, without whose they are (the server doesn't send it)
+function Phones({ phones }) {
   const about = (d) => [androidText(d.osVersion), d.appVersion && `app ${d.appVersion}`].filter(Boolean).join(", ");
   return (
     <DataTable
       rows={phones}
       getRowId={(d) => d.id}
-      onRowClick={home ? (d) => navigate(`/dashboard/crm/devices/${d.id}`) : undefined}
       minWidth={0}
       countLabel="phones"
       toolbar={
@@ -159,24 +156,22 @@ function Phones({ phones, home }) {
           <Typography variant="h6" component="h2">
             Phones signed in to the app
           </Typography>
-          {!home && (
-            <Typography color="textSecondary" sx={{ fontSize: 14.5 }}>
-              Whose phone it is and its number stay with the client.
-            </Typography>
-          )}
+          <Typography color="textSecondary" sx={{ fontSize: 14.5 }}>
+            Whose phone it is and its number stay with the client.
+          </Typography>
         </Box>
       }
       columns={[
         {
           key: "phone",
-          label: home ? "Person and phone" : "Phone",
+          label: "Phone",
           mobile: "title",
-          value: (d) => d.user || d.model || "",
+          value: (d) => d.model || "",
           render: (d) => (
             <Box>
-              <Typography sx={{ fontWeight: 600, fontSize: 15 }}>{(home ? d.user : d.model) || "Unknown"}</Typography>
+              <Typography sx={{ fontWeight: 600, fontSize: 15 }}>{d.model || "Unknown"}</Typography>
               <Typography color="textSecondary" sx={{ fontSize: 13.5, fontWeight: 400 }}>
-                {[home && (d.name || d.model), about(d)].filter(Boolean).join(", ")}
+                {about(d)}
               </Typography>
             </Box>
           ),
@@ -278,11 +273,9 @@ export default function CompanyPage() {
       sub={<StateChip state={c.state} />}
       action={
         <Stack direction="row" spacing={1}>
-          {!c.home && (
-            <Button variant="contained" onClick={() => setDialog("order")} sx={{ flex: 1 }}>
-              {c.plan === "start" ? "Renew or add" : "Start a plan"}
-            </Button>
-          )}
+          <Button variant="contained" onClick={() => setDialog("order")} sx={{ flex: 1 }}>
+            {c.plan === "start" ? "Renew or add" : "Start a plan"}
+          </Button>
           <IconButton onClick={(e) => setMenu(e.currentTarget)} aria-label="More" aria-haspopup="menu" sx={{ width: 38, height: 38, border: 1, borderColor: "divider", bgcolor: "#fff" }}>
             <Ellipsis size={18} />
           </IconButton>
@@ -301,19 +294,17 @@ export default function CompanyPage() {
                 Change trial days
               </MenuItem>
             )}
-            {!c.home && (
-              <MenuItem onClick={pause}>
-                <ListItemIcon>{c.state === "paused" ? <Play size={17} /> : <Pause size={17} />}</ListItemIcon>
-                {c.state === "paused" ? "Start again" : "Pause client"}
-              </MenuItem>
-            )}
+            <MenuItem onClick={pause}>
+              <ListItemIcon>{c.state === "paused" ? <Play size={17} /> : <Pause size={17} />}</ListItemIcon>
+              {c.state === "paused" ? "Start again" : "Pause client"}
+            </MenuItem>
           </Menu>
         </Stack>
       }
     >
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 340px" }, alignItems: "start" }}>
         <Stack spacing={1.5}>
-          <Panel title={planText(c)} hint={c.plan === "own" ? "No bill and no end date." : c.plan === "start" ? `${rupees(c.perMonth)} a month` : undefined}>
+          <Panel title={planText(c)} hint={c.plan === "start" ? `${rupees(c.perMonth)} a month` : undefined}>
             <Stack spacing={3}>
               {c.endsAt && (
                 <Box>
@@ -328,31 +319,29 @@ export default function CompanyPage() {
             </Stack>
           </Panel>
 
-          <Phones phones={phones} home={c.home} />
+          <Phones phones={phones} />
 
-          {c.plan !== "own" && (
-            <Panel title="Bills" sx={{ pb: bills.length ? "8px !important" : undefined }} action={bills.length > FEW_BILLS && <Button size="small" onClick={() => setAllBills(!allBills)}>{allBills ? "Show fewer" : `See all ${bills.length}`}</Button>}>
-              {!bills.length && <Typography color="textSecondary">No bills yet. One is made when you start a plan or add setup work.</Typography>}
-              {/* the newest, and any still to be paid */}
-              {bills.filter((b, i) => allBills || i < FEW_BILLS || !b.paidOn).map((b) => (
-                <Stack key={b.id} direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 2, py: 1.75, borderTop: 1, borderColor: "divider" }}>
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: 600 }}>{rupees(b.total)}</Typography>
-                    <Typography color="textSecondary" sx={{ fontSize: 14 }}>
-                      {b.lines.map((l) => l.label).join(" + ")}
-                    </Typography>
-                  </Box>
-                  {b.paidOn ? (
-                    <Paid bill={b} />
-                  ) : (
-                    <Button variant="outlined" onClick={() => setDialog(b)} sx={{ flexShrink: 0 }}>
-                      Mark as paid
-                    </Button>
-                  )}
-                </Stack>
-              ))}
-            </Panel>
-          )}
+          <Panel title="Bills" hint={c.own ? "Our own company: each bill is marked as paid in cash." : undefined} sx={{ pb: bills.length ? "8px !important" : undefined }} action={bills.length > FEW_BILLS && <Button size="small" onClick={() => setAllBills(!allBills)}>{allBills ? "Show fewer" : `See all ${bills.length}`}</Button>}>
+            {!bills.length && <Typography color="textSecondary">No bills yet. One is made when you start a plan or add setup work.</Typography>}
+            {/* the newest, and any still to be paid */}
+            {bills.filter((b, i) => allBills || i < FEW_BILLS || !b.paidOn).map((b) => (
+              <Stack key={b.id} direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 2, py: 1.75, borderTop: 1, borderColor: "divider" }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography sx={{ fontWeight: 600 }}>{rupees(b.total)}</Typography>
+                  <Typography color="textSecondary" sx={{ fontSize: 14 }}>
+                    {[b.number, b.lines.map((l) => l.label).join(" + ")].filter(Boolean).join(", ")}
+                  </Typography>
+                </Box>
+                {b.paidOn ? (
+                  <Paid bill={b} />
+                ) : (
+                  <Button variant="outlined" onClick={() => setDialog(b)} sx={{ flexShrink: 0 }}>
+                    Mark as paid
+                  </Button>
+                )}
+              </Stack>
+            ))}
+          </Panel>
         </Stack>
 
         <Stack spacing={1.5}>
@@ -364,11 +353,9 @@ export default function CompanyPage() {
                 </Link>
               ))}
             </Stack>
-            {!c.home && (
-              <Button fullWidth variant="outlined" startIcon={<WhatsAppIcon />} href={waLink(c.contact.phone, welcome(c, crmUrl(signInUrl)))} target="_blank" rel="noopener noreferrer" sx={{ mt: 2.5 }}>
-                Send sign-in details
-              </Button>
-            )}
+            <Button fullWidth variant="outlined" startIcon={<WhatsAppIcon />} href={waLink(c.contact.phone, welcome(c, crmUrl(signInUrl)))} target="_blank" rel="noopener noreferrer" sx={{ mt: 2.5 }}>
+              Send sign-in details
+            </Button>
           </Panel>
           <Panel title="Logo">
             <LogoField
@@ -393,7 +380,7 @@ export default function CompanyPage() {
               ))}
             </Stack>
           </Panel>
-          <Panel title="Your note" hint={c.home ? undefined : "Only you see this, not the client."}>
+          <Panel title="Your note" hint="Only you see this, not the client.">
             <TextField multiline minRows={3} value={notes} onChange={(e) => setNotes(e.target.value)} slotProps={{ htmlInput: { "aria-label": "Note", maxLength: 2000 } }} />
             {notes !== (c.notes || "") && (
               <Button variant="contained" onClick={saveNotes} sx={{ mt: 1.5 }}>

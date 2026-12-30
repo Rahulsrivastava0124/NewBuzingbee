@@ -31,7 +31,7 @@ const RANGES = [
   [84, "12 weeks"],
 ];
 export const RangeToggle = ({ value, onChange }) => (
-  <ToggleButtonGroup exclusive value={value} onChange={(_, v) => v && onChange(v)} aria-label="Time to look at">
+  <ToggleButtonGroup exclusive value={value} onChange={(_, v) => v && onChange(v)} aria-label="Time to look at" sx={{ "& button": { flex: { xs: "1 0 auto", sm: "none" } } }}>
     {RANGES.map(([days, label]) => (
       <ToggleButton key={days} value={days}>
         {label}
@@ -40,13 +40,13 @@ export const RangeToggle = ({ value, onChange }) => (
   </ToggleButtonGroup>
 );
 
-// "from 24": what it was in the same stretch of time before
+// "24 before": what it was in the same stretch of time before
 export function Change({ now, before, format = (n) => n.toLocaleString("en-IN") }) {
   const Icon = now > before ? ArrowUp : ArrowDown;
   return (
     <Stack direction="row" component="span" sx={{ alignItems: "center", gap: 0.5, color: now === before ? "text.secondary" : now > before ? "#047857" : "#b91c1c" }}>
       {now !== before && <Icon size={14} aria-label={now > before ? "Up" : "Down"} />}
-      {now === before ? "Same as before" : `from ${format(before)}`}
+      {now === before ? "Same as before" : `${format(before)} before`}
     </Stack>
   );
 }

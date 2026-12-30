@@ -4,7 +4,6 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
-import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { Building2, ChevronRight, Plus } from "lucide-react";
@@ -14,7 +13,7 @@ import DataTable from "../../components/DataTable";
 import { LoadingState, Panel, SearchField, SummaryCard, SummaryRow } from "../../components/common";
 import { fmtDate } from "../finance/format";
 import { Page, StateChip } from "./parts";
-import { ago, count, daysLeft, figures, planText, rupees, sum, TWO } from "./plan";
+import { ago, daysLeft, figures, planText, rupees, sum, TWO } from "./plan";
 
 const QUIET_DAYS = 7;
 const quiet = (d) => !d || Date.now() - new Date(d) > QUIET_DAYS * 86400000;
@@ -62,30 +61,6 @@ const byMonth = (items, date, get) => {
 // ₹12,000 as ₹12K, for the scale at the side of the chart
 const shortRupees = (n) => (n >= 1000 ? `₹${(n / 1000).toLocaleString("en-IN")}K` : rupees(n));
 
-// Nothing here yet: BuzingBee goes first, so the whole thing is tried on real work
-function StartHere({ home, onStart }) {
-  const joins = [home.leads && count(home.leads, "lead"), home.telecallers && count(home.telecallers, "telecaller")].filter(Boolean);
-  return (
-    <Paper sx={{ p: { xs: 3, sm: 6 }, maxWidth: 720 }}>
-      <Box component="img" src="/android-chrome-192x192.png" alt="" sx={{ width: 88, mb: 2.5 }} />
-      <Typography component="h1" sx={{ fontSize: { xs: 26, sm: 32 }, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
-        Start with BuzingBee
-      </Typography>
-      <Typography color="textSecondary" sx={{ fontSize: 16.5, lineHeight: 1.6, mt: 1.5, maxWidth: "54ch" }}>
-        Onboard your own company first, with the form you will use for clients. You see exactly what they will see before anyone else signs in.
-      </Typography>
-      {joins.length > 0 && (
-        <Typography sx={{ fontSize: 16.5, mt: 1.5 }}>
-          Your {joins.join(" and ")} join it. Nothing in them changes.
-        </Typography>
-      )}
-      <Button variant="contained" size="large" onClick={onStart} sx={{ mt: 4 }}>
-        Onboard BuzingBee
-      </Button>
-    </Paper>
-  );
-}
-
 export default function Companies() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
@@ -99,7 +74,6 @@ export default function Companies() {
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!data) return <LoadingState text="Loading clients..." />;
   const start = () => navigate("/dashboard/companies/new");
-  if (!data.ready) return <StartHere home={data.home} onStart={start} />;
 
   const open = (c) => navigate(`/dashboard/companies/${c.id}`);
   const todo = attention(data);
@@ -173,7 +147,11 @@ export default function Companies() {
               {data.companies.length > 5 && <SearchField value={search} onChange={setSearch} placeholder="Search by client, owner or number" />}
             </Stack>
           }
-          empty={{ icon: <Building2 />, title: "No client found", text: "Try another name or number." }}
+          empty={
+            data.companies.length
+              ? { icon: <Building2 />, title: "No client found", text: "Try another name or number." }
+              : { icon: <Building2 />, title: "No client yet", text: "Onboard the first one and it shows here." }
+          }
         />
         {todo.length > 0 && (
           <Panel title="Needs your attention" sx={{ pb: "8px !important" }}>
@@ -222,7 +200,7 @@ export default function Companies() {
           <TrendPanel
             title="Clients onboarded each month"
             first="Month"
-            data={byMonth(data.companies.filter((c) => !c.home), (c) => c.createdAt, () => 1)}
+            data={byMonth(data.companies, (c) => c.createdAt, () => 1)}
             series={[{ key: "n", name: "Onboarded" }]}
             empty="No client yet. Onboard one and it shows here."
           />

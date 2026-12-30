@@ -1,9 +1,9 @@
 const mongoose = require("mongoose");
-const { HOME_ID, isHomeId } = require("../utils/tenant");
 const { GRACE_DAYS } = require("../services/crmPlans");
 
-// A business using the CRM. Made in BuzingBee's panel; BuzingBee itself is the first one
-// (its id is HOME_ID). Its people, leads and calls carry this id in `company`.
+// A business using the CRM, made in BuzingBee's panel. Its people, leads and calls carry this
+// id in `company`. BuzingBee's own back office is not one (utils/tenant.js HOME_ID): to use the
+// CRM itself, BuzingBee is onboarded like everyone else, with `own` set.
 const companySchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 80 },
@@ -13,8 +13,16 @@ const companySchema = new mongoose.Schema(
       phone: { type: String, trim: true, default: "" },
       email: { type: String, trim: true, lowercase: true, default: "" },
     },
-    // own: BuzingBee's own use, no bill and no end date
-    plan: { type: String, enum: ["own", "trial", "start"], required: true },
+    // Who their invoices are made out to; the owner fills it (the name above until then)
+    // ponytail: read as it is now, so an old invoice shows a later change; copy it onto the bill if that matters
+    billing: {
+      name: { type: String, trim: true, default: "" },
+      gstin: { type: String, trim: true, default: "" },
+      address: { type: String, trim: true, default: "" },
+      state: { type: String, trim: true, default: "" },
+    },
+    own: { type: Boolean, default: false }, // BuzingBee's: every bill is marked paid in cash as it is made
+    plan: { type: String, enum: ["trial", "start"], required: true },
     paused: { type: Boolean, default: false }, // stopped by BuzingBee: nobody can sign in
     // The price agreed with this company, so a new price list never changes it
     months: { type: Number, default: 0 },
@@ -38,4 +46,3 @@ companySchema.statics.stateOf = (c, now = new Date()) => {
 };
 
 module.exports = mongoose.model("Company", companySchema);
-Object.assign(module.exports, { HOME_ID, isHomeId });

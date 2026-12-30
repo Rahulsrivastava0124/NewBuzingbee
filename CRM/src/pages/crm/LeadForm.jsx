@@ -22,6 +22,7 @@ import {
 } from "./labels";
 import { useLeadOptions } from "./useLeadOptions";
 import DateField from "../../components/DateField";
+import { byKind } from "./people";
 
 // Same two-column grid as the Add/Edit user dialogs
 const FORM_GRID = {
@@ -111,10 +112,11 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
   const productOptions = lists.products.filter((p) => !p.archived || form.services.includes(p.value));
   const fields = lists.fields.filter((f) => !f.archived || form.custom[f.value] !== undefined);
   const setCustom = (key) => (value) => setForm((f) => ({ ...f, custom: { ...f.custom, [key]: value } }));
-  // a new lead starts on the first source in the list (Settings → CRM lists)
+  // a new lead starts on the first source in the list (Settings → CRM lists). The company's own
+  // list comes in after the built-in one, and may not have what was picked from that.
   useEffect(() => {
-    if (!form.source) setForm((f) => (f.source ? f : { ...f, source: Object.keys(sources)[0] || "" }));
-  }, [sources, form.source]);
+    if (!form.source || (!editing && !sources[form.source])) setForm((f) => ({ ...f, source: Object.keys(sources)[0] || "" }));
+  }, [sources, form.source, editing]);
   // a lead keeps an industry typed before the list existed (or imported), even if not listed
   const industryOptions = form.industry && !industries[form.industry] ? { [form.industry]: form.industry, ...industries } : industries;
 
@@ -197,7 +199,7 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
           </TextField>
           {canAssign && (
             <TextField select label="Sales owner" value={form.owner} onChange={set("owner")} sx={FULL} helperText={form.owner ? " " : "Defaults to you"}>
-              {owners.map((u) => (
+              {byKind(owners, (u) => (
                 <MenuItem key={u._id} value={u._id}>
                   {u.username}
                 </MenuItem>

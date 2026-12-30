@@ -9,21 +9,16 @@ import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { adminAPI, hasAccess } from "../services/api";
+import { adminAPI } from "../services/api";
 import { IconTile, LoadingState, WhatsAppIcon } from "../components/common";
 import CompanyTab from "./settings/CompanyTab";
 import EmailTab from "./settings/EmailTab";
 import WhatsAppTab from "./settings/WhatsAppTab";
 import ActivityTab from "./settings/ActivityTab";
 import PaymentTab from "./settings/PaymentTab";
-import CrmListsTab from "./settings/CrmListsTab";
-import LeadFieldsTab from "./settings/LeadFieldsTab";
-import LeadStagesTab from "./settings/LeadStagesTab";
-import CallOutcomesTab from "./settings/CallOutcomesTab";
-import ProductsTab from "./settings/ProductsTab";
 import ServicesTab from "./settings/ServicesTab";
 import ButtonBase from "@mui/material/ButtonBase";
-import { BriefcaseBusiness, Building2, Database, GitBranch, KeyRound, Landmark, ListChecks, ListTodo, Mail, Package, Save, ScrollText, User } from "lucide-react";
+import { BriefcaseBusiness, Building2, KeyRound, Landmark, Mail, Save, ScrollText, User } from "lucide-react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 
 function SectionTitle({ icon, title, subtitle }) {
@@ -207,22 +202,14 @@ const TABS = [
   // what BuzingBee sells; invoice line items pick from it
   { key: "services", label: "Services", icon: <BriefcaseBusiness size={18} />, superOnly: true, group: "Workspace" },
   { key: "activity", label: "Activity log", icon: <ScrollText size={18} />, superOnly: true, group: "Workspace" },
-  // what the CRM offers on every lead (services/leadOptions.js on the backend)
-  { key: "fields", label: "Lead fields", icon: <Database size={18} />, managers: true, group: "CRM customization" },
-  { key: "stages", label: "Lead stages", icon: <GitBranch size={18} />, managers: true, group: "CRM customization" },
-  { key: "outcomes", label: "Call outcomes", icon: <ListTodo size={18} />, managers: true, group: "CRM customization" },
-  { key: "products", label: "Products", icon: <Package size={18} />, managers: true, group: "CRM customization" },
-  { key: "crm", label: "Sources & industries", icon: <ListChecks size={18} />, managers: true, group: "CRM customization" },
 ];
-const GROUPS = ["Account", "Workspace", "CRM customization"];
+const GROUPS = ["Account", "Workspace"];
 
 export default function SettingsPage() {
   const [params, setParams] = useSearchParams();
   const { admin } = useOutletContext() || {};
   const isSuper = admin?.role === "super";
-  // the CRM customization tabs
-  const isManager = hasAccess(admin, "crmSettings.update");
-  const tabs = TABS.filter((t) => (t.superOnly ? isSuper : t.notSuper ? !isSuper : t.managers ? isManager : true));
+  const tabs = TABS.filter((t) => (t.superOnly ? isSuper : t.notSuper ? !isSuper : true));
   const current = tabs.some((t) => t.key === params.get("tab"))
     ? params.get("tab")
     : "profile";
@@ -297,11 +284,6 @@ export default function SettingsPage() {
           {current === "whatsapp" && <WhatsAppTab />}
           {current === "services" && <ServicesTab />}
           {current === "activity" && <ActivityTab />}
-          {current === "fields" && <LeadFieldsTab />}
-          {current === "stages" && <LeadStagesTab />}
-          {current === "outcomes" && <CallOutcomesTab />}
-          {current === "products" && <ProductsTab />}
-          {current === "crm" && <CrmListsTab />}
         </Box>
       </Box>
     </Box>

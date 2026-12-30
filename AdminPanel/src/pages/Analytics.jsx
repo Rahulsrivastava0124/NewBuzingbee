@@ -6,11 +6,11 @@ import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
-import { Download, FileText, Handshake, Layers, List, Mail, MonitorSmartphone, MousePointerClick, UsersRound } from "lucide-react";
+import { Download, FileText, Layers, List, Mail, MonitorSmartphone, MousePointerClick, UsersRound } from "lucide-react";
 import { analyticsAPI, getBlogSite } from "../services/api";
 import { downloadCsv } from "../services/csv";
 import { Growth, RangeToggle, Sparkline, TrendPanel } from "../components/charts";
-import { LoadingState, PageHeader, Panel, SummaryCard, SummaryRow } from "../components/common";
+import { LoadingState, Panel, SummaryCard, SummaryRow } from "../components/common";
 
 const plain = (n) => n.toLocaleString("en-IN");
 const share = (part, whole) => (whole ? Math.round((part / whole) * 1000) / 10 : 0);
@@ -42,7 +42,7 @@ function Bars({ rows, empty, name = (r) => r.label }) {
 const PAGE_NAMES = { "/": "Home page" };
 const DEVICE_NAMES = { mobile: "Phone", desktop: "Computer", tablet: "Tablet", other: "Other" };
 
-// The website as a business sees it: who came, what they looked at, who asked, who bought
+// The website as a business sees it: who came, what they looked at, who asked
 export default function Analytics() {
   const navigate = useNavigate();
   const theme = useTheme();
@@ -80,29 +80,28 @@ export default function Analytics() {
 
   return (
     <Box>
-      <PageHeader
-        subtitle={`Compared with the ${data.days === 84 ? "12 weeks" : `${data.days} days`} before.`}
-        actions={
-          <>
-            <Button variant="outlined" startIcon={<List size={18} />} onClick={() => navigate("/dashboard/traffic/visits")}>
-              All visits
-            </Button>
-            <Button
-              variant="outlined"
-              startIcon={<Download size={18} />}
-              onClick={() =>
-                downloadCsv(`analytics-${website}-${data.days}-days.csv`, [
-                  ["Date", "Visitors", "Pages opened", "Enquiries"],
-                  ...daily.map((d) => [d.date, d.visitors, d.views, d.enquiries]),
-                ])
-              }
-            >
-              Export CSV
-            </Button>
-            <RangeToggle value={days} onChange={setDays} />
-          </>
-        }
-      />
+      <Stack direction="row" sx={{ flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 1.5, mb: 1.5 }}>
+        <RangeToggle value={days} onChange={setDays} />
+        <Stack direction="row" sx={{ gap: 1.5, ml: "auto" }}>
+          <Button variant="outlined" startIcon={<List size={18} />} onClick={() => navigate("/dashboard/traffic/visits")} sx={{ minHeight: 40 }}>
+            All visits
+          </Button>
+          <Button
+            variant="outlined"
+            title="Download for Excel"
+            aria-label="Download for Excel"
+            sx={{ minWidth: 0, width: 40, height: 40, p: 0, borderColor: "divider", color: "text.primary" }}
+            onClick={() =>
+              downloadCsv(`analytics-${website}-${data.days}-days.csv`, [
+                ["Date", "Visitors", "Pages opened", "Enquiries"],
+                ...daily.map((d) => [d.date, d.visitors, d.views, d.enquiries]),
+              ])
+            }
+          >
+            <Download size={18} />
+          </Button>
+        </Stack>
+      </Stack>
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
@@ -131,16 +130,16 @@ export default function Analytics() {
             label="Visitors who enquired"
             value={now.visitors ? `${asked.now}%` : "—"}
             icon={<MousePointerClick />}
-            sub={now.visitors && before.visitors ? <Growth now={asked.now} before={asked.before} said={`from ${asked.before}%`} /> : ""}
+            sub={now.visitors && before.visitors ? <Growth now={asked.now} before={asked.before} said={`${asked.before}% before`} /> : ""}
             trend={trend((list) => share(sum(list, "enquiries"), sum(list, "visitors")), "info")}
           />
           <SummaryCard
             tone="green"
-            label="Became clients"
-            value={plain(now.clients)}
-            icon={<Handshake />}
-            sub={<Growth now={now.clients} before={before.clients} />}
-            trend={trend("clients", "success")}
+            label="Pages opened"
+            value={plain(now.views)}
+            icon={<FileText />}
+            sub={<Growth now={now.views} before={before.views} />}
+            trend={trend("views", "success")}
           />
         </SummaryRow>
         <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" } }}>

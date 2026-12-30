@@ -392,7 +392,6 @@ export default function Expenses() {
         empty={{ icon: <Receipt />, title: "No expenses", text: "No expenses match these filters." }}
         toolbar={
           <TableToolbar>
-            <SearchField value={search} onChange={setSearch} placeholder="Search title or vendor..." />
             <TextField
               select
               label="Category"
@@ -437,6 +436,7 @@ export default function Expenses() {
               <MenuItem value="rejected">Rejected</MenuItem>
               <MenuItem value="cancelled">Cancelled</MenuItem>
             </TextField>
+            <SearchField value={search} onChange={setSearch} placeholder="Search title or vendor..." />
           </TableToolbar>
         }
         // Edit (see canEdit); pending ones also get approve/reject (super) or cancel (owner)

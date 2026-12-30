@@ -6,11 +6,9 @@ import InputAdornment from "@mui/material/InputAdornment";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { Search } from "lucide-react";
-import { blogAPI, financeAPI, leadAPI } from "../services/api";
+import { blogAPI, financeAPI } from "../services/api";
 
 const FIND = {
-  leads: async (search) =>
-    (await leadAPI.getAll({ search })).leads.slice(0, 5).map((l) => ({ group: "Leads", label: l.businessName, note: [l.leadId, l.phone].filter(Boolean).join(", "), to: `/dashboard/crm/leads/${l._id}` })),
   clients: async (search) =>
     (await financeAPI.clients.getAll({ search })).clients.slice(0, 5).map((c) => ({ group: "Clients", label: c.name, note: c.company || c.phone || "", to: `/dashboard/finance/clients/${c._id}` })),
   blogs: async (search) =>
@@ -18,7 +16,7 @@ const FIND = {
 };
 
 // One search for the panel. pages: the menu as { label, to }; within: what this person may
-// open, of leads, clients and blogs
+// open, of clients and blogs
 export default function GlobalSearch({ pages, within, autoFocus, onDone }) {
   const navigate = useNavigate();
   const [text, setText] = useState("");

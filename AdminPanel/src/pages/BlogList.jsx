@@ -309,7 +309,6 @@ export default function BlogList() {
 
       <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }}>
         <TableToolbar>
-          <SearchField value={searchTerm} onChange={setSearchTerm} placeholder="Search blogs..." />
           <ToggleButtonGroup exclusive size="small" value={filterStatus} onChange={(_, v) => updateStatusFilter(v)}>
             {STATUS_FILTERS.map(([value, label]) => (
               <ToggleButton key={value} value={value}>
@@ -317,6 +316,7 @@ export default function BlogList() {
               </ToggleButton>
             ))}
           </ToggleButtonGroup>
+          <SearchField value={searchTerm} onChange={setSearchTerm} placeholder="Search blogs..." />
         </TableToolbar>
       </Paper>
 

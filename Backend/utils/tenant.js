@@ -7,8 +7,9 @@
 const { AsyncLocalStorage } = require("node:async_hooks");
 const mongoose = require("mongoose");
 
-// BuzingBee's own company. The id is fixed, so records from before companies existed
-// (they have no `company`) count as BuzingBee's without touching the database.
+// BuzingBee's own back office (AdminPanel). It is no client: the CRM app, the client list and the
+// bills never include it. The id is fixed, so records from before companies existed (they have no
+// `company`) count as BuzingBee's without touching the database.
 const HOME_ID = new mongoose.Types.ObjectId("62757a696e67626565000001");
 const ALL = Symbol("every company");
 const storage = new AsyncLocalStorage();

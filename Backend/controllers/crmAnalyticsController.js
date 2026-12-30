@@ -1,11 +1,13 @@
 // GET /crm/analytics?days=7|30|84 — how leads and calls are going, for the CRM's Analytics page.
+// GET /crm/reports?by=month|day|person|source&from=2026-01&to=2026-12&person=<id> — the same
+// numbers as a table, for its Reports page.
 // "All leads" sees the whole company and who did what; everyone else their own numbers.
 const mongoose = require("mongoose");
 const Admin = require("../models/Admin");
 const CallRecord = require("../models/CallRecord");
 const Lead = require("../models/Lead");
 const { getLeadOptions, getStages } = require("../services/leadOptions");
-const { IST_TZ, dayOf, dayRange } = require("../utils/days");
+const { IST_TZ, dayOf, dayRange, monthRange } = require("../utils/days");
 const { ok, fail } = require("../utils/respond");
 
 const sum = (list, get) => list.reduce((s, x) => s + get(x), 0);
@@ -30,7 +32,7 @@ const stepsFor = (stages) => {
 // A lead that reached a later step counts in every earlier one, so the steps only go down
 const countSteps = (leads, steps) => {
   const levels = leads.map((l) => steps.findLastIndex((s) => s.reached(l)));
-  return steps.map(({ reached, ...s }, i) => ({ ...s, n: levels.filter((level) => level >= i).length }));
+  return steps.map(({ reached: _reached, ...s }, i) => ({ ...s, n: levels.filter((level) => level >= i).length }));
 };
 
 // calls: grouped rows { day, hour, admin, period, n, answered, seconds } of outgoing calls
@@ -136,4 +138,118 @@ const getAnalytics = async (req, res) => {
   }
 };
 
-module.exports = { getAnalytics, _internals: { summarise } };
+// What a lead adds to a report, each on the day it happened
+const COUNTED = { createdAt: "leads", meetingBookedAt: "meetings", proposalSentAt: "proposals", wonAt: "won" };
+const NOTHING = { leads: 0, calls: 0, answered: 0, seconds: 0, meetings: 0, proposals: 0, won: 0, wonValue: 0 };
+const isEmpty = (row) => Object.keys(NOTHING).every((k) => !row[k]);
+const REPORTS = ["month", "day", "person", "source"];
+const byMost = (...keys) => (a, b) => keys.reduce((d, k) => d || b[k] - a[k], 0);
+
+// One row for each month, day, person or source. A lead counts for who has it now, a call for who made it.
+// calls: grouped rows { day, admin, n, answered, seconds }
+const tabulate = ({ by, range, leads, calls, people = [], sources = [] }) => {
+  const rows = new Map();
+  const row = (key) => {
+    if (!rows.has(key)) rows.set(key, { key, ...NOTHING });
+    return rows.get(key);
+  };
+  const known = new Map(people.map((p) => [String(p._id), p]));
+  const personKey = (id) => (!id ? "" : known.has(String(id)) ? String(id) : "removed");
+  const keyFor = {
+    month: (day) => day.slice(0, 7),
+    day: (day) => day,
+    person: (_day, who) => personKey(who),
+    source: (_day, _who, source) => source || "",
+  }[by];
+  // these have their row even with nothing in it
+  ({ month: range.months, day: range.days, person: [...known.keys()] })[by]?.forEach(row);
+
+  for (const l of leads) {
+    for (const [field, name] of Object.entries(COUNTED)) {
+      const at = l[field] && new Date(l[field]);
+      if (!at || at < range.from || at >= range.to || (name === "won" && l.dealStatus !== "won")) continue;
+      const r = row(keyFor(dayOf(at), l.owner, l.source));
+      r[name] += 1;
+      if (name === "won") r.wonValue += l.proposalValue || 0;
+    }
+  }
+  if (by !== "source") {
+    for (const c of calls) {
+      const r = row(keyFor(c.day, c.admin));
+      r.calls += c.n;
+      r.answered += c.answered;
+      r.seconds += c.seconds;
+    }
+  }
+
+  const list = [...rows.values()];
+  // from the first month with something in it; with nothing at all, -1 leaves the last month
+  if (by === "month") return list.slice(list.findIndex((r) => !isEmpty(r)));
+  if (by === "source") {
+    return list
+      .map((r) => ({ ...r, name: sources.find((s) => s.value === r.key)?.label || r.key || "Not said" }))
+      .sort(byMost("leads", "won"));
+  }
+  if (by === "person") {
+    return (
+      list
+        .map((r) => {
+          const p = known.get(r.key);
+          // calls come from the phone app only, so an account that made some was a telecaller's
+          return { ...r, name: p?.username || (r.key ? "Removed user" : "Not assigned"), caller: p ? Admin.isAppOnly(p) : r.calls > 0 };
+        })
+        // a telecaller with nothing is worth seeing; an office login with nothing is not
+        .filter((r) => r.caller || !isEmpty(r))
+        .sort(byMost("calls", "leads", "won"))
+    );
+  }
+  return list;
+};
+
+const getReport = async (req, res) => {
+  try {
+    const everyone = Admin.seesEveryone(req.admin);
+    const asked = REPORTS.includes(req.query.by) ? req.query.by : "month";
+    const by = asked === "person" && !everyone ? "month" : asked;
+    const range = monthRange(String(req.query.from || ""), String(req.query.to || ""));
+    const people = everyone ? await Admin.find().select("username role telecaller.enabled").sort({ username: 1 }).lean() : [];
+    // aggregate doesn't cast, so an ObjectId
+    const who = everyone ? people.find((p) => String(p._id) === req.query.person)?._id : new mongoose.Types.ObjectId(String(req.admin.id));
+    const within = { $gte: range.from, $lt: range.to };
+    // ponytail: a year of leads is read into memory; group them in the database once a
+    // company adds tens of thousands a year
+    const [leads, calls, stages, options] = await Promise.all([
+      Lead.find({ ...(who && { owner: who }), $or: Object.keys(COUNTED).map((field) => ({ [field]: within })) })
+        .select(["source", "owner", "dealStatus", "proposalValue", ...Object.keys(COUNTED)])
+        .lean(),
+      by === "source"
+        ? []
+        : CallRecord.aggregate([
+            { $match: { direction: "outbound", startedAt: within, ...(who && { admin: who }) } },
+            {
+              $group: {
+                _id: { day: { $dateToString: { format: "%Y-%m-%d", date: "$startedAt", timezone: IST_TZ } }, admin: "$admin" },
+                n: { $sum: 1 },
+                answered: { $sum: { $cond: [{ $gt: ["$durationSec", 0] }, 1, 0] } },
+                seconds: { $sum: "$durationSec" },
+              },
+            },
+          ]),
+      getStages(),
+      getLeadOptions(),
+    ]);
+    const named = (milestone) => stages.find((s) => s.milestone === milestone)?.label || "";
+    return ok(res, {
+      by,
+      everyone,
+      people,
+      // what this company calls these stages; "" for one it doesn't have
+      steps: { meetings: named("meeting"), proposals: named("proposal") },
+      rows: tabulate({ by, range, leads, calls: calls.map(({ _id, ...c }) => ({ ..._id, ...c })), people, sources: options.sources }),
+    });
+  } catch (error) {
+    return fail(res, "Failed to load the report", error);
+  }
+};
+
+module.exports = { getAnalytics, getReport, _internals: { summarise, tabulate } };

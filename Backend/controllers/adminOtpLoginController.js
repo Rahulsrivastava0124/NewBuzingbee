@@ -6,12 +6,12 @@ const Admin = require("../models/Admin");
 const OtpCode = require("../models/OtpCode");
 const { errorDetail } = require("../utils/errors");
 const { logAuthEvent } = require("../middleware/auditLog");
-const { finishLogin, APP_ONLY } = require("./adminController");
+const { finishLogin, APP_ONLY, CRM_PORTALS } = require("./adminController");
 const { sendMail } = require("../services/mailService");
 const jwt = require("jsonwebtoken");
 const { getJwtSecret } = require("../config");
 const Company = require("../models/Company");
-const { HOME_ID, acrossCompanies } = require("../utils/tenant");
+const { HOME_ID, isHomeId, acrossCompanies } = require("../utils/tenant");
 const {
   OTP_TTL_MS,
   widFor,
@@ -32,8 +32,7 @@ const otpKey = (phone) => `admin-login:${phone}`;
 // One person can hold several accounts on the same number (say an admin account and a
 // telecaller one), so go by where they are signing in: the app takes the telecaller
 // account; the web panel takes the office account, the highest role first. More than one
-// left means two people really share the number. When none fits, all stay in and
-// finishLogin says where the account signs in.
+// left means two people really share the number.
 const accountsInCompany = (admins, portal) => {
   if (admins.length < 2) return admins;
   const fits = portal ? admins.filter((a) => Admin.canSignInAt(a, portal)) : admins;
@@ -47,10 +46,15 @@ const accountsInCompany = (admins, portal) => {
 
 const companyOf = (admin) => String(admin.company || HOME_ID);
 // The same person may work in two companies: one account from each (they pick after the
-// code). Where only some of them can sign in there, the others don't count.
-const accountsFor = (admins, portal) => {
-  const fits = portal ? admins.filter((a) => Admin.canSignInAt(a, portal)) : admins;
-  const pool = fits.length ? fits : admins;
+// code). Only the ones that can sign in there count, and at the CRM's addresses an account
+// of BuzingBee's own office is as good as none. When nobody can sign in there, one stays in,
+// so finishLogin can say where that one does: never a choice where every answer is refused.
+const atCrm = (portal) => CRM_PORTALS.includes(portal);
+const accountsFor = (all, portal) => {
+  const admins = atCrm(portal) ? all.filter((a) => !isHomeId(a.company)) : all;
+  const pool = portal ? admins.filter((a) => Admin.canSignInAt(a, portal)) : admins;
+  if (!pool.length && portal !== "app") return [admins.find((a) => !Admin.isAppOnly(a)) || admins[0]].filter(Boolean);
+  if (!pool.length) return admins;
   return [...new Set(pool.map(companyOf))].flatMap((id) => accountsInCompany(pool.filter((a) => companyOf(a) === id), portal));
 };
 // Two people of one company with the same number: nobody can tell who is signing in.
@@ -128,6 +132,8 @@ const sendLoginOtp = async (req, res) => {
         message:
           portal === "app"
             ? `No telecaller uses +91 ${maskPhone(phone)}. Ask your admin to add this number on the Telecallers page.`
+            : atCrm(portal)
+              ? `No CRM account uses +91 ${maskPhone(phone)}. Ask your company's owner to add this number, or sign in with email.`
             : `No account uses +91 ${maskPhone(phone)}. Ask the super admin to save this number on your profile, or sign in with email.`,
       });
     }
@@ -323,12 +329,12 @@ const sendEmailLoginOtp = async (req, res) => {
     };
 
     const admin = await Admin.findOne({ email });
-    if (!admin) {
+    if (!admin || (atCrm(req.body.portal) && isHomeId(admin.company))) {
       console.warn(`[admin-otp] email sign-in: no account uses ${maskEmail(email)}, so no code was sent`);
       logAuthEvent(req, { action: "login_failed", username: email, success: false });
       return res.status(404).json({
         success: false,
-        message: `No account uses ${email}. Check the address, or sign in with WhatsApp.`,
+        message: `No ${atCrm(req.body.portal) ? "CRM " : ""}account uses ${email}. Check the address, or sign in with WhatsApp.`,
       });
     }
 

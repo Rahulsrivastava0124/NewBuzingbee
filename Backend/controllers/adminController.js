@@ -26,6 +26,7 @@ const { getJwtSecret } = require("../config");
 const { logAuthEvent } = require("../middleware/auditLog");
 const { forgetAdmin } = require("../middleware/authMiddleware");
 const { PAYMENT_FIELDS, UPI_RE } = require("../utils/payment");
+const { isHomeId } = require("../utils/tenant");
 const { ok, bad, notFound, fail } = require("../utils/respond");
 
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "10d";
@@ -79,7 +80,7 @@ const adminRegister = async (req, res) => {
     if (!Admin.validName(String(username).trim())) {
       return res.status(400).json({
         success: false,
-        message: "Name can only use letters, numbers, spaces, dots and hyphens (2 to 60 characters)",
+        message: "Name needs letters; numbers, spaces, dots and hyphens are fine too (2 to 60 characters)",
       });
     }
 
@@ -134,9 +135,8 @@ const finishLogin = async (req, res, admin) => {
 
   // Each role signs in on its own subdomain (super./admin./team.). The panel
   // sends which one; an account may only sign in on its own role's portal.
-  // crm. is shared: anyone with CRM access may sign in there.
   const { portal } = req.body;
-  const company = admin.company ? await Company.findById(admin.company).lean() : null;
+  const company = isHomeId(admin.company) ? null : await Company.findById(admin.company).lean();
   if (company?.paused || (!company && Admin.isCrmOnly(admin))) {
     logAuthEvent(req, { action: "login_failed", username: admin.username, admin: admin._id, company: admin.company, success: false });
     return res
@@ -144,14 +144,14 @@ const finishLogin = async (req, res, admin) => {
       .json({ success: false, message: "Your company's account is paused. Please contact BuzingBee." });
   }
   if (portal) {
-    if (![...Admin.ROLES, "crm", "app", ...CRM_PORTALS].includes(portal)) {
+    if (![...Admin.ROLES, "app", ...CRM_PORTALS].includes(portal)) {
       return res.status(400).json({ success: false, message: "Unknown sign-in portal" });
     }
     const role = admin.role || "admin";
-    // A CRM person at BuzingBee's own panel, or at the wrong CRM address
+    // A CRM person at BuzingBee's own panel or at the wrong CRM address, or BuzingBee's at the CRM
     if ((CRM_PORTALS.includes(portal) || (Admin.isCrmOnly(admin) && portal !== "app")) && !Admin.isAppOnly(admin) && !Admin.canSignInAt(admin, portal)) {
       logAuthEvent(req, { action: "login_failed", username: admin.username, admin: admin._id, company: admin.company, success: false });
-      const home = ["admin.crm", "team.crm"].find((p) => Admin.canSignInAt(admin, p));
+      const home = [...CRM_PORTALS, ...Admin.ROLES].find((p) => Admin.canSignInAt(admin, p));
       return res.status(403).json({
         success: false,
         message: home ? `This account signs in at ${portalUrl(home)}` : "This account has no sign-in. Ask your admin for access.",
@@ -161,18 +161,6 @@ const finishLogin = async (req, res, admin) => {
       logAuthEvent(req, { action: "login_failed", username: admin.username, admin: admin._id, success: false });
       return res.status(403).json({ success: false, message: APP_ONLY });
     }
-    if (portal === "crm" && !Admin.canSignInAt(admin, portal)) {
-      logAuthEvent(req, {
-        action: "login_failed",
-        username: admin.username,
-        admin: admin._id,
-        success: false,
-      });
-      return res.status(403).json({
-        success: false,
-        message: `This account doesn't have CRM access. Ask the super admin, or sign in at ${portalUrl(role)}`,
-      });
-    }
     // The BuzingBee field app: telecallers only
     if (portal === "app" && !Admin.canSignInAt(admin, portal)) {
       logAuthEvent(req, { action: "login_failed", username: admin.username, admin: admin._id, success: false });
@@ -181,7 +169,7 @@ const finishLogin = async (req, res, admin) => {
         message: "Only telecallers can sign in to the BuzingBee app. Ask your admin to add you as a telecaller.",
       });
     }
-    if (portal !== "crm" && portal !== "app" && !Admin.canSignInAt(admin, portal)) {
+    if (portal !== "app" && !Admin.canSignInAt(admin, portal)) {
       logAuthEvent(req, {
         action: "login_failed",
         username: admin.username,
@@ -273,7 +261,7 @@ const updateAdminProfile = async (req, res) => {
     if (trimmedUsername && !Admin.validName(trimmedUsername)) {
       return res.status(400).json({
         success: false,
-        message: "Name can only use letters, numbers, spaces, dots and hyphens (2 to 60 characters)",
+        message: "Name needs letters; numbers, spaces, dots and hyphens are fine too (2 to 60 characters)",
       });
     }
     if (trimmedEmail && trimmedEmail !== admin.email) {
@@ -424,7 +412,7 @@ const editAdmin = async (req, res) => {
     if (!Admin.validName(nextUsername)) {
       return res.status(400).json({
         success: false,
-        message: "Name can only use letters, numbers, spaces, dots and hyphens (2 to 60 characters)",
+        message: "Name needs letters; numbers, spaces, dots and hyphens are fine too (2 to 60 characters)",
       });
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
@@ -527,4 +515,5 @@ module.exports = {
   finishLogin,
   portalUrl,
   APP_ONLY,
+  CRM_PORTALS,
 };

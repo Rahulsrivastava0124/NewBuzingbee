@@ -216,7 +216,12 @@ export default function Login() {
             Telecallers sign in from the BuzingBee app only, not on the web.
           </Alert>
         )}
-        {portalNotice && !portalNotice.appOnly && (
+        {portalNotice?.office && !portalNotice.appOnly && (
+          <Alert severity="warning" sx={{ mb: 3 }}>
+            That account is for BuzingBee&apos;s admin panel. The CRM has a login of its own.
+          </Alert>
+        )}
+        {portalNotice && !portalNotice.appOnly && !portalNotice.office && (
           <Alert severity="warning" sx={{ mb: 3 }}>
             This account signs in at{" "}
             <Link href={`${window.location.protocol}//${portalNotice.host}/login`} sx={{ fontWeight: 600 }}>

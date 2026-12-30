@@ -260,7 +260,6 @@ export default function Clients() {
             <Typography variant="h6" sx={{ flex: 1, fontSize: 17 }}>
               Clients
             </Typography>
-            <SearchField value={search} onChange={setSearch} placeholder="Name, company, phone..." sx={{ width: { md: 260 } }} />
             <Autocomplete
               disableClearable
               options={managerOptions}
@@ -270,6 +269,7 @@ export default function Clients() {
               renderInput={(params) => <TextField {...params} label="Managed by" />}
               sx={{ width: { md: 200 } }}
             />
+            <SearchField value={search} onChange={setSearch} placeholder="Name, company, phone..." sx={{ width: { md: 260 } }} />
             {(may("companyClients.create") || may("personalClients.create")) && (
               <Button variant="contained" startIcon={<Plus />} onClick={() => navigate("/dashboard/finance/clients/new")} sx={{ flexShrink: 0 }}>
                 Add client

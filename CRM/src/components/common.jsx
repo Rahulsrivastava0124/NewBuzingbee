@@ -88,8 +88,8 @@ const TONES = {
   amber: { bg: "#fff9ea", icon: "#e5a800" },
   violet: { bg: "#f3f1ff", icon: "#7e40fa" },
   blue: { bg: "#eef3ff", icon: "#2563eb" },
-  green: { bg: "#eef9f2", icon: "#16a34a", fg: "#15803d" },
-  red: { bg: "#fff1f2", icon: "#dc2626", fg: "#b91c1c" },
+  green: { bg: "#eef9f2", icon: "#16a34a" },
+  red: { bg: "#fff1f2", icon: "#dc2626" },
 };
 export function SummaryCard({ label, value, sub, icon, tone = "blue" }) {
   const t = TONES[tone];
@@ -125,8 +125,8 @@ export function SummaryCard({ label, value, sub, icon, tone = "blue" }) {
         {icon}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: 14.5, lineHeight: 1.35, color: t.fg }}>{label}</Typography>
-        <Typography component="div" sx={{ color: t.fg, fontWeight: 700, fontSize: { xs: 19, sm: 23 }, lineHeight: 1.3, overflowWrap: "anywhere" }}>
+        <Typography sx={{ fontSize: 14.5, lineHeight: 1.35 }}>{label}</Typography>
+        <Typography component="div" sx={{ fontWeight: 700, fontSize: { xs: 19, sm: 23 }, lineHeight: 1.3, overflowWrap: "anywhere" }}>
           {value}
         </Typography>
         {sub && (

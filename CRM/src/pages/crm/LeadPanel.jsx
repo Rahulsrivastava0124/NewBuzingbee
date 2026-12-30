@@ -46,11 +46,13 @@ import { LoadingState, WhatsAppIcon } from "../../components/common";
 import { dueLabel, fmtDate, money } from "../../utils/format";
 import { ACTIVITY_TYPES, BUDGET_TYPES, INTEREST_LEVELS, TEMPERATURES, fmtDateTime } from "./labels";
 import FollowUpPicker from "./FollowUpPicker";
+import LeadCalls from "./LeadCalls";
 import LeadForm from "./LeadForm";
 import StageFlow from "./StageFlow";
 import { customText } from "./LeadTable";
 import { useLeadOptions } from "./useLeadOptions";
 import LeadMarks from "./LeadMarks";
+import { byKind } from "./people";
 
 const digits = (phone = "") => phone.replace(/\D/g, "");
 const whatsappLink = (phone = "") => {
@@ -105,7 +107,8 @@ const pillSelect = (tone) => ({
 
 // Side panel for one lead: opens over the list, Prev/Next walks the list. The full
 // page (call desk, editing every field, handover) stays one click away.
-export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDeleted, owners, me }) {
+// `showCalls`: opened from a phone's calls, so its call timeline comes first.
+export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDeleted, owners, me, showCalls }) {
   const { open, close, slide } = useSlideOut(onClose);
   const { notify, confirm } = useFeedback();
   const dial = useDialOnPhone();
@@ -243,7 +246,8 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
     ["Today", shown.filter((a) => isToday(a.at))],
     ["Earlier", shown.filter((a) => !isToday(a.at))],
   ].filter(([, list]) => list.length);
-  const neverCalled = lead && !activities.some((a) => a.type === "call" || a.type === "conversation");
+  // a call from before it was a lead isn't in its activity
+  const neverCalled = lead && !showCalls && !activities.some((a) => a.type === "call" || a.type === "conversation");
   const due = lead?.nextFollowUpAt ? dueLabel(lead.nextFollowUpAt) : "";
   const late = /overdue/i.test(due);
   const canReach = lead?.phone && !lead.doNotContact;
@@ -336,7 +340,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                     }}
                     sx={{ ...pillSelect(), minWidth: 160 }}
                   >
-                    {owners.map((o) => (
+                    {byKind(owners, (o) => (
                       <MenuItem key={o._id} value={o._id}>
                         {o.username}
                       </MenuItem>
@@ -414,6 +418,11 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
 
           {/* Scrolling body: details, then the history */}
           <Box key={lead._id} className="rise" sx={{ flex: 1, overflowY: "auto", px: 3, py: 2.5, bgcolor: "#fafafa" }}>
+            {showCalls && (
+              <Box sx={{ mb: 2.5, "&:empty": { display: "none" } }}>
+                <LeadCalls leadId={lead._id} />
+              </Box>
+            )}
             <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 1.25 }}>
               <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "primary.main" }} />
               <Typography sx={LABEL}>Lead details</Typography>

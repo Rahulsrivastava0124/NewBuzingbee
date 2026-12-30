@@ -25,6 +25,9 @@ const fakeRes = () => {
   return res;
 };
 
+// A phone number is not a name: it would stand for the person in every list
+assert.deepStrictEqual(["9000000000", "90000 00000", "Test 2", "टेस्ट", "T"].map(Admin.validName), [false, false, true, true, false]);
+
 let current;
 Admin.findById = () => {
   const found = Promise.resolve(current);
@@ -32,7 +35,7 @@ Admin.findById = () => {
   return found;
 };
 Admin.exists = async () => null; // no clashes
-Company.findById = () => ({ lean: async () => null }); // BuzingBee before it is onboarded
+Company.findById = () => ({ lean: async () => null }); // no client is asked for here
 let saved = false;
 Admin.prototype.save = async function () {
   saved = true;

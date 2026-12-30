@@ -39,16 +39,9 @@ export default function UseAnalytics({ company, telecallers, phones }) {
   return (
     <Box component="section">
       <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 1.5, flexWrap: "wrap", mt: 1.5, mb: 1.5 }}>
-        <Box>
-          <Typography variant="h6" component="h2">
-            Calls and leads
-          </Typography>
-          {data && (
-            <Typography color="textSecondary" sx={{ fontSize: 14.5 }}>
-              Compared with the {data.days === 84 ? "12 weeks" : `${data.days} days`} before
-            </Typography>
-          )}
-        </Box>
+        <Typography variant="h6" component="h2">
+          Calls and leads
+        </Typography>
         <RangeToggle value={days} onChange={setDays} />
       </Stack>
       {error && (

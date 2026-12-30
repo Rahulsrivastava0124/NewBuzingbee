@@ -193,11 +193,11 @@ All routes need `Authorization: Bearer <token>` and live under `/api/finance`.
 
 ## 6b) Sales CRM (`/api/leads`)
 
-The super admin always; everyone else as the super admin sets it (`PATCH /api/admin/users/:id` with `showCrm`; until set, admins have it and team members do not). Users with access can see and edit every lead. Reassigning and deleting leads need the `allLeads` switch. Also available on its own at `crm.buzingbee.com` (sign-in sends `portal: "crm"`).
+The people of a CRM client, each by their role's permissions (`leads.*`). BuzingBee's own office has no leads: its accounts get 403 here, whatever was saved on them before. A verified website enquiry becomes a lead in BuzingBee's own CRM account.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET / POST | `/` | List (`temperature`, `stage`, `owner`, `dealStatus`, `followUp=due`) / create (`enquiry` converts a website enquiry) |
+| GET / POST | `/` | List (`temperature`, `stage`, `owner`, `dealStatus`, `followUp=due`) / create |
 | GET | `/stats/weekly` | This week's numbers against the sales targets (`owner`) |
 | GET / PUT | `/:id` | Detail with activity log / edit (only admins reassign) |
 | DELETE | `/:id` | Delete (super admin and admins) |

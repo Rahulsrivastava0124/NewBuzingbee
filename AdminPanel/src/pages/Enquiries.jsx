@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -24,7 +24,7 @@ import { useFeedback } from "../components/Feedback";
 import useMay from "../utils/useMay";
 import { LoadingState, SearchField, TableToolbar } from "../components/common";
 import DataTable from "../components/DataTable";
-import { CalendarClock, Eye, Inbox, LifeBuoy, Mail, MessagesSquare, Search, Target, Trash2, X } from "lucide-react";
+import { CalendarClock, Eye, Inbox, LifeBuoy, Mail, MessagesSquare, Search, Trash2, X } from "lucide-react";
 
 // The website's forms, as tabs. The keys are the API's
 const FROM = [
@@ -84,7 +84,7 @@ function Field({ label, children }) {
   );
 }
 
-// WhatsApp OTP result for the lead's phone number
+// WhatsApp OTP result for the visitor's phone number
 function VerifiedChip({ verified, at }) {
   const chip = (
     <Chip
@@ -101,22 +101,7 @@ function VerifiedChip({ verified, at }) {
   );
 }
 
-// Prefills the CRM's New lead form; the Leads page reads it from the route state
-const leadFromEnquiry = (e) => ({
-  enquiry: e._id,
-  businessName: e.name,
-  contactPerson: e.name,
-  phone: e.phone,
-  email: e.email,
-  source: "website",
-  services: e.service && SERVICE_LABELS[e.service] ? [e.service] : [],
-  mainProblem: [e.message, e.budget && `Budget on the form: ${BUDGET_LABELS[e.budget] || e.budget}`]
-    .filter(Boolean)
-    .join("\n"),
-});
-
 export default function Enquiries() {
-  const navigate = useNavigate();
   const may = useMay();
   const canUpdate = may("enquiries.update");
   const { confirm, notify } = useFeedback();
@@ -174,7 +159,7 @@ export default function Enquiries() {
     setNoteText(enquiry.adminNotes || "");
     setDetailLoading(enquiry.status === "new");
     try {
-      const updated = await enquiryAPI.getById(enquiry._id); // marks it read, and says which lead it is
+      const updated = await enquiryAPI.getById(enquiry._id); // marks it read
       // another enquiry may have been opened meanwhile
       setSelected((cur) => (cur?._id === updated._id ? updated : cur));
       setEnquiries((prev) => prev.map((e) => (e._id === updated._id ? updated : e)));
@@ -195,7 +180,7 @@ export default function Enquiries() {
     try {
       const updated = await enquiryAPI.update(id, { status });
       setEnquiries((prev) => prev.map((e) => (e._id === id ? updated : e)));
-      if (selected?._id === id) setSelected({ ...updated, lead: selected.lead });
+      if (selected?._id === id) setSelected(updated);
     } catch (err) {
       notify("Failed to update status: " + err.message, "error");
     }
@@ -206,7 +191,7 @@ export default function Enquiries() {
     try {
       setSaving(true);
       const updated = await enquiryAPI.update(selected._id, { adminNotes: noteText });
-      setSelected({ ...updated, lead: selected.lead });
+      setSelected(updated);
       setEnquiries((prev) => prev.map((e) => (e._id === updated._id ? updated : e)));
       notify("Note saved", "success");
     } catch (err) {
@@ -277,7 +262,6 @@ export default function Enquiries() {
             ))}
           </Tabs>
           <TableToolbar>
-            <SearchField value={searchTerm} onChange={setSearchTerm} placeholder="Search name, email or service..." />
             <ToggleButtonGroup exclusive size="small" value={filterStatus} onChange={(_, v) => v && setFilterStatus(v)}>
               {["all", "new", "read", "replied", "archived"].map((s) => (
                 <ToggleButton key={s} value={s}>
@@ -290,6 +274,7 @@ export default function Enquiries() {
               <ToggleButton value="verified">Verified</ToggleButton>
               <ToggleButton value="unverified">Unverified</ToggleButton>
             </ToggleButtonGroup>
+            <SearchField value={searchTerm} onChange={setSearchTerm} placeholder="Search name, email or service..." />
           </TableToolbar>
           </>
         }
@@ -472,19 +457,6 @@ export default function Enquiries() {
                 >
                   Reply via email
                 </Button>
-                {selected.lead !== undefined && may(selected.lead ? "leads.read" : "leads.create") && (
-                  <Button
-                    variant="outlined"
-                    startIcon={<Target size={16} />}
-                    onClick={() =>
-                      selected.lead
-                        ? navigate(`/dashboard/crm/leads?lead=${selected.lead}`)
-                        : navigate("/dashboard/crm/leads", { state: { prefill: leadFromEnquiry(selected) } })
-                    }
-                  >
-                    {selected.lead ? "Open lead" : "Make it a lead"}
-                  </Button>
-                )}
 
                 <Stack spacing={1}>
                   <TextField

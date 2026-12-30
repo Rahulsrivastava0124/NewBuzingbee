@@ -31,4 +31,20 @@ const dayRange = (input, now = new Date()) => {
   };
 };
 
-module.exports = { DAY_MS, IST_TZ: "+05:30", dayOf, dayRange };
+// Whole months, first and last as "2026-12", at most 12 of them and never past this one.
+// What makes no sense becomes the 12 months up to `last`.
+const MONTH = /^20\d\d-(0[1-9]|1[0-2])$/;
+const monthRange = (first, last, now = new Date()) => {
+  const today = dayOf(now);
+  const startOf = (month, add = 0) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + add, 1) - IST_MS);
+  const monthAfter = (month, add) => dayOf(startOf(month, add)).slice(0, 7);
+  const end = MONTH.test(last) && last <= today.slice(0, 7) ? last : today.slice(0, 7);
+  const oldest = monthAfter(end, -11);
+  const start = MONTH.test(first) && first > oldest && first <= end ? first : oldest;
+  const range = { from: startOf(start), to: startOf(end, 1), months: [], days: [] }; // `to` itself is outside
+  for (let m = start; m <= end; m = monthAfter(m, 1)) range.months.push(m);
+  for (let t = range.from.getTime(); t < range.to && dayOf(t) <= today; t += DAY_MS) range.days.push(dayOf(t));
+  return range;
+};
+
+module.exports = { DAY_MS, IST_TZ: "+05:30", dayOf, dayRange, monthRange };

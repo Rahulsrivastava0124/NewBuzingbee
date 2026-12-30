@@ -4,7 +4,7 @@ const Admin = require("../models/Admin");
 const OfficeRole = require("../models/OfficeRole");
 const { forgetEveryone } = require("../middleware/authMiddleware");
 const { ok, created, bad, notFound, fail } = require("../utils/respond");
-const { clean, menuFor } = require("../utils/permissions");
+const { OFFICE, clean, menuFor } = require("../utils/permissions");
 
 const findRole = async (id) => (mongoose.isValidObjectId(id) ? OfficeRole.findById(id) : null);
 
@@ -29,7 +29,7 @@ const listRoles = async (_req, res) => {
         id: String(r._id),
         name: r.name,
         portal: r.portal,
-        permissions: r.permissions,
+        permissions: r.permissions.filter((key) => OFFICE.includes(key)), // some were saved while the panel had leads
         people: people.filter((p) => String(p.officeRole) === String(r._id)).length,
       })),
     });

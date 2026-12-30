@@ -68,6 +68,7 @@ import {
   TEMPERATURES,
   fmtDateTime,
   handoverText,
+  prettyPhone,
 } from "./labels";
 import DateField from "../../components/DateField";
 import { customText } from "./LeadTable";
@@ -203,10 +204,6 @@ function SectionTitle({ icon, tone, title, subtitle, action }) {
 
 const digits = (phone = "") => phone.replace(/\D/g, "");
 // Indian numbers read best as 5 + 5 digits
-const prettyPhone = (phone = "") => {
-  const d = digits(phone).replace(/^91(?=\d{10}$)/, "");
-  return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : phone;
-};
 const whatsappLink = (phone = "") => {
   const d = digits(phone);
   return `https://wa.me/${d.length === 10 ? `91${d}` : d}`;

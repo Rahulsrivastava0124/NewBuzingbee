@@ -14,8 +14,11 @@ import theme from "./theme";
 import { FeedbackProvider } from "./components/Feedback";
 import ErrorBoundary from "./components/ErrorBoundary";
 import App from "./App.jsx";
+import { crmUrl } from "./pages/companies/plan";
 
-createRoot(document.getElementById("root")).render(
+// crm. used to be this panel's own leads; it is the CRM app now
+if (window.location.hostname.startsWith("crm.")) window.location.replace(crmUrl("https://admin.crm.buzingbee.com"));
+else createRoot(document.getElementById("root")).render(
   <StrictMode>
     <ThemeProvider theme={theme}>
       <CssBaseline />

@@ -124,7 +124,8 @@ Ye daam un companies ki website aur doosri sites se hain, GST alag ho sakta hai.
 | **Client ka owner aur admin** | admin.crm.buzingbee.com | Apni company ka sab kuch |
 | **Client ki team** | team.crm.buzingbee.com | Jitna unke role mein diya gaya |
 | **Telecaller** | Mobile app | Apni leads, call, leave, salary |
-| BuzingBee ki apni team | crm.buzingbee.com | Jaise aaj hai, waisa hi |
+| BuzingBee ki apni team | admin. aur team.buzingbee.com | Website, enquiry, finance. **Leads nahi.** CRM app (admin.crm, team.crm) mein ye log nahi aate |
+| BuzingBee khud, client ki tarah | admin.crm.buzingbee.com | Apni leads, telecaller, phone. Owner ka alag login |
 
 - super., admin. aur team.buzingbee.com jaise hain waise hi rahenge (website aur finance ke liye). CRM ke liye **alag super address nahi hai**: companies ki onboarding super.buzingbee.com mein hi hai.
 - Sab clients ka address ek hi hai. Kiski company khulegi, ye **login se** tay hoga, address se nahi. Isse koi address badal kar doosre client ka data nahi khol sakta.
@@ -161,7 +162,7 @@ Role ki screen dono jagah ek jaisi hai: **Edit role** mein naam, kahan login hog
 |  | Give leads to others (U) | U | U | - | - | - | - |
 |  | Leads from a file (C) | C | C | - | - | - | - |
 |  | Everyone's calls (R) | R | R | - | - | - | - |
-|  | Lead analytics (R) | R | R | R | - | - | - |
+|  | Analytics and reports (R) | R | R | R | - | - | - |
 |  | Lead settings (U) | U | - | - | - | - | - |
 | **Telecallers** | Telecallers (CRUD) | CRUD | R | - | CRUD | - | - |
 |  | Leaves (CRUD) | CRUD | CRU | - | CRUD | - | - |
@@ -194,7 +195,7 @@ Owner ke paas sab kuch, use role nahi chahiye. Telecaller sirf app chalata hai.
 |  | Give leads to others (U) | U | U | - | - |
 |  | Leads from a file (C) | C | - | - | - |
 |  | Everyone's calls (R) | R | R | - | - |
-|  | Lead analytics (R) | R | R | - | R |
+|  | Analytics and reports (R) | R | R | - | R |
 |  | Lead settings (U) | U | - | - | - |
 | **Telecallers** | Telecallers (CRUD) | CRUD | R | CRUD | - |
 |  | Leaves (CRUD) | CRUD | CRU | CRUD | - |
@@ -496,7 +497,7 @@ Code likha ja chuka hai aur nakli data par poora chala kar dekha hai. **Live par
 |---|---|
 | **1** | Bana. Do company bana kar 659 baar doosri company ka data maanga, ek baar bhi nahi mila. `npm test` mein juda hai |
 | **2** | Kaafi had tak. Custom role, har page ke Create/Read/Update/Delete ke saath (34 permission), aur BuzingBee ke panel mein bhi (59). Export alag se, number chhupana, Team Leader aur owner badalna baaki |
-| **3** | Bana. BuzingBee pehle onboard hota hai, phir client. Trial, Start plan, bill, paid likhna, rokna |
+| **3** | Bana. Trial, Start plan, bill, paid likhna, rokna |
 | **4 se 9** | Baaki. Tab tak telecaller ko BuzingBee naam wali app hi milegi |
 
 CRM ka code apne alag folder mein hai: `CRM/`. Ye `AdminPanel/` se koi file nahi leta, sirf API (`Backend/`) dono ki ek hai. Ek hi build dono address (`admin.crm`, `team.crm`) chalata hai. Companies ki onboarding, bills aur unka analytics `AdminPanel/src/pages/companies/` mein hai, sirf Super admin ke liye.
@@ -510,14 +511,18 @@ CRM ka code apne alag folder mein hai: `CRM/`. Ye `AdminPanel/` se koi file nahi
 Jo plan se alag bana:
 
 - Ek email poore CRM mein ek hi baar chalega. Mobile number do company mein ho sakta hai, tab sign-in par company poochhi jaati hai.
-- "Onboard BuzingBee" dabate hi purana data BuzingBee ke naam hota hai aur database ke do index badalte hain. Isliye live par usse pehle backup.
+- **BuzingBee khud CRM chalaye to wo bhi client hai** (30 December ko aapne bola). "Own use" plan hata diya. Onboarding mein "This is our own company" tick karo: naya owner login, khaali CRM, aam Start plan ka bill, aur har bill apne aap "Cash se paid". Free trial nahi milta.
+- BuzingBee ka office (admin panel ke log, website ki leads) kisi client mein nahi gina jaata: na CRM app mein, na Clients ki list, bills ya analytics mein.
+- Pehla client onboard hote hi purana data BuzingBee ke office ke naam hota hai aur database ke do index badalte hain. Isliye live par usse pehle backup.
 - `CompanyPayment` ki jagah `CompanyBill`: ek bill, uspar paid ki tareekh. Refund ka hisaab abhi nahi bana.
+- Har bill ka apna invoice number hai: `CRM-2026-0001`, har saal 0001 se (Finance ke `INV-` se alag). Client ka owner use CRM ke Plan & billing page par dekhta aur PDF mein download karta hai, aur apna GSTIN aur pata khud bharta hai.
+- BuzingBee ka GSTIN, UPI aur bank Super admin ke Settings, Company se aate hain. GSTIN bharne par kaagaz par "Tax invoice" aur CGST/SGST ya IGST likha aata hai; khaali ho to sirf "Invoice" aur "GST 18%".
 - Super admin mein CRM ka Home aur Companies ek hi page hai.
 - WhatsApp setup ka bill ban sakta hai, par WhatsApp Kadam 7 mein aayega. Tab tak ye mat bechna.
 
 Live karne se pehle: `CRM/` ka apna container (uska `Dockerfile`), `admin.crm` aur `team.crm` ka DNS aur SSL usi container par, aur `CORS_ORIGINS` mein dono address. `super.buzingbee.com` pehle se hai, uske liye bas AdminPanel ka naya build.
 
-BuzingBee ke purane CRM pages (`AdminPanel/` mein Leads, Telecallers, Phones) abhi rakhe hain, kyunki team roz unhi par kaam karti hai. Naye address live hone ke baad wahan se hatenge.
+BuzingBee ke AdminPanel se Sales (Leads, Reports, Telecallers, Phones) har role ke liye hata diya gaya hai, server se bhi. Purani leads BuzingBee ke apne CRM account mein `Backend/utils/leadsToOwnCrm.js` se jaati hain (pehle bina `--apply` ke ginti). Website ki nayi enquiry seedhe wahi lead banti hai. Isliye **Backend, AdminPanel aur CRM ek saath live karein**, aur live karne ke baad script ek baar phir chalayein: beech mein aayi leads bhi chali jayengi.
 
 ### Payment
 
@@ -557,7 +562,7 @@ Shuru mein aap UPI ya bank se lenge aur super.buzingbee.com ke Bills mein likhen
 
 ### Kadam 1: company alag karna
 
-1. `Company` model. BuzingBee pehli company.
+1. `Company` model. BuzingBee ka office usme nahi hai (`HOME_ID`, `Backend/utils/tenant.js`).
 2. In models mein `company`: Admin, Lead, CallRecord, CallTask, Recording, Device, Leave, Payslip, Settings, Counter, AuditLog.
 3. **Ek jagah rok:** Mongoose plugin aur Node ka `AsyncLocalStorage`. `protectAdmin` company set karega, plugin har find, update, delete, count, distinct aur aggregate mein `company` khud jodega. **Company set nahi hai to query fail hogi**, khaali filter se nahi chalegi. 130 jagah haath se likhne mein ek bhi chhoot gayi to data leak hai.
 4. CRM ke code mein `$lookup`, `bulkWrite`, `insertMany` aur seedha `.collection` abhi nahi hain, isliye plugin se bachne ka raasta nahi. Naya aaye to CI rokega.

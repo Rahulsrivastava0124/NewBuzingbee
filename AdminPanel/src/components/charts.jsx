@@ -16,7 +16,6 @@ import { useTheme } from "@mui/material/styles";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
 import { ArrowDown, ArrowUp, ChartColumn, ChartLine, Table2 } from "lucide-react";
 import { LoadingState, Panel } from "./common";
-import { stageColor } from "../pages/crm/pipelineStages";
 
 // A line on its own is violet; the one it is shown with is yellow, deep enough to see on white
 const COLORS = ["#7e40fa", "#eda100"];
@@ -142,7 +141,7 @@ const RANGES = [
   [84, "12 weeks"],
 ];
 export const RangeToggle = ({ value, onChange }) => (
-  <ToggleButtonGroup exclusive value={value} onChange={(_, v) => v && onChange(v)} aria-label="Time to look at">
+  <ToggleButtonGroup exclusive value={value} onChange={(_, v) => v && onChange(v)} aria-label="Time to look at" sx={{ "& button": { flex: { xs: "1 0 auto", sm: "none" } } }}>
     {RANGES.map(([days, label]) => (
       <ToggleButton key={days} value={days}>
         {label}
@@ -151,13 +150,13 @@ export const RangeToggle = ({ value, onChange }) => (
   </ToggleButtonGroup>
 );
 
-// "from 24": what it was in the same stretch of time before
+// "24 before": what it was in the same stretch of time before
 export function Change({ now, before, format = (n) => n.toLocaleString("en-IN") }) {
   const Icon = now > before ? ArrowUp : ArrowDown;
   return (
     <Stack direction="row" component="span" sx={{ alignItems: "center", gap: 0.5, color: now === before ? "text.secondary" : now > before ? "#047857" : "#b91c1c" }}>
       {now !== before && <Icon size={14} aria-label={now > before ? "Up" : "Down"} />}
-      {now === before ? "Same as before" : `from ${format(before)}`}
+      {now === before ? "Same as before" : `${format(before)} before`}
     </Stack>
   );
 }
@@ -281,34 +280,3 @@ const Nothing = ({ text }) => (
     {text}
   </Typography>
 );
-
-// From many to few: each step narrower than the one before. The shape is the same whatever the numbers;
-// the share beside each says how many of the step above came this far. steps: [{ stage, place, label, n }]
-// A step has its stage's colour on the board; steps that are not stages take the board's colours in order.
-export function Funnel({ steps }) {
-  const lean = 24.8 / steps.length; // how much each side comes in from step to step
-  return (
-    <Box component="ol" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: "4px", maxWidth: 560, mx: "auto" }}>
-      {steps.map((s, i) => {
-        const from = steps[i - 1]?.n;
-        const share = from ? Math.round((s.n / from) * 1000) / 10 : null;
-        const [top, bottom] = [i * lean + 1, (i + 0.8) * lean + 1];
-        const color = stageColor(s.stage || (i ? "" : "new"), s.place ?? i);
-        return (
-          <Box component="li" key={s.label} sx={{ position: "relative", height: 48, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Box component="svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden sx={{ position: "absolute", inset: "5px 0", width: "100%", height: "calc(100% - 10px)", overflow: "visible" }}>
-              <polygon points={`${top},0 ${100 - top},0 ${100 - bottom},100 ${bottom},100`} fill={color} stroke={color} strokeWidth="10" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-            </Box>
-            <Stack direction="row" sx={{ position: "relative", color: "#fff", fontWeight: 600, alignItems: "center", gap: { xs: 0.75, sm: 1.5 }, fontSize: { xs: 13, sm: 14.5 }, whiteSpace: "nowrap" }}>
-              <Box component="b" sx={{ fontSize: { xs: 16, sm: 20 }, letterSpacing: "-0.02em" }}>
-                {plain(s.n)}
-              </Box>
-              <span>{s.label}</span>
-              {share !== null && share <= 100 && <span>({share}%)</span>}
-            </Stack>
-          </Box>
-        );
-      })}
-    </Box>
-  );
-}

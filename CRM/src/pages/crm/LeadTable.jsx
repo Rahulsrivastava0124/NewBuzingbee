@@ -18,17 +18,14 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { CalendarClock, ChevronDown, Phone, UserPlus } from "lucide-react";
 import { fmtDate } from "../../utils/format";
-import { ACTIVITY_TYPES, TEMPERATURES } from "./labels";
+import { ACTIVITY_TYPES, TEMPERATURES, prettyPhone } from "./labels";
 import StagePill from "./StagePill";
 import useDialOnPhone from "./useDialOnPhone";
 import { WhatsAppIcon } from "../../components/common";
 import LeadMarks from "./LeadMarks";
+import { byKind } from "./people";
 
 const digits = (phone = "") => phone.replace(/\D/g, "");
-const prettyPhone = (phone = "") => {
-  const d = digits(phone).replace(/^91(?=\d{10}$)/, "");
-  return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : phone;
-};
 const whatsappLink = (phone = "") => {
   const d = digits(phone);
   return `https://wa.me/${d.length === 10 ? `91${d}` : d}`;
@@ -83,7 +80,7 @@ function AssignCell({ lead: l, owners = [], onAssign, canAssign }) {
         <ChevronDown size={14} />
       </ButtonBase>
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
-        {owners.map((u) => (
+        {byKind(owners, (u) => (
           <MenuItem
             key={u._id}
             dense

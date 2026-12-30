@@ -13,7 +13,7 @@ const officeRoleSchema = new mongoose.Schema(
 );
 
 module.exports = mongoose.model("OfficeRole", officeRoleSchema);
-// "leads:cru" -> leads.create, leads.read, leads.update
+// "blogs:cru" -> blogs.create, blogs.read, blogs.update
 const list = (text) =>
   clean(
     text.split(" ").flatMap((part) => {
@@ -25,13 +25,7 @@ const list = (text) =>
 // What the Roles page starts with; the super admin changes them as they like
 module.exports.STARTERS = [
   { name: "Admin", portal: "admin", permissions: OFFICE },
-  {
-    name: "Manager",
-    portal: "team",
-    permissions: list("leads:cru everyone:r assign:u import:c calls:r reports:r telecallers:r leaves:cru devices:ru enquiries:ru traffic:r"),
-  },
-  { name: "Sales", portal: "team", permissions: list("leads:cru reports:r enquiries:r") },
-  { name: "HR", portal: "team", permissions: list("telecallers:crud leaves:crud salary:cru papers:crd devices:r") },
+  { name: "Manager", portal: "team", permissions: list("enquiries:ru traffic:r") },
   { name: "Accounts", portal: "team", permissions: list("companyClients:cru invoices:cru payments:c expenses:cru wallet:r") },
   { name: "Content writer", portal: "team", permissions: list("blogs:cru caseStudies:cru traffic:r") },
 ];

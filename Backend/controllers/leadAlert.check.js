@@ -86,7 +86,10 @@ const enquiry = {
   };
   const Settings = require("../models/Settings");
   Settings.findOne = () => ({ select: () => ({ lean: async () => ({ company: { email: "team@buzingbee.com" } }) }) });
-  // CRM: no DB, leads kept in memory
+  // CRM: no DB, leads kept in memory; BuzingBee is its own client
+  const Company = require("../models/Company");
+  const OURS = "64b0000000000000000000cc";
+  Company.findOne = (q) => ({ sort: () => ({ select: () => ({ lean: async () => (q.own ? { _id: OURS } : null) }) }) });
   const Lead = require("../models/Lead");
   const Counter = require("../models/Counter");
   const leads = [];
@@ -102,11 +105,7 @@ const enquiry = {
   const archived = [];
   Enquiry.exists = async (q) => verifiedIds.has(String(q._id));
   Enquiry.updateOne = async (q, change) => archived.push([String(q._id), change.status]);
-  Lead.countDocuments = async (q) => leads.filter((l) => String(l.owner) === String(q.owner)).length;
   Lead.prototype.save = async function () { leads.push(this); return this; };
-  Admin.find = (q) => (q && q.services
-    ? { select: () => ({ populate: async () => admins.filter((a) => a.services.includes(q.services)) }) }
-    : { select: async () => admins });
   let verified = false;
   Enquiry.findByIdAndUpdate = async () => {
     const was = verified;
@@ -125,25 +124,22 @@ const enquiry = {
   assert.strictEqual((await tryVerify()).code, 200);
   assert.strictEqual(sent.length, 1, "WhatsApp alert on verify");
   assert.ok(mails.some((m) => m.to === "team@buzingbee.com"), "team email on verify");
-  // Verified enquiry became one CRM lead, owned by a web admin
+  // Verified enquiry became one lead in the CRM, for its owner to give to someone
   assert.strictEqual(leads.length, 1);
-  assert.strictEqual(leads[0].leadId, "BB042");
+  assert.strictEqual(leads[0].leadId, "L042");
   assert.strictEqual(leads[0].source, "website");
   assert.deepStrictEqual([...leads[0].services], ["web-development"]);
   assert.strictEqual(leads[0].budget.amount, 25000);
-  assert.ok(["web1", "web2"].includes(admins.find((a) => String(a._id) === String(leads[0].owner))?.username));
+  assert.strictEqual(leads[0].owner, undefined, "nobody of the back office");
   const before = mails.length;
   assert.strictEqual((await tryVerify()).code, 200);
   assert.strictEqual(sent.length, 1, "no second WhatsApp alert");
   assert.strictEqual(mails.length, before, "no second email");
   assert.strictEqual(leads.length, 1, "no second lead");
 
-  // Owner is whoever serving the service has the fewest open leads; nobody serving: unassigned
   const { createLeadFromEnquiry } = require("../services/enquiryToLead");
   const second = await createLeadFromEnquiry({ ...enquiry, phone: "+91 99999 00002", _id: "64b000000000000000000002" });
-  assert.notStrictEqual(String(second.owner), String(leads[0].owner));
-  const unserved = await createLeadFromEnquiry({ ...enquiry, phone: "", service: "branding", _id: "64b000000000000000000003" });
-  assert.strictEqual(unserved.owner, null);
+  await createLeadFromEnquiry({ ...enquiry, phone: "", service: "branding", _id: "64b000000000000000000003" });
   const other = await createLeadFromEnquiry({ ...enquiry, phone: "", service: "other", budget: "", _id: "64b000000000000000000004" });
   assert.deepStrictEqual([...other.services], ["other"]);
   assert.strictEqual(other.budget.type, "unknown");

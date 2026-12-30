@@ -30,12 +30,23 @@ export const CALL_RESULTS = {
   blocked: { label: "Blocked", color: "#64748b" },
 };
 export const callDuration = (sec = 0) => (sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${sec % 60}s`);
+// A day's or a month's calls together
+export const talkTime = (sec) => {
+  const min = Math.round(sec / 60);
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
+};
 export const callDetail = (c) => {
   if (c.result === "rejected") return "incoming call, rejected on the phone";
   if (c.result === "connected" || !c.result) {
     return `${c.direction === "inbound" ? "incoming" : "outgoing"}, ${callDuration(c.durationSec)}`;
   }
   return c.direction === "outbound" ? "outgoing call" : "incoming call";
+};
+
+// 9876543210, +919876543210 -> 98765 43210
+export const prettyPhone = (phone = "") => {
+  const d = phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+  return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : phone;
 };
 
 export const fmtDateTime = (d) =>

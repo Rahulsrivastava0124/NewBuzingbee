@@ -17,6 +17,35 @@ export const ago = (date) => {
   return d < 1 ? "Today" : d === 1 ? "Yesterday" : d < 30 ? `${d} days ago` : fmtDate(date);
 };
 
+// A phone with the app, as the CRM names its state
+export const PHONE_STATUS = {
+  ok: { label: "OK", color: "success" },
+  attention: { label: "Needs attention", color: "warning" },
+  offline: { label: "Offline", color: "error" },
+  never: { label: "Not reporting", color: "default" },
+  revoked: { label: "Revoked", color: "default" },
+};
+const fmtDateTime = (d) =>
+  d
+    ? new Date(d).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
+    : "—";
+export const timeAgo = (date) => {
+  if (!date) return "Never";
+  const mins = Math.round((Date.now() - new Date(date)) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return fmtDateTime(date);
+};
+
+// The app reports Android's API level (34), not the version people know (Android 14)
+export const androidText = (level) => {
+  const n = Number(level);
+  if (!n) return "";
+  return `Android ${n >= 33 ? n - 20 : n >= 31 ? 12 : n >= 28 ? n - 19 : level}`;
+};
+
 // Money taken by hand: as the form holds it, as the API wants it, and what each way is called
 export const newPayment = () => ({ method: "online", reference: "", paidOn: toInputDate() });
 export const paymentToApi = (p) => p && { method: p.method, reference: p.method === "online" ? p.reference : "", paidOn: dateToApi(p.paidOn) };
@@ -31,7 +60,6 @@ export const STATES = {
   paused: { label: "Paused", color: "default" },
 };
 export const planText = (c) => {
-  if (c.plan === "own") return "Own use";
   if (c.plan === "trial") return "Free trial";
   return `Start plan, ${count(c.months, "month")}`;
 };
@@ -39,8 +67,7 @@ export const planText = (c) => {
 export const sum = (list, get) => list.reduce((s, x) => s + get(x), 0);
 const total = (b) => b.total;
 // How the CRM is doing as a business: a SummaryCard for each
-export const figures = ({ companies, bills, plans }) => {
-  const clients = companies.filter((c) => !c.home);
+export const figures = ({ companies: clients, bills, plans }) => {
   const paying = clients.filter((c) => c.plan === "start" && ["active", "due"].includes(c.state));
   const trials = clients.filter((c) => c.state === "trial").length;
   const unpaid = bills.filter((b) => !b.paidOn);

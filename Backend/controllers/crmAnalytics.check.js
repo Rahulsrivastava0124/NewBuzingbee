@@ -1,7 +1,7 @@
 // Run: node controllers/crmAnalytics.check.js  (no database needed)
 const assert = require("assert");
-const { dayOf, dayRange } = require("../utils/days");
-const { summarise } = require("./crmAnalyticsController")._internals;
+const { dayOf, dayRange, monthRange } = require("../utils/days");
+const { summarise, tabulate } = require("./crmAnalyticsController")._internals;
 const { LISTS } = require("../services/leadOptions");
 
 // ---- Days: India's midnight, on any server ----
@@ -51,5 +51,48 @@ assert.deepStrictEqual(out.people.map((p) => [p.name, p.calls, p.won]), [["Ravi"
 const short = summarise({ leads, calls: [], people: [], range, sources: [], stages: LISTS.stages.defaults.filter((s) => s.milestone !== "meeting") });
 assert.deepStrictEqual(short.steps.map((s) => s.label), ["New leads", "Contacted", "Qualified", "Proposal sent", "Won"]);
 assert.deepStrictEqual(short.steps.map((s) => [s.stage, s.place]), [["new", 0], ["contacted", 1], ["qualified", 2], ["proposal-sent", 3], ["won", 5]], "a step has its stage's colour on the board");
+
+// ---- Reports: whole months, as India counts them ----
+const year = monthRange("", "", now); // `now` is already 31 December in India
+assert.deepStrictEqual([year.months.length, year.months[0], year.months.at(-1)], [12, "2026-01", "2026-12"]);
+assert.deepStrictEqual([year.from.toISOString(), year.to.toISOString()], ["2025-12-31T18:30:00.000Z", "2026-12-31T18:30:00.000Z"]);
+assert.deepStrictEqual([year.days.length, year.days[0], year.days.at(-1)], [365, "2026-01-01", "2026-12-31"]);
+const feb = monthRange("2026-02", "2026-02", now);
+assert.deepStrictEqual([feb.months, feb.days.length, feb.days.at(-1)], [["2026-02"], 28, "2026-02-28"]);
+assert.strictEqual(monthRange("2027-01", "2027-01", new Date("2027-01-05T10:00:00Z")).days.length, 5, "days still to come are left out");
+for (const [from, to] of [["2027-05", "2027-09"], ["2020-01", "2026-12"], ["2026-13", "x"], ["2026-12", "2026-99"]]) {
+  const r = monthRange(from, to, now);
+  assert.ok(r.months.length >= 1 && r.months.length <= 12 && r.months.at(-1) <= "2026-12", `${from} to ${to}`);
+}
+
+const staff = people.map((p) => ({ ...p, role: "team" }));
+const booked = [
+  ...leads,
+  // came in October, booked in November, won in December: each counts in its own month
+  lead({ createdAt: new Date("2026-10-05"), meetingBookedAt: new Date("2026-11-30T18:29:00Z"), proposalSentAt: new Date("2026-11-30T18:30:00Z"), dealStatus: "won", wonAt: at("02"), proposalValue: 700, owner: null, source: "" }),
+  lead({ createdAt: new Date("2026-10-06"), owner: "gone", wonAt: at("03") }), // has a date, but is not won any more
+];
+const made = [call({}), call({ day: "2026-11-02", n: 5, answered: 5 }), call({ day: "2026-12-01", admin: "gone", n: 2, answered: 0, seconds: 0 })];
+const table = (by, r = year) => tabulate({ by, range: r, leads: booked, calls: made, people: staff, sources: LISTS.sources.defaults });
+const pick = (rows, ...keys) => rows.map((r) => keys.map((k) => r[k]));
+assert.deepStrictEqual(
+  pick(table("month"), "key", "leads", "calls", "meetings", "proposals", "won", "wonValue"),
+  [["2026-06", 1, 0, 0, 0, 0, 0], ["2026-07", 0, 0, 0, 0, 0, 0], ["2026-08", 0, 0, 0, 0, 0, 0], ["2026-09", 0, 0, 0, 0, 0, 0], ["2026-10", 2, 0, 0, 0, 0, 0], ["2026-11", 0, 5, 1, 0, 0, 0], ["2026-12", 4, 12, 0, 1, 3, 5700]],
+  "from the first month with something in it, the empty ones between kept",
+);
+assert.deepStrictEqual(pick(table("person"), "name", "caller", "leads", "calls", "won"), [
+  ["Ravi", true, 1, 15, 1],
+  ["Removed user", true, 1, 2, 0],
+  ["Asha", false, 4, 0, 1],
+  ["Not assigned", false, 1, 0, 1],
+  ["Idle", true, 0, 0, 0],
+]);
+assert.deepStrictEqual(pick(table("source"), "name", "leads", "calls", "won"), [["Website", 5, 0, 2], ["Not said", 1, 0, 1], ["Referral", 1, 0, 0]]);
+const adds = (rows, k) => rows.reduce((n, r) => n + r[k], 0);
+for (const k of ["leads", "meetings", "proposals", "won", "wonValue"]) {
+  assert.strictEqual(new Set(["month", "day", "person", "source"].map((by) => adds(table(by), k))).size, 1, `${k} adds up the same in every report`);
+}
+const nothing = tabulate({ by: "month", range: year, leads: [], calls: [] });
+assert.deepStrictEqual(pick(nothing, "key", "leads"), [["2026-12", 0]], "a new company sees this month");
 
 console.log("crmAnalytics.check: all ok");

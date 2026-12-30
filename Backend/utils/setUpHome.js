@@ -1,6 +1,6 @@
-// Runs once, when BuzingBee is onboarded as the first company: everything
-// that was in the CRM before becomes BuzingBee's, and the two "unique in the whole
-// database" rules become "unique in a company". Safe to run again.
+// Runs before a client is onboarded: what was there before companies existed is marked as
+// BuzingBee's own, and the two "unique in the whole database" rules become "unique in a
+// company". Safe to run again; after the first time there is nothing left to change.
 const { HOME_ID } = require("./tenant");
 const Admin = require("../models/Admin");
 const Lead = require("../models/Lead");

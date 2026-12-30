@@ -36,12 +36,6 @@ const Loans = lazy(() => import("./pages/finance/Loans"));
 const Users = lazy(() => import("./pages/Users"));
 const UserWallet = lazy(() => import("./pages/finance/UserWallet"));
 const Permissions = lazy(() => import("./pages/Permissions"));
-const Leads = lazy(() => import("./pages/crm/Leads"));
-const LeadDetail = lazy(() => import("./pages/crm/LeadDetail"));
-const Devices = lazy(() => import("./pages/crm/Devices"));
-const Telecallers = lazy(() => import("./pages/crm/Telecallers"));
-const TelecallerDetail = lazy(() => import("./pages/crm/TelecallerDetail"));
-const DeviceDetail = lazy(() => import("./pages/crm/DeviceDetail"));
 
 function PrivateRoute({ children }) {
   return authHelper.isAuthenticated() ? (
@@ -120,15 +114,8 @@ function App() {
             <Route path="users" element={<Users />} />
             <Route path="users/:id/wallet" element={<UserWallet />} />
             <Route path="permissions" element={<Permissions />} />
-            <Route path="crm/leads" element={<Leads />} />
-            <Route path="crm/leads/:id" element={<LeadDetail />} />
-            <Route path="crm/pipeline" element={<Navigate to="/dashboard/crm/leads?layout=board" replace />} />
-            <Route path="crm/devices" element={<Devices />} />
-            {/* old address of the app page: now the download icon in the top bar */}
-            <Route path="crm/app" element={<Navigate to="/dashboard/crm/leads" replace />} />
-            <Route path="crm/devices/:id" element={<DeviceDetail />} />
-            <Route path="crm/telecallers" element={<Telecallers />} />
-            <Route path="crm/telecallers/:id" element={<TelecallerDetail />} />
+            {/* leads and telecallers are in the CRM (../CRM) */}
+            <Route path="crm/*" element={<Navigate to="/dashboard" replace />} />
           </Route>
           <Route path="/" element={<RootRedirect />} />
         </Routes>

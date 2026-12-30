@@ -25,7 +25,7 @@ import { useFeedback } from "../../components/Feedback";
 import useMay from "../../utils/useMay";
 import { LoadingState, PageHeader, SummaryCard, SummaryRow } from "../../components/common";
 import { Modal } from "../../components/Modal";
-import { money } from "../../utils/format";
+import { money, rupeesInWords } from "../../utils/format";
 import { simText, thisMonth } from "./labels";
 import TelecallerDocuments from "./TelecallerDocuments";
 import { useLeadOptions } from "./useLeadOptions";
@@ -864,27 +864,6 @@ const duration = (sec) => {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   return [h && `${h}h`, (h || m) && `${m}m`, `${s % 60}s`].filter(Boolean).join(" ");
-};
-
-// ₹ amount in words, Indian system: 6000 -> "Rupees Six Thousand Only"
-const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve",
-  "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
-const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
-const twoDigits = (n) => (n < 20 ? ONES[n] : `${TENS[Math.floor(n / 10)]} ${ONES[n % 10]}`.trim());
-const threeDigits = (n) =>
-  [n >= 100 && `${ONES[Math.floor(n / 100)]} Hundred`, twoDigits(n % 100)].filter(Boolean).join(" ");
-const rupeesInWords = (amount) => {
-  let n = Math.round(Math.abs(amount || 0));
-  if (!n) return "Rupees Zero Only";
-  const parts = [];
-  for (const [size, name] of [[10000000, "Crore"], [100000, "Lakh"], [1000, "Thousand"]]) {
-    if (n >= size) {
-      parts.push(`${n >= size * 100 ? threeDigits(Math.floor(n / size)) : twoDigits(Math.floor(n / size))} ${name}`);
-      n %= size;
-    }
-  }
-  if (n) parts.push(threeDigits(n));
-  return `Rupees ${parts.join(" ")} Only`;
 };
 
 const INK = "#1f2937";

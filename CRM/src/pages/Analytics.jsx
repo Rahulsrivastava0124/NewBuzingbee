@@ -8,15 +8,15 @@ import Typography from "@mui/material/Typography";
 import { CalendarClock, ChevronRight, PhoneCall, PhoneOutgoing, Trophy, UsersRound } from "lucide-react";
 import { crmAPI } from "../services/api";
 import DataTable from "../components/DataTable";
-import { LoadingState, PageHeader, SummaryCard, SummaryRow } from "../components/common";
+import { LoadingState, SummaryCard, SummaryRow } from "../components/common";
 import { BarPanel, Change, Funnel, RangeToggle, TrendPanel } from "../components/charts";
 import { Panel } from "../components/parts";
 import { byTime, eachText } from "../utils/format";
 import { count, rupees } from "../utils/plan";
+import { talkTime } from "./crm/labels";
 
 const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
 const hourText = (h) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
-const talkTime = (sec) => (sec < 3600 ? `${Math.round(sec / 60)} min` : `${Math.floor(sec / 3600)} h ${Math.round((sec % 3600) / 60)} min`);
 const FEW = 5; // calls in an hour that say nothing about the hour yet
 
 // When people pick up: the share of calls answered in each hour of the day
@@ -82,24 +82,19 @@ export default function Analytics() {
 
   return (
     <Box>
-      <PageHeader
-        subtitle={`${everyone ? "Compared" : "Your own leads and calls, compared"} with the ${data.days === 84 ? "12 weeks" : `${data.days} days`} before.`}
-        actions={
-          <>
-            {data.late > 0 && (
-              <Button
-                onClick={() => navigate("/dashboard/crm/leads?view=today")}
-                endIcon={<ChevronRight size={17} />}
-                sx={{ minHeight: 44, px: 1.75, gap: 1, bgcolor: "#fff1f2", color: "#b91c1c", "&:hover": { bgcolor: "#ffe4e6" }, "& .MuiButton-endIcon": { ml: 0 } }}
-              >
-                <CalendarClock size={19} />
-                {count(data.late, "late follow-up")}
-              </Button>
-            )}
-            <RangeToggle value={days} onChange={setDays} />
-          </>
-        }
-      />
+      <Stack direction="row" sx={{ flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 1.5, mb: 1.5, "& > *": { flex: { xs: "1 1 auto", sm: "none" } } }}>
+        <RangeToggle value={days} onChange={setDays} />
+        {data.late > 0 && (
+          <Button
+            onClick={() => navigate("/dashboard/crm/leads?view=today")}
+            startIcon={<CalendarClock />}
+            endIcon={<ChevronRight />}
+            sx={{ minHeight: 40, px: 1.75, bgcolor: "#fff1f2", color: "#b91c1c", "&:hover": { bgcolor: "#ffe4e6" } }}
+          >
+            {count(data.late, "late follow-up")}
+          </Button>
+        )}
+      </Stack>
       <Stack spacing={1.5} aria-busy={loading} sx={{ opacity: loading ? 0.5 : 1, transition: "opacity .15s" }}>
         {error && <Alert severity="error">{error}</Alert>}
         <SummaryRow sx={{ mb: 0 }}>

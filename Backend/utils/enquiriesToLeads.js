@@ -5,8 +5,8 @@
 //   node utils/enquiriesToLeads.js --apply
 const Enquiry = require("../models/Enquiry");
 const Lead = require("../models/Lead");
-const { createLeadFromEnquiry } = require("../services/enquiryToLead");
-const { HOME_ID, inCompany } = require("./tenant");
+const { createLeadFromEnquiry, leadsCompany } = require("../services/enquiryToLead");
+const { inCompany } = require("./tenant");
 
 const OPEN_FROM = new Date("2026-12-01T00:00:00+05:30");
 
@@ -18,7 +18,8 @@ const close = async (id) => {
 };
 
 const run = async ({ apply }) => {
-  const [taken, before] = await inCompany(HOME_ID, () =>
+  const company = await leadsCompany();
+  const [taken, before] = await inCompany(company, () =>
     Promise.all([Lead.distinct("enquiry", { enquiry: { $ne: null } }), Lead.distinct("_id")]),
   );
   const had = new Set(before.map(String));
@@ -40,7 +41,7 @@ const run = async ({ apply }) => {
     for (const [id, at] of lastAsked) {
       if (at >= OPEN_FROM) continue;
       try {
-        await inCompany(HOME_ID, () => close(id));
+        await inCompany(company, () => close(id));
         closed += 1;
       } catch (error) {
         failed.push(`closing lead ${id}: ${error.message}`);

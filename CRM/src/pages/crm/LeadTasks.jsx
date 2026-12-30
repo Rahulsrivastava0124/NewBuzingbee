@@ -24,7 +24,10 @@ const STATUS = {
 export default function LeadTasks({ leadId, ownerId, owners }) {
   const { notify } = useFeedback();
   const [tasks, setTasks] = useState([]);
-  const [assignee, setAssignee] = useState(ownerId || "");
+  // the phone app is for telecallers (an admin who also takes calls has it too)
+  const callers = owners.filter((o) => o.telecaller?.enabled);
+  const [picked, setAssignee] = useState(ownerId || "");
+  const assignee = callers.some((o) => o._id === picked) ? picked : "";
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -77,14 +80,22 @@ export default function LeadTasks({ leadId, ownerId, owners }) {
             Call tasks
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Ask someone to call this lead from the field app
+            Ask a telecaller to call this lead from the phone app
           </Typography>
         </Box>
       </Stack>
 
       <Stack spacing={1.5}>
-        <TextField select size="small" label="Who should call" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-          {owners.map((o) => (
+        <TextField
+          select
+          size="small"
+          label="Which telecaller should call"
+          value={assignee}
+          onChange={(e) => setAssignee(e.target.value)}
+          disabled={!callers.length}
+          helperText={callers.length ? undefined : "Add a telecaller first, on the Telecallers page"}
+        >
+          {callers.map((o) => (
             <MenuItem key={o._id} value={o._id}>
               {o.username}
               {String(o._id) === String(ownerId) ? " (owner)" : ""}

@@ -323,7 +323,7 @@ const applyPerson = async (user, b) => {
     .trim()
     .toLowerCase();
   const phone = String(b.phone ?? user.phone ?? "").trim();
-  if (!Admin.validName(username)) return "Name can only use letters, numbers, spaces, dots and hyphens (2 to 60 characters)";
+  if (!Admin.validName(username)) return "Name needs letters; numbers, spaces, dots and hyphens are fine too (2 to 60 characters)";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Enter a valid email address";
   if (email === Admin.SUPER_EMAIL && user.email !== Admin.SUPER_EMAIL) return "That email is reserved";
   const digits = phone.replace(/\D/g, "").length;

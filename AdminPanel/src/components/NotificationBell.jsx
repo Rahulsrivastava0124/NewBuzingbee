@@ -55,7 +55,7 @@ function ClearButton({ onClear, label }) {
 const rowSx = { py: 0.75, gap: 1.5, "&:hover .clear-one, & .clear-one:focus-visible": { opacity: 1 } };
 
 // Bell in the top bar: overdue invoices, invoices due soon, unread enquiries and support requests.
-export default function NotificationBell({ newEnquiries = 0, newSupport = 0, enquiriesAt, showInvoices = false }) {
+export default function NotificationBell({ newEnquiries = 0, newSupport = 0, showInvoices = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [anchor, setAnchor] = useState(null);
@@ -97,7 +97,7 @@ export default function NotificationBell({ newEnquiries = 0, newSupport = 0, enq
   const overdue = invoices?.overdue || [];
   const dueSoon = invoices?.dueSoon || [];
   const messages = [
-    { key: `enq:${newEnquiries}`, n: newEnquiries, text: `new enquir${newEnquiries === 1 ? "y" : "ies"}`, to: enquiriesAt },
+    { key: `enq:${newEnquiries}`, n: newEnquiries, text: `new enquir${newEnquiries === 1 ? "y" : "ies"}`, to: "/dashboard/enquiries" },
     { key: `support:${newSupport}`, n: newSupport, text: `support request${newSupport === 1 ? "" : "s"}`, to: "/dashboard/enquiries?from=support" },
   ].filter((m) => m.n > 0 && !cleared.has(m.key));
   // overdue first, then due this week; cleared ones stay hidden

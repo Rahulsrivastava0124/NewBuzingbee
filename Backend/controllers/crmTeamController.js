@@ -11,6 +11,7 @@ const { ok, created, bad, notFound, forbidden, fail } = require("../utils/respon
 const { EMAIL_RE } = require("../utils/validate");
 const { normalizeIndianMobile } = require("../utils/whatsappOtp");
 const { clean, menuFor } = require("../utils/permissions");
+const { dayRange } = require("../utils/days");
 
 const text = (v) => String(v ?? "").trim();
 
@@ -25,21 +26,18 @@ const roleView = (r, people = []) => ({
   permissions: Role.permissionsOf(r),
   people: people.filter((p) => String(p.crmRole?._id || p.crmRole) === String(r._id)).length,
 });
-// BuzingBee's older users have no CRM role: their access is set in BuzingBee's own panel
-const personView = (p, req) => {
-  const isOwner = p.isOwner || p.role === "super";
-  return {
-    id: String(p._id),
-    name: p.username,
-    email: p.email,
-    phone: p.phone,
-    isOwner,
-    me: String(p._id) === req.admin.id,
-    role: isOwner ? "Owner" : p.crmRole?.name || (p.role === "team" ? "Team" : "Admin"),
-    roleId: p.crmRole ? String(p.crmRole._id) : null,
-    canEdit: mayTouch(req, p),
-  };
-};
+const personView = (p, req, work) => ({
+  id: String(p._id),
+  name: p.username,
+  email: p.email,
+  phone: p.phone,
+  isOwner: p.isOwner,
+  me: String(p._id) === req.admin.id,
+  role: p.isOwner ? "Owner" : p.crmRole?.name || (p.role === "team" ? "Team" : "Admin"),
+  roleId: p.crmRole ? String(p.crmRole._id) : null,
+  canEdit: mayTouch(req, p),
+  ...(work && { leads: { open: 0, late: 0, ...work[String(p._id)] } }),
+});
 // Never yourself or the owner from here, and nobody who has more than you
 const mayTouch = (req, p) =>
   Boolean(p.crmRole) && !p.isOwner && String(p._id) !== req.admin.id && covers(req, Role.permissionsOf(p.crmRole));
@@ -51,18 +49,31 @@ const officePeople = async () =>
     .sort({ createdAt: 1 })
     .lean()).filter((p) => Admin.canUseCrm(p));
 
+// { their id: { open, late } }: open leads, and those whose follow-up was due before today.
+// Only for someone who sees everyone's leads; null for others
+const workOf = async (req) => {
+  if (!Admin.can(req.admin, "everyone.read")) return null;
+  const late = { $and: [{ $gt: ["$nextFollowUpAt", null] }, { $lt: ["$nextFollowUpAt", dayRange(7).today] }] };
+  const rows = await Lead.aggregate([
+    { $match: { dealStatus: "open", temperature: { $ne: "not-qualified" }, doNotContact: { $ne: true } } }, // "All open" on the Leads page
+    { $group: { _id: "$owner", open: { $sum: 1 }, late: { $sum: { $cond: [late, 1, 0] } } } },
+  ]);
+  return Object.fromEntries(rows.map(({ _id, ...n }) => [String(_id), n]));
+};
+
 // GET /crm/team
 const getTeam = async (req, res) => {
   try {
-    const [people, roles, company, telecallers] = await Promise.all([
+    const [people, roles, company, telecallers, work] = await Promise.all([
       officePeople(),
       Role.find().sort({ createdAt: 1 }).lean(),
       Company.findById(req.admin.companyId).lean(),
       Admin.countDocuments({ "telecaller.enabled": true }),
+      workOf(req),
     ]);
     return ok(res, {
       menu: menuFor("client"),
-      people: people.map((p) => personView(p, req)),
+      people: people.map((p) => personView(p, req, work)),
       roles: roles.map((r) => ({ ...roleView(r, people), canEdit: covers(req, Role.permissionsOf(r)) && r.name !== req.admin.roleName })),
       office: { used: people.length, max: company?.officeLogins ?? null },
       telecallers: { used: telecallers, max: company?.telecallers ?? null },
@@ -203,30 +214,4 @@ const removeRole = async (req, res) => {
   }
 };
 
-// GET /crm/company — the plan, for the owner's Plan page
-const getMyCompany = async (req, res) => {
-  try {
-    const c = await Company.findById(req.admin.companyId).lean();
-    const [telecallers, office] = await Promise.all([
-      Admin.countDocuments({ "telecaller.enabled": true }),
-      officePeople().then((p) => p.length),
-    ]);
-    return ok(res, {
-      company: {
-        name: req.admin.companyName,
-        state: req.admin.companyState,
-        plan: c?.plan || "own",
-        months: c?.months || 0,
-        perMonth: c?.perMonth || 0,
-        startsAt: c?.startsAt || null,
-        endsAt: c?.endsAt || null,
-        telecallers: { used: telecallers, max: c?.telecallers ?? null },
-        office: { used: office, max: c?.officeLogins ?? null },
-      },
-    });
-  } catch (error) {
-    return fail(res, "Failed to load your plan", error);
-  }
-};
-
-module.exports = { getTeam, addPerson, editPerson, removePerson, saveRole, removeRole, getMyCompany };
+module.exports = { getTeam, addPerson, editPerson, removePerson, saveRole, removeRole, officePeople };

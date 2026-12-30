@@ -1,7 +1,6 @@
 const { errorDetail } = require("../utils/errors");
 const Analytics = require("../models/Analytics");
 const Enquiry = require("../models/Enquiry");
-const Lead = require("../models/Lead");
 const { SERVICE_LABELS } = require("../services/leadAlert");
 const { DAY_MS, IST_TZ, dayOf, dayRange } = require("../utils/days");
 const { siteFilter } = require("../utils/site");
@@ -124,8 +123,6 @@ const getAnalyticsSummary = async (req, res) => {
     ]);
     const asked = { now: [], before: [] };
     for (const e of enquiries) asked[range.periodOf(e.createdAt)]?.push(e);
-    const won = async (list) => new Set((await Lead.distinct("enquiry", { enquiry: { $in: list.map((e) => e._id) }, dealStatus: "won" })).map(String));
-    const [wonNow, wonBefore] = await Promise.all([won(asked.now), won(asked.before)]);
 
     const services = {};
     for (const e of asked.now) {
@@ -133,17 +130,16 @@ const getAnalyticsSummary = async (req, res) => {
       services[label] = (services[label] || 0) + 1;
     }
     const askedDays = asked.now.map((e) => dayOf(e.createdAt));
-    const wonDays = asked.now.filter((e) => wonNow.has(String(e._id))).map((e) => dayOf(e.createdAt)); // by the day they asked
     const on = (list, date) => list.filter((x) => x === date).length;
-    const totals = (v, list, clients) => ({ visitors: v?.visitors || 0, views: v?.views || 0, enquiries: list.length, clients });
+    const totals = (v, list) => ({ visitors: v?.visitors || 0, views: v?.views || 0, enquiries: list.length });
     return res.status(200).json({
       success: true,
       days: range.days,
-      now: totals(now, asked.now, wonNow.size),
-      before: totals(before, asked.before, wonBefore.size),
+      now: totals(now, asked.now),
+      before: totals(before, asked.before),
       daily: range.keys.map((date) => {
         const d = days.find((x) => x._id === date);
-        return { date, visitors: d?.visitors || 0, views: d?.views || 0, enquiries: on(askedDays, date), clients: on(wonDays, date) };
+        return { date, visitors: d?.visitors || 0, views: d?.views || 0, enquiries: on(askedDays, date) };
       }),
       pages: pages.map((p) => ({ label: p._id, n: p.views })),
       devices: devices.map((d) => ({ label: d._id, n: d.views })),

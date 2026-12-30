@@ -9,14 +9,15 @@ const mongoose = require("mongoose");
 mongoose.set("bufferCommands", false);
 const Admin = require("../models/Admin");
 const Role = require("../models/Role");
-const { EVERYTHING, OFFICE, CLIENT, clean, menuFor } = require("../utils/permissions");
+const { EVERYTHING, OFFICE, CLIENT, clean, isFinance, menuFor } = require("../utils/permissions");
 const auth = require("../middleware/authMiddleware");
 
 const ID = "6accce58a1c5368f1a629acd";
 // stand-in for protectAdmin: the permissions come from a header, as if loaded from the account
 auth.protectAdmin = (req, _res, next) => {
-  const access = Admin.accessFor({ role: "team", permissions: JSON.parse(req.headers["x-may"]) });
-  req.admin = { id: ID, role: "team", access, canCrm: true, showBills: access.finance };
+  const list = JSON.parse(req.headers["x-may"]);
+  const access = { ...Object.fromEntries(list.map((p) => [p, true])), finance: list.some(isFinance) };
+  req.admin = { id: ID, role: "team", access, canCrm: true, crmOnly: req.baseUrl === "/crm", showBills: access.finance };
   next();
 };
 auth.optionalAdmin = auth.protectAdmin;
@@ -36,7 +37,7 @@ const ROUTES = {
   "leads.delete": [`DELETE /leads/${ID}`],
   "assign.update": ["GET /mobile/admin/tasks", "POST /mobile/admin/tasks", `POST /mobile/admin/tasks/${ID}/cancel`],
   "import.create": ["POST /leads/import"],
-  "reports.read": ["GET /crm/analytics"],
+  "reports.read": ["GET /crm/analytics", "GET /crm/reports"],
   "crmSettings.update": ["PUT /leads/options"],
   "telecallers.create": ["POST /mobile/admin/telecallers"],
   "telecallers.read": ["GET /mobile/admin/telecallers", `GET ${T}`],
@@ -49,7 +50,7 @@ const ROUTES = {
   "papers.create": [`POST ${T}/documents`],
   "papers.read": [`GET ${T}/documents/${ID}`],
   "papers.delete": [`DELETE ${T}/documents/${ID}`],
-  "devices.read": ["GET /mobile/admin/devices"],
+  "devices.read": ["GET /mobile/admin/devices", `GET /mobile/admin/devices/${ID}/numbers`],
   "devices.update": [`POST /mobile/admin/devices/${ID}/revoke`, `POST /mobile/admin/devices/${ID}/restore`],
   "devices.delete": [`DELETE /mobile/admin/devices/${ID}`],
   "invoices.create": ["POST /finance/invoices"],
@@ -102,19 +103,26 @@ const INSIDE = ["everyone.read", "calls.read", "leaves.read", "salary.read", "sa
   const shown = (scope) => menuFor(scope).groups.flatMap((g) => g.rows.flatMap((r) => r.actions.map((a) => `${r.key}.${a}`)));
   assert.deepStrictEqual([shown("office"), shown("client")], [OFFICE, CLIENT], "the screen shows them all");
 
-  // ---- the older switches: nobody gains or loses anything
+  // ---- the older switches
   const list = (admin) => Object.keys(Admin.accessFor(admin)).filter((k) => k.includes("."));
   const rows = (admin) => [...new Set(list(admin).map((k) => k.split(".")[0]))];
-  assert.deepStrictEqual(list({ role: "super", showBills: false }), EVERYTHING, "the super admin always has everything");
-  assert.deepStrictEqual(list({ role: "admin" }), OFFICE, "an admin had everything of BuzingBee's");
+  assert.deepStrictEqual(list({ role: "super", showBills: false }), OFFICE, "the super admin always has everything of BuzingBee's");
+  assert.deepStrictEqual(list({ role: "admin" }), OFFICE, "so does an admin");
   assert.deepStrictEqual(rows({ role: "team" }), ["companyClients", "personalClients", "invoices", "payments", "expenses", "wallet", "enquiries", "traffic"]);
   assert.deepStrictEqual(rows({ role: "team", showBills: false }), ["enquiries", "traffic"]);
+  // leads and telecallers are the CRM's: nobody of the office has them, whatever was saved before
+  const CRM_ONLY = CLIENT.filter((p) => !OFFICE.includes(p));
+  assert.ok(["leads.read", "reports.read", "telecallers.read", "devices.read", "crmSettings.update"].every((p) => CRM_ONLY.includes(p)));
+  const older = { showCrm: true, access: { crm: true, hr: true, allLeads: true, devices: true, crmSettings: true } };
+  for (const person of [{ role: "super" }, { role: "admin" }, { role: "team" }, { role: "team", permissions: CLIENT }, { role: "admin", ownPermissions: CRM_ONLY }]) {
+    const all = { ...older, ...person };
+    assert.deepStrictEqual([list(all).filter((p) => CRM_ONLY.includes(p)), Admin.canUseCrm(all)], [[], false], JSON.stringify(person));
+  }
   assert.deepStrictEqual(
-    list({ role: "team", showBills: false, showCrm: true, access: { enquiries: false, analytics: false } }),
-    ["leads.create", "leads.read", "leads.update", "everyone.read", "import.create", "reports.read"],
-    "the CRM without All leads: every lead, none to delete or give away",
+    list({ role: "team", showBills: false, showCrm: true, telecaller: { enabled: true }, access: { enquiries: false, analytics: false } }),
+    ["leads.create", "leads.read", "leads.update", "everyone.read"],
+    "a telecaller from before goes on in the phone app",
   );
-  assert.ok(!rows({ role: "team", access: { hr: true, allLeads: true } }).includes("telecallers"), "HR never worked without the CRM");
   assert.ok(!rows({ role: "admin", showBills: false }).includes("companyClients"), "nor clients without Finance");
   assert.ok(!list({ role: "admin", access: { content: false } }).includes("blogs.read"));
   const role = (access) => list({ company: ID, role: "team", crmRole: { access } });

@@ -10,18 +10,20 @@ const always = (key) => () => key;
 const GROUPS = [
   {
     label: "Leads",
+    only: "client",
     rows: [
       { key: "leads", label: "Leads", hint: "The leads given to them", can: "crud", was: (s, a) => (a === "delete" ? s.allLeads : s.crm) },
       { key: "everyone", label: "Everyone's leads", hint: "Not only their own", can: "r", needs: always("leads.read"), was: (s) => (s.client ? s.allLeads : s.crm) },
       { key: "assign", label: "Give leads to others", hint: "Change who a lead belongs to, ask someone to call", can: "u", needs: always("leads.update"), was: (s) => s.allLeads },
       { key: "import", label: "Leads from a file", hint: "Add many leads at once", can: "c", needs: always("leads.create"), was: (s) => s.crm },
       { key: "calls", label: "Everyone's calls", hint: "With recordings. Their own always show", can: "r", needs: always("leads.read"), was: (s) => s.allLeads },
-      { key: "reports", label: "Lead analytics", hint: "Calls, sources and won leads in the CRM", can: "r", needs: always("leads.read"), was: (s) => s.crm && (!s.client || s.allLeads || !s.hr) },
+      { key: "reports", label: "Analytics and reports", hint: "Leads, calls and won deals, by month and by person", can: "r", needs: always("leads.read"), was: (s) => s.crm && (!s.client || s.allLeads || !s.hr) },
       { key: "crmSettings", label: "Lead settings", hint: "Stages, fields, call outcomes, products, sources", can: "u", was: (s) => s.crmSettings },
     ],
   },
   {
     label: "Telecallers",
+    only: "client",
     rows: [
       { key: "telecallers", label: "Telecallers", hint: "Their page, work and setup", can: "crud", was: (s) => s.hr },
       { key: "leaves", label: "Leaves", hint: "Update is approve or reject", can: "crud", needs: always("telecallers.read"), was: (s) => s.hr },
@@ -94,7 +96,6 @@ const CLIENT = inScope("client").map((p) => p.key);
 const TELECALLER = ["leads.create", "leads.read", "leads.update"];
 
 const groupOf = Object.fromEntries(ALL.map((p) => [p.key, p.group]));
-const isCrm = (key) => ["Leads", "Telecallers"].includes(groupOf[key]);
 const isFinance = (key) => groupOf[key] === "Finance";
 
 // What someone whose access was set with the older switches may do: exactly what they could
@@ -130,4 +131,4 @@ const menuFor = (scope) => {
   };
 };
 
-module.exports = { EVERYTHING, OFFICE, CLIENT, TELECALLER, isCrm, isFinance, fromSwitches, clean, menuFor };
+module.exports = { EVERYTHING, OFFICE, CLIENT, TELECALLER, isFinance, fromSwitches, clean, menuFor };

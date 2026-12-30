@@ -4,6 +4,9 @@ React 19 + Vite + Material UI v9 (icons: lucide-react). Manages blogs, case
 studies, enquiries, traffic and finance (clients, invoices, payments, expenses,
 wallet ledger) against the BuzingBee API in `../Backend`.
 
+The look of both this panel and `../CRM` is written down in `../docs/design.md`: read it
+before changing or adding a screen.
+
 ## Develop
 
 ```bash

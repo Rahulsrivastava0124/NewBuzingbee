@@ -15,6 +15,8 @@ const plainText = (value) =>
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+
 // Reads a string field and enforces type + length. Returns { value } or { error }.
 const readText = (body, field, { max, required = false, label } = {}) => {
   const name = label || field;
@@ -33,4 +35,4 @@ const readText = (body, field, { max, required = false, label } = {}) => {
   return { value };
 };
 
-module.exports = { escapeRegex, isPlainString, plainText, readText, EMAIL_RE };
+module.exports = { escapeRegex, isPlainString, plainText, readText, EMAIL_RE, GSTIN_RE };

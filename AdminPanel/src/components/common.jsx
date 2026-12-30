@@ -138,8 +138,8 @@ const TONES = {
   amber: { bg: "#fff9ea", icon: "#e5a800" },
   violet: { bg: "#f3f1ff", icon: "#7e40fa" },
   blue: { bg: "#eef3ff", icon: "#2563eb" },
-  green: { bg: "#eef9f2", icon: "#16a34a", fg: "#15803d" },
-  red: { bg: "#fff1f2", icon: "#dc2626", fg: "#b91c1c" },
+  green: { bg: "#eef9f2", icon: "#16a34a" },
+  red: { bg: "#fff1f2", icon: "#dc2626" },
 };
 export function SummaryCard({ label, value, sub, icon, tone = "blue", trend, to }) {
   const t = TONES[tone];
@@ -183,9 +183,9 @@ export function SummaryCard({ label, value, sub, icon, tone = "blue", trend, to 
         {icon}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: 14.5, lineHeight: 1.35, color: t.fg }}>{label}</Typography>
+        <Typography sx={{ fontSize: 14.5, lineHeight: 1.35 }}>{label}</Typography>
         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1 }}>
-          <Typography component="div" sx={{ color: t.fg, fontWeight: 700, fontSize: { xs: 19, sm: 23 }, lineHeight: 1.3, overflowWrap: "anywhere" }}>
+          <Typography component="div" sx={{ fontWeight: 700, fontSize: { xs: 19, sm: 23 }, lineHeight: 1.3, overflowWrap: "anywhere" }}>
             {value}
           </Typography>
           {trend}
@@ -269,18 +269,17 @@ export function SearchField({ value, onChange, placeholder = "Search...", sx }) 
   );
 }
 
-// Toolbar row above a table: search on the left, filters on the right
+// Toolbar row above a table: the filters first, the search last, at the right end
 export function TableToolbar({ children }) {
   return (
     <Stack
       direction={{ xs: "column", md: "row" }}
       spacing={1.5}
-      // search on the left, the filters kept together on the right (not spread out)
       sx={{
         alignItems: { md: "center" },
         flexWrap: "wrap",
         rowGap: 1.5,
-        "& > :first-of-type": { mr: { md: "auto !important" } },
+        "& > :last-child": { ml: { md: "auto !important" } },
       }}
     >
       {children}

@@ -154,7 +154,9 @@ const theme = createTheme({
         root: {
           textTransform: "none",
           fontWeight: 600,
-          minHeight: 32,
+          // with the 3px around them: as tall as a filter or an icon button beside them (40)
+          minHeight: 34,
+          paddingBlock: 4,
           paddingInline: 14,
           border: 0,
           color: muted,

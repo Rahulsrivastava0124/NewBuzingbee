@@ -9,10 +9,10 @@ export const PORTAL = PORTALS.find((p) => HOST.startsWith(`${p}.`)) || "admin.cr
 export const portalHost = (portal) =>
   `${portal}.${HOST.startsWith(`${PORTAL}.`) ? HOST.slice(PORTAL.length + 1) : HOST}${PORT ? `:${PORT}` : ""}`;
 
-// Which CRM a user may open, and what each may do there: worked out by the server, which enforces it
-export const canUseCrm = (admin) => Boolean(admin) && (admin.role === "super" || admin.access?.crm === true);
-export const hasAccess = (admin, feature) =>
-  Boolean(admin) && (admin.role === "super" || admin.access?.[feature] === true);
+// What each person may do: worked out by the server, which enforces it
+export const hasAccess = (admin, feature) => admin?.access?.[feature] === true;
+// A telecaller: works in the phone app only. An admin who also takes calls counts as office
+export const isTelecaller = (user) => user.role === "team" && Boolean(user.telecaller?.enabled);
 
 // Set at build time, else the live API on the live domain, else the dev server's proxy (vite.config.js)
 const API_BASE_URL =
@@ -76,8 +76,10 @@ const handleResponse = async (response) => {
     localStorage.getItem(AUTH_TOKEN_KEY)
   ) {
     clearStoredAuth();
-    // The login page shows this as a toast after the reload
-    sessionStorage.setItem("sessionExpired", "1");
+    // The login page says why after the reload. office: a login of BuzingBee's admin panel
+    const { office } = await response.json().catch(() => ({}));
+    if (office) sessionStorage.setItem("portalNotice", JSON.stringify({ office }));
+    else sessionStorage.setItem("sessionExpired", "1");
     window.location.assign("/login");
     throw new Error("Your session has expired. Please sign in again.");
   }
@@ -104,6 +106,7 @@ const request = async (path, { method = "GET", body, params, base = "/leads", as
     method,
     headers: {
       Authorization: `Bearer ${getAuthToken()}`,
+      "X-App": "crm", // the server lets only clients' people in from here
       ...(json ? { "Content-Type": "application/json" } : {}),
     },
     body: json ? JSON.stringify(body) : body,
@@ -135,6 +138,12 @@ export const adminAPI = {
 // BuzingBee's own details, for its own salary slips
 export const settingsAPI = {
   get: () => request("", { base: "/settings" }),
+  // BuzingBee's own logo as a file: a picture from elsewhere can't be drawn into a PDF
+  getLogoBlob: async () => {
+    const res = await fetch(`${API_BASE_URL}/settings/brand/logo`);
+    if (!res.ok) throw new Error("No logo");
+    return res.blob();
+  },
   getBrand: async () => handleResponse(await fetch(`${API_BASE_URL}/settings/brand`)),
 };
 
@@ -152,6 +161,8 @@ export const leadAPI = {
   // master lists for the lead dropdowns: { sources, industries, lostReasons }, each [{ value, label }]
   options: () => request("/options"),
   saveOptions: (body) => request("/options", { method: "PUT", body }),
+  // { by: month|day|person|source, from, to: "2026-12", person }
+  report: (params) => request("/reports", { params, base: "/crm" }),
 };
 
 // Calls captured by the field app (same CRM access rule; team sees only its own)
@@ -166,6 +177,8 @@ export const mobileAPI = {
   cancelTask: (id) => request(`/admin/tasks/${id}/cancel`, { method: "POST", base: "/mobile" }),
   // Managers: field phones with their health status, and revoke/restore/delete
   devices: () => request("/admin/devices", { base: "/mobile" }),
+  // one phone's calls, a line per number
+  deviceNumbers: (id, params) => request(`/admin/devices/${id}/numbers`, { params, base: "/mobile" }),
   revokeDevice: (id) => request(`/admin/devices/${id}/revoke`, { method: "POST", base: "/mobile" }),
   restoreDevice: (id) => request(`/admin/devices/${id}/restore`, { method: "POST", base: "/mobile" }),
   deleteDevice: (id) => request(`/admin/devices/${id}`, { method: "DELETE", base: "/mobile" }),
@@ -197,6 +210,7 @@ export const mobileAPI = {
 const crmRequest = (path, opts) => request(path, { ...opts, base: "/crm" });
 export const crmAPI = {
   company: () => crmRequest("/company"),
+  saveBilling: (body) => crmRequest("/company/billing", { method: "PUT", body }),
   analytics: (days) => crmRequest("/analytics", { params: { days } }),
   team: () => crmRequest("/team"),
   savePerson: (id, body) => crmRequest(id ? `/team/${id}` : "/team", { method: id ? "PUT" : "POST", body }),

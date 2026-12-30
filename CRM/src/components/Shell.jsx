@@ -14,7 +14,7 @@ import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { ChartColumn, ChevronDown, CreditCard, Headset, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Settings, Smartphone, Target, UserRound, UsersRound } from "lucide-react";
+import { ChartColumn, ChevronDown, CreditCard, FileChartColumn, Headset, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Settings, Smartphone, Target, UserRound, UsersRound } from "lucide-react";
 import { adminAPI, authHelper, hasAccess, PORTAL, portalHost } from "../services/api";
 import { STRIPE } from "../theme";
 import { fmtDate } from "../utils/format";
@@ -30,10 +30,11 @@ const itemsFor = (admin) =>
   [
     hasAccess(admin, "leads.read") && { to: "/dashboard/crm/leads", label: "Leads", icon: Target },
     hasAccess(admin, "reports.read") && { to: "/dashboard/analytics", label: "Analytics", icon: ChartColumn },
+    hasAccess(admin, "reports.read") && { to: "/dashboard/crm/reports", label: "Reports", icon: FileChartColumn },
     hasAccess(admin, "telecallers.read") && { to: "/dashboard/crm/telecallers", label: "Telecallers", icon: Headset },
     hasAccess(admin, "devices.read") && { to: "/dashboard/crm/devices", label: "Phones", icon: Smartphone },
     hasAccess(admin, "team.read") && { to: "/dashboard/team", label: "Team", icon: UsersRound },
-    admin.isOwner && { to: "/dashboard/plan", label: "Plan", icon: CreditCard },
+    admin.isOwner && { to: "/dashboard/plan", label: "Plan & billing", icon: CreditCard },
   ].filter(Boolean);
 const SETTINGS = { to: "/dashboard/settings", label: "Settings", icon: Settings }; // everyone's, in the footer
 const daysOf = (n) => `${n} ${n === 1 ? "day" : "days"}`;
@@ -289,7 +290,7 @@ export default function Shell() {
             )}
           </Stack>
         </Stack>
-        <Box component="main" sx={{ position: "relative", flex: 1, overflowY: "auto", p: { xs: 1, md: 1.5 }, pt: { xs: 1.25, md: 1.5 }, pb: 3, "&:has(> .flush)": { p: 0, "& > .MuiAlert-root": { m: 1.5 } } }}>
+        <Box component="main" sx={{ position: "relative", flex: 1, overflowY: "auto", p: "10px", pb: 3, "&:has(> .flush)": { p: 0, "& > .MuiAlert-root": { m: 1.5 } } }}>
           <PlanNotice company={admin.company} onPlan={admin.isOwner && pathname !== "/dashboard/plan" ? () => go("/dashboard/plan") : null} />
           {/* a page their role doesn't have, opened by its address */}
           {pathname.startsWith("/dashboard/settings") || pathname === "/dashboard" || itemsFor(admin).some((i) => pathname.startsWith(i.to)) ? (

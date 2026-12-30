@@ -33,6 +33,7 @@ router.get("/admin/tasks", requireAccess("assign.update"), m.listLeadTasks);
 router.post("/admin/tasks", requireAccess("assign.update"), m.createTask);
 router.post("/admin/tasks/:id/cancel", requireAccess("assign.update"), m.cancelTask);
 router.get("/admin/devices", requireAccess("devices.read"), m.listDevices);
+router.get("/admin/devices/:id/numbers", requireAccess("devices.read"), m.getDeviceNumbers);
 router.post("/admin/devices/:id/revoke", requireAccess("devices.update"), m.revokeDevice);
 router.post("/admin/devices/:id/restore", requireAccess("devices.update"), m.restoreDevice);
 router.delete("/admin/devices/:id", requireAccess("devices.delete"), m.deleteDevice);

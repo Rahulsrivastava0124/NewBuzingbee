@@ -1,6 +1,6 @@
-// The companies using the CRM, in BuzingBee's own panel. BuzingBee is onboarded first, with the same
-// form as every client. Nothing here returns a company's leads, calls or people's
-// numbers: only counts, dates and which phones run the app (phonesOf).
+// The companies using the CRM, in BuzingBee's own panel. BuzingBee's back office is not one of them
+// and never counts here. Nothing here returns a company's leads, calls or people's numbers: only
+// counts, dates and which phones run the app (phonesOf).
 const mongoose = require("mongoose");
 const Admin = require("../models/Admin");
 const CallRecord = require("../models/CallRecord");
@@ -23,6 +23,7 @@ const { portalUrl } = require("./adminController");
 const { deviceStatus } = require("./mobileController")._internals;
 
 const DAY_MS = 86400000;
+const isClientId = (id) => mongoose.isValidObjectId(id) && !isHomeId(id);
 const text = (v) => String(v ?? "").trim();
 // Same date `n` months on; 31 January + 1 month is 28 February, not 3 March
 const addMonths = (date, n) => {
@@ -36,6 +37,8 @@ const addMonths = (date, n) => {
 const monthsLeft = (c, now = new Date()) =>
   c.plan === "start" && c.endsAt > now ? Math.max(1, Math.round((c.endsAt - now) / (30.44 * DAY_MS))) : 0;
 
+const CLIENTS = { company: { $nin: [HOME_ID, null] } }; // records of clients, not of BuzingBee's back office
+
 // How much each company uses it (NO_USE below names the numbers), by company id
 const usage = () =>
   acrossCompanies(async () => {
@@ -43,28 +46,20 @@ const usage = () =>
     const recent = (field, ...also) => ({ $sum: { $cond: [{ $and: [{ $gte: [field, from] }, ...also] }, 1, 0] } });
     const made = { $eq: ["$direction", "outbound"] }; // as the CRM's own analytics count calls
     const [people, phones, leads, calls] = await Promise.all([
-      Admin.find().select(Admin.CRM_FIELDS).lean(),
-      Device.aggregate([{ $match: { revokedAt: null } }, { $group: { _id: "$company", n: { $sum: 1 } } }]),
-      Lead.aggregate([{ $group: { _id: "$company", n: { $sum: 1 }, last: { $max: "$createdAt" }, recent: recent("$createdAt") } }]),
-      CallRecord.aggregate([{ $group: { _id: "$company", last: { $max: "$startedAt" }, recent: recent("$startedAt", made) } }]),
+      Admin.find(CLIENTS).select(Admin.CRM_FIELDS).lean(),
+      Device.aggregate([{ $match: { ...CLIENTS, revokedAt: null } }, { $group: { _id: "$company", n: { $sum: 1 } } }]),
+      Lead.aggregate([{ $match: CLIENTS }, { $group: { _id: "$company", n: { $sum: 1 }, last: { $max: "$createdAt" }, recent: recent("$createdAt") } }]),
+      CallRecord.aggregate([{ $match: CLIENTS }, { $group: { _id: "$company", last: { $max: "$startedAt" }, recent: recent("$startedAt", made) } }]),
     ]);
     const out = {};
-    const of = (id) => (out[String(id || HOME_ID)] ||= { ...NO_USE });
+    const of = (id) => (out[String(id)] ||= { ...NO_USE });
     for (const p of people) {
       if (p.telecaller?.enabled) of(p.company).telecallers += 1;
       else if (Admin.canUseCrm(p)) of(p.company).office += 1;
     }
-    // BuzingBee can come twice before it is onboarded: records with its id and older ones with none
-    for (const p of phones) of(p._id).phones += p.n;
-    for (const l of leads) {
-      of(l._id).leads += l.n;
-      of(l._id).leads30 += l.recent;
-      if (l.last > of(l._id).lastLeadAt) of(l._id).lastLeadAt = l.last;
-    }
-    for (const c of calls) {
-      of(c._id).calls30 += c.recent;
-      if (c.last > of(c._id).lastCallAt) of(c._id).lastCallAt = c.last;
-    }
+    for (const p of phones) of(p._id).phones = p.n;
+    for (const l of leads) Object.assign(of(l._id), { leads: l.n, leads30: l.recent, lastLeadAt: l.last });
+    for (const c of calls) Object.assign(of(c._id), { calls30: c.recent, lastCallAt: c.last });
     return out;
   });
 
@@ -73,7 +68,7 @@ const NO_USE = { telecallers: 0, phones: 0, office: 0, leads: 0, leads30: 0, cal
 const view = (c, use = NO_USE, bills = []) => ({
   id: String(c._id),
   name: c.name,
-  home: isHomeId(c._id),
+  own: c.own === true,
   contact: c.contact,
   plan: c.plan,
   state: Company.stateOf(c),
@@ -88,6 +83,7 @@ const view = (c, use = NO_USE, bills = []) => ({
 });
 const billView = (b) => ({
   id: String(b._id),
+  number: b.number,
   company: String(b.company),
   lines: b.lines,
   subtotal: b.subtotal,
@@ -105,8 +101,9 @@ const signInUrl = () => portalUrl("admin.crm");
 // GET /companies — everything the list and the home page show, and the price list
 const listCompanies = async (_req, res) => {
   try {
+    await CompanyBill.giveNumbers();
     const [companies, bills, use] = await Promise.all([
-      Company.find().sort({ createdAt: -1 }).lean(),
+      Company.find({ _id: { $ne: HOME_ID } }).sort({ createdAt: -1 }).lean(),
       CompanyBill.find().sort({ createdAt: -1 }).lean(),
       usage(),
     ]);
@@ -115,8 +112,6 @@ const listCompanies = async (_req, res) => {
         view(c, use[String(c._id)], bills.filter((b) => String(b.company) === String(c._id))),
       ),
       bills: bills.map(billView),
-      ready: companies.some((c) => isHomeId(c._id)), // BuzingBee is onboarded, clients can be
-      home: use[String(HOME_ID)] || NO_USE, // what joins BuzingBee's company when it is
       plans: { start: START, oneTime: ONE_TIME, gstPct: GST_PCT, trialDays: TRIAL_DAYS, graceDays: GRACE_DAYS },
       signInUrl: signInUrl(),
     });
@@ -126,15 +121,15 @@ const listCompanies = async (_req, res) => {
 };
 
 // GET /companies/use?days=7|30|84&company= — calls made and new leads for each day, and in all
-// for the same stretch before: of every company together, or of one
+// for the same stretch before: of every client together, or of one
 const getUse = async (req, res) => {
   try {
     const { company } = req.query;
-    if (company && !mongoose.isValidObjectId(company)) return notFound(res, "Client");
+    if (company && !isClientId(company)) return notFound(res, "Client");
     const range = dayRange(req.query.days);
     const perDay = (Model, field, match, more) =>
       Model.aggregate([
-        { $match: { ...match, [field]: { $gte: range.before.from } } },
+        { $match: { ...(!company && CLIENTS), ...match, [field]: { $gte: range.before.from } } },
         {
           $group: {
             _id: { day: { $dateToString: { format: "%Y-%m-%d", date: `$${field}`, timezone: IST_TZ } }, period: range.periodIn(`$${field}`) },
@@ -164,15 +159,15 @@ const getUse = async (req, res) => {
 
 // The id is checked here for every /:id route
 const loadCompany = async (req, res) => {
-  const company = mongoose.isValidObjectId(req.params.id) ? await Company.findById(req.params.id) : null;
+  const company = isClientId(req.params.id) ? await Company.findById(req.params.id) : null;
   if (!company) notFound(res, "Client");
   return company;
 };
 
-// The phones signed in to the app, last active first. A client's phones without whose they are
-// (a phone's own name says it too), their numbers or where they are: enough to help with a problem.
+// The phones signed in to the app, last active first. Without whose they are (a phone's own name
+// says it too), their numbers or where they are: enough to help with a problem.
 const phonesOf = async (companyId) => {
-  const phones = await inCompany(companyId, () => Device.find({ revokedAt: null }).populate("admin", "username").sort({ lastSeenAt: -1 }).lean());
+  const phones = await inCompany(companyId, () => Device.find({ revokedAt: null }).sort({ lastSeenAt: -1 }).lean());
   return phones.map((d) => ({
     id: String(d._id),
     model: d.model,
@@ -181,7 +176,6 @@ const phonesOf = async (companyId) => {
     signedInAt: d.lastLoginAt || d.createdAt,
     activeAt: d.lastHeartbeatAt || d.lastSeenAt,
     ...deviceStatus(d),
-    ...(isHomeId(companyId) ? { user: d.admin?.username || "", name: d.deviceName } : {}),
   }));
 };
 
@@ -190,6 +184,7 @@ const getCompany = async (req, res) => {
   try {
     const company = await loadCompany(req, res);
     if (!company) return undefined;
+    await CompanyBill.giveNumbers();
     const [bills, use, phones] = await Promise.all([
       CompanyBill.find({ company: company._id }).sort({ createdAt: -1 }).lean(),
       usage(),
@@ -228,8 +223,11 @@ const paymentOf = (body, req) => {
   return { paid: { method, reference: text(reference).slice(0, 100), paidOn: on, paidByName: req.admin.username } };
 };
 
-const saveBill = (company, q, req, paid) =>
-  CompanyBill.create({
+// What a new bill says of its payment: BuzingBee's own company pays in cash, there and then
+const paymentFor = (own, body, req) => (own ? paymentOf({ method: "cash" }, req) : body ? paymentOf(body, req) : {});
+
+const saveBill = async (company, q, req, paid) => {
+  await CompanyBill.create({
     ...paid,
     company: company._id,
     lines: q.lines,
@@ -239,44 +237,36 @@ const saveBill = (company, q, req, paid) =>
     months: q.months,
     byName: req.admin.username,
   });
+  await CompanyBill.giveNumbers();
+};
 
 const trialDaysOf = (v) => {
   const days = Number(v);
   return Number.isInteger(days) && days >= TRIAL_DAYS.min && days <= TRIAL_DAYS.max ? days : null;
 };
 
-// POST /companies { home?, name, owner: { name, phone, email }, plan, trialDays | months, extras..., paid? }
-// paid: { method, reference, paidOn } when the money for the bill is already in
+// POST /companies { name, own?, owner: { name, phone, email }, plan, trialDays | months, extras..., paid? }
+// own: it is BuzingBee's. paid: { method, reference, paidOn } when the money for the bill is already in
 const onboard = async (req, res) => {
   try {
     const b = req.body || {};
-    const home = b.home === true;
+    const own = b.own === true;
     const now = new Date();
-    if (!home && !(await Company.exists({ _id: HOME_ID }))) return bad(res, "Onboard BuzingBee first");
-    if (home && (await Company.exists({ _id: HOME_ID }))) return bad(res, "BuzingBee is already onboarded");
-
     const name = text(b.name).slice(0, 80);
     if (!name) return bad(res, "Enter the company name", { name: "Enter the company name" });
 
-    // BuzingBee's owner is the super admin who is onboarding it; a client's is a new account
-    const owner = home
-      ? { name: req.admin.username, phone: "", email: "" }
-      : { name: text(b.owner?.name), phone: text(b.owner?.phone), email: text(b.owner?.email).toLowerCase() };
-    if (!home) {
-      const fields = {};
-      if (!Admin.validName(owner.name)) fields.ownerName = "Enter the owner's name (letters, numbers, spaces)";
-      if (!normalizeIndianMobile(owner.phone)) fields.ownerPhone = "Enter a 10-digit mobile number";
-      if (!EMAIL_RE.test(owner.email)) fields.ownerEmail = "Enter a valid email address";
-      else if (await acrossCompanies(() => Admin.exists({ email: owner.email }))) fields.ownerEmail = "This email already has an account";
-      if (Object.keys(fields).length) return bad(res, Object.values(fields)[0], fields);
-    } else {
-      const me = await Admin.findById(req.admin.id).select("phone email").lean();
-      Object.assign(owner, { phone: me?.phone || "", email: me?.email || "" });
-    }
+    // The owner is always a new account, so BuzingBee's own CRM is apart from its back office too
+    const owner = { name: text(b.owner?.name), phone: text(b.owner?.phone), email: text(b.owner?.email).toLowerCase() };
+    const fields = {};
+    if (!Admin.validName(owner.name)) fields.ownerName = "Enter the owner's name (letters, numbers, spaces)";
+    if (!normalizeIndianMobile(owner.phone)) fields.ownerPhone = "Enter a 10-digit mobile number";
+    if (!EMAIL_RE.test(owner.email)) fields.ownerEmail = "Enter a valid email address";
+    else if (await acrossCompanies(() => Admin.exists({ email: owner.email }))) fields.ownerEmail = "This email already has an account";
+    if (Object.keys(fields).length) return bad(res, Object.values(fields)[0], fields);
 
     const company = new Company({
-      ...(home ? { _id: HOME_ID } : {}),
       name,
+      own,
       contact: owner,
       plan: b.plan,
       startsAt: now,
@@ -284,10 +274,8 @@ const onboard = async (req, res) => {
       officeLogins: START.officeLogins,
     });
     let bill = null;
-    if (b.plan === "own" && home) {
-      company.telecallers = null;
-      company.officeLogins = null;
-    } else if (b.plan === "trial") {
+    if (b.plan === "trial" && own) return bad(res, "Your own company takes a plan, not a free trial");
+    if (b.plan === "trial") {
       const days = trialDaysOf(b.trialDays);
       if (!days) return bad(res, `A free trial is ${TRIAL_DAYS.min} to ${TRIAL_DAYS.max} days`);
       company.endsAt = new Date(now.getTime() + days * DAY_MS);
@@ -308,31 +296,29 @@ const onboard = async (req, res) => {
       }
     } else return bad(res, "Choose a free trial or a plan");
     if (bill?.error) return bad(res, bill.error);
-    const { paid, error: payError } = bill && b.paid ? paymentOf(b.paid, req) : {};
+    const { paid, error: payError } = bill ? paymentFor(own, b.paid, req) : {};
     if (payError) return bad(res, payError);
 
     await company.validate(); // before anything is written
-    if (home) await setUpHome();
+    await setUpHome();
     await inCompany(company._id, async () => {
       // The owner's account first: it is the step that can fail (someone else just took the
       // email), and nothing is left behind when it does
-      if (!home) {
-        await new Admin({ username: owner.name, email: owner.email, phone: owner.phone, role: "admin", isOwner: true, showBills: false }).save();
-        // Their own lists, not BuzingBee's: no "Hunter X", and no BuzingBee services as products
-        await Settings.updateOne(
-          { key: companyKey("main") },
-          {
-            $set: {
-              "company.name": name,
-              "leadOptions.sources": [
-                ["website", "Website"], ["facebook", "Facebook"], ["google", "Google"], ["referral", "Referral"], ["other", "Other"],
-              ].map(([value, label]) => ({ value, label })),
-              "leadOptions.products": [{ value: "other", label: "Other" }],
-            },
+      await new Admin({ username: owner.name, email: owner.email, phone: owner.phone, role: "admin", isOwner: true, showBills: false }).save();
+      // Their own lists, not BuzingBee's: no "Hunter X", and no BuzingBee services as products
+      await Settings.updateOne(
+        { key: companyKey("main") },
+        {
+          $set: {
+            "company.name": name,
+            "leadOptions.sources": [
+              ["website", "Website"], ["facebook", "Facebook"], ["google", "Google"], ["referral", "Referral"], ["other", "Other"],
+            ].map(([value, label]) => ({ value, label })),
+            "leadOptions.products": [{ value: "other", label: "Other" }],
           },
-          { upsert: true },
-        );
-      }
+        },
+        { upsert: true },
+      );
       for (const role of Role.STARTERS) await new Role(role).save();
     });
     await company.save();
@@ -359,10 +345,7 @@ const updateCompany = async (req, res) => {
       for (const f of ["name", "phone", "email"]) if (b.contact?.[f] !== undefined) company.contact[f] = text(b.contact[f]);
     }
     if (b.notes !== undefined) company.notes = text(b.notes).slice(0, 2000);
-    if (b.paused !== undefined) {
-      if (isHomeId(company._id)) return bad(res, "BuzingBee itself can't be paused");
-      company.paused = b.paused === true;
-    }
+    if (b.paused !== undefined) company.paused = b.paused === true;
     await company.save();
     forgetEveryone();
     return ok(res, { id: String(company._id) });
@@ -392,11 +375,10 @@ const purchase = async (req, res) => {
   try {
     const company = await loadCompany(req, res);
     if (!company) return undefined;
-    if (company.plan === "own") return bad(res, "BuzingBee's own use has no bill");
     const now = new Date();
     const q = quote(req.body, { monthsLeft: monthsLeft(company, now) });
     if (q.error) return bad(res, q.error);
-    const { paid, error: payError } = req.body.paid ? paymentOf(req.body.paid, req) : {};
+    const { paid, error: payError } = paymentFor(company.own, req.body.paid, req);
     if (payError) return bad(res, payError);
     if (q.months) {
       // Follows on from the time they have, and from the week of grace if they used it

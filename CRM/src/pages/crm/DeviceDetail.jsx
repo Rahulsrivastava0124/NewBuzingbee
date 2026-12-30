@@ -1,21 +1,28 @@
 import { useEffect, useState } from "react";
-import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
+import Drawer from "@mui/material/Drawer";
+import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
-import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { ArrowLeft, Clock, Mic, MicOff, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Play } from "lucide-react";
-import { mobileAPI } from "../../services/api";
+import { ArrowLeft, Clock, Mic, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, UserPlus, X } from "lucide-react";
+import { adminAPI, hasAccess, mobileAPI } from "../../services/api";
 import { useKeepFresh } from "../../services/useKeepFresh";
+import { useSlideOut } from "../../services/useSlideOut";
+import useMay from "../../utils/useMay";
 import { LoadingState, PageHeader, SummaryCard, SummaryRow } from "../../components/common";
 import DataTable from "../../components/DataTable";
-import { androidText, CALL_RESULTS, callDuration, fmtDateTime } from "./labels";
+import LeadCalls from "./LeadCalls";
+import LeadPanel from "./LeadPanel";
+import { androidText, CALL_RESULTS, callDuration, fmtDateTime, prettyPhone } from "./labels";
 
 const ICONS = { outbound: PhoneOutgoing, inbound: PhoneIncoming, missed: PhoneMissed };
-const PAGE = 100;
+const PAGE = 200;
+const NONE = { numbers: 0, reached: 0, calls: 0, seconds: 0, recordings: 0 };
+const plural = (n) => `${n} call${n === 1 ? "" : "s"}`;
 const STATUS = {
   ok: { label: "OK", color: "success" },
   attention: { label: "Needs attention", color: "warning" },
@@ -24,28 +31,105 @@ const STATUS = {
   revoked: { label: "Revoked", color: "default" },
 };
 
-// One field phone (/dashboard/crm/devices/:id): its health, and its call history
-// as a table with each call's recording (stored in the cloud) playable in place.
+const COLUMNS = [
+  { key: "startedAt", label: "Last call", mobile: "subtitle", value: (n) => new Date(n.startedAt).getTime(), render: (n) => fmtDateTime(n.startedAt) },
+  {
+    key: "lead",
+    label: "Lead",
+    value: (n) => n.lead?.businessName || "",
+    render: (n) => (n.lead ? <Box component="span" sx={{ fontWeight: 600 }}>{n.lead.businessName}</Box> : "—"),
+  },
+  {
+    key: "number",
+    label: "Number",
+    mobile: "title",
+    value: (n) => n.number,
+    // a real button, so the keyboard opens the row too
+    render: (n) => (
+      <Link component="button" type="button" underline="hover" color="inherit" sx={{ font: "inherit", fontWeight: 600, whiteSpace: "nowrap" }}>
+        {prettyPhone(n.phone) || "Unknown number"}
+      </Link>
+    ),
+  },
+  {
+    key: "calls",
+    label: "Calls",
+    value: (n) => n.calls,
+    render: (n) => <Chip size="small" label={n.calls} color={n.calls > 1 ? "primary" : "default"} aria-label={plural(n.calls)} />,
+  },
+  {
+    key: "result",
+    label: "Last result",
+    value: (n) => n.result,
+    render: (n) => {
+      const r = CALL_RESULTS[n.result] || CALL_RESULTS.connected;
+      const Icon = ICONS[n.direction] || PhoneOutgoing;
+      return (
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: { xs: "flex-end", sm: "flex-start" }, gap: 1, fontWeight: 600, color: r.color, whiteSpace: "nowrap" }}>
+          <Icon size={16} aria-label={n.direction === "outbound" ? "Outgoing" : "Incoming"} />
+          {r.label}
+        </Box>
+      );
+    },
+  },
+  { key: "seconds", label: "Talk time", align: "right", value: (n) => n.seconds, render: (n) => (n.seconds ? callDuration(n.seconds) : "—") },
+  { key: "recordings", label: "Recordings", align: "right", value: (n) => n.recordings, render: (n) => n.recordings || "—" },
+];
+
+// The calls of a number that isn't a lead, in a panel like a lead's
+function NumberPanel({ row, device, onClose }) {
+  const { open, close, slide } = useSlideOut(onClose);
+  const navigate = useNavigate();
+  const may = useMay();
+  return (
+    <Drawer anchor="right" open={open} onClose={close} slotProps={{ transition: slide, paper: { sx: { width: { xs: "100%", sm: 640, lg: 760 } } } }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 1.5, py: 1, borderBottom: 1, borderColor: "divider" }}>
+        <IconButton onClick={close} aria-label="Close">
+          <X size={18} />
+        </IconButton>
+        <Typography variant="h6" component="h2" sx={{ flex: 1 }} noWrap>
+          {prettyPhone(row.phone) || "Unknown number"}
+        </Typography>
+        {row.number.length === 10 && may("leads.create") && (
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={<UserPlus size={15} />}
+            onClick={() => navigate("/dashboard/crm/leads", { state: { prefill: { phone: row.number } } })}
+          >
+            Add as lead
+          </Button>
+        )}
+      </Stack>
+      <Box className="rise" sx={{ flex: 1, overflowY: "auto", px: 3, py: 2.5, bgcolor: "background.default" }}>
+        {/* callers who hide their number aren't one person: only this phone's */}
+        <LeadCalls number={row.number} device={row.number ? undefined : device} />
+      </Box>
+    </Drawer>
+  );
+}
+
+// One field phone (/dashboard/crm/devices/:id): its health, and its calls with a line per
+// number. A line opens the lead with its call timeline (?number=, so Back closes it).
 export default function DeviceDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [device, setDevice] = useState(undefined); // undefined = loading, null = not found
-  const [calls, setCalls] = useState(null);
-  const [cursor, setCursor] = useState(null);
+  const [data, setData] = useState(null); // { numbers, total }
+  const [limit, setLimit] = useState(PAGE);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [audio, setAudio] = useState({}); // callId -> signed url | "loading" | "error"
+  const [owners, setOwners] = useState([]);
+  const [params, setParams] = useSearchParams();
 
-  const load = async (after) => {
+  const load = async () => {
     setLoading(true);
-    setError("");
     try {
-      const res = await mobileAPI.calls({ device: id, limit: PAGE, cursor: after || undefined });
-      setCalls((prev) => [...(after ? prev || [] : []), ...(res.calls || [])]);
-      setCursor(res.nextCursor || null);
+      setData(await mobileAPI.deviceNumbers(id, { limit }));
+      setError("");
     } catch (err) {
       setError(err.message || "Could not load calls");
-      setCalls((prev) => prev || []);
+      setData((cur) => cur || { numbers: [], total: NONE });
     } finally {
       setLoading(false);
     }
@@ -63,118 +147,29 @@ export default function DeviceDetail() {
 
   useEffect(() => {
     loadDevice();
-    load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, limit]);
+  // who a lead can be given to, in its panel
+  useEffect(() => {
+    adminAPI
+      .listUsers()
+      .then((list) => setOwners(list.filter((u) => hasAccess(u, "leads.read"))))
+      .catch(() => {});
+  }, []);
 
-  // not while someone is further down the calls or listening to one: the list starts at the top again
   useKeepFresh(() => {
     loadDevice();
-    if (calls?.length <= PAGE && !Object.keys(audio).length) load();
+    load();
   });
 
-  const play = async (call) => {
-    setAudio((a) => ({ ...a, [call.id]: "loading" }));
-    try {
-      const res = await mobileAPI.recordingUrl(call.recording.id);
-      setAudio((a) => ({ ...a, [call.id]: res.url }));
-    } catch {
-      setAudio((a) => ({ ...a, [call.id]: "error" }));
-    }
-  };
-
-  const list = calls || [];
-  const recorded = list.filter((c) => c.recording).length;
-  const connected = list.filter((c) => (c.result || "connected") === "connected").length;
-  const talkSec = list.reduce((sum, c) => sum + ((c.result || "connected") === "connected" ? c.durationSec || 0 : 0), 0);
-
-  const columns = [
-    {
-      key: "startedAt",
-      label: "Date & time",
-      value: (c) => new Date(c.startedAt).getTime(),
-      mobile: "subtitle",
-      render: (c) => fmtDateTime(c.startedAt),
-    },
-    {
-      key: "who",
-      label: "Lead",
-      mobile: "title",
-      value: (c) => c.lead?.businessName || "",
-      render: (c) =>
-        c.lead ? (
-          <Link component={RouterLink} to={`/dashboard/crm/leads/${c.lead.id}`} underline="hover" sx={{ fontWeight: 600 }}>
-            {c.lead.businessName}
-          </Link>
-        ) : (
-          "—"
-        ),
-    },
-    { key: "phone", label: "Number", value: (c) => c.phone || "", render: (c) => c.phone || "Unknown number" },
-    {
-      key: "result",
-      label: "Call",
-      value: (c) => c.result || "connected",
-      render: (c) => {
-        const r = CALL_RESULTS[c.result] || CALL_RESULTS.connected;
-        const Icon = ICONS[c.direction] || PhoneOutgoing;
-        return (
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-            <Icon size={16} color={r.color} />
-            <Typography variant="body2" sx={{ fontWeight: 600, color: r.color }}>
-              {r.label}
-            </Typography>
-          </Stack>
-        );
-      },
-    },
-    {
-      key: "direction",
-      label: "Direction",
-      value: (c) => c.direction || "",
-      render: (c) => (c.direction === "outbound" ? "Outgoing" : "Incoming"),
-    },
-    {
-      key: "durationSec",
-      label: "Duration",
-      align: "right",
-      value: (c) => c.durationSec || 0,
-      render: (c) => (c.durationSec ? callDuration(c.durationSec) : "—"),
-    },
-    {
-      key: "recording",
-      label: "Recording",
-      width: 300,
-      value: (c) => (c.recording ? 1 : 0),
-      render: (c) => {
-        if (!c.recording) {
-          return (
-            <Tooltip title={c.durationSec ? "No recording found on the phone for this call" : "Not answered: nothing to record"}>
-              <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", color: "text.disabled" }}>
-                <MicOff size={16} />
-                <Typography variant="body2">None</Typography>
-              </Stack>
-            </Tooltip>
-          );
-        }
-        const src = audio[c.id];
-        if (src?.startsWith?.("http")) {
-          return <Box component="audio" controls autoPlay src={src} sx={{ width: 260, height: 36, display: "block" }} />;
-        }
-        return (
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<Play size={14} />}
-            disabled={src === "loading"}
-            onClick={() => play(c)}
-          >
-            {src === "loading" ? "Loading…" : src === "error" ? "Retry" : "Play"}
-          </Button>
-        );
-      },
-    },
-  ];
+  const rows = data?.numbers || [];
+  const total = data?.total || NONE;
+  const opened = rows.find((n) => n.number === params.get("number"));
+  const show = (row) => setParams(row ? { number: row.number } : {});
 
   const back = (
     <Button
@@ -227,11 +222,12 @@ export default function DeviceDetail() {
         </Typography>
       </Stack>
 
+      {/* people, not calls: calling one number four times counts once */}
       <SummaryRow>
-        <SummaryCard label={cursor ? "Calls loaded" : "Calls"} value={list.length} icon={<PhoneCall />} tone="violet" />
-        <SummaryCard label="Connected" value={connected} icon={<PhoneOutgoing />} tone="green" />
-        <SummaryCard label="Talk time" value={callDuration(talkSec)} icon={<Clock />} tone="blue" />
-        <SummaryCard label="Recordings" value={recorded} icon={<Mic />} tone="amber" />
+        <SummaryCard label="Numbers" value={total.numbers} sub={plural(total.calls)} icon={<PhoneCall />} tone="violet" />
+        <SummaryCard label="Connected" value={total.reached} sub={plural(total.connected || 0)} icon={<PhoneOutgoing />} tone="green" />
+        <SummaryCard label="Talk time" value={callDuration(total.seconds)} icon={<Clock />} tone="blue" />
+        <SummaryCard label="Recordings" value={total.recordings} icon={<Mic />} tone="amber" />
       </SummaryRow>
 
       {error && (
@@ -240,26 +236,44 @@ export default function DeviceDetail() {
         </Typography>
       )}
       <DataTable
-        rows={list}
-        columns={columns}
-        getRowId={(c) => c.id}
-        loading={loading && !calls}
-        minWidth={1040}
+        rows={rows}
+        columns={COLUMNS}
+        getRowId={(n) => n.number}
+        loading={loading && !data}
+        minWidth={860}
         pageSize={25}
-        countLabel="calls"
+        countLabel="numbers"
+        onRowClick={show}
         empty={{
           icon: <PhoneCall />,
           title: "No calls from this phone yet",
           text: "Calls show up once the field app on this phone syncs its call log. If this stays empty, check the phone's status above.",
         }}
       />
-      {cursor && (
+      {total.numbers > rows.length && (
         <Box sx={{ textAlign: "center", mt: 2 }}>
-          <Button onClick={() => load(cursor)} disabled={loading}>
-            {loading ? "Loading…" : "Load older calls"}
+          <Button onClick={() => setLimit((n) => n + PAGE)} disabled={loading}>
+            {loading ? "Loading…" : "Show older numbers"}
           </Button>
         </Box>
       )}
+
+      {opened?.lead && (
+        <LeadPanel
+          id={opened.lead.id}
+          ids={rows.filter((n) => n.lead).map((n) => n.lead.id)}
+          onOpen={(leadId) => show(rows.find((n) => n.lead?.id === leadId))}
+          onClose={() => show(null)}
+          onChanged={load}
+          onDeleted={() => {
+            show(null);
+            load();
+          }}
+          owners={owners}
+          showCalls
+        />
+      )}
+      {opened && !opened.lead && <NumberPanel row={opened} device={id} onClose={() => show(null)} />}
     </Box>
   );
 }

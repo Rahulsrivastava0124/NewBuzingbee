@@ -19,8 +19,6 @@ import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import {
-  Archive,
-  CalendarClock,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -28,9 +26,7 @@ import {
   Download,
   FileSpreadsheet,
   Kanban,
-  Layers,
   Phone,
-  PhoneCall,
   Plus,
   Table2,
   Target,
@@ -39,11 +35,10 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
-import { adminAPI, hasAccess, leadAPI } from "../../services/api";
+import { adminAPI, hasAccess, isTelecaller, leadAPI } from "../../services/api";
 import { useKeepFresh } from "../../services/useKeepFresh";
 import { useFeedback } from "../../components/Feedback";
 import useMay from "../../utils/useMay";
-import { STRIPE as INK } from "../../theme";
 import useDialOnPhone from "./useDialOnPhone";
 import { LoadingState, SearchField, WhatsAppIcon } from "../../components/common";
 import { dueLabel, fmtDate } from "../../utils/format";
@@ -53,10 +48,13 @@ import PipelineBoard from "./PipelineBoard";
 import { dealValue, stageColor } from "./pipelineStages";
 import QuickLead from "./QuickLead";
 import LeadTable, { DEFAULT_COLUMNS, NAME_SORT, columnsFor } from "./LeadTable";
+import { byKind } from "./people";
+import { filterSelect, ICON_BUTTON, names } from "./filters";
+import StageFilter from "./StageFilter";
 import StagePill from "./StagePill";
 import ImportLeadsDialog from "./LeadImport";
 import { exportLeads } from "./leadCsv";
-import { ACTIVITY_TYPES, TEMPERATURES, fmtDateTime } from "./labels";
+import { ACTIVITY_TYPES, TEMPERATURES, fmtDateTime, prettyPhone } from "./labels";
 import FollowUpPicker from "./FollowUpPicker";
 import { useLeadOptions } from "./useLeadOptions";
 import LeadMarks from "./LeadMarks";
@@ -84,10 +82,6 @@ const TEMP_DOT = { hot: "#dc2626", warm: "#f59e0b", cold: "#3b82f6", "not-qualif
 const TEMP_RANK = { hot: 0, warm: 1, cold: 2, "not-qualified": 3 };
 
 const digits = (phone = "") => phone.replace(/\D/g, "");
-const prettyPhone = (phone = "") => {
-  const d = digits(phone).replace(/^91(?=\d{10}$)/, "");
-  return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : phone;
-};
 const whatsappLink = (phone = "") => {
   const d = digits(phone);
   return `https://wa.me/${d.length === 10 ? `91${d}` : d}`;
@@ -99,7 +93,7 @@ const ago = (date) => {
   return days < 30 ? `${days} days ago` : fmtDate(date);
 };
 
-const isClosed = (l) => l.stage === "won" || l.stage === "lost" || l.temperature === "not-qualified" || l.doNotContact;
+const isClosed = (l) => l.stage === "won" || l.stage === "lost" || l.temperature === "not-qualified" || Boolean(l.doNotContact);
 const endOfToday = () => {
   const d = new Date();
   d.setHours(23, 59, 59, 999);
@@ -113,43 +107,16 @@ const byFollowUp = (a, b) =>
 // New leads (the ones with the fire) come before all others, the latest on top
 const isNew = (l) => l.stage === "new" && !isClosed(l);
 const newFirst = (a, b) => isNew(b) - isNew(a) || (isNew(a) && new Date(b.createdAt) - new Date(a.createdAt)) || byFollowUp(a, b);
+// The list's order: new, then overdue, then hottest; the closed ones last, the latest on top
+const inOrder = (a, b) => isClosed(a) - isClosed(b) || (isClosed(a) ? new Date(b.updatedAt) - new Date(a.updatedAt) : newFirst(a, b));
 
-// The caller's views. "To call today" is the working queue: new, then overdue, then hottest.
-// Each has its own colour (accent for the icon and underline, a tint for the count)
-const TABS = [
-  {
-    key: "today",
-    label: "To call today",
-    icon: PhoneCall,
-    tone: { accent: "#f5a623", fg: "#92400e", bg: "#fef3c7" },
-    test: (l, end) => dueBy(l, end),
-    sort: newFirst,
-  },
-  {
-    key: "upcoming",
-    label: "Upcoming",
-    icon: CalendarClock,
-    tone: { accent: "#3b82f6", fg: "#1e40af", bg: "#dbeafe" },
-    test: (l, end) => !isClosed(l) && !dueBy(l, end),
-    sort: newFirst,
-  },
-  {
-    key: "open",
-    label: "All open",
-    icon: Layers,
-    tone: { accent: "#10b981", fg: "#065f46", bg: "#d1fae5" },
-    test: (l) => !isClosed(l),
-    sort: newFirst,
-  },
-  {
-    key: "closed",
-    label: "Closed",
-    icon: Archive,
-    tone: { accent: "#6b7280", fg: "#374151", bg: "#e5e7eb" },
-    test: (l) => isClosed(l),
-    sort: (a, b) => new Date(b.updatedAt) - new Date(a.updatedAt),
-  },
-];
+// The Follow-up filter (?view=): "To call today" is the caller's working queue
+const FOLLOW_UPS = {
+  today: { label: "To call today", test: dueBy },
+  upcoming: { label: "Upcoming", test: (l, end) => !isClosed(l) && !dueBy(l, end) },
+  open: { label: "All open", test: (l) => !isClosed(l) },
+  closed: { label: "Closed", test: isClosed },
+};
 
 // Phones and tablets (below lg): one card per lead
 function LeadRow({ lead, onOpen }) {
@@ -276,25 +243,6 @@ function LeadRow({ lead, onOpen }) {
   );
 }
 
-const filterSelect = (label, value, onChange, labels) => (
-  <TextField
-    select
-    size="small"
-    fullWidth={false}
-    label={label}
-    value={value}
-    onChange={(e) => onChange(e.target.value)}
-    sx={{ flex: { xs: "1 1 calc(50% - 6px)", sm: "0 1 135px" } }}
-  >
-    <MenuItem value="">All</MenuItem>
-    {Object.entries(labels).map(([v, l]) => (
-      <MenuItem key={v} value={v}>
-        {l}
-      </MenuItem>
-    ))}
-  </TextField>
-);
-
 export default function Leads() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -304,17 +252,30 @@ export default function Leads() {
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  // the view lives in the URL (?view=), so the CRM sidebar can open each one
+  // the stage (?stage=), the follow-up (?view=) and whose leads (?owner=) live in the URL, so other pages can link to them
   const [params, setParams] = useSearchParams();
-  const tab = TABS.some((t) => t.key === params.get("view")) ? params.get("view") : "today";
-  const setTab = (key) => setParams((p) => ({ ...Object.fromEntries(p), view: key }), { replace: true });
+  const setParam = (key, value) => {
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        if (value) next.set(key, value);
+        else next.delete(key);
+        return next;
+      },
+      { replace: true },
+    );
+    setPage(0);
+    setSelected(new Set());
+  };
+  const view = FOLLOW_UPS[params.get("view")] ? params.get("view") : "";
+  const ownerId = params.get("owner") || "";
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(() => stored(PER_PAGE_KEY, 25, (v) => PER_PAGE.includes(v)));
   const [columns, setColumns] = useState(() =>
     stored(COLUMNS_KEY, DEFAULT_COLUMNS, (v) => Array.isArray(v) && v.every((k) => typeof k === "string")),
   );
   const [columnsMenu, setColumnsMenu] = useState(null);
-  // null: the tab's own order; else { key, dir } from a column header
+  // null: the list's own order; else { key, dir } from a column header
   const [sort, setSort] = useState(null);
   const [selected, setSelected] = useState(() => new Set());
   const [bulkMenu, setBulkMenu] = useState(null); // { kind: "stage" | "owner", anchor }
@@ -322,7 +283,7 @@ export default function Leads() {
   const [bulkBusy, setBulkBusy] = useState(false);
   // the open lead lives in the URL (?lead=), so Back closes the panel
   const panelId = params.get("lead");
-  const [filters, setFilters] = useState({ temperature: "", stage: "", owner: "" });
+  const [temperature, setTemperature] = useState("");
   // Prefilled lead from "Convert to lead" on the Enquiries page
   // { lead, full }: a prefilled lead (enquiry) opens the full form, a blank one the quick panel
   const toCreate = (prefill) => (prefill ? { lead: prefill, full: Object.keys(prefill).length > 0 } : null);
@@ -335,6 +296,11 @@ export default function Leads() {
   const [importing, setImporting] = useState(Boolean(location.state?.importing));
   const [csvMenu, setCsvMenu] = useState(null);
   const leadOptions = useLeadOptions();
+  // Layout: the table (default) or the sales pipeline board (?layout=board), same filters and
+  // search. The board has a column for every stage, so the stage filter is the table's only
+  const board = params.get("layout") === "board";
+  const setBoard = (on) => setParam("layout", on && "board");
+  const stage = !board && leadOptions.stages[params.get("stage")] ? params.get("stage") : "";
   const may = useMay();
   const canAssign = may("assign.update");
   const canUpdate = may("leads.update");
@@ -370,64 +336,47 @@ export default function Leads() {
   }, [load]);
   useKeepFresh(() => load({ quiet: true }));
 
-  // Search and filters apply to every tab, so the tab counts match what you see
+  // Everything but the stage: the counts on the stages match what you see
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const qDigits = digits(q);
+    const end = endOfToday();
     return leads.filter(
       (l) =>
-        (!filters.temperature || l.temperature === filters.temperature) &&
-        (!filters.stage || l.stage === filters.stage) &&
-        (!filters.owner || String(l.owner?._id || l.owner) === filters.owner) &&
+        (!view || FOLLOW_UPS[view].test(l, end)) &&
+        (!temperature || l.temperature === temperature) &&
+        (!ownerId || String(l.owner?._id || l.owner) === ownerId) &&
         (!q ||
           [l.leadId, l.businessName, l.contactPerson, l.email, l.industry].some((v) => v?.toLowerCase().includes(q)) ||
           (qDigits.length >= 3 && digits(l.phone).includes(qDigits))),
     );
-  }, [leads, search, filters]);
+  }, [leads, search, temperature, ownerId, view]);
 
-  const tabs = useMemo(() => {
-    const end = endOfToday();
-    return TABS.map((t) => {
-      const rows = filtered.filter((l) => t.test(l, end)).sort(t.sort);
-      return { ...t, rows };
-    });
-  }, [filtered]);
-  const current = tabs.find((t) => t.key === tab);
-  // A clicked column header beats the tab's order, but new leads stay on top
+  const rows = useMemo(() => filtered.filter((l) => !stage || l.stage === stage).sort(inOrder), [filtered, stage]);
+  const narrowed = Boolean(search || view || stage || temperature || ownerId);
+  // A clicked column header beats the list's own order, but new leads stay on top
   const sorted = useMemo(() => {
-    if (!sort) return current.rows;
+    if (!sort) return rows;
     const get = sort.key === "name" ? NAME_SORT : columnsFor(leadOptions).find((c) => c.key === sort.key)?.sort;
-    if (!get) return current.rows;
+    if (!get) return rows;
     const dir = sort.dir === "asc" ? 1 : -1;
-    return [...current.rows].sort((a, b) => {
+    return [...rows].sort((a, b) => {
       const x = get(a, leadOptions);
       const y = get(b, leadOptions);
       return isNew(b) - isNew(a) || (x > y ? 1 : x < y ? -1 : 0) * dir;
     });
-  }, [current, sort, leadOptions]);
+  }, [rows, sort, leadOptions]);
   const pages = Math.max(1, Math.ceil(sorted.length / perPage));
   const pageNo = Math.min(page, pages - 1);
   const pageRows = sorted.slice(pageNo * perPage, (pageNo + 1) * perPage);
   const chosen = sorted.filter((l) => selected.has(l._id));
 
-  // Layout: the table (default) or the sales pipeline board (?layout=board), same tab, filters and search
-  const board = params.get("layout") === "board";
-  const setBoard = (on) =>
-    setParams(
-      (p) => {
-        const next = new URLSearchParams(p);
-        if (on) next.set("layout", "board");
-        else next.delete("layout");
-        return next;
-      },
-      { replace: true },
-    );
   const boardColumns = useMemo(
     () =>
       leadOptions.lists.stages
         .map((s, i) => {
-          const rows = sorted.filter((l) => l.stage === s.value);
-          return { value: s.value, label: s.label, color: stageColor(s.value, i), leads: rows, total: rows.reduce((t, l) => t + dealValue(l), 0) };
+          const inStage = sorted.filter((l) => l.stage === s.value);
+          return { value: s.value, label: s.label, color: stageColor(s.value, i), leads: inStage, total: inStage.reduce((t, l) => t + dealValue(l), 0) };
         })
         .filter((s) => s.value !== "lost"), // marking a lead lost (with its reason) is done in the lead panel
     [sorted, leadOptions.lists.stages],
@@ -446,10 +395,6 @@ export default function Leads() {
     }
   };
 
-  const setFilter = (k) => (v) => {
-    setFilters((f) => ({ ...f, [k]: v }));
-    setPage(0);
-  };
   const setLeadParam = (id, replace) =>
     setParams(
       (p) => {
@@ -460,8 +405,9 @@ export default function Leads() {
       },
       { replace },
     );
-  // the first open adds a history entry (Back closes); Prev/Next replace it
-  const openId = useCallback((id) => setLeadParam(id, Boolean(panelId)), [panelId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the first open adds a history entry (Back closes); Prev/Next replace it.
+  // Made anew with the address, or it would put back an older stage and follow-up
+  const openId = useCallback((id) => setLeadParam(id, Boolean(panelId)), [params]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = (l) => openId(l._id);
 
   // Row action: reschedule a lead's follow-up without opening it
@@ -500,7 +446,7 @@ export default function Leads() {
       return next;
     });
   const sortBy = (key) => {
-    // asc, then desc, then back to the tab's order
+    // asc, then desc, then back to the list's own order
     setSort((s) => (s?.key !== key ? { key, dir: "asc" } : s.dir === "asc" ? { key, dir: "desc" } : null));
     setPage(0);
   };
@@ -549,9 +495,20 @@ export default function Leads() {
     if (ok) runBulk({ action: "delete" }, (n) => `${plural(n)} deleted`);
   };
 
+  const newLead = may("leads.create") && (
+    <Button
+      variant="contained"
+      startIcon={<Plus size={16} />}
+      onClick={() => setCreating({ lead: {}, full: false })}
+      sx={{ flex: { xs: "1 1 auto", sm: "none" }, alignSelf: { sm: "flex-end", lg: "auto" }, whiteSpace: "nowrap" }}
+    >
+      New lead
+    </Button>
+  );
+
   return (
     // The leads fill the page from edge to edge (.flush: the frame puts no margin around it). On wide
-    // screens the table scrolls inside, so the views, the filters and the column names stay in sight
+    // screens the table scrolls inside, so the stages, the filters and the column names stay in sight
     <Box className="flush" sx={{ "@media screen": { height: "100%" } }}>
       <Paper
         sx={{
@@ -562,154 +519,46 @@ export default function Leads() {
           ...(!board && { "@media screen": { display: { lg: "flex" }, flexDirection: "column", height: { lg: "max(480px, 100%)" }, "& > *": { flexShrink: 0 } } }),
         }}
       >
-        {/* Header: the views, with import/export and new lead on the right (above the tabs
-            on small screens); search, filters and layout sit in the row below */}
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: { xs: "column-reverse", lg: "row" },
-            alignItems: { lg: "center" },
-            justifyContent: "space-between",
-            borderBottom: 1,
-            borderColor: "divider",
-            px: 1,
-            // where the page itself scrolls, the views stay at its top (the buttons above them don't)
-            position: { xs: "sticky", lg: "static" },
-            top: "-50px",
-            zIndex: 4,
-            bgcolor: "background.paper",
-          }}
-        >
-          <Box role="tablist" aria-label="Lead views" sx={{ display: "flex", overflowX: "auto", minWidth: 0, maxWidth: "100%" }}>
-            {tabs.map((t) => {
-              const active = t.key === tab;
-              const Icon = t.icon;
-              return (
-                <ButtonBase
-                  key={t.key}
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => {
-                    setTab(t.key);
-                    setPage(0);
-                    setSelected(new Set());
-                  }}
-                  sx={{
-                    px: 2,
-                    py: 1.75,
-                    gap: 1,
-                    fontSize: 15,
-                    fontWeight: active ? 700 : 500,
-                    color: active ? INK : "text.secondary",
-                    whiteSpace: "nowrap",
-                    boxShadow: active ? `inset 0 -3px 0 ${t.tone.accent}` : "none",
-                    "&:hover": { color: INK, bgcolor: "#fafafa" },
-                    "&.Mui-focusVisible": { outline: "2px solid", outlineColor: t.tone.accent, outlineOffset: -2 },
-                  }}
-                >
-                  <Icon size={17} color={t.tone.accent} />
-                  {t.label}
-                  <Box
-                    component="span"
-                    sx={{
-                      minWidth: 22,
-                      px: 0.75,
-                      borderRadius: 0.75,
-                      fontSize: 12,
-                      fontWeight: 700,
-                      lineHeight: "20px",
-                      textAlign: "center",
-                      bgcolor: t.tone.bg,
-                      color: t.tone.fg,
-                      opacity: t.rows.length ? 1 : 0.6,
-                    }}
-                  >
-                    {t.rows.length}
-                  </Box>
-                </ButtonBase>
-              );
-            })}
-          </Box>
-          <Stack
-            direction="row"
+        {/* The stages as arrows, then new lead (above them on small screens). Not on the board:
+            its columns are the stages already */}
+        {!board && (
+          <Box
             sx={{
-              gap: 1,
-              flexShrink: 0,
-              justifyContent: "flex-end",
-              px: { xs: 1, md: 1.5 },
-              pt: { xs: 1.5, lg: 0 },
-              "& > .MuiButton-root": { flex: { xs: "1 1 auto", sm: "0 0 auto" }, whiteSpace: "nowrap" },
+              display: "flex",
+              flexDirection: { xs: "column-reverse", lg: "row" },
+              alignItems: { lg: "center" },
+              gap: 1.5,
+              p: 1.5,
+              borderBottom: 1,
+              borderColor: "divider",
+              // where the page itself scrolls, the stages stay at its top (the button above them doesn't)
+              position: { xs: "sticky", lg: "static" },
+              top: newLead ? "-50px" : 0,
+              zIndex: 4,
+              bgcolor: "background.paper",
             }}
           >
-            <Button
-              variant="outlined"
-              startIcon={<FileSpreadsheet size={16} />}
-              endIcon={<ChevronDown size={16} />}
-              onClick={(e) => setCsvMenu(e.currentTarget)}
-              aria-haspopup="menu"
-              aria-expanded={Boolean(csvMenu)}
-            >
-              {may("import.create") ? "Import / Export" : "Export"}
-            </Button>
-            <Menu
-              anchorEl={csvMenu}
-              open={Boolean(csvMenu)}
-              onClose={() => setCsvMenu(null)}
-              anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-              transformOrigin={{ vertical: "top", horizontal: "right" }}
-            >
-              {/* exports what the list shows now: tab, filters and search applied */}
-              <MenuItem
-                disabled={loading || !current.rows.length}
-                onClick={() => {
-                  setCsvMenu(null);
-                  exportLeads(current.rows, leadOptions);
-                }}
-              >
-                <ListItemIcon>
-                  <Download size={18} />
-                </ListItemIcon>
-                <ListItemText
-                  primary={`Export ${current.rows.length} lead${current.rows.length === 1 ? "" : "s"}`}
-                  secondary={`${current.label}, as a CSV file`}
-                />
-              </MenuItem>
-              {may("import.create") && (
-                <MenuItem
-                  onClick={() => {
-                    setCsvMenu(null);
-                    setImporting(true);
-                  }}
-                >
-                  <ListItemIcon>
-                    <Upload size={18} />
-                  </ListItemIcon>
-                  <ListItemText primary="Import leads" secondary="From a CSV file" />
-                </MenuItem>
-              )}
-            </Menu>
-            {may("leads.create") && (
-              <Button variant="contained" disableElevation startIcon={<Plus size={16} />} onClick={() => setCreating({ lead: {}, full: false })}>
-                New lead
-              </Button>
-            )}
-          </Stack>
-        </Box>
+            <StageFilter value={stage} onChange={(v) => setParam("stage", v)} leads={filtered} />
+            {newLead}
+          </Box>
+        )}
 
         {/* Find and narrow down, then choose how the list looks */}
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center", p: 1.5, borderBottom: 1, borderColor: "divider" }}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: { xs: 1.5, lg: 1 }, alignItems: "center", p: 1.5, borderBottom: 1, borderColor: "divider" }}>
+          {filterSelect("Temperature", temperature, (v) => (setTemperature(v), setPage(0)), TEMPERATURES, 140)}
+          {filterSelect("Follow-up", view, (v) => setParam("view", v), Object.fromEntries(Object.entries(FOLLOW_UPS).map(([k, f]) => [k, f.label])))}
+          {/* one lead has one person: picking a telecaller clears the owner, and the other way round */}
+          {filterSelect("Owner", ownerId, (v) => setParam("owner", v), names(owners.filter((u) => !isTelecaller(u))))}
+          {owners.some(isTelecaller) && filterSelect("Telecaller", ownerId, (v) => setParam("owner", v), names(owners.filter(isTelecaller)))}
           <SearchField
             value={search}
             onChange={(v) => {
               setSearch(v);
               setPage(0);
             }}
-            placeholder="Search name, email, company, phone or lead ID"
-            sx={{ flex: { xs: "1 1 100%", sm: "1 1 160px" }, maxWidth: { sm: 380 } }}
+            placeholder="Search leads..."
+            sx={{ flex: { xs: "1 1 100%", sm: "1 1 158px" }, maxWidth: { sm: 380 } }}
           />
-          {filterSelect("Temperature", filters.temperature, setFilter("temperature"), TEMPERATURES)}
-          {filterSelect("Stage", filters.stage, setFilter("stage"), leadOptions.stages)}
-          {filterSelect("Owner", filters.owner, setFilter("owner"), Object.fromEntries(owners.map((u) => [u._id, u.username])))}
           <Stack
             direction="row"
             sx={{
@@ -718,21 +567,19 @@ export default function Leads() {
               flexShrink: 0,
               ml: "auto",
               width: { xs: "100%", sm: "auto" },
-              justifyContent: { xs: "space-between", sm: "flex-end" },
+              justifyContent: "space-between",
             }}
           >
           <Button
             variant="outlined"
             color="inherit"
-            startIcon={<Columns3 size={16} />}
             onClick={(e) => setColumnsMenu(e.currentTarget)}
             aria-haspopup="menu"
-            sx={{ display: board ? "none" : { xs: "none", lg: "inline-flex" }, borderColor: "divider" }}
+            aria-label="Columns"
+            title="Columns"
+            sx={{ ...ICON_BUTTON, display: board ? "none" : { xs: "none", lg: "inline-flex" } }}
           >
-            Columns
-            <Box component="span" sx={{ ml: 1, px: 0.75, borderRadius: 0.75, fontSize: 12, bgcolor: "action.hover" }}>
-              {columns.length}
-            </Box>
+            <Columns3 size={18} />
           </Button>
           <Menu anchorEl={columnsMenu} open={Boolean(columnsMenu)} onClose={() => setColumnsMenu(null)}>
             <MenuItem disabled dense>
@@ -754,11 +601,11 @@ export default function Leads() {
               <ListItemText primary="Reset to default" slotProps={{ primary: { color: "primary" } }} />
             </MenuItem>
           </Menu>
-            {/* Table here, or the sales pipeline board: a pill slides under the chosen one */}
+            {/* Table here, or the sales pipeline board: a coloured tab slides under the chosen one */}
             <Box
               role="radiogroup"
               aria-label="Layout"
-              sx={{ position: "relative", display: "flex", p: 0.5, borderRadius: 1, bgcolor: "#f1f1f4", flex: "none" }}
+              sx={{ position: "relative", display: "flex", p: 0.5, borderRadius: 1, bgcolor: "#eef3ff", flex: "none" }}
             >
               <Box
                 aria-hidden
@@ -766,12 +613,11 @@ export default function Leads() {
                   position: "absolute",
                   top: 4,
                   left: 4,
-                  width: 84,
+                  width: 76,
                   height: 30,
                   borderRadius: 0.75,
-                  bgcolor: "background.paper",
-                  boxShadow: "0 1px 3px rgba(0,0,0,0.15)",
-                  transform: board ? "translateX(84px)" : "none",
+                  bgcolor: "info.main",
+                  transform: board ? "translateX(76px)" : "none",
                   transition: "transform 200ms ease",
                 }}
               />
@@ -789,13 +635,13 @@ export default function Leads() {
                     onClick={() => setBoard(key === "board")}
                     sx={{
                       position: "relative",
-                      width: 84,
+                      width: 76,
                       height: 30,
                       gap: 0.75,
                       borderRadius: 0.75,
                       fontSize: 13.5,
                       fontWeight: on ? 700 : 500,
-                      color: on ? "text.primary" : "text.secondary",
+                      color: on ? "#fff" : "text.secondary",
                       transition: "color 200ms",
                     }}
                   >
@@ -805,6 +651,55 @@ export default function Leads() {
                 );
               })}
             </Box>
+            <Button
+              variant="outlined"
+              aria-label={may("import.create") ? "Import / Export" : "Export"}
+              title={may("import.create") ? "Import / Export" : "Export"}
+              onClick={(e) => setCsvMenu(e.currentTarget)}
+              aria-haspopup="menu"
+              aria-expanded={Boolean(csvMenu)}
+              sx={ICON_BUTTON}
+            >
+              <FileSpreadsheet size={18} />
+            </Button>
+            <Menu
+              anchorEl={csvMenu}
+              open={Boolean(csvMenu)}
+              onClose={() => setCsvMenu(null)}
+              anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+              transformOrigin={{ vertical: "top", horizontal: "right" }}
+            >
+              {/* exports what the list shows now: stage, filters and search applied */}
+              <MenuItem
+                disabled={loading || !rows.length}
+                onClick={() => {
+                  setCsvMenu(null);
+                  exportLeads(rows, leadOptions);
+                }}
+              >
+                <ListItemIcon>
+                  <Download size={18} />
+                </ListItemIcon>
+                <ListItemText
+                  primary={`Export ${rows.length} lead${rows.length === 1 ? "" : "s"}`}
+                  secondary={`${[leadOptions.stages[stage] || "All leads", FOLLOW_UPS[view]?.label].filter(Boolean).join(", ")}, as a CSV file`}
+                />
+              </MenuItem>
+              {may("import.create") && (
+                <MenuItem
+                  onClick={() => {
+                    setCsvMenu(null);
+                    setImporting(true);
+                  }}
+                >
+                  <ListItemIcon>
+                    <Upload size={18} />
+                  </ListItemIcon>
+                  <ListItemText primary="Import leads" secondary="From a CSV file" />
+                </MenuItem>
+              )}
+            </Menu>
+            {board && newLead}
           </Stack>
         </Box>
 
@@ -855,7 +750,7 @@ export default function Leads() {
                       <StagePill stage={st} />
                     </MenuItem>
                   ))
-                : owners.map((o) => (
+                : byKind(owners, (o) => (
                     <MenuItem
                       key={o._id}
                       onClick={() => runBulk({ action: "assign", owner: o._id }, (n) => `${plural(n)} assigned to ${o.username}`)}
@@ -869,30 +764,30 @@ export default function Leads() {
 
         {loading ? (
           <LoadingState text="Loading leads..." />
-        ) : current.rows.length === 0 ? (
+        ) : rows.length === 0 ? (
           <Stack spacing={1.5} sx={{ alignItems: "center", textAlign: "center", py: 8, px: 2 }}>
             <Target size={28} color="#9ca3af" />
             <Typography sx={{ fontWeight: 600 }}>
-              {!leads.length ? "Add your first lead" : tab === "today" ? "No calls due today" : search || filters.temperature || filters.stage || filters.owner ? "Nothing matches" : "No leads here"}
+              {!leads.length ? "Add your first lead" : view === "today" && !stage ? "No calls due today" : narrowed ? "Nothing matches" : "No leads here"}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 360 }}>
               {!leads.length
                 ? "Use New lead to add one, or Import to bring your list in from a CSV file."
-                : tab === "today"
-                  ? "Every follow-up is done. Add a new lead, or look at Upcoming to get ahead."
-                  : search || filters.temperature || filters.stage || filters.owner
+                : view === "today" && !stage
+                  ? "Every follow-up is done. Add a new lead, or choose Upcoming to get ahead."
+                  : narrowed
                     ? "Try a different search or clear the filters."
                     : may("leads.create") ? "Add a lead with the New lead button." : "Leads given to you show here."}
             </Typography>
           </Stack>
         ) : board ? (
-          <Box key={tab} className="rise" sx={{ p: 1.5 }}>
+          <Box key={view} className="rise" sx={{ p: 1.5 }}>
             <PipelineBoard columns={boardColumns} onMove={canUpdate ? moveLead : undefined} onOpen={open} />
           </Box>
         ) : (
           <>
             <LeadTable
-              key={`${tab} ${pageNo}`} // another page starts at its top
+              key={`${stage} ${view} ${pageNo}`} // another page starts at its top
               rows={pageRows}
               start={pageNo * perPage}
               columns={columns}
@@ -921,7 +816,7 @@ export default function Leads() {
               onClose={() => setRescheduling(null)}
               onSave={reschedule}
             />
-            <Box component="ul" key={`list ${tab} ${pageNo}`} className="rise" sx={{ listStyle: "none", m: 0, p: 0, display: { lg: "none" } }}>
+            <Box component="ul" key={`list ${stage} ${view} ${pageNo}`} className="rise" sx={{ listStyle: "none", m: 0, p: 0, display: { lg: "none" } }}>
               {pageRows.map((l) => (
                 <LeadRow key={l._id} lead={l} onOpen={() => open(l)} />
               ))}

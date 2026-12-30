@@ -29,7 +29,8 @@ const loadAdmin = async (id) => {
       doc.role = "super";
     }
     const access = Admin.accessFor(doc);
-    const company = await Company.findById(doc.company || HOME_ID).lean();
+    const home = isHomeId(doc.company); // BuzingBee's own people: no client, no plan
+    const company = home ? null : await Company.findById(doc.company).lean();
     admin = {
       id: String(doc._id),
       username: doc.username,
@@ -40,11 +41,11 @@ const loadAdmin = async (id) => {
       companyId: String(doc.company || HOME_ID),
       companyName: company?.name || "BuzingBee",
       companyLogo: company?.logoUrl || "",
-      // A client's company that is gone has no CRM; BuzingBee's own works before it is set up
+      // A client's company that is gone has no CRM
       companyEndsAt: company?.endsAt || null,
-      companyState: company ? Company.stateOf(company) : isHomeId(doc.company) ? "active" : "paused",
+      companyState: home ? "active" : company ? Company.stateOf(company) : "paused",
       crmOnly: Admin.isCrmOnly(doc),
-      isOwner: doc.isOwner || doc.role === "super",
+      isOwner: doc.isOwner,
       roleName: doc.crmRole?.name || doc.officeRole?.name || "",
       passwordChangedAt: doc.passwordChangedAt ? doc.passwordChangedAt.getTime() : 0,
     };
@@ -78,6 +79,10 @@ const crmUserMayCall = (req, path) =>
   (path === "/api/admin/profile" && ["GET", "PUT"].includes(req.method)) ||
   (path === "/api/admin/users" && req.method === "GET");
 
+// Sent by the CRM app (CRM/): it says so itself, and the browser says the address
+const fromCrmApp = ({ headers }) =>
+  headers["x-app"] === "crm" || /^https?:\/\/(admin|team)\.crm\./i.test(headers.origin || headers.referer || "");
+
 // Why this company's user is refused, as [status, message], or null
 const companyBlock = (req) => {
   const { admin } = req;
@@ -104,6 +109,12 @@ const protectAdmin = async (req, res, next) => {
 
     const admin = await adminForToken(decoded);
     if (!admin) return unauthorized(res, "Invalid or expired token");
+
+    // Clients only, on every request: a login of BuzingBee's back office is no use in the CRM,
+    // even one from before. 401 signs that page out
+    if (!admin.crmOnly && fromCrmApp(req)) {
+      return res.status(401).json({ success: false, office: true, message: "This login is for BuzingBee's admin panel, not the CRM" });
+    }
 
     req.admin = admin;
     const blocked = companyBlock(req);
