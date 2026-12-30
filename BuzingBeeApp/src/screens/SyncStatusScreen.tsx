@@ -116,7 +116,8 @@ function CountRow({
 
 // In-app call recording: the app records calls itself (works with Google's Phone
 // app too) once the microphone is allowed and "BuzingBee call recording" is on
-// in Accessibility settings. Re-checked whenever the app comes back to the front.
+// in Accessibility settings. The battery step keeps the phone reachable with its screen
+// off, so the website's Call button can make it call. Re-checked whenever the app comes back to the front.
 function RecordingCard() {
   const { data, refetch } = useQuery({ queryKey: ["recorder"], queryFn: () => BBCapture.recorderStatus() });
   useEffect(() => {
@@ -131,14 +132,14 @@ function RecordingCard() {
     refetch();
   };
 
-  if (data.accessibility && data.microphone) {
+  if (data.accessibility && data.microphone && data.battery) {
     return (
       <View className="mt-7 flex-row items-center gap-3 rounded-2xl bg-card px-4 py-3.5">
         <Icon name="mic" size={20} color={colors.success} />
         <View className="flex-1">
-          <Text className="text-[15px] font-semibold text-ink">Call recording is on</Text>
+          <Text className="text-[15px] font-semibold text-ink">This phone is ready</Text>
           <Text className="mt-0.5 text-[13px] leading-[18px] text-muted">
-            Calls are recorded from pick-up to hang-up and uploaded after each call.
+            Calls are recorded, and the Call button on the website calls from this phone.
           </Text>
         </View>
       </View>
@@ -149,10 +150,10 @@ function RecordingCard() {
     <View className="mt-7 rounded-2xl bg-card px-4 py-4">
       <View className="flex-row items-center gap-2">
         <Icon name="alert-triangle" size={18} color={colors.danger} />
-        <Text className="text-[17px] font-bold text-ink">Turn on call recording</Text>
+        <Text className="text-[17px] font-bold text-ink">Finish setting up this phone</Text>
       </View>
       <Text className="mt-1.5 text-[14px] leading-[20px] text-muted">
-        Your manager needs your work calls recorded. This takes two steps, once.
+        Three steps, once: for recording work calls and calling from the website.
       </Text>
 
       <Step done={data.microphone} n={1} title="Allow the microphone">
@@ -181,6 +182,13 @@ function RecordingCard() {
           style={{ marginTop: 10 }}
           onPress={() => BBCapture.openAppSettings()}
         />
+      </Step>
+
+      <Step done={data.battery} n={3} title="Let BuzingBee run in the background">
+        <Text className="text-[13px] leading-[19px] text-muted">
+          So the Call button on the website reaches this phone when its screen is off.
+        </Text>
+        <Button label="Allow" icon="check" small style={{ marginTop: 10 }} onPress={() => BBCapture.askBattery()} />
       </Step>
     </View>
   );

@@ -14,7 +14,7 @@ import { useFeedback } from "../../components/Feedback";
 import useMay from "../../utils/useMay";
 import { LoadingState, SummaryCard, SummaryRow } from "../../components/common";
 import DataTable from "../../components/DataTable";
-import { androidText, fmtDateTime } from "./labels";
+import { androidText, fmtDateTime, prettyPhone } from "./labels";
 
 // Field phones running the capture app, with the health each one last reported.
 // The server works out the status; this page just shows it and lets a manager
@@ -128,7 +128,7 @@ export default function Devices() {
       value: (d) => (d.phoneNumbers || []).join(", "),
       render: (d) => (
         <Box component="span" sx={{ fontVariantNumeric: "tabular-nums" }}>
-          {(d.phoneNumbers || []).join(", ") || "—"}
+          {(d.phoneNumbers || []).map(prettyPhone).join(", ") || "—"}
         </Box>
       ),
     },
@@ -153,9 +153,21 @@ export default function Devices() {
       render: (d) => {
         const s = STATUS[d.status] || STATUS.never;
         const issues = d.status === "never" ? [] : d.issues || [];
-        const chip = <Chip size="small" label={s.label} color={s.color} variant={d.status === "ok" ? "filled" : "outlined"} />;
-        // The issues themselves are on hover (and on the phone's page)
-        return issues.length ? <Tooltip title={issues.join(" · ")}>{chip}</Tooltip> : chip;
+        const chip = <Chip size="small" label={s.label} color={s.color} />;
+        if (!issues.length) return chip;
+        // What is wrong, in the row; how to fix it is on hover and on the phone's page
+        return (
+          <Tooltip title={issues.map((i) => <Box key={i}>{i}</Box>)}>
+            <Box>
+              {chip}
+              {issues.map((i) => (
+                <Typography key={i} variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.4, "&:first-of-type": { mt: 0.5 } }}>
+                  {i.split(". ")[0]}
+                </Typography>
+              ))}
+            </Box>
+          </Tooltip>
+        );
       },
     },
     {

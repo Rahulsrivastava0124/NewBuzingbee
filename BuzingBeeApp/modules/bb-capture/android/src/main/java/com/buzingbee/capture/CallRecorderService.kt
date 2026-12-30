@@ -41,6 +41,7 @@ class CallRecorderService : AccessibilityService() {
         super.onServiceConnected()
         CallRecordings.cleanup(this)
         listenForCalls()
+        DialLine.start(this) // this service outlives CaptureService on phones that close apps
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {} // not used: we only need the service running

@@ -15,6 +15,7 @@ export interface Lead {
   contactPerson: string;
   phone: string;
   email: string;
+  services?: string[]; // values of the company's products list
   stage: string;
   temperature: "hot" | "warm" | "cold" | "not-qualified";
   nextFollowUpAt: string | null;

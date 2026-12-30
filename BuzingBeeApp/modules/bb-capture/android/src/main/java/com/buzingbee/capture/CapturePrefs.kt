@@ -41,6 +41,11 @@ object CapturePrefs {
     fun isConfigured(ctx: Context): Boolean =
         baseUrl(ctx).isNotEmpty() && token(ctx).isNotEmpty() && deviceId(ctx).isNotEmpty()
 
+    /** Signed out: nothing is synced, recorded or dialled for this user any more. */
+    fun signOut(ctx: Context) {
+        prefs(ctx).edit().remove(KEY_TOKEN).commit()
+    }
+
     /** Only call-log rows newer than this (epoch ms) are synced. 0 = first run. */
     fun highWater(ctx: Context): Long = prefs(ctx).getLong(KEY_HIGH_WATER, 0L)
     fun setHighWater(ctx: Context, ms: Long) {

@@ -14,6 +14,7 @@ export interface LedgerStatus {
 export interface RecorderStatus {
   accessibility: boolean; // "BuzingBee call recording" on in Accessibility settings
   microphone: boolean;
+  battery: boolean; // allowed to keep running with the screen off
 }
 
 interface BBCaptureNative {
@@ -27,6 +28,7 @@ interface BBCaptureNative {
   hardwareId(): string;
   openAccessibilitySettings(): Promise<boolean>;
   openAppSettings(): Promise<boolean>;
+  askBattery(): Promise<boolean>;
 }
 
 const native = requireOptionalNativeModule<BBCaptureNative>("BBCapture") ?? undefined;
@@ -58,7 +60,7 @@ export const BBCapture = {
     return native?.hardwareId() ?? "";
   },
   async recorderStatus(): Promise<RecorderStatus> {
-    if (!native) return { accessibility: false, microphone: false };
+    if (!native) return { accessibility: false, microphone: false, battery: false };
     return native.recorderStatus();
   },
   async openAccessibilitySettings(): Promise<void> {
@@ -66,6 +68,9 @@ export const BBCapture = {
   },
   async openAppSettings(): Promise<void> {
     if (native) await native.openAppSettings();
+  },
+  async askBattery(): Promise<void> {
+    if (native) await native.askBattery();
   },
   // Remember that the app placed this call (for "app calls only" telecallers)
   markAppCall(phone: string): void {

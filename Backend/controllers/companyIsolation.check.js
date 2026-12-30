@@ -5,6 +5,7 @@
 // with company B's ids. A must never see, change or count B's data, nor reach BuzingBee's own
 // back office; and that back office is no client, even when BuzingBee takes the CRM itself.
 const assert = require("assert");
+Object.assign(require("../services/dialLine").T, { hold: 50, gap: 50 }); // a phone waits 45 s for a call; not here
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -232,6 +233,18 @@ const main = async () => {
   // an import doesn't tell A that B already has this number
   assert.strictEqual(good(await call(a.owner, "POST", "/api/leads/import", { rows: [{ business: "Imported", phone: "9444444400" }] }), "import").created, 1);
   await call(a.owner, "POST", "/api/mobile/leads/from-call", { phone: "9444444401", callRecordId: b.call });
+  // the app's New lead form: what was asked is on the lead, and B's call stays B's
+  const { products } = good(await call(a.owner, "GET", "/api/leads/options"), "options").options;
+  const typed = good(
+    await call(a.owner, "POST", "/api/mobile/leads", { contactPerson: "Meena", phone: "9444444402", services: [products[0].value], temperature: "hot", note: "Wants a price", callRecordId: b.call }),
+    "new lead from the app",
+  ).lead;
+  assert.deepStrictEqual(
+    [typed.businessName, typed.contactPerson, typed.services, typed.temperature, typed.activities.map((x) => [x.type, x.note])],
+    ["Meena", "Meena", [products[0].value], "hot", [["note", "Wants a price"]]],
+  );
+  await refused("POST", "/api/mobile/leads", { businessName: "X", services: ["not-in-the-list"] });
+  await refused("POST", "/api/mobile/leads", { phone: "9444444403" });
   await call(a.owner, "POST", `/api/mobile/leads/${a.lead._id}/outcome`, { outcome: "connected", callRecordId: b.call });
   assert.strictEqual(await snapshot(), before, "B's data must be exactly as it was");
 

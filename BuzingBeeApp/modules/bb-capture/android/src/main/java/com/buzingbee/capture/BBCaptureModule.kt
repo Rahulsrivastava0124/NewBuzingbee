@@ -30,6 +30,7 @@ class BBCaptureModule : Module() {
     }
 
     AsyncFunction("stop") {
+      CapturePrefs.signOut(ctx)
       CaptureService.stop(ctx)
       true
     }
@@ -61,7 +62,17 @@ class BBCaptureModule : Module() {
         "accessibility" to CallRecorderService.isEnabled(ctx),
         "microphone" to (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) ==
           PackageManager.PERMISSION_GRANTED),
+        "battery" to Health.batteryExempt(ctx),
       )
+    }
+
+    // The phone's own "Let app always run in background?" question
+    AsyncFunction("askBattery") {
+      ctx.startActivity(
+        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}"))
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+      )
+      true
     }
 
     AsyncFunction("openAccessibilitySettings") {

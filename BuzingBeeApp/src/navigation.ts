@@ -8,9 +8,9 @@ export type RootStackParamList = {
   Login: undefined;
   Consent: undefined;
   Main: NavigatorScreenParams<TabParamList> | undefined; // the bottom-tab navigator
-  // dialAt: a web "Call" request (push) to call this lead as soon as it opens
-  LeadDetail: { id: string; dialAt?: string };
-  NewLead: undefined;
+  LeadDetail: { id: string };
+  // from a call in Recent calls: its number, and the call to put on the lead
+  NewLead: { phone?: string; callRecordId?: string } | undefined;
   Profile: undefined;
 };
 

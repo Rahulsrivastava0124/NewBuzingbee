@@ -136,7 +136,7 @@ const fakeRes = () => {
     const fresh = new Date(now - 10 * 60 * 1000);
     const healthy = {
       lastHeartbeatAt: fresh,
-      consentRecordingAt: fresh,
+      consentRecordingAt: new Date(now - 48 * 60 * 60 * 1000),
       health: {
         lastSyncOk: true, quarantined: 0, recorderConfigured: true, batteryExempt: true,
         permissions: { callLog: true, audio: true, location: true, backgroundLocation: true },
@@ -153,27 +153,28 @@ const fakeRes = () => {
     );
     const noPerm = deviceStatus({ ...healthy, health: { ...healthy.health, permissions: { callLog: false, audio: true } } }, now);
     assert.strictEqual(noPerm.status, "attention");
-    assert.ok(noPerm.issues.includes("Call log permission off"));
+    assert.ok(noPerm.issues.some((i) => i.startsWith("Call log permission is off.")));
     const notRecording = deviceStatus(
       { ...healthy, health: { ...healthy.health, lastRecordingAt: new Date(now - 24 * 60 * 60 * 1000) } },
       now,
     );
-    assert.ok(notRecording.issues.includes("Calls syncing but not being recorded"));
+    assert.ok(notRecording.issues.includes("Calls are coming in but not recorded"));
+    const before = { ...healthy, consentRecordingAt: fresh, health: { ...healthy.health, lastCallAt: new Date(now - 5 * 86400000), lastRecordingAt: null } };
+    assert.deepStrictEqual(deviceStatus(before, now).issues, [], "a call from before the phone joined isn't a missed recording");
     const failed = deviceStatus({ ...healthy, health: { ...healthy.health, quarantined: 2 } }, now);
     assert.ok(failed.issues.includes("2 recording upload(s) failed"));
     const perms = healthy.health.permissions;
     const noLoc = deviceStatus({ ...healthy, health: { ...healthy.health, permissions: { ...perms, location: false } } }, now);
-    assert.ok(noLoc.issues.includes("Location permission off"));
+    assert.ok(noLoc.issues.some((i) => i.startsWith("Location is off.")));
     const fgOnly = deviceStatus(
       { ...healthy, health: { ...healthy.health, permissions: { ...perms, backgroundLocation: false } } },
       now,
     );
-    assert.deepStrictEqual(fgOnly.issues, ["Location only while the app is open"]);
+    assert.deepStrictEqual(fgOnly.issues.map((i) => i.split(". ")[0]), ["Location works only while the app is open"]);
 
     // recording: the phone's recorder or BuzingBee's own; either one is enough
-    const RECORDING_OFF = "Call recording off (turn on BuzingBee call recording in the app)";
     const neither = deviceStatus({ ...healthy, health: { ...healthy.health, recorderConfigured: false } }, now);
-    assert.ok(neither.issues.includes(RECORDING_OFF));
+    assert.ok(neither.issues.some((i) => i.startsWith("Call recording is off.")));
     const inApp = deviceStatus(
       {
         ...healthy,

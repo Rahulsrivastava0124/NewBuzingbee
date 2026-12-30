@@ -49,6 +49,7 @@ class CaptureService : Service() {
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, buildNotification())
+        DialLine.start(this) // the website's Call button
         handler.removeCallbacks(tick)
         handler.post(tick) // run one pass now, then on the interval
         return START_STICKY
@@ -59,6 +60,10 @@ class CaptureService : Service() {
         worker.quitSafely()
         super.onDestroy()
     }
+
+    /** Android 15 stops a sync service after 6 hours in the background, and closes the app if
+     *  it doesn't stop itself. */
+    override fun onTimeout(startId: Int, fgsType: Int) = stopSelf()
 
     override fun onBind(intent: Intent?): IBinder? = null
 

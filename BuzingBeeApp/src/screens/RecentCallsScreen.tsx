@@ -1,9 +1,9 @@
 import React, { useCallback, useState } from "react";
-import { View, Text, SectionList, Pressable, Alert } from "react-native";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { View, Text, SectionList, Pressable } from "react-native";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect } from "@react-navigation/native";
 import type { TabProps } from "../navigation";
-import { listCalls, convertCallToLead } from "../api/mobile";
+import { listCalls } from "../api/mobile";
 import type { CallRow } from "../types";
 import { EmptyState, Loader, Icon } from "../components/ui";
 import { colors } from "../theme";
@@ -64,16 +64,6 @@ export default function RecentCallsScreen({ navigation }: Props) {
     else sections.push({ title, data: [c] });
   }
 
-  const convert = useMutation({
-    mutationFn: (call: CallRow) => convertCallToLead({ phone: call.phone, callRecordId: call.id }),
-    onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: ["calls"] });
-      qc.invalidateQueries({ queryKey: ["leads"] });
-      navigation.navigate("LeadDetail", { id: res.lead._id });
-    },
-    onError: (e: any) => Alert.alert("Lead not added", e?.message || "Check your connection and try again."),
-  });
-
   if (isLoading) return <Loader />;
 
   return (
@@ -93,9 +83,8 @@ export default function RecentCallsScreen({ navigation }: Props) {
           call={item}
           first={index === 0}
           last={index === section.data.length - 1}
-          adding={convert.isPending}
           onOpen={() => item.lead && navigation.navigate("LeadDetail", { id: item.lead.id })}
-          onAdd={() => convert.mutate(item)}
+          onAdd={() => navigation.navigate("NewLead", { phone: item.phone, callRecordId: item.id })}
         />
       )}
       onEndReached={() => hasNextPage && fetchNextPage()}
@@ -120,14 +109,12 @@ function CallItem({
   call,
   first,
   last,
-  adding,
   onOpen,
   onAdd,
 }: {
   call: CallRow;
   first: boolean;
   last: boolean;
-  adding: boolean;
   onOpen: () => void;
   onAdd: () => void;
 }) {
@@ -163,9 +150,8 @@ function CallItem({
       ) : (
         <Pressable
           onPress={onAdd}
-          disabled={adding}
           hitSlop={6}
-          className={`rounded-full bg-brand-tint px-3 py-1.5 active:opacity-70 ${adding ? "opacity-50" : ""}`}
+          className="rounded-full bg-brand-tint px-3 py-1.5 active:opacity-70"
         >
           <Text className="text-[13px] font-bold text-brand-dark">Add lead</Text>
         </Pressable>

@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { View, Text, ScrollView, Pressable, Linking, TextInput, Alert } from "react-native";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { RootProps } from "../navigation";
-import { getLead, logOutcome, listCalls } from "../api/mobile";
+import { getLead, logOutcome, listCalls, listServices } from "../api/mobile";
 import { useCallFlow } from "../useCallFlow";
 import { Loader, Icon } from "../components/ui";
 import { TEMP_LABEL, dueSoon } from "../components/LeadRow";
@@ -25,21 +25,13 @@ const fmtWhen = (iso: string) =>
 const sentence = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).replace(/-/g, " ") : "");
 
 export default function LeadDetailScreen({ route }: Props) {
-  const { id, dialAt } = route.params;
+  const { id } = route.params;
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["lead", id], queryFn: () => getLead(id) });
+  const { data: products } = useQuery({ queryKey: ["services"], queryFn: listServices, staleTime: 60 * 60_000 });
   const { data: callsData } = useQuery({ queryKey: ["lead-calls", id], queryFn: () => listCalls({ leadId: id, limit: 20 }) });
   const { call } = useCallFlow();
   const [note, setNote] = useState("");
-
-  // Opened by a web "Call" request: dial once the lead has loaded, once per request
-  const dialed = useRef<string | undefined>(undefined);
-  const lead0 = data?.lead;
-  useEffect(() => {
-    if (!dialAt || dialed.current === dialAt || !lead0?.phone) return;
-    dialed.current = dialAt;
-    call({ id: lead0._id, label: lead0.businessName, phone: lead0.phone });
-  }, [dialAt, lead0, call]);
 
   const mutation = useMutation({
     mutationFn: (outcome: string) => logOutcome(id, { outcome, note }),
@@ -82,7 +74,7 @@ export default function LeadDetailScreen({ route }: Props) {
           <Text className="font-semibold" style={{ color: tone.fg }}>
             {TEMP_LABEL[lead.temperature] ?? "Not qualified"}
           </Text>
-          {lead.contactPerson ? `, ${lead.contactPerson}` : ""}
+          {lead.contactPerson && lead.contactPerson !== lead.businessName ? `, ${lead.contactPerson}` : ""}
         </Text>
         <View className="mt-3 flex-row flex-wrap gap-x-4 gap-y-1">
           {facts.map((f) => (
@@ -95,6 +87,12 @@ export default function LeadDetailScreen({ route }: Props) {
             </Text>
           ))}
         </View>
+        {lead.services?.length ? (
+          <Text className="mt-2 text-[15px] text-ink">
+            <Text className="text-muted">Needs </Text>
+            {lead.services.map((v) => products?.find((p) => p.value === v)?.label ?? v).join(", ")}
+          </Text>
+        ) : null}
 
         {/* Reach them */}
         {lead.phone ? (

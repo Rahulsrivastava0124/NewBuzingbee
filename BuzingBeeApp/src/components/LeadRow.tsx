@@ -56,7 +56,7 @@ export default function LeadRow({
           <Text className="font-semibold" style={{ color: tone.fg }}>
             {TEMP_LABEL[lead.temperature] ?? "Not qualified"}
           </Text>
-          {lead.contactPerson ? `, ${lead.contactPerson}` : ""}
+          {lead.contactPerson && lead.contactPerson !== lead.businessName ? `, ${lead.contactPerson}` : ""}
         </Text>
       </View>
       {due && (

@@ -49,20 +49,22 @@ export const createLead = (body: {
   contactPerson?: string;
   phone?: string;
   email?: string;
-  source?: string;
+  services?: string[];
+  temperature?: Lead["temperature"];
+  note?: string;
+  callRecordId?: string; // added from this call, which then goes on the lead
 }) => api<{ success: true; lead: Lead }>("/mobile/leads", { method: "POST", body });
+
+// The company's own list of what it sells; archived ones are only on older leads
+export const listServices = () =>
+  api<{ success: true; options: { products: { value: string; label: string; archived?: boolean }[] } }>("/leads/options").then(
+    (r) => r.options.products,
+  );
 
 export const logOutcome = (
   id: string,
   body: { outcome: string; note?: string; stage?: string; nextFollowUpAt?: string | null; callRecordId?: string },
 ) => api<{ success: true; lead: Lead }>(`/mobile/leads/${id}/outcome`, { method: "POST", body });
-
-export const convertCallToLead = (body: {
-  phone: string;
-  callRecordId?: string;
-  businessName?: string;
-  contactPerson?: string;
-}) => api<{ success: true; lead: Lead }>("/mobile/leads/from-call", { method: "POST", body });
 
 // ---- Call tasks ----
 // My open tasks; logging a call outcome for the lead closes them server-side.

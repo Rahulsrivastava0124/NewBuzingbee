@@ -81,4 +81,11 @@ registers the module. Still to do on the real device:
    standard phone model's recorder output folder (architecture §1 / build-plan Phase 0).
 2. Ensure the MDM grants the manifest permissions + battery-optimization exemption.
 
+### Calls started from the website
+
+`DialLine.kt` keeps one request open to `GET /api/mobile/dial/next`. Pressing Call in the CRM answers it, the
+phone replies on `POST /api/mobile/dial/:id/answer` and places the call itself, also with the app closed and the
+screen locked. No Firebase. The waiting phones live in the API's memory (`Backend/services/dialLine.js`), so the
+API must run as one process.
+
 Not handled here: FCM push (Phase 3) and iOS (no call access).

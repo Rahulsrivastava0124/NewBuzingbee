@@ -25,8 +25,10 @@ router.delete("/me/leaves/:id", me.cancelLeave);
 // Call tasks: the agent's own list + ack
 router.get("/tasks", m.getMyTasks);
 router.post("/tasks/:id/ack", m.ackTask);
-// Web "Call" button: ring a lead from my own phone
+// Web "Call" button: my own phone calls the lead. The app waits on /dial/next.
 router.post("/dial", m.dialOnPhone);
+router.get("/dial/next", m.nextDial);
+router.post("/dial/:id/answer", m.answerDial);
 
 // Manager-only call tasks and device admin (the handlers check the role)
 router.get("/admin/tasks", requireAccess("assign.update"), m.listLeadTasks);

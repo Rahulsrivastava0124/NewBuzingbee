@@ -6,14 +6,15 @@ import Chip from "@mui/material/Chip";
 import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
+import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { ArrowLeft, Clock, Mic, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, UserPlus, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Clock, Mic, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Smartphone, UserPlus, X } from "lucide-react";
 import { adminAPI, hasAccess, mobileAPI } from "../../services/api";
 import { useKeepFresh } from "../../services/useKeepFresh";
 import { useSlideOut } from "../../services/useSlideOut";
 import useMay from "../../utils/useMay";
-import { LoadingState, PageHeader, SummaryCard, SummaryRow } from "../../components/common";
+import { LoadingState, SummaryCard, SummaryRow } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import LeadCalls from "./LeadCalls";
 import LeadPanel from "./LeadPanel";
@@ -109,6 +110,76 @@ function NumberPanel({ row, device, onClose }) {
   );
 }
 
+// Whose phone it is, how it is doing, and what to put right on it
+function PhoneCard({ device }) {
+  const status = STATUS[device.status] || STATUS.never;
+  const model = device.deviceName || device.model;
+  const facts = [
+    ["Number", (device.phoneNumbers || []).map(prettyPhone).join(", ")],
+    ["Phone", androidText(device.osVersion)],
+    ["App", device.appVersion],
+    ["Last active", device.lastHeartbeatAt ? fmtDateTime(device.lastHeartbeatAt) : "Never"],
+  ].filter(([, value]) => value);
+  const issues = device.status === "never" ? [] : device.issues || [];
+  return (
+    <Paper component="section" aria-label="Phone" sx={{ mb: 1.5, overflow: "hidden" }}>
+      <Stack direction={{ xs: "column", md: "row" }} sx={{ p: 2, gap: 2, justifyContent: "space-between", alignItems: { md: "center" } }}>
+        <Stack direction="row" sx={{ gap: 1.75, alignItems: "center", minWidth: 0 }}>
+          <Box sx={{ width: 48, height: 48, flexShrink: 0, borderRadius: 1, display: "grid", placeItems: "center", color: "#2563eb", bgcolor: "#eef3ff" }}>
+            <Smartphone size={24} />
+          </Box>
+          <Box sx={{ minWidth: 0 }}>
+            <Stack direction="row" sx={{ gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+              <Typography component="h2" sx={{ fontWeight: 600, fontSize: 18, lineHeight: 1.35 }}>
+                {device.owner?.username || "Unknown user"}
+              </Typography>
+              <Chip size="small" label={status.label} color={status.color} />
+            </Stack>
+            {model && (
+              <Typography color="text.secondary" sx={{ fontSize: 14 }}>
+                {model}
+              </Typography>
+            )}
+          </Box>
+        </Stack>
+        <Box component="dl" sx={{ m: 0, display: { xs: "grid", sm: "flex" }, gridTemplateColumns: "1fr 1fr", columnGap: { xs: 2, sm: 4 }, rowGap: 1.5, flexWrap: "wrap" }}>
+          {facts.map(([label, value]) => (
+            <Box key={label}>
+              <Typography component="dt" color="text.secondary" sx={{ fontSize: 13 }}>
+                {label}
+              </Typography>
+              <Typography component="dd" sx={{ m: 0, fontSize: 14.5, fontWeight: 600 }}>
+                {value}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      </Stack>
+      {issues.length > 0 && (
+        <Box component="ul" aria-label="What to fix on this phone" sx={{ m: 0, p: 0, listStyle: "none", "& li": { display: "flex", gap: 1.5, px: 2, py: 1.25, borderTop: 1, borderColor: "divider" } }}>
+          {issues.map((issue) => {
+            // "What is wrong. How to fix it"
+            const [what, ...how] = issue.split(". ");
+            return (
+              <li key={issue}>
+                <Box component={AlertTriangle} size={18} aria-hidden sx={{ flexShrink: 0, mt: "2px", color: "#d97706" }} />
+                <Box>
+                  <Typography sx={{ fontSize: 14.5, fontWeight: 600 }}>{what}</Typography>
+                  {how.length > 0 && (
+                    <Typography color="text.secondary" sx={{ fontSize: 14 }}>
+                      {how.join(". ")}
+                    </Typography>
+                  )}
+                </Box>
+              </li>
+            );
+          })}
+        </Box>
+      )}
+    </Paper>
+  );
+}
+
 // One field phone (/dashboard/crm/devices/:id): its health, and its calls with a line per
 // number. A line opens the lead with its call timeline (?number=, so Back closes it).
 export default function DeviceDetail() {
@@ -177,7 +248,7 @@ export default function DeviceDetail() {
       color="inherit"
       startIcon={<ArrowLeft size={16} />}
       onClick={() => navigate("/dashboard/crm/devices")}
-      sx={{ ml: -1.5, mb: 1.5, color: "text.secondary" }}
+      sx={{ ml: -0.5, mb: 1, color: "text.secondary" }}
     >
       All phones
     </Button>
@@ -193,34 +264,10 @@ export default function DeviceDetail() {
     );
   }
 
-  const status = STATUS[device.status] || STATUS.never;
-
   return (
     <Box>
       {back}
-      <PageHeader
-        title={`${device.owner?.username || "Unknown user"}${device.deviceName && device.deviceName !== device.model ? ` · ${device.deviceName}` : ""}`}
-        subtitle={[
-          ...(device.phoneNumbers || []),
-          device.model,
-          androidText(device.osVersion),
-          device.appVersion && `app ${device.appVersion}`,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      />
-
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1, mb: 1.5 }}>
-        <Chip size="small" label={status.label} color={status.color} variant={device.status === "ok" ? "filled" : "outlined"} />
-        {device.issues?.length > 0 && device.status !== "never" && (
-          <Typography variant="body2" color="text.secondary">
-            {device.issues.join(" · ")}
-          </Typography>
-        )}
-        <Typography variant="body2" color="text.secondary">
-          Last check-in: {device.lastHeartbeatAt ? fmtDateTime(device.lastHeartbeatAt) : "never"}
-        </Typography>
-      </Stack>
+      <PhoneCard device={device} />
 
       {/* people, not calls: calling one number four times counts once */}
       <SummaryRow>
@@ -247,7 +294,7 @@ export default function DeviceDetail() {
         empty={{
           icon: <PhoneCall />,
           title: "No calls from this phone yet",
-          text: "Calls show up once the field app on this phone syncs its call log. If this stays empty, check the phone's status above.",
+          text: "Calls made from the BuzingBee app on this phone show up here.",
         }}
       />
       {total.numbers > rows.length && (

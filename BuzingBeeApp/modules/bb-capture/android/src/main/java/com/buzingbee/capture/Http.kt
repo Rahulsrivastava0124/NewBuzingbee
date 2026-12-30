@@ -18,6 +18,12 @@ class HttpResult(val status: Int, val body: String) {
 object Http {
     private const val TIMEOUT_MS = 30000
 
+    fun getJson(url: String, token: String, deviceId: String, readTimeoutMs: Int): HttpResult {
+        val conn = open(url, "GET", token, deviceId)
+        conn.readTimeout = readTimeoutMs
+        return finish(conn)
+    }
+
     fun postJson(url: String, token: String, deviceId: String, body: JSONObject): HttpResult {
         val conn = open(url, "POST", token, deviceId)
         conn.setRequestProperty("Content-Type", "application/json")

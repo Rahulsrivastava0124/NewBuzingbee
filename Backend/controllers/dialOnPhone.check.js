@@ -1,77 +1,88 @@
-// Run: node controllers/dialOnPhone.check.js  (no database, no Firebase)
-// The web "Call" button: rings a lead from the signed-in user's own phone via push.
+// Run: node controllers/dialOnPhone.check.js  (no database)
+// The web "Call" button: the signed-in user's own phone, waiting on /dial/next, calls the lead.
 const assert = require("assert");
-
-const push = require("../services/pushService");
-const pushes = [];
-let pushOn = true;
-let phones = 1;
-push.isPushEnabled = () => pushOn;
-push.notifyAdmin = async (adminId, payload) => (pushes.push({ adminId, payload }), phones);
+const line = require("../services/dialLine");
+Object.assign(line.T, { hold: 400, gap: 300, answer: 300 });
 
 const Lead = require("../models/Lead");
+const Admin = require("../models/Admin");
+const Device = require("../models/Device");
 const LEAD_ID = "6accce58a1c5368f1a629acd";
-const leads = {
-  [LEAD_ID]: { _id: LEAD_ID, businessName: "Sharma Traders", phone: "+91 98765 43210", owner: "T1" },
-};
-Lead.findOne = (q) => {
-  const lead = leads[q._id];
-  const visible = lead && (!q.owner || q.owner === lead.owner);
-  return { select: async () => (visible ? lead : null) };
-};
+const lead = { _id: LEAD_ID, businessName: "Sharma Traders", phone: "+91 98765 43210" };
+Lead.findOne = (q) => ({ select: async () => (q._id === LEAD_ID ? lead : null) });
+const admins = { T1: {}, T2: {} };
+Admin.findById = (id) => ({ select: async () => admins[id] });
+const phones = { p1: { _id: "p1" }, p2: { _id: "p2" }, off: { _id: "off", revokedAt: new Date() } };
+Device.findOne = async ({ deviceId }) => phones[deviceId] || null;
 
 const mobile = require("./mobileController");
 
-const fakeRes = () => {
-  const res = { statusCode: 200 };
+const run = async (fn, req) => {
+  const res = { statusCode: 200, on: (_e, f) => (res.gone = f) };
   res.status = (c) => ((res.statusCode = c), res);
   res.json = (b) => ((res.body = b), res);
+  req.res = res;
+  await fn({ headers: {}, params: {}, body: {}, ...req }, res);
   return res;
 };
-const dial = async (admin, body) => {
-  const res = fakeRes();
-  await mobile.dialOnPhone({ admin, body }, res);
-  return res;
-};
-const team = { id: "T1", role: "team", access: { "leads.read": true, "everyone.read": true } };
+const user = (id) => ({ id, role: "team", access: { "leads.read": true, "everyone.read": true } });
+const press = (who = "T1", leadId = LEAD_ID) => run(mobile.dialOnPhone, { admin: user(who), body: { leadId } });
+const wait = (phone, who = "T1") => run(mobile.nextDial, { admin: user(who), headers: { "x-bb-device-id": phone } });
+const answer = (phone, id, said) =>
+  run(mobile.answerDial, { admin: user("T1"), headers: { "x-bb-device-id": phone }, params: { id }, body: { said } });
 
 (async () => {
-  // pushes to the caller's own phones, never anyone else's
-  let res = await dial(team, { leadId: LEAD_ID });
-  assert.strictEqual(res.statusCode, 200, JSON.stringify(res.body));
-  assert.strictEqual(res.body.phones, 1);
-  assert.strictEqual(pushes.at(-1).adminId, "T1");
-  assert.strictEqual(pushes.at(-1).payload.data.type, "dial");
-  assert.strictEqual(String(pushes.at(-1).payload.data.leadId), LEAD_ID);
-  assert.strictEqual(pushes.at(-1).payload.title, "Call Sharma Traders");
-  assert.ok(!JSON.stringify(pushes.at(-1).payload).includes("98765"), "the number stays out of the push");
+  // the whole way: the phone waits, the button is pressed, the phone says it is calling
+  let waits = wait("p1");
+  let pressed = press();
+  let got = (await waits).body.dial;
+  assert.strictEqual(got.phone, "+91 98765 43210");
+  assert.strictEqual((await answer("p2", got.id, "calling")).statusCode, 409, "another phone can't answer for it");
+  assert.strictEqual((await answer("p1", got.id, "calling")).statusCode, 200);
+  assert.strictEqual((await pressed).statusCode, 200);
+  assert.strictEqual((await answer("p1", got.id, "calling")).statusCode, 409, "one press, one call");
 
-  // any lead can be rung, always from the caller's own phone
-  res = await dial({ id: "T2", role: "team", access: { "leads.read": true, "everyone.read": true } }, { leadId: LEAD_ID });
-  assert.strictEqual(res.statusCode, 200, "another team member's lead");
-  assert.strictEqual(pushes.at(-1).adminId, "T2");
-  res = await dial({ id: "M1", role: "admin", access: { "leads.read": true, "everyone.read": true, "calls.read": true } }, { leadId: LEAD_ID });
-  assert.strictEqual(res.statusCode, 200, "all-leads users may ring any lead");
+  // pressed while the phone is between two requests
+  pressed = press();
+  await new Promise((r) => setTimeout(r, 50));
+  got = (await wait("p1")).body.dial;
+  await answer("p1", got.id, "busy");
+  assert.strictEqual((await pressed).body.code, "BUSY");
+
+  // a phone that lost its internet: the website says so, and the phone must not call later
+  waits = wait("p1");
+  pressed = press();
+  got = (await waits).body.dial;
+  assert.strictEqual((await pressed).body.code, "NO_ANSWER");
+  assert.strictEqual((await answer("p1", got.id, "calling")).statusCode, 409, "too late to call");
+
+  // never someone else's phone
+  waits = wait("p1", "T2");
+  assert.strictEqual((await press("T1")).body.code, "NO_PHONE");
+  assert.strictEqual((await waits).body.dial, null, "nothing to call: the request just ends");
+
+  // a telecaller tied to one phone and SIM: only that one rings
+  admins.T1 = { telecaller: { enabled: true, device: "p2", simId: "89" } };
+  const other = wait("p1");
+  waits = wait("p2");
+  const last = wait("p1");
+  pressed = press();
+  got = (await waits).body.dial;
+  assert.strictEqual(got.simId, "89");
+  await answer("p2", got.id, "calling");
+  assert.strictEqual((await pressed).statusCode, 200);
+  assert.deepStrictEqual([(await other).body.dial, (await last).body.dial], [null, null]);
+  admins.T1 = {};
 
   // refusals
-  const before = pushes.length;
-  assert.strictEqual((await dial(team, { leadId: "nope" })).statusCode, 400);
-  leads[LEAD_ID].doNotContact = true;
-  assert.strictEqual((await dial(team, { leadId: LEAD_ID })).statusCode, 400, "do not contact");
-  leads[LEAD_ID].doNotContact = false;
-  leads[LEAD_ID].phone = "";
-  assert.strictEqual((await dial(team, { leadId: LEAD_ID })).statusCode, 400, "no number");
-  leads[LEAD_ID].phone = "9876543210";
-  pushOn = false;
-  assert.strictEqual((await dial(team, { leadId: LEAD_ID })).statusCode, 503, "push not set up");
-  assert.strictEqual(pushes.length, before, "nothing pushed when refused");
-
-  // no phone signed in
-  pushOn = true;
-  phones = 0;
-  res = await dial(team, { leadId: LEAD_ID });
-  assert.strictEqual(res.statusCode, 409);
-  assert.strictEqual(res.body.code, "NO_PHONE");
+  assert.strictEqual((await wait("off")).statusCode, 403, "revoked");
+  assert.strictEqual((await wait("unknown")).statusCode, 404);
+  assert.strictEqual((await press("T1", "nope")).statusCode, 400);
+  lead.doNotContact = true;
+  assert.strictEqual((await press()).statusCode, 400, "do not contact");
+  lead.doNotContact = false;
+  lead.phone = "";
+  assert.strictEqual((await press()).statusCode, 400, "no number");
 
   console.log("dial on phone: all checks passed");
 })().catch((err) => {

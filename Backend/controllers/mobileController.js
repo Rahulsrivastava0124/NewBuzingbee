@@ -5,8 +5,10 @@ const CallRecord = require("../models/CallRecord");
 const Recording = require("../models/Recording");
 const CallTask = require("../models/CallTask");
 const Admin = require("../models/Admin");
-const { isPushEnabled, notifyAdmin, notifyInBackground } = require("../services/pushService");
+const { notifyInBackground } = require("../services/pushService");
+const dialLine = require("../services/dialLine");
 const { nextLeadId } = require("../models/Counter");
+const { getLeadOptions } = require("../services/leadOptions");
 const { pageByIdDesc } = require("../utils/paginate");
 const { escapeRegex } = require("../utils/validate");
 const { ok, created, bad, notFound, forbidden, fail } = require("../utils/respond");
@@ -202,32 +204,36 @@ const deviceHeartbeat = async (req, res) => {
 
 // One phone's state for the manager's Devices page: "revoked" | "never"
 // (no heartbeat yet) | "offline" | "attention" (with reasons) | "ok".
+// A reason is "What is wrong. How to fix it": lists show only the first sentence.
 const deviceStatus = (d, now = Date.now()) => {
   if (d.revokedAt) return { status: "revoked", issues: [] };
   if (!d.lastHeartbeatAt) return { status: "never", issues: ["Hasn't reported yet"] };
   if (now - new Date(d.lastHeartbeatAt).getTime() > OFFLINE_AFTER_MS) {
-    return { status: "offline", issues: ["No heartbeat for over 2 hours"] };
+    return { status: "offline", issues: ["Nothing from this phone for over 2 hours. Open the app on it and check its internet"] };
   }
   const h = d.health || {};
   const perms = h.permissions || {};
   const issues = [];
-  if (!perms.callLog) issues.push("Call log permission off");
+  if (!perms.callLog) issues.push("Call log permission is off. Allow it in the phone's Settings, Apps, BuzingBee, Permissions");
   // Audio files are only read for the phone's own recorder, not when BuzingBee records
-  if (!perms.audio && !h.inAppRecorder) issues.push("Audio files permission off");
-  if (!perms.location) issues.push("Location permission off");
-  else if (!perms.backgroundLocation) issues.push("Location only while the app is open");
-  if (!d.consentRecordingAt) issues.push("Recording consent not given");
+  if (!perms.audio && !h.inAppRecorder) issues.push("Audio files permission is off. Allow it in the phone's Settings, Apps, BuzingBee, Permissions");
+  if (!perms.location) issues.push("Location is off. Allow it in the phone's Settings, Apps, BuzingBee, Permissions");
+  else if (!perms.backgroundLocation) issues.push("Location works only while the app is open. Choose \"Allow all the time\" in the phone's Settings, Apps, BuzingBee, Permissions, Location");
+  if (!d.consentRecordingAt) issues.push("Recording consent not given. Open the app and accept it");
   // Recorded either by BuzingBee itself or by the phone's own recorder
-  if (!h.inAppRecorder && !h.recorderConfigured) issues.push("Call recording off (turn on BuzingBee call recording in the app)");
-  if (!h.batteryExempt) issues.push("Battery optimisation on (may stop syncing)");
-  if (!h.lastSyncOk) issues.push("Last sync failed");
+  const recording = h.inAppRecorder || h.recorderConfigured;
+  if (!recording) issues.push("Call recording is off. Open Sync status in the app and follow the steps there");
+  if (!h.batteryExempt) issues.push("Battery saver is on. It can stop the app: set Battery to Unrestricted in the phone's Settings, Apps, BuzingBee");
+  if (!h.lastSyncOk) issues.push("Last sync failed. Check the internet, then tap Sync now in the app");
   if (h.quarantined > 0) issues.push(`${h.quarantined} recording upload(s) failed`);
   if (d.lastRejectedAt && now - new Date(d.lastRejectedAt).getTime() < 7 * 86400000) {
     issues.push(`${d.rejectedCalls} call(s) rejected: other phone/SIM or not placed from the app`);
   }
   const lastCall = h.lastCallAt ? new Date(h.lastCallAt).getTime() : 0;
   const lastRec = h.lastRecordingAt ? new Date(h.lastRecordingAt).getTime() : 0;
-  if (lastCall && lastCall - lastRec > RECORDING_STALE_MS) issues.push("Calls syncing but not being recorded");
+  // calls from before this phone joined the CRM were never going to be recorded
+  const joined = d.consentRecordingAt ? new Date(d.consentRecordingAt).getTime() : 0;
+  if (recording && lastCall > joined && lastCall - Math.max(lastRec, joined) > RECORDING_STALE_MS) issues.push("Calls are coming in but not recorded");
   return { status: issues.length ? "attention" : "ok", issues };
 };
 
@@ -424,10 +430,14 @@ const createTask = async (req, res) => {
   }
 };
 
-// Web "Call" button: ring the lead from the signed-in user's own phone. Pushes to
-// every phone they have signed in on the field app; the app (open) dials at once,
-// or (in the background) shows "Tap to call", since Android won't start a call
-// from the background. The call is then logged by the app's usual call sync.
+// Web "Call" button: the signed-in user's own phone calls the lead by itself, with nothing to
+// tap on it (services/dialLine.js). The call is then logged by the app's usual call sync.
+const NOT_CALLED = {
+  no_phone: "Your phone isn't connected. Check that the BuzingBee app on it is signed in, up to date and online.",
+  no_answer: "Your phone didn't respond. Check its internet and try again.",
+  busy: "Your phone is already on a call.",
+  permission: "Your phone doesn't let BuzingBee make calls. Allow Phone in its Settings, Apps, BuzingBee, Permissions.",
+};
 const dialOnPhone = async (req, res) => {
   try {
     const { leadId } = req.body || {};
@@ -436,24 +446,45 @@ const dialOnPhone = async (req, res) => {
     if (!lead) return notFound(res, "Lead");
     if (!last10(lead.phone)) return bad(res, "This lead has no phone number");
     if (lead.doNotContact) return bad(res, "This lead is marked do not contact");
-    if (!isPushEnabled()) {
-      return res.status(503).json({ success: false, message: "Calling from your phone is not set up on the server" });
-    }
-    const reached = await notifyAdmin(req.admin.id, {
-      title: `Call ${lead.businessName}`,
-      body: "Tap to call now",
-      data: { type: "dial", leadId: lead._id, at: Date.now() },
+    // a telecaller tied to one phone and SIM calls from those only
+    const me = await Admin.findById(req.admin.id).select("telecaller");
+    const tc = me?.telecaller?.enabled ? me.telecaller : null;
+    const said = await dialLine.ring(String(req.admin.id), tc?.device ? String(tc.device) : null, {
+      phone: lead.phone,
+      simId: tc?.simId || "",
     });
-    if (!reached) {
-      return res.status(409).json({
-        success: false,
-        code: "NO_PHONE",
-        message: "No phone connected. Sign in to the BuzingBee app on your phone.",
-      });
-    }
-    return ok(res, { phones: reached });
+    if (said === "calling") return ok(res, {});
+    return res.status(409).json({ success: false, code: said.toUpperCase(), message: NOT_CALLED[said] });
   } catch (error) {
     return fail(res, "Failed to reach your phone", error);
+  }
+};
+
+// The app's side of it: wait for a number to call...
+const nextDial = async (req, res) => {
+  try {
+    const device = await currentDevice(req);
+    if (!device) return notFound(res, "Device");
+    if (device.revokedAt) return forbidden(res, "Device revoked");
+    const dial = await dialLine.waitForDial(String(device._id), String(req.admin.id), (gone) => res.on("close", gone));
+    return res.destroyed ? undefined : ok(res, { dial });
+  } catch (error) {
+    return fail(res, "Failed to wait for a call", error);
+  }
+};
+
+// ...and say what it is doing about it. 409 = too late, don't call.
+const answerDial = async (req, res) => {
+  try {
+    const device = await currentDevice(req);
+    const said = String(req.body?.said || "");
+    if (!["calling", "busy", "permission"].includes(said)) return bad(res, "said is required");
+    if (!device || device.revokedAt || !dialLine.answerDial(String(device._id), req.params.id, said)) {
+      return res.status(409).json({ success: false, message: "This call is no longer wanted" });
+    }
+    return ok(res, {});
+  } catch (error) {
+    return fail(res, "Failed to answer", error);
   }
 };
 
@@ -902,23 +933,39 @@ const getDeviceNumbers = async (req, res) => {
 };
 
 // Create a lead manually from the app.
+const attachCall = async (req, callRecordId, lead) => {
+  if (!callRecordId || !mongoose.isValidObjectId(callRecordId)) return;
+  await CallRecord.updateOne({ _id: callRecordId, ...callScope(req) }, { $set: { lead: lead._id } });
+};
+
+// The app's New lead form. callRecordId: added from that call in Recent calls, so the call goes on it.
 const createLead = async (req, res) => {
   try {
-    const { businessName, contactPerson, phone, email, source } = req.body || {};
-    if (!String(businessName || "").trim()) return bad(res, "Business name is required", { businessName: "Required" });
+    const { businessName, contactPerson, phone, email, source, services, temperature, note, callRecordId } = req.body || {};
+    const text = (v, max = 200) => String(v ?? "").trim().slice(0, max);
+    // someone without a business is a lead under their own name
+    const name = text(businessName) || text(contactPerson);
+    if (!name) return bad(res, "Enter a name", { businessName: "Enter the business or the person's name" });
+    if (temperature && !["hot", "warm", "cold"].includes(temperature)) return bad(res, "Choose Hot, Warm or Cold");
 
     const lead = new Lead({
-      businessName: String(businessName).trim(),
-      contactPerson: String(contactPerson || "").trim(),
-      phone: String(phone || "").trim(),
-      email: String(email || "").trim(),
-      source: String(source || "field").trim(),
+      businessName: name,
+      contactPerson: text(contactPerson),
+      phone: text(phone, 30),
+      email: text(email),
+      source: text(source) || (callRecordId ? "call" : "field"),
+      services: Array.isArray(services) ? services.map(String) : [],
+      ...(temperature ? { temperature } : {}),
       owner: req.admin.id,
       createdBy: req.admin.id,
     });
+    const products = new Set((await getLeadOptions()).products.map((p) => p.value));
+    if (lead.services.some((v) => !products.has(v))) return bad(res, "Choose services from the list");
+    if (text(note)) lead.logActivity({ type: "note", note: text(note, 2000), by: req.admin.id, byName: req.admin.username || "" });
     await lead.validate();
     lead.leadId = await nextLeadId();
     await lead.save();
+    await attachCall(req, callRecordId, lead);
     await lead.populate("owner", "username");
     return created(res, { lead });
   } catch (error) {
@@ -927,6 +974,7 @@ const createLead = async (req, res) => {
 };
 
 // Create a lead from an unknown number and back-link the call.
+// Phones on app 1.0.3 and older: a lead straight from a call, with its number only
 const convertCallToLead = async (req, res) => {
   try {
     const { phone, callRecordId, businessName, contactPerson } = req.body || {};
@@ -945,12 +993,7 @@ const convertCallToLead = async (req, res) => {
     lead.leadId = await nextLeadId();
     await lead.save();
 
-    if (callRecordId && mongoose.isValidObjectId(callRecordId)) {
-      await CallRecord.updateOne(
-        { _id: callRecordId, ...callScope(req) },
-        { $set: { lead: lead._id } },
-      );
-    }
+    await attachCall(req, callRecordId, lead);
     return created(res, { lead });
   } catch (error) {
     return fail(res, "Failed to convert call to lead", error);
@@ -1060,6 +1103,8 @@ module.exports = {
   createTask,
   cancelTask,
   dialOnPhone,
+  nextDial,
+  answerDial,
   revokeDevice: setDeviceRevoked(true),
   restoreDevice: setDeviceRevoked(false),
   deleteDevice,

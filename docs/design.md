@@ -103,6 +103,8 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
   - Naam mein kam se kam ek akshar zaroori hai, phone number naam nahi ban sakta.
 - **Call ki list mein ek number ki ek hi line** (`DeviceDetail.jsx`): number ke saath kitni call hui. Card bhi number ginte hain,
   call ki ginti neeche chhoti line mein. Line dabane par lead ka panel khulta hai, sabse upar call timeline (`LeadCalls.jsx`).
+- **Phone ka page** (`DeviceDetail.jsx`): upar ek card (`PhoneCard`): kiska phone, status, details, aur neeche har kami ki ek line: kya galat hai,
+  kaise theek hoga. Wajah server se "Kya galat hai. Kaise theek karein" likhkar aati hai (`deviceStatus`); list mein sirf pehla vaakya.
 - **Team page** (`CRM/src/pages/Team.jsx`): do tab, **People** aur **Roles**, dono table. Har insaan ke saath uski khuli leads aur late
   follow-up; ginti dabane par wahi leads khulti hain (`/dashboard/crm/leads?view=open&owner=`). Hatana line ke laal icon se, hamesha poochkar.
   Role ki permission chhote badge mein: "Leads 7/10".
