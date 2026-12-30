@@ -211,7 +211,7 @@ export default function ClientDocuments({ clientId, documents = [], onDocuments,
             <Typography
               component="div"
               title={slot.help}
-              sx={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "text.secondary", mb: 0.75 }}
+              sx={{ fontSize: 11.5, fontWeight: 700, color: "text.secondary", mb: 0.75 }}
             >
               {slot.label}
             </Typography>

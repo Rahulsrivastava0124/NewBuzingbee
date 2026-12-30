@@ -1,13 +1,20 @@
 import { createTheme } from "@mui/material/styles";
 
-// Corner radius for every surface and control (rounded-md look, no pills)
-const RADIUS = 6;
+// Corners, the same in ../../CRM (docs/design.md): a control 8, a card 12, a badge 6.
+// In sx they are borderRadius 1, 1.5 and 0.75; eslint stops any other.
+const RADIUS = 8;
+const RISE = "rise 280ms cubic-bezier(0.2, 0, 0, 1)";
+const CARD_RADIUS = 12;
+const BADGE_RADIUS = 6;
 
-// Minimal palette: quiet greys everywhere, honey only for primary actions
-const honey = "#f5a623";
-const honeyDeep = "#e8920a";
-const border = "#ececef";
-const subtle = "#f4f4f5";
+// BuzingBee yellow for the main action and what is chosen, violet for links and second
+// colours in charts, quiet lavender greys for the rest
+const yellow = "#ffc903";
+const amber = "#a16207"; // yellow as text or an icon on a pale yellow ground
+const violet = "#7e40fa";
+const border = "#efedf5";
+const subtle = "#f6f5fa";
+const head = "#f1f0f5"; // table headings
 const ink = "#111827";
 const muted = "#6b7280";
 
@@ -17,18 +24,17 @@ const theme = createTheme({
   cssVariables: true,
   palette: {
     mode: "light",
-    primary: { main: honey, dark: honeyDeep, contrastText: ink },
-    secondary: { main: "#3b82f6" },
+    primary: { main: yellow, dark: "#efb800", contrastText: ink },
+    secondary: { main: violet, light: "#a478f9", contrastText: "#fff" },
     success: { main: "#059669" },
     error: { main: "#dc2626" },
     warning: { main: "#d97706" },
     info: { main: "#2563eb" },
-    background: { default: "#f7f7f8", paper: "#ffffff" },
+    background: { default: "#fcfbfe", paper: "#ffffff" },
     text: { primary: ink, secondary: muted, disabled: "#9ca3af" },
     divider: border,
     action: { hover: "rgba(17, 24, 39, 0.04)" },
   },
-  // one small radius everywhere (no pills); sx borderRadius: 1 = RADIUS
   shape: { borderRadius: RADIUS },
   spacing: 8,
   typography: {
@@ -49,6 +55,12 @@ const theme = createTheme({
         // Lucide icons inherit the colour of their container
         "svg.lucide": { flexShrink: 0 },
         "*": { scrollbarWidth: "thin" },
+        // What comes in rises softly into place: a page, a tab's content (.rise), a popup
+        "@keyframes rise": { from: { opacity: 0, transform: "translateY(10px)" } },
+        ".app-content > *, .rise": { animation: RISE },
+        "@media (prefers-reduced-motion: reduce)": {
+          "*, *::before, *::after": { animationDuration: "0.01ms !important", transitionDuration: "0.01ms !important" },
+        },
       },
     },
 
@@ -56,19 +68,22 @@ const theme = createTheme({
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { borderRadius: RADIUS, minHeight: 38, paddingInline: 18 },
+        root: ({ ownerState }) => ({
+          borderRadius: RADIUS,
+          minHeight: 38,
+          paddingInline: 18,
+          // yellow words can't be read on white: links are violet, bordered buttons dark
+          ...(ownerState.color === "primary" && { "--variant-textColor": violet, "--variant-outlinedColor": ink }),
+        }),
         sizeSmall: { minHeight: 32, paddingInline: 14 },
         sizeLarge: { minHeight: 46, paddingInline: 24 },
         startIcon: { marginRight: 8, "& > svg": { width: 18, height: 18 } },
         endIcon: { marginLeft: 8, "& > svg": { width: 18, height: 18 } },
-        containedPrimary: { "&:hover": { backgroundColor: honeyDeep } },
         outlined: {
           borderColor: border,
           backgroundColor: "#fff",
           "&:hover": { borderColor: "#d4d4d8", backgroundColor: subtle },
         },
-        outlinedPrimary: { color: ink },
-        outlinedInherit: { color: ink },
         text: { "&:hover": { backgroundColor: subtle } },
       },
     },
@@ -81,7 +96,7 @@ const theme = createTheme({
           const main = `var(--mui-palette-${c}-main)`;
           return {
             borderRadius: RADIUS,
-            color: c === "primary" ? honeyDeep : main,
+            color: c === "primary" ? amber : main,
             backgroundColor: `color-mix(in srgb, ${main} 12%, transparent)`,
             "&:hover": { backgroundColor: `color-mix(in srgb, ${main} 22%, transparent)` },
             "&.Mui-disabled": { backgroundColor: "transparent" },
@@ -91,24 +106,33 @@ const theme = createTheme({
       },
     },
 
-    // Flat cards: thin border, no shadow
+    // Cards: thin border and the faintest shadow
     MuiPaper: {
       defaultProps: { variant: "outlined" },
       styleOverrides: {
-        root: { backgroundImage: "none", borderRadius: RADIUS, borderColor: border, boxShadow: "none" },
+        root: { backgroundImage: "none", borderRadius: CARD_RADIUS, borderColor: border, boxShadow: "0 1px 3px rgba(46, 26, 96, 0.04)" },
       },
     },
+
+    // color="text.secondary" and the like: this version only knows the names without a dot
+    MuiTypography: {
+      styleOverrides: {
+        root: ({ ownerState }) =>
+          /^[a-z]+\.[a-z]+$/i.test(ownerState.color || "") && { color: `var(--mui-palette-${ownerState.color.replace(".", "-")})` },
+      },
+    },
+    MuiLink: { defaultProps: { color: "secondary" } },
 
     MuiTextField: { defaultProps: { size: "small", fullWidth: true } },
     MuiOutlinedInput: {
       styleOverrides: {
         root: { backgroundColor: "#fff", borderRadius: RADIUS },
-        notchedOutline: { borderColor: "#e4e4e7" },
+        notchedOutline: { borderColor: "#e5e2ee" },
       },
     },
     MuiInputAdornment: { styleOverrides: { root: { color: muted } } },
     // the * after a required field's label is red everywhere
-    MuiFormLabel: { styleOverrides: { asterisk: { color: "#d32f2f" } } },
+    MuiFormLabel: { styleOverrides: { root: { "&.Mui-focused:not(.Mui-error)": { color: ink } }, asterisk: { color: "#d32f2f" } } },
 
     // Segmented filters: grey track, white block for the active option
     MuiToggleButtonGroup: {
@@ -122,7 +146,7 @@ const theme = createTheme({
           flexWrap: "wrap",
           maxWidth: "100%",
         },
-        grouped: { border: 0, borderRadius: `${RADIUS}px !important`, margin: "0 !important" },
+        grouped: { border: 0, borderRadius: `${BADGE_RADIUS}px !important`, margin: "0 !important" },
       },
     },
     MuiToggleButton: {
@@ -144,21 +168,21 @@ const theme = createTheme({
       },
     },
 
-    MuiTabs: { styleOverrides: { indicator: { height: 2, borderRadius: 2 } } },
-    MuiTab: { styleOverrides: { root: { textTransform: "none", fontWeight: 600, minHeight: 44 } } },
+    MuiTabs: { styleOverrides: { indicator: { height: 3, borderRadius: 999 } } },
+    MuiTab: { styleOverrides: { root: { textTransform: "none", fontWeight: 600, minHeight: 44, "&.Mui-selected": { color: ink } } } },
 
     // Quiet tables
-    MuiTableContainer: { styleOverrides: { root: { borderRadius: RADIUS } } },
+    MuiTableContainer: { styleOverrides: { root: { borderRadius: CARD_RADIUS } } },
     MuiTableCell: {
       styleOverrides: {
-        root: { borderColor: "#f1f1f3", paddingBlock: 12, paddingInline: 10 },
+        root: { borderColor: border, paddingBlock: 12, paddingInline: 10 },
         head: {
-          fontSize: 12,
+          fontSize: 13.5,
           fontWeight: 600,
-          color: muted,
+          color: ink,
           whiteSpace: "nowrap",
-          backgroundColor: "#fafafa",
-          borderBottom: `1px solid ${border}`,
+          backgroundColor: head,
+          borderBottom: 0,
           paddingBlock: 10,
         },
       },
@@ -167,7 +191,7 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           "&:last-child td": { borderBottom: 0 },
-          "tbody &:hover": { backgroundColor: "#fafafa" },
+          "tbody &:hover": { backgroundColor: "#fbfaff" },
         },
       },
     },
@@ -176,13 +200,13 @@ const theme = createTheme({
     MuiChip: {
       styleOverrides: {
         root: ({ ownerState }) => ({
-          borderRadius: RADIUS,
+          borderRadius: BADGE_RADIUS,
           fontWeight: 600,
           fontSize: 12,
           height: 24,
           ...(ownerState.variant !== "outlined" &&
             SOFT_CHIP_COLORS.includes(ownerState.color) && {
-              color: ownerState.color === "primary" ? honeyDeep : `var(--mui-palette-${ownerState.color}-main)`,
+              color: ownerState.color === "primary" ? amber : `var(--mui-palette-${ownerState.color}-main)`,
               backgroundColor: `color-mix(in srgb, var(--mui-palette-${ownerState.color}-main) 14%, transparent)`,
             }),
           ...(ownerState.variant !== "outlined" &&
@@ -195,27 +219,29 @@ const theme = createTheme({
 
     MuiDialog: {
       defaultProps: { fullWidth: true },
-      styleOverrides: { paper: { borderRadius: RADIUS, boxShadow: "0 20px 40px -12px rgba(17, 24, 39, 0.18)" } },
+      styleOverrides: { paper: { borderRadius: CARD_RADIUS, boxShadow: "0 20px 40px -12px rgba(17, 24, 39, 0.18)", animation: RISE } },
     },
     MuiDialogTitle: { styleOverrides: { root: { fontSize: "1.125rem", fontWeight: 700 } } },
     MuiMenu: {
       styleOverrides: {
-        paper: { borderRadius: RADIUS, boxShadow: "0 12px 32px -8px rgba(17, 24, 39, 0.16)" },
+        paper: { borderRadius: CARD_RADIUS, boxShadow: "0 12px 32px -8px rgba(17, 24, 39, 0.16)" },
       },
     },
     MuiMenuItem: { styleOverrides: { root: { borderRadius: RADIUS, marginInline: 4 } } },
-    MuiPopover: { styleOverrides: { paper: { borderRadius: RADIUS } } },
+    MuiPopover: { styleOverrides: { paper: { borderRadius: CARD_RADIUS } } },
     MuiAppBar: { styleOverrides: { root: { backgroundColor: "#fff" } } },
     MuiToolbar: { styleOverrides: { root: { minHeight: 64 } } },
     MuiDrawer: {
-      styleOverrides: { paper: { borderRight: `1px solid ${border}`, backgroundColor: "#fff" } },
+      // MUI skips the slide for a drawer that is put on the page already open, as ours are
+      defaultProps: { transitionDuration: { enter: 320, exit: 220 }, slotProps: { transition: { appear: true } } },
+      styleOverrides: { paper: { borderRadius: 0, borderRight: `1px solid ${border}`, backgroundColor: "#fff" } },
     },
     MuiListItemIcon: { styleOverrides: { root: { minWidth: 36, color: muted } } },
     MuiListItemText: { styleOverrides: { primary: { fontSize: 14, fontWeight: 500 } } },
     MuiTooltip: {
-      styleOverrides: { tooltip: { fontSize: 12, borderRadius: RADIUS, backgroundColor: ink } },
+      styleOverrides: { tooltip: { fontSize: 12, borderRadius: BADGE_RADIUS, backgroundColor: ink } },
     },
-    MuiAlert: { styleOverrides: { root: { borderRadius: RADIUS, alignItems: "center" } } },
+    MuiAlert: { styleOverrides: { root: { borderRadius: CARD_RADIUS, alignItems: "center" } } },
     MuiTablePagination: {
       styleOverrides: {
         root: { borderTop: `1px solid ${border}` },

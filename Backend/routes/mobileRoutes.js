@@ -1,5 +1,6 @@
 const express = require("express");
-const { protectAdmin, requireCrm } = require("../middleware/authMiddleware");
+const { protectAdmin, requireCrm, requireAccess } = require("../middleware/authMiddleware");
+const { uploadDocument } = require("../middleware/uploadMiddleware");
 const m = require("../controllers/mobileController");
 const t = require("../controllers/telecallerController");
 const me = require("../controllers/meController");
@@ -28,28 +29,32 @@ router.post("/tasks/:id/ack", m.ackTask);
 router.post("/dial", m.dialOnPhone);
 
 // Manager-only call tasks and device admin (the handlers check the role)
-router.get("/admin/tasks", m.listLeadTasks);
-router.post("/admin/tasks", m.createTask);
-router.post("/admin/tasks/:id/cancel", m.cancelTask);
-router.get("/admin/devices", m.listDevices);
-router.post("/admin/devices/:id/revoke", m.revokeDevice);
-router.post("/admin/devices/:id/restore", m.restoreDevice);
-router.get("/admin/telecallers", t.listTelecallers);
-router.post("/admin/telecallers", t.createTelecaller);
-router.put("/admin/telecallers/:id", t.setTelecaller);
-router.delete("/admin/telecallers/:id", t.removeTelecaller);
-router.get("/admin/telecallers/:id", t.getTelecaller);
-router.post("/admin/telecallers/:id/leaves", t.addLeave);
-router.delete("/admin/telecallers/:id/leaves/:leaveId", t.removeLeave);
-router.patch("/admin/telecallers/:id/leaves/:leaveId", t.setLeaveStatus);
-router.post("/admin/telecallers/:id/pay", t.paySalary);
+router.get("/admin/tasks", requireAccess("assign.update"), m.listLeadTasks);
+router.post("/admin/tasks", requireAccess("assign.update"), m.createTask);
+router.post("/admin/tasks/:id/cancel", requireAccess("assign.update"), m.cancelTask);
+router.get("/admin/devices", requireAccess("devices.read"), m.listDevices);
+router.post("/admin/devices/:id/revoke", requireAccess("devices.update"), m.revokeDevice);
+router.post("/admin/devices/:id/restore", requireAccess("devices.update"), m.restoreDevice);
+router.delete("/admin/devices/:id", requireAccess("devices.delete"), m.deleteDevice);
+router.get("/admin/telecallers", requireAccess("telecallers.read"), t.listTelecallers);
+router.post("/admin/telecallers", requireAccess("telecallers.create"), t.createTelecaller);
+router.put("/admin/telecallers/:id", requireAccess("telecallers.update"), t.setTelecaller);
+router.delete("/admin/telecallers/:id", requireAccess("telecallers.delete"), t.removeTelecaller);
+router.get("/admin/telecallers/:id", requireAccess("telecallers.read"), t.getTelecaller);
+router.post("/admin/telecallers/:id/leaves", requireAccess("leaves.create"), t.addLeave);
+router.delete("/admin/telecallers/:id/leaves/:leaveId", requireAccess("leaves.delete"), t.removeLeave);
+router.patch("/admin/telecallers/:id/leaves/:leaveId", requireAccess("leaves.update"), t.setLeaveStatus);
+router.post("/admin/telecallers/:id/pay", requireAccess("salary.create"), t.paySalary);
+router.post("/admin/telecallers/:id/documents", requireAccess("papers.create"), uploadDocument("file", "File"), t.addDocument);
+router.get("/admin/telecallers/:id/documents/:docId", requireAccess("papers.read"), t.getDocument);
+router.delete("/admin/telecallers/:id/documents/:docId", requireAccess("papers.delete"), t.removeDocument);
 
 // Leads (cursor-paged)
-router.get("/leads", m.getLeads);
-router.post("/leads", m.createLead);
-router.get("/leads/:id", m.getLead);
-router.post("/leads/:id/outcome", m.logOutcome);
-router.post("/leads/from-call", m.convertCallToLead);
+router.get("/leads", requireAccess("leads.read"), m.getLeads);
+router.post("/leads", requireAccess("leads.create"), m.createLead);
+router.get("/leads/:id", requireAccess("leads.read"), m.getLead);
+router.post("/leads/:id/outcome", requireAccess("leads.update"), m.logOutcome);
+router.post("/leads/from-call", requireAccess("leads.create"), m.convertCallToLead);
 
 // Calls
 router.post("/call-logs", m.syncCallLogs);

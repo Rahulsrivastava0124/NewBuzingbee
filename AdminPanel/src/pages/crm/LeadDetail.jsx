@@ -49,8 +49,9 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { adminAPI, canUseCrm, hasAccess, leadAPI } from "../../services/api";
+import { adminAPI, hasAccess, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
+import useMay from "../../utils/useMay";
 import useDialOnPhone from "./useDialOnPhone";
 import { LoadingState, WhatsAppIcon } from "../../components/common";
 import { Modal } from "../finance/shared";
@@ -69,6 +70,7 @@ import {
 } from "./labels";
 import DateField from "../../components/DateField";
 import { customText } from "./LeadTable";
+import LeadMarks from "./LeadMarks";
 
 const INK = "#111827";
 // Disabled buttons on the dark call desk: faint outline, not their bright colour
@@ -162,7 +164,7 @@ function Tag_({ tone, icon: Icon, children }) {
         gap: 0.75,
         px: 1.25,
         py: 0.5,
-        borderRadius: 1,
+        borderRadius: 0.75,
         fontSize: 13,
         fontWeight: 600,
         color: tone.fg,
@@ -259,8 +261,8 @@ export default function LeadDetail() {
   const [saving, setSaving] = useState(false);
   // a change that needs a reason first: { field: "stage", value: "lost" } or temperature not-qualified
   const [asking, setAsking] = useState(null);
-  // reassigning and deleting leads: the All leads feature
-  const isManager = hasAccess(me, "allLeads");
+  const may = useMay();
+  const canUpdate = may("leads.update");
 
   const load = useCallback(async () => {
     try {
@@ -297,14 +299,14 @@ export default function LeadDetail() {
       .catch(() => {});
     adminAPI
       .listUsers()
-      // only people who can open the CRM can own a lead
-      .then((list) => setOwners(list.filter(canUseCrm)))
+      // only people who can open leads can own one
+      .then((list) => setOwners(list.filter((u) => hasAccess(u, "leads.read"))))
       .catch(() => {});
   }, []);
 
   // the calling queue stays personal for team members, though they can open any lead
   const myId = String(me?.id || me?._id || "");
-  const queue = dueQueue.filter((l) => l._id !== id && (isManager || String(l.owner?._id || l.owner) === myId));
+  const queue = dueQueue.filter((l) => l._id !== id && (may("assign.update") || String(l.owner?._id || l.owner) === myId));
   const nextDue = queue[0];
   const othersDue = queue.length;
 
@@ -426,10 +428,10 @@ export default function LeadDetail() {
   const late = /overdue|today/i.test(due);
   const activities = [...(lead.activities || [])].sort((a, b) => new Date(b.at) - new Date(a.at));
   const stageIndex = PIPELINE.indexOf(lead.stage);
-  const canRemove = (a) => isManager || String(a.by) === String(me?._id || me?.id);
+  const canRemove = (a) => canUpdate && (may("leads.delete") || String(a.by) === String(me?._id || me?.id));
 
   return (
-    <Box sx={{ maxWidth: 1280 }}>
+    <Box>
       {/* Back, and the next follow-up in the queue */}
       <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mb: 1.5, gap: 1 }}>
         <Button
@@ -461,9 +463,12 @@ export default function LeadDetail() {
         sx={{ justifyContent: "space-between", alignItems: { md: "flex-end" }, gap: 2, mb: 2.5 }}
       >
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h4" sx={{ fontSize: { xs: 26, md: 32 } }}>
-            {lead.businessName}
-          </Typography>
+          <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
+            <Typography variant="h4" sx={{ fontSize: { xs: 26, md: 32 } }}>
+              {lead.businessName}
+            </Typography>
+            <LeadMarks lead={lead} size={24} />
+          </Stack>
           <Stack direction="row" sx={{ mt: 1, gap: 1, flexWrap: "wrap", alignItems: "center" }}>
             <Tag_ tone={TEMP_TONES[lead.temperature] || TEMP_TONES.cold} icon={Gauge}>
               {TEMPERATURES[lead.temperature]}
@@ -483,13 +488,15 @@ export default function LeadDetail() {
           </Stack>
         </Box>
         <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
-          <Button variant="outlined" startIcon={<Pencil size={16} />} onClick={() => setEditing(true)}>
-            Edit
-          </Button>
+          {canUpdate && (
+            <Button variant="outlined" startIcon={<Pencil size={16} />} onClick={() => setEditing(true)}>
+              Edit
+            </Button>
+          )}
           <Button variant="outlined" startIcon={<Send size={16} />} onClick={() => setHandover(true)}>
             Handover to Ritik
           </Button>
-          {isManager && (
+          {may("leads.delete") && (
             <Tooltip title="Delete lead">
               <IconButton color="error" aria-label="Delete lead" onClick={removeLead}>
                 <Trash2 size={18} />
@@ -504,7 +511,7 @@ export default function LeadDetail() {
         sx={{
           bgcolor: INK,
           color: "#fff",
-          borderRadius: 1,
+          borderRadius: 1.5,
           p: { xs: 2.5, md: 3 },
           display: "grid",
           // one line on wide screens: who and the number | reach them | when they're due
@@ -621,6 +628,7 @@ export default function LeadDetail() {
             <ButtonBase
               key={stage}
               onClick={() => moveStage(stage)}
+              disabled={!canUpdate}
               aria-pressed={current}
               sx={{
                 flex: "1 0 auto",
@@ -655,108 +663,112 @@ export default function LeadDetail() {
       </Box>
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 3fr) minmax(0, 2fr)" }, gap: 3, alignItems: "start" }}>
-        {/* Log the call, then the history */}
+        {/* Log the call (who may change the lead), then the history */}
         <Paper sx={{ p: { xs: 2, md: 3 } }}>
-          <SectionTitle
-            icon={PhoneCall}
-            tone={TONE.honey}
-            title="How did it go?"
-            subtitle="Pick what happened. The next follow-up follows the call schedule unless you choose a date."
-          />
+          {canUpdate && (
+            <>
+              <SectionTitle
+                icon={PhoneCall}
+                tone={TONE.honey}
+                title="How did it go?"
+                subtitle="Pick what happened. The next follow-up follows the call schedule unless you choose a date."
+              />
 
-          <Box component="form" onSubmit={saveLog}>
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" }, gap: 1 }}>
-              {OUTCOMES.map((o) => {
-                const Icon = o.icon;
-                const selected = log.outcome === o.key;
-                return (
-                  <ButtonBase
-                    key={o.key}
-                    onClick={() => setLog({ ...log, outcome: selected ? null : o.key })}
-                    aria-pressed={selected}
-                    sx={{
-                      flexDirection: "column",
-                      alignItems: "flex-start",
-                      gap: 1,
-                      p: 1.5,
-                      minHeight: 92,
-                      textAlign: "left",
-                      border: "1px solid",
-                      borderColor: selected ? o.tone.fg : "divider",
-                      bgcolor: selected ? o.tone.bg : "background.paper",
-                      borderRadius: 1,
-                      fontSize: 14,
-                      fontWeight: 600,
-                      color: selected ? o.tone.fg : INK,
-                      boxShadow: selected ? `inset 0 0 0 1px ${o.tone.fg}` : "none",
-                      transition: "border-color .15s, background-color .15s",
-                      "&:hover": { borderColor: o.tone.fg },
-                      "&.Mui-focusVisible": { outline: "2px solid", outlineColor: o.tone.fg, outlineOffset: 2 },
-                    }}
-                  >
-                    <Box
-                      sx={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 1,
-                        display: "grid",
-                        placeItems: "center",
-                        bgcolor: selected ? "#fff" : o.tone.bg,
-                        color: o.tone.fg,
-                      }}
-                    >
-                      <Icon size={17} />
-                    </Box>
-                    {o.label}
-                  </ButtonBase>
-                );
-              })}
-            </Box>
+              <Box component="form" onSubmit={saveLog}>
+                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" }, gap: 1 }}>
+                  {OUTCOMES.map((o) => {
+                    const Icon = o.icon;
+                    const selected = log.outcome === o.key;
+                    return (
+                      <ButtonBase
+                        key={o.key}
+                        onClick={() => setLog({ ...log, outcome: selected ? null : o.key })}
+                        aria-pressed={selected}
+                        sx={{
+                          flexDirection: "column",
+                          alignItems: "flex-start",
+                          gap: 1,
+                          p: 1.5,
+                          minHeight: 92,
+                          textAlign: "left",
+                          border: "1px solid",
+                          borderColor: selected ? o.tone.fg : "divider",
+                          bgcolor: selected ? o.tone.bg : "background.paper",
+                          borderRadius: 1.5,
+                          fontSize: 14,
+                          fontWeight: 600,
+                          color: selected ? o.tone.fg : INK,
+                          boxShadow: selected ? `inset 0 0 0 1px ${o.tone.fg}` : "none",
+                          transition: "border-color .15s, background-color .15s",
+                          "&:hover": { borderColor: o.tone.fg },
+                          "&.Mui-focusVisible": { outline: "2px solid", outlineColor: o.tone.fg, outlineOffset: 2 },
+                        }}
+                      >
+                        <Box
+                          sx={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: 1,
+                            display: "grid",
+                            placeItems: "center",
+                            bgcolor: selected ? "#fff" : o.tone.bg,
+                            color: o.tone.fg,
+                          }}
+                        >
+                          <Icon size={17} />
+                        </Box>
+                        {o.label}
+                      </ButtonBase>
+                    );
+                  })}
+                </Box>
 
-            {outcome && (
-              <Stack spacing={2} sx={{ mt: 2.5 }}>
-                <TextField
-                  label={outcome.type === "note" ? "Note" : "Note (optional)"}
-                  placeholder={outcome.key === "not-interested" ? "Why? e.g. already has an agency" : "What did they say?"}
-                  multiline
-                  minRows={2}
-                  value={log.note}
-                  onChange={(e) => setLog({ ...log, note: e.target.value })}
-                  autoFocus
-                />
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                  {outcome.needsMeeting && (
-                    <DateField
-                      time
-                      label="Meeting"
-                      required
-                      value={log.meetingAt}
-                      onChange={(e) => setLog({ ...log, meetingAt: e.target.value })}
+                {outcome && (
+                  <Stack spacing={2} sx={{ mt: 2.5 }}>
+                    <TextField
+                      label={outcome.type === "note" ? "Note" : "Note (optional)"}
+                      placeholder={outcome.key === "not-interested" ? "Why? e.g. already has an agency" : "What did they say?"}
+                      multiline
+                      minRows={2}
+                      value={log.note}
+                      onChange={(e) => setLog({ ...log, note: e.target.value })}
+                      autoFocus
                     />
-                  )}
-                  {outcome.type !== "note" && (
-                    <DateField
-                      label={outcome.needsFollowUp ? "Call back on" : "Next follow-up (optional)"}
-                      required={Boolean(outcome.needsFollowUp)}
-                      value={log.followUp}
-                      onChange={(e) => setLog({ ...log, followUp: e.target.value })}
-                      helperText={outcome.needsFollowUp ? " " : "Leave empty to use the schedule"}
-                    />
-                  )}
-                </Stack>
-                <Stack direction="row" spacing={1}>
-                  <Button type="submit" variant="contained" size="large" disabled={saving}>
-                    {saving ? "Saving..." : outcome.type === "note" ? "Save note" : "Save call"}
-                  </Button>
-                  <Button color="inherit" onClick={() => setLog(emptyLog())} disabled={saving}>
-                    Cancel
-                  </Button>
-                </Stack>
-              </Stack>
-            )}
-          </Box>
+                    <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                      {outcome.needsMeeting && (
+                        <DateField
+                          time
+                          label="Meeting"
+                          required
+                          value={log.meetingAt}
+                          onChange={(e) => setLog({ ...log, meetingAt: e.target.value })}
+                        />
+                      )}
+                      {outcome.type !== "note" && (
+                        <DateField
+                          label={outcome.needsFollowUp ? "Call back on" : "Next follow-up (optional)"}
+                          required={Boolean(outcome.needsFollowUp)}
+                          value={log.followUp}
+                          onChange={(e) => setLog({ ...log, followUp: e.target.value })}
+                          helperText={outcome.needsFollowUp ? " " : "Leave empty to use the schedule"}
+                        />
+                      )}
+                    </Stack>
+                    <Stack direction="row" spacing={1}>
+                      <Button type="submit" variant="contained" size="large" disabled={saving}>
+                        {saving ? "Saving..." : outcome.type === "note" ? "Save note" : "Save call"}
+                      </Button>
+                      <Button color="inherit" onClick={() => setLog(emptyLog())} disabled={saving}>
+                        Cancel
+                      </Button>
+                    </Stack>
+                  </Stack>
+                )}
+              </Box>
+            </>
+          )}
 
-          <Box sx={{ mt: 4 }}>
+          <Box sx={{ mt: canUpdate ? 4 : 0 }}>
             <SectionTitle
               icon={HistoryIcon}
               tone={TONE.slate}
@@ -772,7 +784,7 @@ export default function LeadDetail() {
           </Box>
           {activities.length === 0 ? (
             <Typography variant="body2" color="text.secondary">
-              No calls yet. Make the first call and pick how it went above.
+              {canUpdate ? "No calls yet. Make the first call and pick how it went above." : "No calls yet."}
             </Typography>
           ) : (
             <Box component="ol" sx={{ listStyle: "none", m: 0, p: 0 }}>
@@ -835,6 +847,7 @@ export default function LeadDetail() {
               size="small"
               value={lead.temperature}
               onChange={(_, v) => setTemperature(v)}
+              disabled={!canUpdate}
               aria-label="Lead temperature"
               sx={{ mb: 2, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", alignSelf: "stretch", width: "100%" }}
             >
@@ -902,9 +915,11 @@ export default function LeadDetail() {
               tone={TONE.violet}
               title="For Ritik"
               action={
-                <Button size="small" variant="text" startIcon={<Pencil size={14} />} onClick={() => setEditing(true)}>
-                  Fill in
-                </Button>
+                canUpdate && (
+                  <Button size="small" variant="text" startIcon={<Pencil size={14} />} onClick={() => setEditing(true)}>
+                    Fill in
+                  </Button>
+                )
               }
             />
             <Box sx={{ "& > div + div": { borderTop: 1, borderColor: "divider" } }}>
@@ -915,7 +930,7 @@ export default function LeadDetail() {
             </Box>
           </Paper>
 
-          {isManager && (
+          {may("assign.update") && (
             <LeadTasks key={`tasks-${id}`} leadId={id} ownerId={lead.owner?._id} owners={owners} />
           )}
 
@@ -927,7 +942,7 @@ export default function LeadDetail() {
         <LeadForm
           lead={lead}
           owners={owners}
-          canAssign={isManager}
+          canAssign={may("assign.update")}
           onClose={() => setEditing(false)}
           onSaved={() => {
             notify("Lead updated", "success");
@@ -984,7 +999,7 @@ export default function LeadDetail() {
         <Modal title="Handover to Ritik" onClose={() => setHandover(false)}>
           <Box
             component="pre"
-            sx={{ m: 0, p: 2, bgcolor: "action.hover", borderRadius: 1, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14 }}
+            sx={{ m: 0, p: 2, bgcolor: "action.hover", borderRadius: 1.5, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14 }}
           >
             {handoverText(lead, leadOptions)}
           </Box>

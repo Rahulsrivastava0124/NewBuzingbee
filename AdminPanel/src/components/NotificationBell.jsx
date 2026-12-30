@@ -54,8 +54,8 @@ function ClearButton({ onClear, label }) {
 // rows show their clear button on hover (always on touch screens)
 const rowSx = { py: 0.75, gap: 1.5, "&:hover .clear-one, & .clear-one:focus-visible": { opacity: 1 } };
 
-// Bell in the top bar: overdue invoices, invoices due soon, unread enquiries.
-export default function NotificationBell({ newEnquiries = 0, showInvoices = false }) {
+// Bell in the top bar: overdue invoices, invoices due soon, unread enquiries and support requests.
+export default function NotificationBell({ newEnquiries = 0, newSupport = 0, enquiriesAt, showInvoices = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [anchor, setAnchor] = useState(null);
@@ -96,15 +96,17 @@ export default function NotificationBell({ newEnquiries = 0, showInvoices = fals
   const invoices = showInvoices ? data : null; // ignore a list fetched before Finance was hidden
   const overdue = invoices?.overdue || [];
   const dueSoon = invoices?.dueSoon || [];
-  const enquiryKey = `enq:${newEnquiries}`;
+  const messages = [
+    { key: `enq:${newEnquiries}`, n: newEnquiries, text: `new enquir${newEnquiries === 1 ? "y" : "ies"}`, to: enquiriesAt },
+    { key: `support:${newSupport}`, n: newSupport, text: `support request${newSupport === 1 ? "" : "s"}`, to: "/dashboard/enquiries?from=support" },
+  ].filter((m) => m.n > 0 && !cleared.has(m.key));
   // overdue first, then due this week; cleared ones stay hidden
   const items = [
     ...overdue.map((i) => ({ ...i, overdue: true })),
     ...dueSoon.map((i) => ({ ...i, overdue: false })),
   ].filter((i) => !cleared.has(invoiceKey(i)));
-  const showEnquiries = newEnquiries > 0 && !cleared.has(enquiryKey);
-  const total = items.length + (showEnquiries ? newEnquiries : 0);
-  const clearAll = () => clear([...items.map(invoiceKey), ...(showEnquiries ? [enquiryKey] : [])]);
+  const total = items.length + messages.reduce((sum, m) => sum + m.n, 0);
+  const clearAll = () => clear([...items.map(invoiceKey), ...messages.map((m) => m.key)]);
 
   const go = (to) => {
     setAnchor(null);
@@ -174,14 +176,14 @@ export default function NotificationBell({ newEnquiries = 0, showInvoices = fals
           ) : (
             <List dense disablePadding sx={{ py: 0.5 }}>
               {items.map(renderInvoice)}
-              {showEnquiries && (
-                <ListItemButton onClick={() => go("/dashboard/enquiries")} sx={rowSx}>
+              {messages.map((m) => (
+                <ListItemButton key={m.key} onClick={() => go(m.to)} sx={rowSx}>
                   <Typography sx={{ flex: 1, fontSize: 14, fontWeight: 500 }}>
-                    {newEnquiries} new enquir{newEnquiries === 1 ? "y" : "ies"}
+                    {m.n} {m.text}
                   </Typography>
-                  <ClearButton label="enquiries" onClear={() => clear([enquiryKey])} />
+                  <ClearButton label={m.text} onClear={() => clear([m.key])} />
                 </ListItemButton>
-              )}
+              ))}
             </List>
           )}
         </Box>

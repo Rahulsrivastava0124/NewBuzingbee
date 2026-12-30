@@ -10,15 +10,15 @@ const isSuper = (req) => req.admin?.role === "super";
 
 // Clients the signed-in user may see:
 // - everyone: never another person's personal client (super admin included)
-// - admin/team: only clients they added or manage, and only the kinds their
-//   "Company clients" / "Personal clients" switches allow
-const clientScope = (req) => {
+// - admin/team: only clients they added or manage, and only the kinds (company, personal)
+//   they may read. `action`: the ones they may "update" or "delete" instead.
+const clientScope = (req, action = "read") => {
   const me = toId(req.admin.id);
   const notOthersPersonal = { $or: [{ personal: { $ne: true } }, { managedBy: me }] };
   if (isSuper(req)) return notOthersPersonal;
   const conditions = [notOthersPersonal, { $or: [{ createdBy: me }, { managedBy: me }] }];
-  if (!Admin.can(req.admin, "companyClients")) conditions.push({ personal: true });
-  if (!Admin.can(req.admin, "personalClients")) conditions.push({ personal: { $ne: true } });
+  if (!Admin.can(req.admin, `companyClients.${action}`)) conditions.push({ personal: true });
+  if (!Admin.can(req.admin, `personalClients.${action}`)) conditions.push({ personal: { $ne: true } });
   return { $and: conditions };
 };
 
@@ -32,6 +32,7 @@ const hiddenClientIds = (req) => Client.distinct("_id", { $nor: [clientScope(req
 // Uses ObjectIds so it also works inside aggregate $match (no auto-casting there),
 // and nests under $and so callers can still add their own $or.
 const invoiceScope = async (req) => {
+  if (!Admin.can(req.admin, "invoices.read")) return { _id: { $in: [] } };
   const me = toId(req.admin.id);
   const conditions = [];
 
@@ -62,7 +63,4 @@ const ledgerScope = async (req) => {
   return payments.length ? { $nor: [{ refType: "payment", refId: { $in: payments } }] } : {};
 };
 
-// Clients the signed-in user may edit or delete: any client they can see
-const clientEditScope = clientScope;
-
-module.exports = { invoiceScope, isScoped, ledgerScope, clientScope, clientEditScope };
+module.exports = { invoiceScope, isScoped, ledgerScope, clientScope };

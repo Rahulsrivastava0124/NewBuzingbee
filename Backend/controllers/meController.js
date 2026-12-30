@@ -7,6 +7,7 @@ const Lead = require("../models/Lead");
 const Leave = require("../models/Leave");
 const Payslip = require("../models/Payslip");
 const Settings = require("../models/Settings");
+const { companyKey } = require("../utils/tenant");
 const { ok, created, bad, notFound, fail } = require("../utils/respond");
 const { monthRange, computePay, wonLeads, monthLeaves, incentiveOf, isWeekOff } = require("../services/payslips");
 
@@ -135,14 +136,14 @@ const myProfile = async (req, res) => {
         .limit(60)
         .lean(),
       Payslip.find({ admin: user._id }).sort({ month: -1 }).limit(24).lean(),
-      Settings.findOne({ key: "main" }).select("company").lean(),
+      Settings.findOne({ key: companyKey("main") }).select("company").lean(),
     ]);
     const c = settings?.company || {};
     return ok(res, {
       person,
       telecaller: {
         empId: tc.empId || "",
-        designation: tc.designation || "Telecaller",
+        designation: "Telecaller",
         joinedOn: tc.joinedOn || null,
         salary: tc.salary || 0,
         incentivePct: tc.incentivePct || 0,
@@ -153,7 +154,7 @@ const myProfile = async (req, res) => {
       month: { month: r.month, ...computePay(tc, r.days, leaves, won), converted: won.length },
       leaves: recentLeaves.map(leaveView),
       payslips: payslips.map(({ _id, admin: _a, __v: _v, ...p }) => ({ id: String(_id), ...p })),
-      company: { name: c.name || "BuzingBee", address: [c.address, c.city, c.state].filter(Boolean).join(", ") },
+      company: { name: c.name || req.admin.companyName, address: [c.address, c.city, c.state].filter(Boolean).join(", ") },
     });
   } catch (error) {
     return fail(res, "Failed to load your profile", error);

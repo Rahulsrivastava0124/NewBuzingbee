@@ -38,18 +38,22 @@ const ledgerForPayout = (payout, name) => ({
 const sumBy = (Model, field, match = {}) =>
   Model.aggregate([{ $match: match }, { $group: { _id: `$${field}`, amount: { $sum: "$amount" } } }]);
 
-// GET /finance/expense-wallets (super) — every non-super user's wallet
+// A telecaller has no expense wallet, unless there is money in it from before they became one
+const hasWallet = (admin, ...amounts) => !Admin.isAppOnly(admin) || amounts.some(Boolean);
+
+// GET /finance/expense-wallets (super) — every other office user's wallet
 const getExpenseWallets = async (_req, res) => {
   try {
     const [admins, spent, paid, added] = await Promise.all([
-      Admin.find({ role: { $ne: "super" } }, "username email role").lean(),
+      Admin.find({ role: { $ne: "super" } }, "username email role telecaller.enabled").lean(),
       sumBy(Expense, "spentBy", { spentBy: { $ne: null }, ...Expense.APPROVED }),
       sumBy(ExpensePayout, "to"),
       // every approved expense they entered, whichever wallet paid it
       sumBy(Expense, "createdBy", { createdBy: { $ne: null }, ...Expense.APPROVED }),
     ]);
     const amountFor = (rows, id) => rows.find((r) => String(r._id) === String(id))?.amount || 0;
-    const wallets = admins.map((a) => ({
+    const kept = admins.filter((a) => hasWallet(a, ...[spent, paid, added].map((rows) => amountFor(rows, a._id))));
+    const wallets = kept.map((a) => ({
       adminId: a._id,
       username: a.username,
       ...walletSummary(amountFor(spent, a._id), amountFor(paid, a._id)),
@@ -176,6 +180,7 @@ module.exports = {
   getExpenseWallets,
   getMyExpenseWallet,
   payExpenseWallet,
+  hasWallet,
   walletSummary,
   ledgerForPayout,
   ownLedgerRows,

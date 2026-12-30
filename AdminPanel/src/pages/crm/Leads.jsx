@@ -10,7 +10,6 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
-import LinearProgress from "@mui/material/LinearProgress";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Menu from "@mui/material/Menu";
@@ -41,8 +40,10 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
-import { adminAPI, canUseCrm, hasAccess, leadAPI } from "../../services/api";
+import { adminAPI, hasAccess, leadAPI } from "../../services/api";
+import { useKeepFresh } from "../../services/useKeepFresh";
 import { useFeedback } from "../../components/Feedback";
+import useMay from "../../utils/useMay";
 import useDialOnPhone from "./useDialOnPhone";
 import { LoadingState, SearchField, WhatsAppIcon } from "../../components/common";
 import { dueLabel, fmtDate } from "../finance/format";
@@ -58,6 +59,7 @@ import { exportLeads } from "./leadCsv";
 import { ACTIVITY_TYPES, TEMPERATURES, fmtDateTime } from "./labels";
 import FollowUpPicker from "./FollowUpPicker";
 import { useLeadOptions } from "./useLeadOptions";
+import LeadMarks from "./LeadMarks";
 
 const INK = "#111827";
 const PER_PAGE = [25, 50, 100];
@@ -119,16 +121,20 @@ const byFollowUp = (a, b) =>
   (a.nextFollowUpAt ? new Date(a.nextFollowUpAt) : Infinity) - (b.nextFollowUpAt ? new Date(b.nextFollowUpAt) : Infinity) ||
   TEMP_RANK[a.temperature] - TEMP_RANK[b.temperature];
 
-// The caller's views. "To call today" is the working queue: overdue first, then hottest.
+// New leads (the ones with the fire) come before all others, the latest on top
+const isNew = (l) => l.stage === "new" && !isClosed(l);
+const newFirst = (a, b) => isNew(b) - isNew(a) || (isNew(a) && new Date(b.createdAt) - new Date(a.createdAt)) || byFollowUp(a, b);
+
+// The caller's views. "To call today" is the working queue: new, then overdue, then hottest.
 // Each has its own colour (accent for the icon and underline, a tint for the count)
 const TABS = [
   {
     key: "today",
     label: "To call today",
     icon: PhoneCall,
-    tone: { accent: "#f5a623", fg: "#92400e", bg: "#fef3c7" },
+    tone: { accent: "#ffc903", fg: "#92400e", bg: "#fef3c7" },
     test: (l, end) => dueBy(l, end),
-    sort: byFollowUp,
+    sort: newFirst,
   },
   {
     key: "upcoming",
@@ -136,7 +142,7 @@ const TABS = [
     icon: CalendarClock,
     tone: { accent: "#3b82f6", fg: "#1e40af", bg: "#dbeafe" },
     test: (l, end) => !isClosed(l) && !dueBy(l, end),
-    sort: byFollowUp,
+    sort: newFirst,
   },
   {
     key: "open",
@@ -144,7 +150,7 @@ const TABS = [
     icon: Layers,
     tone: { accent: "#10b981", fg: "#065f46", bg: "#d1fae5" },
     test: (l) => !isClosed(l),
-    sort: byFollowUp,
+    sort: newFirst,
   },
   {
     key: "closed",
@@ -167,7 +173,7 @@ function WeeklyTargets({ owner }) {
   if (!data) return null;
   const { week, targets } = data;
   return (
-    <Paper sx={{ p: { xs: 2, md: 3 }, mt: 3 }}>
+    <Paper sx={{ p: { xs: 2, md: 3 }, border: 0, borderTop: 1, borderColor: "divider", borderRadius: 0 }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", mb: 2 }}>
         <Typography variant="h6">This week</Typography>
         <Typography variant="body2" color="text.secondary">
@@ -192,14 +198,14 @@ function WeeklyTargets({ owner }) {
                 p: { xs: 1.5, md: 2 },
                 border: 1,
                 borderColor: "divider",
-                borderRadius: 2,
+                borderRadius: 1.5,
                 minWidth: 0,
                 flexDirection: { xs: "column", sm: "row" },
                 textAlign: { xs: "center", sm: "left" },
               }}
             >
               <Box sx={{ position: "relative", width: 64, height: 64, flex: "none" }}>
-                <CircularProgress variant="determinate" value={100} size={64} thickness={5} sx={{ color: "#f1f1f4", position: "absolute", inset: 0 }} />
+                <CircularProgress variant="determinate" value={100} size={64} thickness={5} sx={{ color: "#f6f5fa", position: "absolute", inset: 0 }} />
                 <CircularProgress
                   variant="determinate"
                   value={pct}
@@ -258,21 +264,22 @@ function LeadRow({ lead, onOpen }) {
       onKeyDown={(e) => e.key === "Enter" && onOpen()}
       sx={{
         display: "grid",
-        gridTemplateColumns: { xs: "1fr auto", md: "minmax(0, 2.2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.8fr)" },
-        gap: { xs: 1, md: 2.5 },
+        // phone: one under the other; tablet: name and number, with the stage and last activity below
+        gridTemplateColumns: { xs: "minmax(0, 1fr) auto", sm: "250px minmax(0, 1fr) auto" },
+        gap: 1,
         alignItems: "center",
-        px: { xs: 2, md: 2.5 },
+        px: 2,
         py: 1.75,
         cursor: "pointer",
         borderTop: 1,
         borderColor: "divider",
         "&:first-of-type": { borderTop: 0 },
-        "&:hover": { bgcolor: "#fafafa" },
+        "&:hover": { bgcolor: "#fbfaff" },
         "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
       }}
     >
       {/* Who */}
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minWidth: 0 }}>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minWidth: 0, gridColumn: { sm: "1 / 3" } }}>
         <Tooltip title={TEMPERATURES[lead.temperature]}>
           <Box
             aria-label={TEMPERATURES[lead.temperature]}
@@ -280,9 +287,12 @@ function LeadRow({ lead, onOpen }) {
           />
         </Tooltip>
         <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 600 }} noWrap>
-            {lead.businessName}
-          </Typography>
+          <Stack direction="row" sx={{ alignItems: "center", gap: 0.75 }}>
+            <Typography sx={{ fontWeight: 600 }} noWrap>
+              {lead.businessName}
+            </Typography>
+            <LeadMarks lead={lead} />
+          </Stack>
           <Typography variant="body2" color="text.secondary" noWrap>
             {[lead.contactPerson, lead.industry, lead.owner?.username && `owned by ${lead.owner.username}`]
               .filter(Boolean)
@@ -292,10 +302,10 @@ function LeadRow({ lead, onOpen }) {
       </Stack>
 
       {/* Reach them: one tap, without opening the lead */}
-      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", justifySelf: { xs: "end", md: "start" }, gridRow: { xs: "1", md: "auto" }, gridColumn: { xs: "2", md: "auto" } }}>
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", gridRow: 1, gridColumn: { xs: 2, sm: 3 } }}>
         {lead.phone && !lead.doNotContact ? (
           <>
-            <Typography sx={{ fontWeight: 600, mr: 0.5, display: { xs: "none", md: "block" }, whiteSpace: "nowrap" }}>
+            <Typography sx={{ fontWeight: 600, mr: 0.5, display: { xs: "none", sm: "block" }, whiteSpace: "nowrap" }}>
               {prettyPhone(lead.phone)}
             </Typography>
             <Tooltip title={`Call ${prettyPhone(lead.phone)} from your phone`}>
@@ -325,7 +335,7 @@ function LeadRow({ lead, onOpen }) {
       </Stack>
 
       {/* Where they are, and when to call */}
-      <Box sx={{ minWidth: 0, display: { xs: "flex", md: "block" }, gap: 1, gridColumn: { xs: "1 / -1", md: "auto" } }}>
+      <Box sx={{ minWidth: 0, display: "flex", alignItems: "center", gap: 1, gridColumn: { xs: "1 / -1", sm: "auto" } }}>
         <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>
           <StagePill stage={lead.stage} />
         </Typography>
@@ -341,13 +351,13 @@ function LeadRow({ lead, onOpen }) {
       </Box>
 
       {/* What happened last */}
-      <Box sx={{ minWidth: 0, gridColumn: { xs: "1 / -1", md: "auto" } }}>
+      <Box sx={{ minWidth: 0, gridColumn: { xs: "1 / -1", sm: "2 / -1" }, display: { sm: "flex" }, alignItems: "baseline", gap: 1 }}>
         {last ? (
           <>
             <Typography variant="body2" noWrap>
               {last.note || ACTIVITY_TYPES[last.type]}
             </Typography>
-            <Typography variant="caption" color="text.secondary" noWrap component="div">
+            <Typography variant="caption" color="text.secondary" noWrap component="div" sx={{ flexShrink: 0 }}>
               {ago(last.at)}
               {last.byName ? ` by ${last.byName}` : ""}
             </Typography>
@@ -421,8 +431,9 @@ export default function Leads() {
   const [importing, setImporting] = useState(Boolean(location.state?.importing));
   const [csvMenu, setCsvMenu] = useState(null);
   const leadOptions = useLeadOptions();
-  // reassigning and deleting leads: the All leads feature
-  const isManager = hasAccess(me, "allLeads");
+  const may = useMay();
+  const canAssign = may("assign.update");
+  const canUpdate = may("leads.update");
 
   useEffect(() => {
     adminAPI
@@ -431,8 +442,8 @@ export default function Leads() {
       .catch(() => {});
     adminAPI
       .listUsers()
-      // only people who can open the CRM can own a lead
-      .then((list) => setOwners(list.filter(canUseCrm)))
+      // only people who can open leads can own one
+      .then((list) => setOwners(list.filter((u) => hasAccess(u, "leads.read"))))
       .catch(() => {});
   }, []);
 
@@ -452,10 +463,8 @@ export default function Leads() {
   // Load now, and again on coming back to this tab, to pick up leads others added or changed
   useEffect(() => {
     load();
-    const onReturn = () => document.visibilityState === "visible" && load({ quiet: true });
-    document.addEventListener("visibilitychange", onReturn);
-    return () => document.removeEventListener("visibilitychange", onReturn);
   }, [load]);
+  useKeepFresh(() => load({ quiet: true }));
 
   // Search and filters apply to every tab, so the tab counts match what you see
   const filtered = useMemo(() => {
@@ -480,7 +489,7 @@ export default function Leads() {
     });
   }, [filtered]);
   const current = tabs.find((t) => t.key === tab);
-  // A clicked column header beats the tab's order
+  // A clicked column header beats the tab's order, but new leads stay on top
   const sorted = useMemo(() => {
     if (!sort) return current.rows;
     const get = sort.key === "name" ? NAME_SORT : columnsFor(leadOptions).find((c) => c.key === sort.key)?.sort;
@@ -489,7 +498,7 @@ export default function Leads() {
     return [...current.rows].sort((a, b) => {
       const x = get(a, leadOptions);
       const y = get(b, leadOptions);
-      return (x > y ? 1 : x < y ? -1 : 0) * dir;
+      return isNew(b) - isNew(a) || (x > y ? 1 : x < y ? -1 : 0) * dir;
     });
   }, [current, sort, leadOptions]);
   const pages = Math.max(1, Math.ceil(sorted.length / perPage));
@@ -512,11 +521,11 @@ export default function Leads() {
   const boardColumns = useMemo(
     () =>
       leadOptions.lists.stages
-        .filter((s) => s.value !== "lost") // marking a lead lost (with its reason) is done in the lead panel
         .map((s, i) => {
           const rows = sorted.filter((l) => l.stage === s.value);
           return { value: s.value, label: s.label, color: stageColor(s.value, i), leads: rows, total: rows.reduce((t, l) => t + dealValue(l), 0) };
-        }),
+        })
+        .filter((s) => s.value !== "lost"), // marking a lead lost (with its reason) is done in the lead panel
     [sorted, leadOptions.lists.stages],
   );
   // Optimistic: the card moves at once and goes back if the server refuses
@@ -637,8 +646,18 @@ export default function Leads() {
   };
 
   return (
-    <Box>
-      <Paper sx={{ overflow: "clip" }}>
+    // The leads fill the page from edge to edge (.flush: the frame puts no margin around it). On wide
+    // screens the table scrolls inside, so the views, the filters and the column names stay in sight
+    <Box className="flush" sx={{ "@media screen": { height: "100%" } }}>
+      <Paper
+        sx={{
+          overflow: "clip",
+          border: 0,
+          borderRadius: 0,
+          minHeight: "100%",
+          ...(!board && { "@media screen": { display: { lg: "flex" }, flexDirection: "column", height: { lg: "max(480px, 100%)" }, "& > *": { flexShrink: 0 } } }),
+        }}
+      >
         {/* Header: the views, with import/export and new lead on the right (above the tabs
             on small screens); search, filters and layout sit in the row below */}
         <Box
@@ -650,6 +669,11 @@ export default function Leads() {
             borderBottom: 1,
             borderColor: "divider",
             px: 1,
+            // where the page itself scrolls, the views stay at its top (the buttons above them don't)
+            position: { xs: "sticky", lg: "static" },
+            top: "-50px",
+            zIndex: 4,
+            bgcolor: "background.paper",
           }}
         >
           <Box role="tablist" aria-label="Lead views" sx={{ display: "flex", overflowX: "auto", minWidth: 0, maxWidth: "100%" }}>
@@ -675,7 +699,7 @@ export default function Leads() {
                     color: active ? INK : "text.secondary",
                     whiteSpace: "nowrap",
                     boxShadow: active ? `inset 0 -3px 0 ${t.tone.accent}` : "none",
-                    "&:hover": { color: INK, bgcolor: "#fafafa" },
+                    "&:hover": { color: INK, bgcolor: "#fbfaff" },
                     "&.Mui-focusVisible": { outline: "2px solid", outlineColor: t.tone.accent, outlineOffset: -2 },
                   }}
                 >
@@ -686,7 +710,7 @@ export default function Leads() {
                     sx={{
                       minWidth: 22,
                       px: 0.75,
-                      borderRadius: 1,
+                      borderRadius: 0.75,
                       fontSize: 12,
                       fontWeight: 700,
                       lineHeight: "20px",
@@ -721,7 +745,7 @@ export default function Leads() {
               aria-haspopup="menu"
               aria-expanded={Boolean(csvMenu)}
             >
-              Import / Export
+              {may("import.create") ? "Import / Export" : "Export"}
             </Button>
             <Menu
               anchorEl={csvMenu}
@@ -746,26 +770,30 @@ export default function Leads() {
                   secondary={`${current.label}, as a CSV file`}
                 />
               </MenuItem>
-              <MenuItem
-                onClick={() => {
-                  setCsvMenu(null);
-                  setImporting(true);
-                }}
-              >
-                <ListItemIcon>
-                  <Upload size={18} />
-                </ListItemIcon>
-                <ListItemText primary="Import leads" secondary="From a CSV file" />
-              </MenuItem>
+              {may("import.create") && (
+                <MenuItem
+                  onClick={() => {
+                    setCsvMenu(null);
+                    setImporting(true);
+                  }}
+                >
+                  <ListItemIcon>
+                    <Upload size={18} />
+                  </ListItemIcon>
+                  <ListItemText primary="Import leads" secondary="From a CSV file" />
+                </MenuItem>
+              )}
             </Menu>
-            <Button variant="contained" disableElevation startIcon={<Plus size={16} />} onClick={() => setCreating({ lead: {}, full: false })}>
-              New lead
-            </Button>
+            {may("leads.create") && (
+              <Button variant="contained" disableElevation startIcon={<Plus size={16} />} onClick={() => setCreating({ lead: {}, full: false })}>
+                New lead
+              </Button>
+            )}
           </Stack>
         </Box>
 
         {/* Find and narrow down, then choose how the list looks */}
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center", p: { xs: 2, md: 2.5 }, borderBottom: 1, borderColor: "divider" }}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center", p: 1.5, borderBottom: 1, borderColor: "divider" }}>
           <SearchField
             value={search}
             onChange={(v) => {
@@ -798,7 +826,7 @@ export default function Leads() {
             sx={{ display: board ? "none" : { xs: "none", lg: "inline-flex" }, borderColor: "divider" }}
           >
             Columns
-            <Box component="span" sx={{ ml: 1, px: 0.75, borderRadius: 1, fontSize: 12, bgcolor: "action.hover" }}>
+            <Box component="span" sx={{ ml: 1, px: 0.75, borderRadius: 0.75, fontSize: 12, bgcolor: "action.hover" }}>
               {columns.length}
             </Box>
           </Button>
@@ -826,7 +854,7 @@ export default function Leads() {
             <Box
               role="radiogroup"
               aria-label="Layout"
-              sx={{ position: "relative", display: "flex", p: 0.5, borderRadius: 999, bgcolor: "#f1f1f4", flex: "none" }}
+              sx={{ position: "relative", display: "flex", p: 0.5, borderRadius: 1, bgcolor: "#f6f5fa", flex: "none" }}
             >
               <Box
                 aria-hidden
@@ -836,7 +864,7 @@ export default function Leads() {
                   left: 4,
                   width: 84,
                   height: 30,
-                  borderRadius: 999,
+                  borderRadius: 0.75,
                   bgcolor: "background.paper",
                   boxShadow: "0 1px 3px rgba(0,0,0,0.15)",
                   transform: board ? "translateX(84px)" : "none",
@@ -860,10 +888,10 @@ export default function Leads() {
                       width: 84,
                       height: 30,
                       gap: 0.75,
-                      borderRadius: 999,
+                      borderRadius: 0.75,
                       fontSize: 13.5,
                       fontWeight: on ? 700 : 500,
-                      color: on ? "primary.main" : "text.secondary",
+                      color: on ? "text.primary" : "text.secondary",
                       transition: "color 200ms",
                     }}
                   >
@@ -885,31 +913,33 @@ export default function Leads() {
             sx={{ alignItems: "center", flexWrap: "wrap", px: 2.5, py: 1.25, bgcolor: "#eff6ff", borderBottom: 1, borderColor: "divider" }}
           >
             <Typography sx={{ fontWeight: 600, mr: 1 }}>{chosen.length} selected</Typography>
-            <Button
-              size="small"
-              variant="outlined"
-              endIcon={<ChevronDown size={15} />}
-              disabled={bulkBusy}
-              onClick={(e) => setBulkMenu({ kind: "stage", anchor: e.currentTarget })}
-            >
-              Change stage
-            </Button>
-            {isManager && (
-              <>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  startIcon={<UserCheck size={15} />}
-                  endIcon={<ChevronDown size={15} />}
-                  disabled={bulkBusy}
-                  onClick={(e) => setBulkMenu({ kind: "owner", anchor: e.currentTarget })}
-                >
-                  Assign
-                </Button>
-                <Button size="small" variant="outlined" color="error" startIcon={<Trash2 size={15} />} disabled={bulkBusy} onClick={bulkDelete}>
-                  Delete
-                </Button>
-              </>
+            {canUpdate && (
+              <Button
+                size="small"
+                variant="outlined"
+                endIcon={<ChevronDown size={15} />}
+                disabled={bulkBusy}
+                onClick={(e) => setBulkMenu({ kind: "stage", anchor: e.currentTarget })}
+              >
+                Change stage
+              </Button>
+            )}
+            {canAssign && (
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<UserCheck size={15} />}
+                endIcon={<ChevronDown size={15} />}
+                disabled={bulkBusy}
+                onClick={(e) => setBulkMenu({ kind: "owner", anchor: e.currentTarget })}
+              >
+                Assign
+              </Button>
+            )}
+            {may("leads.delete") && (
+              <Button size="small" variant="outlined" color="error" startIcon={<Trash2 size={15} />} disabled={bulkBusy} onClick={bulkDelete}>
+                Delete
+              </Button>
             )}
             <Button size="small" color="inherit" startIcon={<X size={15} />} onClick={() => setSelected(new Set())} sx={{ ml: "auto" }}>
               Clear
@@ -946,16 +976,17 @@ export default function Leads() {
                 ? "Every follow-up is done. Add a new lead, or look at Upcoming to get ahead."
                 : search || filters.temperature || filters.stage || filters.owner
                   ? "Try a different search or clear the filters."
-                  : "Add a lead with the New lead button."}
+                  : may("leads.create") ? "Add a lead with the New lead button." : "Leads given to you show here."}
             </Typography>
           </Stack>
         ) : board ? (
-          <Box sx={{ p: { xs: 1.5, md: 2 } }}>
-            <PipelineBoard columns={boardColumns} onMove={moveLead} onOpen={open} />
+          <Box key={tab} className="rise" sx={{ p: { xs: 1.5, md: 2 } }}>
+            <PipelineBoard columns={boardColumns} onMove={canUpdate ? moveLead : undefined} onOpen={open} />
           </Box>
         ) : (
           <>
             <LeadTable
+              key={`${tab} ${pageNo}`} // another page starts at its top
               rows={pageRows}
               start={pageNo * perPage}
               columns={columns}
@@ -963,14 +994,14 @@ export default function Leads() {
               sort={sort}
               onSort={sortBy}
               selected={selected}
-              onToggle={toggle}
+              onToggle={canUpdate || may("leads.delete") ? toggle : undefined}
               onToggleAll={toggleAll}
               onOpen={open}
               openId={panelId}
-              onReschedule={(lead, anchor) => setRescheduling({ lead, anchor })}
+              onReschedule={canUpdate ? (lead, anchor) => setRescheduling({ lead, anchor }) : undefined}
               assign={{
                 owners,
-                canAssign: isManager,
+                canAssign,
                 onAssign: (lead, u) =>
                   patchLead(lead, { owner: u._id }, `${lead.businessName} assigned to ${u.username}`).then(
                     (ok) => ok && setLeads((all) => all.map((l) => (l._id === lead._id ? { ...l, owner: { _id: u._id, username: u.username } } : l))),
@@ -984,7 +1015,7 @@ export default function Leads() {
               onClose={() => setRescheduling(null)}
               onSave={reschedule}
             />
-            <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: { lg: "none" } }}>
+            <Box component="ul" key={`list ${tab} ${pageNo}`} className="rise" sx={{ listStyle: "none", m: 0, p: 0, display: { lg: "none" } }}>
               {pageRows.map((l) => (
                 <LeadRow key={l._id} lead={l} onOpen={() => open(l)} />
               ))}
@@ -993,7 +1024,7 @@ export default function Leads() {
             <Stack
               direction="row"
               useFlexGap
-              sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5, px: 2.5, py: 1.5, borderTop: 1, borderColor: "divider" }}
+              sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5, mt: "auto", px: 2.5, py: 1.5, borderTop: 1, borderColor: "divider" }}
             >
               <Typography variant="body2" color="text.secondary">
                 Showing{" "}
@@ -1059,7 +1090,6 @@ export default function Leads() {
             load({ quiet: true });
           }}
           owners={owners}
-          isManager={isManager}
           me={me}
         />
       )}
@@ -1102,7 +1132,7 @@ export default function Leads() {
       {creating && !creating.full && (
         <QuickLead
           owners={owners}
-          canAssign={isManager}
+          canAssign={canAssign}
           onClose={() => {
             setCreating(null);
             navigate(location.pathname + location.search, { replace: true, state: null });
@@ -1121,7 +1151,7 @@ export default function Leads() {
         <LeadForm
           lead={creating.lead}
           owners={owners}
-          canAssign={isManager}
+          canAssign={canAssign}
           onClose={() => {
             setCreating(null);
             navigate(location.pathname + location.search, { replace: true, state: null });

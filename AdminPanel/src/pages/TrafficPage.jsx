@@ -3,8 +3,6 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
-import Grid from "@mui/material/Grid";
-import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
@@ -17,12 +15,11 @@ import TablePagination from "@mui/material/TablePagination";
 import TableRow from "@mui/material/TableRow";
 import TableSortLabel from "@mui/material/TableSortLabel";
 import TextField from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { analyticsAPI, getBlogSite } from "../services/api";
-import { EmptyState, LoadingState, PageHeader, stackOnPhone } from "../components/common";
+import { EmptyState, LoadingState, PageHeader, SummaryCard, SummaryRow, stackOnPhone } from "../components/common";
 import { downloadCsv } from "../services/csv";
-import { Download, Monitor, RefreshCw, Smartphone, Tablet, TrendingUp, X } from "lucide-react";
+import { CalendarDays, Clock, Download, Monitor, Smartphone, Tablet, TrendingUp, UsersRound, X } from "lucide-react";
 
 const DEVICE_ICON = {
   mobile: <Smartphone size={18} />,
@@ -128,32 +125,24 @@ function TrafficPage() {
   ];
 
   const stats = [
-    ["Total Visits", pagination.total.toLocaleString()],
-    ["Unique Visitors (Page)", uniqueVisitorsOnPage],
-    ["Time Range", `${filters.days} day${filters.days === 1 ? "" : "s"}`],
-    ["Last Updated", lastUpdated ? lastUpdated.toLocaleTimeString() : "—"],
+    ["Total visits", pagination.total.toLocaleString(), <TrendingUp />, "violet"],
+    ["Visitors on this page", uniqueVisitorsOnPage, <UsersRound />, "amber"],
+    ["Time range", `${filters.days} day${filters.days === 1 ? "" : "s"}`, <CalendarDays />, "blue"],
+    ["Last updated", lastUpdated ? lastUpdated.toLocaleTimeString() : "—", <Clock />, "green"],
   ];
 
   return (
     <Box>
       <PageHeader
-        title="Traffic & Leads"
         actions={
-          <>
-            <Tooltip title="Refresh">
-              <IconButton aria-label="Refresh" onClick={fetchTrafficData}>
-                <RefreshCw />
-              </IconButton>
-            </Tooltip>
-            <Button
-              variant="outlined"
-              startIcon={<Download />}
-              onClick={handleExport}
-              disabled={traffic.length === 0}
-            >
-              Export CSV
-            </Button>
-          </>
+          <Button
+            variant="outlined"
+            startIcon={<Download />}
+            onClick={handleExport}
+            disabled={traffic.length === 0}
+          >
+            Export CSV
+          </Button>
         }
       />
 
@@ -205,18 +194,11 @@ function TrafficPage() {
         </Stack>
       </Paper>
 
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        {stats.map(([label, value]) => (
-          <Grid key={label} size={{ xs: 6, md: 3 }}>
-            <Paper sx={{ p: 2 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: "uppercase" }}>
-                {label}
-              </Typography>
-              <Typography variant="h6">{value}</Typography>
-            </Paper>
-          </Grid>
+      <SummaryRow>
+        {stats.map(([label, value, icon, tone]) => (
+          <SummaryCard key={label} label={label} value={value} icon={icon} tone={tone} />
         ))}
-      </Grid>
+      </SummaryRow>
 
       {loading ? (
         <LoadingState text="Loading traffic data..." />

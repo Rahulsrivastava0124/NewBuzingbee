@@ -10,21 +10,11 @@ import Typography from "@mui/material/Typography";
 import { ArrowLeft, BookOpen, IndianRupee, Receipt, Wallet } from "lucide-react";
 import { adminAPI, financeAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, PageHeader, SummaryCard } from "../../components/common";
+import { LoadingState, PageHeader, SummaryCard, SummaryRow } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { StatusBadge } from "./shared";
 import { fmtDate, money, titleCase } from "./format";
 import PayWalletModal from "./PayWalletModal";
-
-// two per row on phones; from md up all cards share one row, however many there are
-const CARDS = {
-  display: "grid",
-  gap: 2,
-  mb: 2.5,
-  gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "none" },
-  gridAutoFlow: { md: "column" },
-  gridAutoColumns: { md: "minmax(0, 1fr)" },
-};
 
 // Money in and money out each get their own column, like the company ledger
 const amountCol = (type, label, color) => ({
@@ -60,7 +50,7 @@ export default function UserWallet() {
   const load = useCallback(async () => {
     try {
       const [users, walletData, expenseData, ledger] = await Promise.all([
-        adminAPI.listUsers(),
+        adminAPI.listOffice(),
         financeAPI.expenseWallets.getAll(),
         financeAPI.expenses.getAll({ spentBy: id }),
         financeAPI.wallet.getLedger({ person: id }),
@@ -114,7 +104,7 @@ export default function UserWallet() {
         </Alert>
       )}
 
-      <Box sx={CARDS}>
+      <SummaryRow>
         <SummaryCard
           tone={owed ? "amber" : "green"}
           label={owed ? "Owed to them" : "Balance in hand"}
@@ -132,7 +122,7 @@ export default function UserWallet() {
             icon={<Receipt />}
           />
         )}
-      </Box>
+      </SummaryRow>
 
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
         <Tab value="expenses" label={`Expenses (${expenses.length})`} />

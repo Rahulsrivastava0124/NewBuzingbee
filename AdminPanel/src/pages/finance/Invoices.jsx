@@ -13,6 +13,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { adminAPI, financeAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
+import useMay from "../../utils/useMay";
 import { LoadingState, PageHeader, SearchField, TableToolbar } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { StatusBadge } from "./shared";
@@ -22,6 +23,7 @@ import { Eye, Plus, ReceiptText, Trash2 } from "lucide-react";
 const FILTERS = ["all", "draft", "sent", "partial", "overdue", "paid", "cancelled"];
 
 export default function Invoices() {
+  const may = useMay();
   const navigate = useNavigate();
   const { confirm, notify } = useFeedback();
   const [invoices, setInvoices] = useState([]);
@@ -37,7 +39,7 @@ export default function Invoices() {
 
   useEffect(() => {
     if (!isSuper) return;
-    adminAPI.listUsers().then(setPeople).catch(() => {});
+    adminAPI.listOffice().then(setPeople).catch(() => {});
   }, [isSuper]);
 
   const latest = useRef(0); // only the newest request may update the list
@@ -120,15 +122,16 @@ export default function Invoices() {
   return (
     <Box>
       <PageHeader
-        title="Invoices"
         actions={
-          <Button
-            variant="contained"
-            startIcon={<Plus />}
-            onClick={() => navigate("/dashboard/finance/invoices/new")}
-          >
-            New Invoice
-          </Button>
+          may("invoices.create") && (
+            <Button
+              variant="contained"
+              startIcon={<Plus />}
+              onClick={() => navigate("/dashboard/finance/invoices/new")}
+            >
+              New Invoice
+            </Button>
+          )
         }
       />
 
@@ -182,7 +185,7 @@ export default function Invoices() {
                 <Eye />
               </IconButton>
             </Tooltip>
-            {!["cancelled", "paid"].includes(inv.status) && inv.balance > 0 && (
+            {may("payments.create") && !["cancelled", "paid"].includes(inv.status) && inv.balance > 0 && (
               <Button
                 size="small"
                 variant="contained"
@@ -191,11 +194,13 @@ export default function Invoices() {
                 Pay
               </Button>
             )}
-            <Tooltip title="Delete invoice">
-              <IconButton size="small" color="error" aria-label={`Delete ${inv.number}`} onClick={() => remove(inv)}>
-                <Trash2 />
-              </IconButton>
-            </Tooltip>
+            {may("invoices.delete") && (
+              <Tooltip title="Delete invoice">
+                <IconButton size="small" color="error" aria-label={`Delete ${inv.number}`} onClick={() => remove(inv)}>
+                  <Trash2 />
+                </IconButton>
+              </Tooltip>
+            )}
           </>
         )}
       />

@@ -8,6 +8,7 @@ const ExpensePayout = require("../models/ExpensePayout");
 const { invoiceScope, isScoped, ledgerScope } = require("../utils/billingScope");
 const { errorDetail } = require("../utils/errors");
 const { loadOwnLedger } = require("./expenseWalletController");
+const { ownScope } = require("./expenseController");
 
 const isSuper = (req) => req.admin?.role === "super";
 
@@ -197,6 +198,9 @@ const getFinanceSummary = async (req, res) => {
     const paymentMatch = { paidAt: { $gte: rangeStart } };
     if (isScoped(scope)) paymentMatch.invoice = { $in: await Invoice.distinct("_id", scope) };
 
+    // Expenses as on the Expenses page: admin/team see their own, not the company's
+    const spent = { ...ownScope(req), ...Expense.APPROVED };
+
     const [wallet, invoiceAgg, expenseAgg, paymentSeries, expenseSeries] =
       await Promise.all([
         isSuper(req) ? sumByType(await ledgerScope(req)) : loadOwnLedger(req.admin.id).then(totalsOf),
@@ -212,7 +216,7 @@ const getFinanceSummary = async (req, res) => {
           },
         ]),
         Expense.aggregate([
-          { $match: Expense.APPROVED },
+          { $match: spent },
           { $group: { _id: null, amount: { $sum: "$amount" } } },
         ]),
         Payment.aggregate([
@@ -225,7 +229,7 @@ const getFinanceSummary = async (req, res) => {
           },
         ]),
         Expense.aggregate([
-          { $match: { spentAt: { $gte: rangeStart }, ...Expense.APPROVED } },
+          { $match: { spentAt: { $gte: rangeStart }, ...spent } },
           {
             $group: {
               _id: { y: { $year: "$spentAt" }, m: { $month: "$spentAt" } },

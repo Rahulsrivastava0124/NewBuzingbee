@@ -59,13 +59,13 @@ function TypeIcon({ type }) {
 function TypeTag({ type }) {
   const [label, , tone] = TYPES[type] || TYPES.text;
   return (
-    <Box component="span" sx={{ px: 0.75, py: 0.25, borderRadius: 1, fontSize: 11, fontWeight: 600, letterSpacing: 0.4, textTransform: "uppercase", color: tone.fg, bgcolor: tone.bg }}>
+    <Box component="span" sx={{ px: 0.75, py: 0.25, borderRadius: 0.75, fontSize: 11, fontWeight: 600, color: tone.fg, bgcolor: tone.bg }}>
       {label}
     </Box>
   );
 }
 const Badge = ({ children }) => (
-  <Box component="span" sx={{ ml: 1, px: 0.75, border: 1, borderColor: "divider", borderRadius: 1, fontSize: 10, fontWeight: 600, letterSpacing: 0.4, color: "text.secondary" }}>
+  <Box component="span" sx={{ ml: 1, px: 0.75, border: 1, borderColor: "divider", borderRadius: 0.75, fontSize: 10, fontWeight: 600, letterSpacing: 0.4, color: "text.secondary" }}>
     {children}
   </Box>
 );

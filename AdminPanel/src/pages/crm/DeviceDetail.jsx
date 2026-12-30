@@ -3,26 +3,19 @@ import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
-import Grid from "@mui/material/Grid";
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { ArrowLeft, Clock, Mic, MicOff, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Play, RefreshCw } from "lucide-react";
+import { ArrowLeft, Clock, Mic, MicOff, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Play } from "lucide-react";
 import { mobileAPI } from "../../services/api";
-import { LoadingState, PageHeader, StatCard } from "../../components/common";
+import { useKeepFresh } from "../../services/useKeepFresh";
+import { LoadingState, PageHeader, SummaryCard, SummaryRow } from "../../components/common";
 import DataTable from "../../components/DataTable";
-import { CALL_RESULTS, callDuration, fmtDateTime } from "./labels";
+import { androidText, CALL_RESULTS, callDuration, fmtDateTime, PHONE_STATUS } from "./labels";
 
 const ICONS = { outbound: PhoneOutgoing, inbound: PhoneIncoming, missed: PhoneMissed };
 const PAGE = 100;
-const STATUS = {
-  ok: { label: "OK", color: "success" },
-  attention: { label: "Needs attention", color: "warning" },
-  offline: { label: "Offline", color: "error" },
-  never: { label: "Not reporting", color: "default" },
-  revoked: { label: "Revoked", color: "default" },
-};
 
 // One field phone (/dashboard/crm/devices/:id): its health, and its call history
 // as a table with each call's recording (stored in the cloud) playable in place.
@@ -58,18 +51,20 @@ export default function DeviceDetail() {
       .then((res) => setDevice((res.devices || []).find((d) => d.id === id) || null))
       .catch((err) => {
         setError(err.message || "Could not load the phone");
-        setDevice(null);
+        setDevice((cur) => cur || null); // one already on screen stays
       });
 
-  const refresh = () => {
+  useEffect(() => {
     loadDevice();
     load();
-  };
-
-  useEffect(() => {
-    refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  // not while someone is further down the calls or listening to one: the list starts at the top again
+  useKeepFresh(() => {
+    loadDevice();
+    if (calls?.length <= PAGE && !Object.keys(audio).length) load();
+  });
 
   const play = async (call) => {
     setAudio((a) => ({ ...a, [call.id]: "loading" }));
@@ -196,7 +191,7 @@ export default function DeviceDetail() {
     );
   }
 
-  const status = STATUS[device.status] || STATUS.never;
+  const status = PHONE_STATUS[device.status] || PHONE_STATUS.never;
 
   return (
     <Box>
@@ -206,16 +201,11 @@ export default function DeviceDetail() {
         subtitle={[
           ...(device.phoneNumbers || []),
           device.model,
-          device.osVersion && `Android ${device.osVersion}`,
+          androidText(device.osVersion),
           device.appVersion && `app ${device.appVersion}`,
         ]
           .filter(Boolean)
           .join(" · ")}
-        actions={
-          <Button variant="outlined" startIcon={<RefreshCw size={16} />} onClick={refresh} disabled={loading}>
-            Refresh
-          </Button>
-        }
       />
 
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1, mb: 3 }}>
@@ -230,20 +220,12 @@ export default function DeviceDetail() {
         </Typography>
       </Stack>
 
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard label={cursor ? "Calls loaded" : "Calls"} value={list.length} icon={<PhoneCall />} color="primary" />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard label="Connected" value={connected} icon={<PhoneOutgoing />} color="success" />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard label="Talk time" value={callDuration(talkSec)} icon={<Clock />} color="info" />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard label="Recordings" value={recorded} icon={<Mic />} color="warning" />
-        </Grid>
-      </Grid>
+      <SummaryRow>
+        <SummaryCard label={cursor ? "Calls loaded" : "Calls"} value={list.length} icon={<PhoneCall />} tone="violet" />
+        <SummaryCard label="Connected" value={connected} icon={<PhoneOutgoing />} tone="green" />
+        <SummaryCard label="Talk time" value={callDuration(talkSec)} icon={<Clock />} tone="blue" />
+        <SummaryCard label="Recordings" value={recorded} icon={<Mic />} tone="amber" />
+      </SummaryRow>
 
       {error && (
         <Typography color="error" variant="body2" sx={{ mb: 1 }}>

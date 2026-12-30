@@ -7,7 +7,9 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { Link as RouterLink } from "react-router-dom";
 import { Eye, EyeOff, Search } from "lucide-react";
+import usePageName from "../utils/usePageName";
 
 // WhatsApp logo (lucide has no brand icons); takes the colour of its container
 export const WhatsAppIcon = ({ size = 18, ...props }) => (
@@ -16,7 +18,7 @@ export const WhatsAppIcon = ({ size = 18, ...props }) => (
   </svg>
 );
 
-// Tinted square that holds an icon: stat cards, empty states.
+// Tinted circle that holds an icon: panels, empty states.
 export function IconTile({ children, color = "primary", size = 44 }) {
   return (
     <Box
@@ -24,7 +26,7 @@ export function IconTile({ children, color = "primary", size = 44 }) {
         width: size,
         height: size,
         flexShrink: 0,
-        borderRadius: 1,
+        borderRadius: "50%",
         display: "grid",
         placeItems: "center",
         color: `${color}.main`,
@@ -36,23 +38,21 @@ export function IconTile({ children, color = "primary", size = 44 }) {
   );
 }
 
+// What is above a page: a line about it where there is something to say, and its buttons. Its name
+// goes to the top bar, and is here only on paper.
 export function PageHeader({ title, subtitle, actions }) {
+  usePageName(title);
   return (
     <Stack
       direction={{ xs: "column", sm: "row" }}
-      spacing={2}
-      sx={{
-        mb: 3,
-        justifyContent: "space-between",
-        alignItems: { xs: "flex-start", sm: "center" },
-      }}
+      sx={{ mb: subtitle || actions ? 1.5 : 0, columnGap: 2, rowGap: 1.5, justifyContent: "space-between", alignItems: { sm: "center" } }}
     >
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 24, md: 28 } }}>
+      <Box sx={{ minWidth: 0, display: subtitle ? "block" : "none", "@media print": { display: "block" } }}>
+        <Typography variant="h4" component="div" sx={{ display: "none", "@media print": { display: "block" } }}>
           {title}
         </Typography>
         {subtitle && (
-          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography component="div" color="text.secondary">
             {subtitle}
           </Typography>
         )}
@@ -65,6 +65,7 @@ export function PageHeader({ title, subtitle, actions }) {
             gap: 1.5,
             alignItems: "center",
             flexShrink: 0,
+            ml: { sm: "auto" },
             width: { xs: "100%", sm: "auto" },
             "& > *": { flex: { xs: "1 1 auto", sm: "0 0 auto" } },
           }}
@@ -130,70 +131,122 @@ export function PasswordField({ disabled, ...props }) {
   );
 }
 
-export function StatCard({ label, value, icon, color = "primary", caption, chip }) {
+// One number that matters. The same card on every page: icon, name, value and a line about it,
+// on a soft colour. `trend`: a small drawing of how it moved (charts.jsx Sparkline); `to`: the
+// page it comes from
+const TONES = {
+  amber: { bg: "#fff9ea", icon: "#e5a800" },
+  violet: { bg: "#f3f1ff", icon: "#7e40fa" },
+  blue: { bg: "#eef3ff", icon: "#2563eb" },
+  green: { bg: "#eef9f2", icon: "#16a34a", fg: "#15803d" },
+  red: { bg: "#fff1f2", icon: "#dc2626", fg: "#b91c1c" },
+};
+export function SummaryCard({ label, value, sub, icon, tone = "blue", trend, to }) {
+  const t = TONES[tone];
   return (
-    <Paper sx={{ p: { xs: 1.75, sm: 2.5 }, height: "100%" }}>
-      {/* Count and label on the left, icon on the right (two to a row on phones, so
-          the label may wrap and the icon gets smaller) */}
-      <Stack direction="row" spacing={{ xs: 1, sm: 2 }} sx={{ justifyContent: "space-between", alignItems: "center" }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography color="text.secondary" sx={{ fontWeight: 600, fontSize: { xs: 13, sm: 14 }, lineHeight: 1.3 }}>
-            {label}
-          </Typography>
-          <Typography variant="h4" sx={{ fontSize: { xs: 22, sm: 28 }, lineHeight: 1.2, overflowWrap: "anywhere" }}>
+    <Stack
+      direction="row"
+      {...(to && { component: RouterLink, to })}
+      sx={{
+        alignItems: "center",
+        gap: 1.75,
+        py: 1.5,
+        px: 2,
+        // room for the line under the value, so a card without one is as tall
+        minHeight: 104,
+        minWidth: 0,
+        borderRadius: 1.5,
+        bgcolor: t.bg,
+        color: "text.primary",
+        textDecoration: "none",
+        ...(to && {
+          transition: "box-shadow .15s",
+          "&:hover": { boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${t.icon} 40%, transparent)` },
+          "&:focus-visible": { outline: "2px solid", outlineColor: "secondary.main", outlineOffset: 2 },
+        }),
+      }}
+    >
+      <Box
+        sx={{
+          width: 48,
+          height: 48,
+          flexShrink: 0,
+          borderRadius: 1,
+          // a quarter of a tablet is narrow: the number gets the room there
+          display: { xs: "none", lg: "grid" },
+          placeItems: "center",
+          color: t.icon,
+          bgcolor: `color-mix(in srgb, ${t.icon} 11%, transparent)`,
+          "& svg": { width: 25, height: 25 },
+        }}
+      >
+        {icon}
+      </Box>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography sx={{ fontSize: 14.5, lineHeight: 1.35, color: t.fg }}>{label}</Typography>
+        <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+          <Typography component="div" sx={{ color: t.fg, fontWeight: 700, fontSize: { xs: 19, sm: 23 }, lineHeight: 1.3, overflowWrap: "anywhere" }}>
             {value}
           </Typography>
-        </Box>
-        <Box sx={{ display: "flex", "& svg": { width: { xs: 17, sm: 22 }, height: { xs: 17, sm: 22 } } }}>
-          <IconTile color={color} size={{ xs: 34, sm: 44 }}>
+          {trend}
+        </Stack>
+        {sub && (
+          <Typography component="div" sx={{ display: "flex", fontSize: 12.5, lineHeight: 1.35 }}>
+            {sub}
+          </Typography>
+        )}
+      </Box>
+    </Stack>
+  );
+}
+// Their row: a card is a quarter of it whether there are two or five, so they are as wide on
+// every page (never under 170px: then fewer to a row; two to a row on phones)
+export const SummaryRow = ({ children, sx }) => (
+  <Box
+    sx={{
+      display: "grid",
+      gap: 1.5,
+      mb: 1.5,
+      gridAutoRows: "1fr",
+      gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(max(170px, (100% - 40px) / 4), 1fr))" },
+      ...sx,
+    }}
+  >
+    {children}
+  </Box>
+);
+
+// A card with a heading (an icon beside it, a line under it), then whatever belongs to it
+export const Panel = ({ title, hint, icon, action, children, sx }) => (
+  <Paper component="section" sx={{ p: 2, minWidth: 0, ...sx }}>
+    <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start", gap: 2, mb: children ? 2 : 0 }}>
+      <Stack direction="row" sx={{ alignItems: "center", gap: 1.5, minWidth: 0 }}>
+        {icon && (
+          <IconTile color="secondary">
             {icon}
           </IconTile>
-        </Box>
-      </Stack>
-      {(caption || chip) && (
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 1.5, minHeight: 24 }}>
-          {caption && (
-            <Typography variant="caption" color="text.secondary">
-              {caption}
+        )}
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="h6" component="h2" sx={{ fontSize: 18, lineHeight: 1.35 }}>
+            {title}
+          </Typography>
+          {hint && (
+            <Typography color="textSecondary" sx={{ fontSize: 14 }}>
+              {hint}
             </Typography>
           )}
-          {chip}
-        </Stack>
-      )}
-    </Paper>
-  );
-}
-
-// Rounded search box used in table toolbars
-// Tinted summary card for the top of a list: small caps label, big value, icon top-right
-const TONES = {
-  blue: { bg: "#eef1f8", fg: "#1e2a4a", icon: "#64748b" },
-  green: { bg: "#e9f4ef", fg: "#166534", icon: "#4d8a6a" },
-  amber: { bg: "#f9f1e4", fg: "#92400e", icon: "#b7884a" },
-  red: { bg: "#fbecec", fg: "#b91c1c", icon: "#c27272" },
-};
-export function SummaryCard({ label, value, sub, icon, tone = "blue" }) {
-  const t = TONES[tone] || TONES.blue;
-  return (
-    <Box sx={{ p: { xs: 1.75, sm: 2.25 }, borderRadius: 2, bgcolor: t.bg, height: "100%", minWidth: 0 }}>
-      <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-        <Typography sx={{ fontSize: 11.5, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "text.secondary" }}>
-          {label}
-        </Typography>
-        <Box sx={{ color: t.icon, display: "flex", "& svg": { width: 20, height: 20 } }}>{icon}</Box>
+        </Box>
       </Stack>
-      <Typography component="div" sx={{ mt: 0.75, color: t.fg, fontWeight: 600, fontSize: { xs: 20, sm: 24 }, lineHeight: 1.2, overflowWrap: "anywhere" }}>
-        {value}
-        {sub && (
-          <Box component="span" sx={{ ml: 0.75, fontSize: 13, fontWeight: 400, color: "text.secondary" }}>
-            {sub}
-          </Box>
-        )}
-      </Typography>
-    </Box>
-  );
-}
+      {/* named so the dashboard can put its own buttons there while it is arranged */}
+      <Box className="panel-action" sx={{ display: "contents" }}>
+        {action}
+      </Box>
+    </Stack>
+    {children}
+  </Paper>
+);
 
+// Search box used in table toolbars
 export function SearchField({ value, onChange, placeholder = "Search...", sx }) {
   return (
     <TextField

@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { companyScoped } = require("../utils/tenant");
 
 const STATUSES = ["open", "seen", "done", "cancelled"];
 
@@ -22,6 +23,8 @@ const callTaskSchema = new mongoose.Schema(
 
 // An agent's open tasks, soonest first.
 callTaskSchema.index({ assignee: 1, status: 1, dueAt: 1 });
+
+callTaskSchema.plugin(companyScoped);
 
 module.exports = mongoose.model("CallTask", callTaskSchema);
 module.exports.STATUSES = STATUSES;

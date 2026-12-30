@@ -28,7 +28,6 @@ import {
   Phone,
   PhoneOff,
   Play,
-  RefreshCw,
   StickyNote,
   Tag,
   Thermometer,
@@ -38,7 +37,10 @@ import {
   X,
 } from "lucide-react";
 import { leadAPI, mobileAPI } from "../../services/api";
+import { useKeepFresh } from "../../services/useKeepFresh";
+import { useSlideOut } from "../../services/useSlideOut";
 import { useFeedback } from "../../components/Feedback";
+import useMay from "../../utils/useMay";
 import useDialOnPhone from "./useDialOnPhone";
 import { LoadingState, WhatsAppIcon } from "../../components/common";
 import { dueLabel, fmtDate, money } from "../finance/format";
@@ -48,6 +50,7 @@ import LeadForm from "./LeadForm";
 import StageFlow from "./StageFlow";
 import { customText } from "./LeadTable";
 import { useLeadOptions } from "./useLeadOptions";
+import LeadMarks from "./LeadMarks";
 
 const digits = (phone = "") => phone.replace(/\D/g, "");
 const whatsappLink = (phone = "") => {
@@ -76,7 +79,7 @@ const KINDS = [
   ["email", "Email", ["email"]],
 ];
 
-const LABEL = { fontSize: 12, fontWeight: 600, letterSpacing: 0.4, textTransform: "uppercase", color: "text.secondary" };
+const LABEL = { fontSize: 12, fontWeight: 600, color: "text.secondary" };
 
 function Field({ icon, label, children }) {
   const Icon = icon;
@@ -95,17 +98,20 @@ function Field({ icon, label, children }) {
 
 // Pill-shaped select (stage, owner) in the panel header
 const pillSelect = (tone) => ({
-  "& .MuiOutlinedInput-root": { borderRadius: 1.5, bgcolor: tone?.bg, color: tone?.fg, fontWeight: 600, fontSize: 14 },
+  "& .MuiOutlinedInput-root": { bgcolor: tone?.bg, color: tone?.fg, fontWeight: 600, fontSize: 14 },
   "& .MuiOutlinedInput-notchedOutline": { borderColor: tone ? "transparent" : "divider" },
   "& .MuiSelect-select": { py: 0.75, pl: 1.5 },
 });
 
 // Side panel for one lead: opens over the list, Prev/Next walks the list. The full
 // page (call desk, editing every field, handover) stays one click away.
-export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDeleted, owners, isManager, me }) {
+export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDeleted, owners, me }) {
+  const { open, close, slide } = useSlideOut(onClose);
   const { notify, confirm } = useFeedback();
   const dial = useDialOnPhone();
   const options = useLeadOptions();
+  const may = useMay();
+  const canUpdate = may("leads.update");
   const [lead, setLead] = useState(null);
   const [error, setError] = useState("");
   const [kind, setKind] = useState("all");
@@ -133,6 +139,13 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
     setMore(false);
     load();
   }, [load]);
+
+  // A call made from the phone shows here by itself. A slower answer never undoes a newer change.
+  useKeepFresh(async () => {
+    if (busy || editing || !lead) return;
+    const res = await leadAPI.getById(id).catch(() => null);
+    if (res) setLead((cur) => (cur?._id === res.lead._id && new Date(res.lead.updatedAt) > new Date(cur.updatedAt) ? res.lead : cur));
+  }, 30000);
 
   const at = ids.indexOf(id);
   const prev = at > 0 ? ids[at - 1] : null;
@@ -239,16 +252,16 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
   return (
     <Drawer
       anchor="right"
-      open
-      onClose={onClose}
-      slotProps={{ paper: { sx: { width: { xs: "100%", sm: 640, lg: 760 }, display: "flex", flexDirection: "column" } } }}
+      open={open}
+      onClose={close}
+      slotProps={{ transition: slide, paper: { sx: { width: { xs: "100%", sm: 640, lg: 760 }, display: "flex", flexDirection: "column" } } }}
     >
       {/* Top bar */}
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 1.5, py: 1, borderBottom: 1, borderColor: "divider", flexShrink: 0 }}>
-        <IconButton onClick={onClose} aria-label="Close lead panel">
+        <IconButton onClick={close} aria-label="Close lead panel">
           <X size={18} />
         </IconButton>
-        <Stack direction="row" sx={{ border: 1, borderColor: "divider", borderRadius: 1.5 }}>
+        <Stack direction="row" sx={{ border: 1, borderColor: "divider", borderRadius: 1 }}>
           <Button size="small" color="inherit" startIcon={<ChevronLeft size={16} />} disabled={!prev} onClick={() => onOpen(prev)}>
             Prev
           </Button>
@@ -262,17 +275,12 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
           </Typography>
         )}
         <Box sx={{ flex: 1 }} />
-        {lead && (
+        {canUpdate && lead && (
           <Button size="small" variant="outlined" startIcon={<Pencil size={15} />} onClick={() => setEditing(true)}>
             Edit
           </Button>
         )}
-        <Tooltip title="Refresh">
-          <IconButton onClick={load} aria-label="Refresh lead">
-            <RefreshCw size={17} />
-          </IconButton>
-        </Tooltip>
-        {isManager && lead && (
+        {may("leads.delete") && lead && (
           <Tooltip title="Delete lead">
             <IconButton onClick={remove} aria-label="Delete lead" color="error">
               <Trash2 size={17} />
@@ -293,15 +301,18 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
           <Box sx={{ px: 3, pt: 2.5, pb: 2, borderBottom: 1, borderColor: "divider", flexShrink: 0 }}>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between" }}>
               <Box sx={{ minWidth: 0 }}>
-                <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }} noWrap title={lead.businessName}>
-                  {lead.businessName}
-                </Typography>
+                <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
+                  <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }} noWrap title={lead.businessName}>
+                    {lead.businessName}
+                  </Typography>
+                  <LeadMarks lead={lead} size={20} />
+                </Stack>
                 <Typography variant="body2" color="text.secondary">
                   {lead.leadId}
                 </Typography>
               </Box>
               <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
-                {isManager ? (
+                {may("assign.update") ? (
                   <TextField
                     select
                     size="small"
@@ -332,7 +343,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                     ))}
                   </TextField>
                 ) : (
-                  <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 1.5, border: 1, borderColor: "divider", borderRadius: 1.5 }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 1.5, border: 1, borderColor: "divider", borderRadius: 1 }}>
                     <Avatar sx={{ width: 22, height: 22, fontSize: 11, bgcolor: "primary.main" }}>
                       {(lead.owner?.username || me?.username || "?")[0].toUpperCase()}
                     </Avatar>
@@ -345,10 +356,10 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
             {/* Where the lead is in the pipeline; a chevron moves it there */}
             <Stack direction="row" spacing={1} sx={{ mt: 1.75, alignItems: "center" }}>
               <Box sx={{ flex: 1, minWidth: 0, overflowX: "auto" }}>
-                <StageFlow current={lead.stage} onPick={setStage} disabled={busy} height={32} fontSize={12.5} />
+                <StageFlow current={lead.stage} onPick={setStage} disabled={busy || !canUpdate} height={32} fontSize={12.5} />
               </Box>
               {/* Lost isn't a step in the strip: it asks for the reason */}
-              {lead.stage !== "lost" && (
+              {canUpdate && lead.stage !== "lost" && (
                 <Button size="small" color="error" variant="outlined" disabled={busy} onClick={() => setStage("lost")} sx={{ flex: "none", whiteSpace: "nowrap" }}>
                   Mark lost
                 </Button>
@@ -357,12 +368,13 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
 
             <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1.5, alignItems: "center", flexWrap: "wrap" }}>
               <ButtonBase
+                disabled={!canUpdate}
                 onClick={(e) => setFollowUp(e.currentTarget)}
                 sx={{
                   gap: 0.75,
                   px: 1.25,
                   py: 0.5,
-                  borderRadius: 1.5,
+                  borderRadius: 0.75, // in a row with badges
                   fontSize: 13,
                   fontWeight: 600,
                   border: 1,
@@ -376,18 +388,18 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
               </ButtonBase>
               {/* How late it is, on its own so the date stays readable */}
               {late && (
-                <Box component="span" sx={{ px: 1.25, py: 0.5, borderRadius: 1.5, fontSize: 13, fontWeight: 600, color: "error.main", bgcolor: "#fef2f2", border: 1, borderColor: "error.light" }}>
+                <Box component="span" sx={{ px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 600, color: "error.main", bgcolor: "#fef2f2", border: 1, borderColor: "error.light" }}>
                   {due}
                 </Box>
               )}
               {neverCalled && (
-                <Box component="span" sx={{ display: "inline-flex", gap: 0.75, alignItems: "center", px: 1.25, py: 0.5, borderRadius: 1.5, fontSize: 13, fontWeight: 600, color: "#b45309", bgcolor: "#fef3c7", border: 1, borderColor: "#fcd34d" }}>
+                <Box component="span" sx={{ display: "inline-flex", gap: 0.75, alignItems: "center", px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 600, color: "#b45309", bgcolor: "#fef3c7", border: 1, borderColor: "#fcd34d" }}>
                   <PhoneOff size={14} />
                   Never called
                 </Box>
               )}
               {lead.doNotContact && (
-                <Box component="span" sx={{ px: 1.25, py: 0.5, borderRadius: 1.5, fontSize: 13, fontWeight: 600, color: "error.main", bgcolor: "#fee2e2" }}>
+                <Box component="span" sx={{ px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 600, color: "error.main", bgcolor: "#fee2e2" }}>
                   Do not contact
                 </Box>
               )}
@@ -401,12 +413,12 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
           </Box>
 
           {/* Scrolling body: details, then the history */}
-          <Box sx={{ flex: 1, overflowY: "auto", px: 3, py: 2.5, bgcolor: "#fafafa" }}>
+          <Box key={lead._id} className="rise" sx={{ flex: 1, overflowY: "auto", px: 3, py: 2.5, bgcolor: "#fcfbfe" }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 1.25 }}>
               <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "primary.main" }} />
               <Typography sx={LABEL}>Lead details</Typography>
             </Stack>
-            <Box sx={{ p: 2.5, bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2 }}>
+            <Box sx={{ p: 2.5, bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1.5 }}>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" }, gap: 2.5 }}>
                 <Field icon={Phone} label="Phone">
                   {lead.phone}
@@ -474,7 +486,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                 color="inherit"
                 endIcon={<ChevronDown size={15} style={{ transform: more ? "rotate(180deg)" : "none" }} />}
                 onClick={() => setMore((m) => !m)}
-                sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 5, px: 2 }}
+                sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", px: 2 }}
               >
                 {more ? "Show less" : "Show more"}
               </Button>
@@ -491,7 +503,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                   sx={{
                     px: 1.5,
                     py: 0.5,
-                    borderRadius: 5,
+                    borderRadius: 1,
                     fontSize: 13,
                     border: 1,
                     borderColor: kind === k ? "primary.main" : "divider",
@@ -574,7 +586,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
           )}
 
           {/* One-tap actions */}
-          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }, gap: { xs: 1, sm: 1.5 }, p: 2, borderTop: 1, borderColor: "divider", flexShrink: 0 }}>
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: `repeat(${canUpdate ? 4 : 2}, 1fr)` }, gap: { xs: 1, sm: 1.5 }, p: 2, borderTop: 1, borderColor: "divider", flexShrink: 0 }}>
             <Button variant="outlined" startIcon={<Phone size={17} />} onClick={(e) => dial(lead, e)} disabled={!canReach}>
               Call
             </Button>
@@ -589,16 +601,16 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
             >
               WhatsApp
             </Button>
-            <Button variant="outlined" startIcon={<StickyNote size={17} />} onClick={() => setNote((n) => (n === null ? "" : n))}>
-              Note
-            </Button>
-            <Button
-              variant="outlined"
-              startIcon={<CalendarClock size={17} />}
-              onClick={(e) => setFollowUp(e.currentTarget)}
-            >
-              Follow-up
-            </Button>
+            {canUpdate && (
+              <>
+                <Button variant="outlined" startIcon={<StickyNote size={17} />} onClick={() => setNote((n) => (n === null ? "" : n))}>
+                  Note
+                </Button>
+                <Button variant="outlined" startIcon={<CalendarClock size={17} />} onClick={(e) => setFollowUp(e.currentTarget)}>
+                  Follow-up
+                </Button>
+              </>
+            )}
           </Box>
         </>
       )}
@@ -615,7 +627,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
         <LeadForm
           lead={lead}
           owners={owners}
-          canAssign={isManager}
+          canAssign={may("assign.update")}
           onClose={() => setEditing(false)}
           onSaved={() => {
             notify("Lead updated", "success");

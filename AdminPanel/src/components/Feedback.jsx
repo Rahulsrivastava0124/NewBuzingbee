@@ -14,14 +14,14 @@ const FeedbackContext = createContext(null);
 const toastStyles = {
   ":root": {
     "--toastify-font-family": "inherit",
-    "--toastify-toast-bd-radius": "6px",
+    "--toastify-toast-bd-radius": "12px",
     "--toastify-toast-shadow": "0 12px 32px -8px rgba(17, 24, 39, 0.18)",
     "--toastify-toast-top": "max(16px, env(safe-area-inset-top))",
     "--toastify-color-success": "#059669",
     "--toastify-color-error": "#dc2626",
     "--toastify-color-warning": "#d97706",
     "--toastify-color-info": "#2563eb",
-    "--toastify-color-progress-light": "#f5a623",
+    "--toastify-color-progress-light": "#ffc903",
     "--toastify-text-color-light": "#111827",
   },
   ".Toastify__toast": { fontSize: 14, fontWeight: 500, border: "1px solid #ececef" },

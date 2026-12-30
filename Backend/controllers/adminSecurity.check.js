@@ -7,6 +7,7 @@ const assert = require("assert");
 const jwt = require("jsonwebtoken");
 const Admin = require("../models/Admin");
 const Client = require("../models/Client");
+const Company = require("../models/Company");
 const Payment = require("../models/Payment");
 const LedgerEntry = require("../models/LedgerEntry");
 const { getJwtSecret } = require("../config");
@@ -27,10 +28,11 @@ const fakeRes = () => {
 let current;
 Admin.findById = () => {
   const found = Promise.resolve(current);
-  found.select = async () => current;
+  found.select = () => Object.assign(Promise.resolve(current), { populate: async () => current });
   return found;
 };
-Admin.findOne = async () => null; // no clashes
+Admin.exists = async () => null; // no clashes
+Company.findById = () => ({ lean: async () => null }); // BuzingBee before it is onboarded
 let saved = false;
 Admin.prototype.save = async function () {
   saved = true;
@@ -98,7 +100,7 @@ const profile = async (doc, body) => {
   for (const gone of ["/login", "/forgot-password", "/reset-password", "/profile/password-otp"]) {
     assert.ok(!paths.includes(gone), `${gone} should be removed`);
   }
-  for (const kept of ["/login/otp/send", "/login/otp/verify", "/login/email/send", "/login/email/verify"]) {
+  for (const kept of ["/login/otp/send", "/login/otp/verify", "/login/company", "/login/email/send", "/login/email/verify"]) {
     assert.ok(paths.includes(kept), `${kept} should exist`);
   }
   assert.strictEqual(Admin.schema.path("password"), undefined, "no password field on accounts");

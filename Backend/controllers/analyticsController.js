@@ -1,5 +1,10 @@
 const { errorDetail } = require("../utils/errors");
 const Analytics = require("../models/Analytics");
+const Enquiry = require("../models/Enquiry");
+const Lead = require("../models/Lead");
+const { SERVICE_LABELS } = require("../services/leadAlert");
+const { DAY_MS, IST_TZ, dayOf, dayRange } = require("../utils/days");
+const { siteFilter } = require("../utils/site");
 const { readText } = require("../utils/validate");
 
 const normalizeDevice = (device = "") => {
@@ -88,14 +93,73 @@ const trackAnalyticsEvent = async (req, res) => {
   }
 };
 
+// GET /analytics/summary?website=&days=7|30|84 — the Analytics page: visitors, what they
+// opened, what they asked for, and how many became clients
+const getAnalyticsSummary = async (req, res) => {
+  try {
+    const range = dayRange(req.query.days);
+    const website = String(req.query.website || "buzingbee").toLowerCase();
+    const seen = { website, eventDate: { $gte: range.from } };
+    // One address is one visitor, however many pages it opened (per day in the day chart)
+    const visitors = (match, id) =>
+      Analytics.aggregate([
+        { $match: match },
+        { $group: { _id: { id, ip: "$ipAddress" }, views: { $sum: 1 } } },
+        { $group: { _id: "$_id.id", visitors: { $sum: 1 }, views: { $sum: "$views" } } },
+      ]);
+    const top = (field) =>
+      Analytics.aggregate([
+        { $match: seen },
+        { $group: { _id: field, views: { $sum: 1 } } },
+        { $sort: { views: -1, _id: 1 } },
+        { $limit: 8 },
+      ]);
+    const [[now], [before], days, pages, devices, enquiries] = await Promise.all([
+      visitors(seen, null),
+      visitors({ website, eventDate: { $gte: range.before.from, $lte: range.before.to } }, null),
+      visitors(seen, { $dateToString: { format: "%Y-%m-%d", date: "$eventDate", timezone: IST_TZ } }),
+      top("$page"),
+      top("$device"),
+      Enquiry.find({ $and: [siteFilter(website), { createdAt: { $gte: range.before.from } }] }).select("createdAt service").lean(),
+    ]);
+    const asked = { now: [], before: [] };
+    for (const e of enquiries) asked[range.periodOf(e.createdAt)]?.push(e);
+    const won = async (list) => new Set((await Lead.distinct("enquiry", { enquiry: { $in: list.map((e) => e._id) }, dealStatus: "won" })).map(String));
+    const [wonNow, wonBefore] = await Promise.all([won(asked.now), won(asked.before)]);
+
+    const services = {};
+    for (const e of asked.now) {
+      const label = SERVICE_LABELS[e.service] || e.service || "Not said";
+      services[label] = (services[label] || 0) + 1;
+    }
+    const askedDays = asked.now.map((e) => dayOf(e.createdAt));
+    const wonDays = asked.now.filter((e) => wonNow.has(String(e._id))).map((e) => dayOf(e.createdAt)); // by the day they asked
+    const on = (list, date) => list.filter((x) => x === date).length;
+    const totals = (v, list, clients) => ({ visitors: v?.visitors || 0, views: v?.views || 0, enquiries: list.length, clients });
+    return res.status(200).json({
+      success: true,
+      days: range.days,
+      now: totals(now, asked.now, wonNow.size),
+      before: totals(before, asked.before, wonBefore.size),
+      daily: range.keys.map((date) => {
+        const d = days.find((x) => x._id === date);
+        return { date, visitors: d?.visitors || 0, views: d?.views || 0, enquiries: on(askedDays, date), clients: on(wonDays, date) };
+      }),
+      pages: pages.map((p) => ({ label: p._id, n: p.views })),
+      devices: devices.map((d) => ({ label: d._id, n: d.views })),
+      services: Object.entries(services).map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n),
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Failed to load the analytics", error: errorDetail(error) });
+  }
+};
+
 const getAnalyticsOverview = async (req, res) => {
   try {
     const { website, page, device, days = 7 } = req.query;
 
     const daysCount = Math.max(1, Math.min(60, Number(days) || 7));
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    start.setDate(start.getDate() - (daysCount - 1));
+    const start = new Date(dayRange().today.getTime() - (daysCount - 1) * DAY_MS);
 
     const match = { eventDate: { $gte: start } };
     if (website) match.website = String(website).toLowerCase();
@@ -119,7 +183,7 @@ const getAnalyticsOverview = async (req, res) => {
         {
           $group: {
             _id: {
-              $dateToString: { format: "%Y-%m-%d", date: "$eventDate" },
+              $dateToString: { format: "%Y-%m-%d", date: "$eventDate", timezone: IST_TZ },
             },
             views: { $sum: 1 },
           },
@@ -132,9 +196,7 @@ const getAnalyticsOverview = async (req, res) => {
     const dailyViews = [];
 
     for (let i = 0; i < daysCount; i += 1) {
-      const day = new Date(start);
-      day.setDate(start.getDate() + i);
-      const key = day.toISOString().slice(0, 10);
+      const key = dayOf(start.getTime() + i * DAY_MS);
       dailyViews.push({
         date: key,
         views: dailyMap.get(key) || 0,
@@ -331,6 +393,7 @@ const getDetailedAnalytics = async (req, res) => {
 
 module.exports = {
   trackAnalyticsEvent,
+  getAnalyticsSummary,
   getAnalyticsOverview,
   getHourlyAnalytics,
   getDetailedAnalytics,

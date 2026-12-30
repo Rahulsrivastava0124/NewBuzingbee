@@ -10,14 +10,16 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { Plus, X } from "lucide-react";
 import { leadAPI } from "../../services/api";
+import { useSlideOut } from "../../services/useSlideOut";
 import { useLeadOptions } from "./useLeadOptions";
 
-const LABEL = { fontSize: 12, fontWeight: 600, letterSpacing: 0.4, textTransform: "uppercase", color: "text.secondary" };
+const LABEL = { fontSize: 12, fontWeight: 600, color: "text.secondary" };
 
 // Add a lead in a few seconds from a side panel: the essentials only. "More fields"
 // moves what's typed into the full form.
 export default function QuickLead({ owners, canAssign, onClose, onSaved, onMore }) {
   const { sources } = useLeadOptions();
+  const { open, close, slide } = useSlideOut(onClose);
   const [form, setForm] = useState({ businessName: "", contactPerson: "", email: "", phone: "", source: "", owner: "" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -40,7 +42,7 @@ export default function QuickLead({ owners, canAssign, onClose, onSaved, onMore 
   };
 
   return (
-    <Drawer anchor="right" open onClose={onClose} slotProps={{ paper: { sx: { width: { xs: "100%", sm: 440 } } } }}>
+    <Drawer anchor="right" open={open} onClose={close} slotProps={{ transition: slide, paper: { sx: { width: { xs: "100%", sm: 440 } } } }}>
       <Box component="form" onSubmit={submit} sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
         <Box sx={{ px: 3, pt: 2.5, pb: 2, borderBottom: 1, borderColor: "divider" }}>
           <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
@@ -50,7 +52,7 @@ export default function QuickLead({ owners, canAssign, onClose, onSaved, onMore 
                 Add lead
               </Typography>
             </Stack>
-            <IconButton onClick={onClose} aria-label="Close">
+            <IconButton onClick={close} aria-label="Close">
               <X size={18} />
             </IconButton>
           </Stack>
@@ -90,7 +92,7 @@ export default function QuickLead({ owners, canAssign, onClose, onSaved, onMore 
             </TextField>
           )}
           <Stack direction="row" spacing={1.5}>
-            <Button fullWidth variant="outlined" color="inherit" startIcon={<X size={16} />} onClick={onClose} disabled={saving}>
+            <Button fullWidth variant="outlined" color="inherit" startIcon={<X size={16} />} onClick={close} disabled={saving}>
               Cancel
             </Button>
             <Button fullWidth type="submit" variant="contained" startIcon={<Plus size={16} />} disabled={saving}>

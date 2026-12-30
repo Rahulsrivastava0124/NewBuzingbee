@@ -13,6 +13,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { caseStudyAPI } from "../services/api";
 import { useFeedback } from "../components/Feedback";
+import useMay from "../utils/useMay";
 import { LoadingState, PageHeader, SearchField, TableToolbar } from "../components/common";
 import DataTable from "../components/DataTable";
 import { Briefcase, Pencil, Plus, Trash2 } from "lucide-react";
@@ -21,6 +22,7 @@ import { Briefcase, Pencil, Plus, Trash2 } from "lucide-react";
 const clamp = (n) => ({ display: "-webkit-box", WebkitLineClamp: n, WebkitBoxOrient: "vertical", overflow: "hidden" });
 
 export default function CaseStudyList() {
+  const may = useMay();
   const navigate = useNavigate();
   const { confirm, notify } = useFeedback();
   const [searchTerm, setSearchTerm] = useState("");
@@ -94,15 +96,16 @@ export default function CaseStudyList() {
   return (
     <Box>
       <PageHeader
-        title="Case Studies"
         actions={
-          <Button
-            variant="contained"
-            startIcon={<Plus />}
-            onClick={() => navigate("/dashboard/create-case-study")}
-          >
-            Add Case Study
-          </Button>
+          may("caseStudies.create") && (
+            <Button
+              variant="contained"
+              startIcon={<Plus />}
+              onClick={() => navigate("/dashboard/create-case-study")}
+            >
+              Add Case Study
+            </Button>
+          )
         }
       />
 
@@ -141,7 +144,7 @@ export default function CaseStudyList() {
             value: (item) => item.title,
             render: (item) => (
               <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minWidth: 0, maxWidth: 560 }}>
-                <Avatar variant="rounded" src={item.image} alt="" sx={{ width: 56, height: 56, borderRadius: 1.5 }}>
+                <Avatar variant="rounded" src={item.image} alt="" sx={{ width: 56, height: 56, borderRadius: 1 }}>
                   <Briefcase />
                 </Avatar>
                 <Box sx={{ minWidth: 0 }}>
@@ -196,16 +199,20 @@ export default function CaseStudyList() {
         ]}
         actions={(item) => (
           <>
-            <Tooltip title="Edit">
-              <IconButton size="small" color="primary" aria-label="Edit" onClick={() => navigate(`/dashboard/edit-case-study/${item._id}`)}>
-                <Pencil />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Delete case study">
-              <IconButton size="small" color="error" aria-label={`Delete ${item.title}`} onClick={() => handleDelete(item._id)}>
-                <Trash2 />
-              </IconButton>
-            </Tooltip>
+            {may("caseStudies.update") && (
+              <Tooltip title="Edit">
+                <IconButton size="small" color="primary" aria-label="Edit" onClick={() => navigate(`/dashboard/edit-case-study/${item._id}`)}>
+                  <Pencil />
+                </IconButton>
+              </Tooltip>
+            )}
+            {may("caseStudies.delete") && (
+              <Tooltip title="Delete case study">
+                <IconButton size="small" color="error" aria-label={`Delete ${item.title}`} onClick={() => handleDelete(item._id)}>
+                  <Trash2 />
+                </IconButton>
+              </Tooltip>
+            )}
           </>
         )}
       />

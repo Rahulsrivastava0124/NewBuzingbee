@@ -8,6 +8,10 @@ const { errorDetail } = require("../utils/errors");
 const { logAuthEvent } = require("../middleware/auditLog");
 const { finishLogin, APP_ONLY } = require("./adminController");
 const { sendMail } = require("../services/mailService");
+const jwt = require("jsonwebtoken");
+const { getJwtSecret } = require("../config");
+const Company = require("../models/Company");
+const { HOME_ID, acrossCompanies } = require("../utils/tenant");
 const {
   OTP_TTL_MS,
   widFor,
@@ -30,7 +34,7 @@ const otpKey = (phone) => `admin-login:${phone}`;
 // account; the web panel takes the office account, the highest role first. More than one
 // left means two people really share the number. When none fits, all stay in and
 // finishLogin says where the account signs in.
-const accountsFor = (admins, portal) => {
+const accountsInCompany = (admins, portal) => {
   if (admins.length < 2) return admins;
   const fits = portal ? admins.filter((a) => Admin.canSignInAt(a, portal)) : admins;
   let pool = fits.length ? fits : admins;
@@ -40,6 +44,19 @@ const accountsFor = (admins, portal) => {
   const top = Admin.ROLES.find((role) => pool.some((a) => (a.role || "admin") === role));
   return pool.filter((a) => (a.role || "admin") === top);
 };
+
+const companyOf = (admin) => String(admin.company || HOME_ID);
+// The same person may work in two companies: one account from each (they pick after the
+// code). Where only some of them can sign in there, the others don't count.
+const accountsFor = (admins, portal) => {
+  const fits = portal ? admins.filter((a) => Admin.canSignInAt(a, portal)) : admins;
+  const pool = fits.length ? fits : admins;
+  return [...new Set(pool.map(companyOf))].flatMap((id) => accountsInCompany(pool.filter((a) => companyOf(a) === id), portal));
+};
+// Two people of one company with the same number: nobody can tell who is signing in.
+// The app can't ask which company, so there two of anything is one too many.
+const isShared = (admins, portal) =>
+  admins.length > (portal && portal !== "app" ? new Set(admins.map(companyOf)).size : 1);
 
 // The accounts a number may sign in to. Phones are stored as typed ("+91 95079 81942"), so
 // match on the normalised number. In the app a telecaller may also use their calling number
@@ -115,7 +132,7 @@ const sendLoginOtp = async (req, res) => {
       });
     }
     // app versions before this did not say where they sign in from: verifying decides then
-    if (admins.length > 1 && portal) {
+    if (portal && isShared(admins, portal)) {
       console.warn(`[admin-otp] no code sent: ${admins.length} admin accounts share phone ending ${phone.slice(-4)}`);
       return sharedNumber(res, portal);
     }
@@ -200,11 +217,12 @@ const verifyLoginOtp = async (req, res) => {
     // Re-check: the number may have been removed from the account since the code was sent
     const { portal } = req.body;
     const admins = await findAccounts(phone, portal);
-    if (admins.length > 1) return sharedNumber(res, portal);
+    if (isShared(admins, portal)) return sharedNumber(res, portal);
     if (admins.length === 0) {
       return res.status(401).json({ success: false, message: "This number is not linked to an account." });
     }
 
+    if (admins.length > 1) return await askCompany(res, admins, portal);
     return await finishLogin(req, res, admins[0]);
   } catch (error) {
     return res.status(500).json({
@@ -212,6 +230,32 @@ const verifyLoginOtp = async (req, res) => {
       message: "Could not verify the code. Please try again.",
       error: errorDetail(error),
     });
+  }
+};
+
+// The code was right, but this number works in more than one company. Only now are they
+// named: before the code, anyone could look up where a number works.
+const askCompany = async (res, admins, portal) => {
+  const companies = await Company.find({ _id: { $in: admins.map(companyOf) } }).select("name").lean();
+  const nameOf = (a) => companies.find((c) => String(c._id) === companyOf(a))?.name || "BuzingBee";
+  return res.json({
+    success: true,
+    choose: admins.map((a) => ({ id: String(a._id), company: nameOf(a) })),
+    ticket: jwt.sign({ choose: admins.map((a) => String(a._id)), portal }, getJwtSecret(), { expiresIn: "5m" }),
+  });
+};
+
+// PUBLIC: { ticket, id } from askCompany signs in to the company they picked
+const chooseCompany = async (req, res) => {
+  try {
+    const { choose = [], portal } = jwt.verify(String(req.body?.ticket || ""), getJwtSecret(), { algorithms: ["HS256"] });
+    const id = String(req.body?.id || "");
+    const admin = choose.includes(id) ? await Admin.findById(id) : null;
+    if (!admin) return res.status(401).json({ success: false, message: "Please sign in again." });
+    req.body.portal = portal; // where the code was asked for, not where this request says
+    return await finishLogin(req, res, admin);
+  } catch (_error) {
+    return res.status(401).json({ success: false, message: "That took too long. Please sign in again." });
   }
 };
 
@@ -232,12 +276,12 @@ const badEmail = (res) =>
 const escapeHtml = (value) =>
   String(value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 
-const buildCodeEmail = (admin, code) => ({
-  subject: `${code} is your BuzingBee admin sign-in code`,
+const buildCodeEmail = (admin, code, product = Admin.isCrmOnly(admin) ? "BuzingBee CRM" : "BuzingBee admin") => ({
+  subject: `${code} is your ${product} sign-in code`,
   text: [
     `Hi ${admin.username},`,
     "",
-    `Your BuzingBee admin sign-in code is ${code}.`,
+    `Your ${product} sign-in code is ${code}.`,
     "It works once and expires in 10 minutes.",
     "",
     "If you did not try to sign in, ignore this email.",
@@ -246,7 +290,7 @@ const buildCodeEmail = (admin, code) => ({
     <div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#0f172a">
       <h2 style="margin:0 0 12px">Your sign-in code</h2>
       <p>Hi ${escapeHtml(admin.username)},</p>
-      <p>Use this code to sign in to the BuzingBee admin panel:</p>
+      <p>Use this code to sign in to ${product}:</p>
       <p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:20px 0">${code}</p>
       <p style="color:#64748b;font-size:13px">It works once and expires in 10 minutes.
       If you did not try to sign in, ignore this email.</p>
@@ -363,9 +407,13 @@ const verifyEmailLoginOtp = async (req, res) => {
   }
 };
 
+// Signing in is how the company gets known, so these look across all of them
+const signIn = (handler) => (req, res) => acrossCompanies(() => handler(req, res));
+
 module.exports = {
-  sendLoginOtp,
-  verifyLoginOtp,
-  sendEmailLoginOtp,
-  verifyEmailLoginOtp,
+  sendLoginOtp: signIn(sendLoginOtp),
+  verifyLoginOtp: signIn(verifyLoginOtp),
+  chooseCompany: signIn(chooseCompany),
+  sendEmailLoginOtp: signIn(sendEmailLoginOtp),
+  verifyEmailLoginOtp: signIn(verifyEmailLoginOtp),
 };

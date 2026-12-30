@@ -105,7 +105,7 @@ export default function DataTable({
           <Divider className="no-print" />
         </>
       )}
-      <Box sx={{ height: 3 }}>{loading && <LinearProgress sx={{ height: 3 }} />}</Box>
+      <Box sx={{ position: "relative", zIndex: 4 }}>{loading && <LinearProgress sx={{ position: "absolute", inset: "0 0 auto", height: 3 }} />}</Box>
 
       {rows.length === 0 ? (
         emptyBlock
@@ -154,21 +154,13 @@ export default function DataTable({
             stickyHeader
             sx={{
               minWidth,
-              // dark header with small spaced capitals
-              "& thead th": {
-                bgcolor: "#111827",
-                color: "#fff",
-                fontSize: 11.5,
-                fontWeight: 700,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                py: 1.5,
-                borderBottom: 0,
-              },
-              "& thead .MuiTableSortLabel-root, & thead .MuiTableSortLabel-root:hover, & thead .MuiTableSortLabel-root.Mui-active": { color: "#fff" },
-              "& thead .MuiTableSortLabel-root .MuiTableSortLabel-icon": { color: "rgba(255,255,255,0.7) !important" },
+              // the actions stay in view when the table scrolls sideways
+              "& .actions": { position: "sticky", right: 0 },
+              "& thead .actions": { zIndex: 3 },
+              "& tbody tr": { bgcolor: "background.paper" },
+              "& tbody .actions": { bgcolor: "inherit" },
               "& tbody td": { py: 1.5 },
-              "& tbody tr:hover": { bgcolor: "#f8f8fa" },
+              "& tbody tr:hover": { bgcolor: "#fbfaff" },
             }}
           >
             <TableHead>
@@ -194,7 +186,7 @@ export default function DataTable({
                   </TableCell>
                 ))}
                 {actions && (
-                  <TableCell align="right" className="no-print">
+                  <TableCell align="right" className="no-print actions">
                     Actions
                   </TableCell>
                 )}
@@ -219,7 +211,7 @@ export default function DataTable({
                   {actions && (
                     <TableCell
                       align="right"
-                      className="no-print"
+                      className="no-print actions"
                       sx={{ whiteSpace: "nowrap" }}
                       onClick={(e) => e.stopPropagation()}
                     >

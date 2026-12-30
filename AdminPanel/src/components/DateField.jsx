@@ -31,7 +31,7 @@ export default function DateField({
   disablePast,
   minDate,
   sx,
-  size,
+  size = "small", // as tall as every other field
 }) {
   const fmt = time ? DATE_TIME : DATE;
   const Picker = time ? DateTimePicker : DatePicker;
@@ -48,7 +48,7 @@ export default function DateField({
       minDate={minDate ? dayjs(minDate) : undefined}
       {...(time ? { ampm: true } : {})}
       slots={ICONS}
-      sx={sx}
+      sx={{ "& .MuiPickersOutlinedInput-root": { bgcolor: "#fff", borderRadius: 1 }, "& .MuiPickersOutlinedInput-notchedOutline": { borderColor: "#e5e2ee" }, ...sx }}
       slotProps={{
         textField: { name, required, helperText, fullWidth: true, size },
         actionBar: { actions: time ? ["clear", "today", "accept"] : ["clear", "today"] },

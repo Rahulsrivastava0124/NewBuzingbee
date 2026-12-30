@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { HOME_ID, currentCompany, companyKey } = require("../utils/tenant");
 
 const counterSchema = new mongoose.Schema({
   key: { type: String, required: true, unique: true },
@@ -28,5 +29,10 @@ const nextSequence = async (key, floor = 0) => {
   return doc.seq;
 };
 
+// The next lead number of the current company: BuzingBee's "BB045", a client's "L045"
+const nextLeadId = async () =>
+  `${String(currentCompany()) === String(HOME_ID) ? "BB" : "L"}${String(await nextSequence(companyKey("lead"))).padStart(3, "0")}`;
+
 module.exports = Counter;
+module.exports.nextLeadId = nextLeadId;
 module.exports.nextSequence = nextSequence;

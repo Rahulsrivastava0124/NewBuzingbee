@@ -13,7 +13,6 @@ import TableHead from "@mui/material/TableHead";
 import TablePagination from "@mui/material/TablePagination";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
 import { ScrollText } from "lucide-react";
 import { adminAPI } from "../../services/api";
 import { EmptyState, LoadingState, stackOnPhone } from "../../components/common";

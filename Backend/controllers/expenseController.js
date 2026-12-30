@@ -393,6 +393,7 @@ module.exports = {
   ledgerFor,
   cleanCategory,
   walletOwner,
+  ownScope,
   hitsCompanyWallet,
   canChange,
 };

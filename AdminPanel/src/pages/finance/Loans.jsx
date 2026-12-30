@@ -7,7 +7,6 @@ import DialogActions from "@mui/material/DialogActions";
 import Grid from "@mui/material/Grid";
 import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -21,7 +20,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { adminAPI, financeAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, PageHeader, stackOnPhone } from "../../components/common";
+import { LoadingState, PageHeader, stackOnPhone, SummaryCard, SummaryRow } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { Modal } from "./shared";
 import { PAYMENT_METHODS, dateToApi, dueLabel, fmtDate, methodLabel, money, toInputDate } from "./format";
@@ -40,28 +39,6 @@ const blankLoan = () => ({
   method: "bank-transfer",
   note: "",
 });
-
-function Stat({ label, value, sub, color }) {
-  return (
-    <Paper sx={{ p: 2.5, height: "100%" }}>
-      <Typography
-        variant="caption"
-        color="text.secondary"
-        sx={{ fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.07em" }}
-      >
-        {label}
-      </Typography>
-      <Typography variant="h5" sx={{ mt: 0.5, color: color || "text.primary" }}>
-        {value}
-      </Typography>
-      {sub && (
-        <Typography variant="body2" color="text.secondary">
-          {sub}
-        </Typography>
-      )}
-    </Paper>
-  );
-}
 
 export default function Loans() {
   const { confirm, notify } = useFeedback();
@@ -184,7 +161,6 @@ export default function Loans() {
   return (
     <Box>
       <PageHeader
-        title="Loans"
         actions={
           canEdit && (
             <Button
@@ -207,22 +183,20 @@ export default function Loans() {
         </Alert>
       )}
 
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <Stat
-            label="Borrowed · still to repay"
-            value={money(totals.borrowedOutstanding)}
-            color={totals.borrowedOutstanding > 0 ? "error.main" : undefined}
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <Stat
-            label="Lent · still to collect"
-            value={money(totals.lentOutstanding)}
-            color={totals.lentOutstanding > 0 ? "warning.main" : undefined}
-          />
-        </Grid>
-      </Grid>
+      <SummaryRow>
+        <SummaryCard
+          label="Borrowed · still to repay"
+          value={money(totals.borrowedOutstanding)}
+          tone={totals.borrowedOutstanding > 0 ? "red" : "green"}
+          icon={<HandCoins />}
+        />
+        <SummaryCard
+          label="Lent · still to collect"
+          value={money(totals.lentOutstanding)}
+          tone={totals.lentOutstanding > 0 ? "amber" : "green"}
+          icon={<HandCoins />}
+        />
+      </SummaryRow>
 
       <DataTable
         rows={loans}

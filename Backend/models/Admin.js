@@ -1,19 +1,14 @@
 const mongoose = require("mongoose");
+const { companyScoped, acrossCompanies, isHomeId } = require("../utils/tenant");
+const Role = require("./Role");
+require("./OfficeRole"); // for populate
+const { EVERYTHING, CLIENT, TELECALLER, isCrm, isFinance, fromSwitches } = require("../utils/permissions");
 
 const ROLES = ["super", "admin", "team"];
-// Features the super admin can switch on or off per user (Finance and CRM keep their
-// own showBills / showCrm switches). A null switch means "the role's default".
+// The older on/off switches. They still say what someone may do until the super admin gives
+// them a role on Roles & permissions; null means their admin/team default.
 const FEATURES = [
-  "content", // blogs and case studies
-  "enquiries", // website enquiries
-  "analytics", // site traffic
-  "users", // edit team members
-  "hr", // telecallers, their leaves and payslips
-  "devices", // field phones: list, revoke, restore
-  "allLeads", // reassign and delete leads; every user's calls, recordings and tasks
-  "crmSettings", // lead fields, stages and sources
-  "companyClients", // company clients and their bills (inside Finance)
-  "personalClients", // the user's own personal clients and their bills (inside Finance)
+  "content", "enquiries", "analytics", "users", "hr", "devices", "allLeads", "crmSettings", "companyClients", "personalClients",
 ];
 const ADMIN_DEFAULTS = Object.fromEntries(FEATURES.map((f) => [f, true]));
 const ROLE_DEFAULTS = {
@@ -47,8 +42,7 @@ const adminSchema = new mongoose.Schema(
     username: {
       type: String,
       required: true,
-      unique: true,
-      trim: true,
+      trim: true, // one per company (index below)
     },
     email: {
       type: String,
@@ -63,15 +57,24 @@ const adminSchema = new mongoose.Schema(
       default: "admin",
       index: true,
     },
+    // CRM people: the company's owner may do everything in it, office people go by
+    // their role. Neither set: BuzingBee's own user (the switches below) or a telecaller.
+    isOwner: { type: Boolean, default: false },
+    crmRole: { type: mongoose.Schema.Types.ObjectId, ref: "Role", default: null },
     phone: { type: String, trim: true, default: "" },
     services: { type: [{ type: String, enum: SERVICES }], default: [] },
-    // Super admin decides who can see bills (the whole Finance section)
+    // BuzingBee's own people: the role the super admin gave them, what it allows (kept here
+    // too, so nobody has to look the role up; officeRoleController keeps them the same), and a
+    // list of their own instead of the role's, when they have one
+    officeRole: { type: mongoose.Schema.Types.ObjectId, ref: "OfficeRole", default: null },
+    permissions: { type: [String], default: undefined },
+    ownPermissions: { type: [String], default: undefined },
+    // Neither: the older switches. Finance, the CRM (access.crm first), and one per FEATURES entry
     showBills: { type: Boolean, default: true },
-    // The sales CRM (crm.buzingbee.com and the Leads tab), as first stored for team
-    // members. access.crm, once the super admin sets it, decides for every role.
     showCrm: { type: Boolean, default: false },
-    // One switch per FEATURES entry (see the list above for what each covers)
     access: Object.fromEntries([...FEATURES, "crm"].map((f) => [f, { type: Boolean, default: null }])),
+    // The dashboard as they arranged it (homeController WIDGETS); unset: the default one
+    dashboard: { type: [String], default: undefined },
     // Printed on invoices for this admin's personal clients
     payment: {
       bankAccountName: { type: String, trim: true, default: "" },
@@ -92,7 +95,6 @@ const adminSchema = new mongoose.Schema(
       simId: { type: String, trim: true, default: "" }, // the phone's SIM (call-log phone account id)
       appCallsOnly: { type: Boolean, default: false }, // only calls placed from the BuzingBee app are kept
       empId: { type: String, trim: true, default: "" }, // "EMP001", given when they become a telecaller
-      designation: { type: String, trim: true, default: "" },
       joinedOn: { type: Date, default: null },
       salaryDay: { type: Number, min: 1, max: 28, default: 1 }, // last month's slip is made on this day
       paidLeaves: { type: Number, min: 0, max: 31, default: 0 }, // free leave days per month
@@ -112,44 +114,82 @@ adminSchema.pre("save", function () {
   if (this.email === SUPER_EMAIL) this.role = "super";
 });
 
+adminSchema.plugin(companyScoped);
+adminSchema.index({ company: 1, username: 1 }, { unique: true });
+
 module.exports = mongoose.model("Admin", adminSchema);
 module.exports.ROLES = ROLES;
 module.exports.SERVICES = SERVICES;
 module.exports.SUPER_EMAIL = SUPER_EMAIL;
-module.exports.FEATURES = FEATURES;
 // Names are display only (sign-in is by code): letters in any script, digits, spaces, . ' - _
 module.exports.validName = (name) => /^[\p{L}\p{N}_ .'-]{2,60}$/u.test(name);
-// The super admin always; others as the super admin set it. Never set: admins have
-// it, team members go by the older showCrm switch.
-const canUseCrm = (admin) =>
-  Boolean(admin) &&
-  (admin.role === "super" || (admin.access?.crm ?? (admin.role !== "team" || admin.showCrm === true)));
+// Has nothing but the CRM: every client's people, and anyone on a CRM role. The rest
+// are BuzingBee's own users, whose permissions cover the website and finance too.
+const isCrmOnly = (admin) => !isHomeId(admin.company) || Boolean(admin.crmRole);
+module.exports.isCrmOnly = isCrmOnly;
+// What the CRM checks read from a user; select these whenever canUseCrm is asked
+module.exports.CRM_FIELDS = "role officeRole permissions ownPermissions showBills showCrm access company isOwner crmRole telecaller.enabled";
+const listOf = (admin) => admin?.ownPermissions ?? admin?.permissions;
+// The super admin always; others as their permissions say. By the older switches: admins have
+// it unless switched off, team members when switched on.
+const canUseCrm = (admin) => {
+  if (!admin) return false;
+  if (isCrmOnly(admin)) return Boolean(admin.isOwner || admin.crmRole || admin.telecaller?.enabled);
+  if (admin.role === "super") return true;
+  if (listOf(admin)) return listOf(admin).some(isCrm);
+  return admin.access?.crm ?? (admin.role !== "team" || admin.showCrm === true);
+};
 module.exports.canUseCrm = canUseCrm;
 // Telecallers work in the field app only, never the web panel. An admin who also takes
 // calls keeps the panel.
 const isAppOnly = (admin) => Boolean(admin?.telecaller?.enabled) && admin.role === "team";
 module.exports.isAppOnly = isAppOnly;
-// May this account sign in there? "app" is the field app (telecallers only), "crm" anyone
-// with CRM access, and super / admin / team each take their own role
+// May this account sign in there? "app" is the field app (telecallers only). The CRM app:
+// admin.crm is owners and admins, team.crm the rest of the office. BuzingBee's own: "crm"
+// anyone with CRM access, and super / admin / team each take their own role.
 module.exports.canSignInAt = (admin, portal) => {
   if (portal === "app") return Boolean(admin.telecaller?.enabled) && canUseCrm(admin);
   if (isAppOnly(admin)) return false;
+  const role = admin.role || "admin";
+  if (portal === "admin.crm") return role !== "team" && canUseCrm(admin);
+  // not a client's former telecaller, who has no office login
+  if (portal === "team.crm") return role === "team" && canUseCrm(admin);
+  if (isCrmOnly(admin)) return false;
   if (portal === "crm") return canUseCrm(admin);
-  return (admin.role || "admin") === portal;
+  return role === portal;
 };
-// What a user may actually use: the super admin everything, others their own
-// switches, falling back to their role's default
-module.exports.accessFor = (admin) => {
-  const all = admin?.role === "super";
+// Every permission this person has. crmRole must be populated (name permissions access).
+const permissionsOf = (admin) => {
+  if (admin && isCrmOnly(admin)) {
+    if (admin.isOwner) return CLIENT;
+    if (admin.crmRole) return Role.permissionsOf(admin.crmRole);
+    return admin.telecaller?.enabled ? TELECALLER : [];
+  }
+  if (admin?.role === "super") return EVERYTHING;
+  if (listOf(admin)) return listOf(admin);
   const defaults = ROLE_DEFAULTS[admin?.role] || ROLE_DEFAULTS.team;
-  const access = Object.fromEntries(
-    FEATURES.map((f) => [f, all || (admin?.access?.[f] ?? defaults[f]) === true]),
-  );
-  access.finance = all || admin?.showBills !== false;
-  access.crm = canUseCrm(admin);
-  return access;
+  const switches = Object.fromEntries(FEATURES.map((f) => [f, (admin?.access?.[f] ?? defaults[f]) === true]));
+  return fromSwitches({ ...switches, crm: canUseCrm(admin), finance: admin?.showBills !== false });
 };
-// May this signed-in user use a feature? req.admin carries `access` from sign-in;
-// without it (internal callers) the role's defaults apply.
-module.exports.can = (admin, feature) =>
-  (admin?.access || module.exports.accessFor(admin))[feature] === true;
+// The same as the panels and `can` read it: { "leads.read": true, ..., crm, finance }
+const accessFor = (admin) => {
+  const list = permissionsOf(admin);
+  return { ...Object.fromEntries(list.map((key) => [key, true])), finance: list.some(isFinance), crm: canUseCrm(admin) };
+};
+module.exports.accessFor = accessFor;
+// May this signed-in user do it? can(req.admin, "leads.delete"). req.admin carries `access`
+// from sign-in; without it (internal callers) it is worked out here.
+module.exports.can = (admin, permission) => (admin?.access || accessFor(admin))[permission] === true;
+// Lists and totals over the whole team, not just their own work
+module.exports.seesEveryone = (admin) => ["everyone.read", "calls.read"].every((p) => module.exports.can(admin, p));
+// Whoever is given a lead must be able to open it (crmRole populated)
+module.exports.canTakeLeads = (admin) => Boolean(admin) && accessFor(admin)["leads.read"] === true;
+// .populate(Admin.ROLE_FIELDS) before accessFor and canTakeLeads
+module.exports.ROLE_FIELDS = [{ path: "crmRole", select: "name permissions access" }, { path: "officeRole", select: "name" }];
+// Why these can't be used for this person, or null. Names repeat between companies,
+// not inside one; an email is one sign-in, so it is unique everywhere.
+module.exports.taken = async ({ id = null, username, email }) => {
+  if (await module.exports.exists({ _id: { $ne: id }, username })) return "Someone with this name already exists";
+  if (await acrossCompanies(() => module.exports.exists({ _id: { $ne: id }, email }))) return "This email already has an account";
+  return null;
+};

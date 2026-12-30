@@ -11,22 +11,10 @@ export const IS_CRM_PORTAL = PORTAL === "crm";
 export const PORTAL_LABELS = { super: "Super admin", admin: "Admin", team: "Team", crm: "CRM" };
 // The super admin always; everyone else as the super admin set it (worked out by the server)
 export const canUseCrm = (admin) => Boolean(admin) && (admin.role === "super" || admin.access?.crm === true);
-// Feature switches the super admin sets per user (Admin.FEATURES on the server);
-// the server sends what each user may actually use in `access` and enforces it
-export const FEATURES = [
-  { key: "companyClients", group: "Finance", label: "Company clients", hint: "Company clients and their invoices and payments" },
-  { key: "personalClients", group: "Finance", label: "Personal clients", hint: "Their own personal clients (private to them) and those bills" },
-  { key: "allLeads", group: "CRM", label: "All leads", hint: "Reassign and delete leads; everyone's calls, recordings and tasks" },
-  { key: "crmSettings", group: "CRM", label: "CRM settings", hint: "Lead fields, stages, call outcomes, products and sources" },
-  { key: "devices", group: "CRM", label: "Field phones", hint: "See every field phone's health; revoke or restore a phone" },
-  { key: "hr", group: "CRM", label: "HR", hint: "Telecallers: setup, salary, leaves and payslips" },
-  { key: "content", group: "Website", label: "Content", hint: "Write and publish blogs and case studies" },
-  { key: "enquiries", group: "Website", label: "Enquiries", hint: "Read and manage website enquiries" },
-  { key: "analytics", group: "Website", label: "Analytics", hint: "Site traffic and lead charts" },
-  { key: "users", group: "Team", label: "Users", hint: "Edit team members' names, emails and phones" },
-];
-export const hasAccess = (admin, feature) =>
-  Boolean(admin) && (admin.role === "super" || admin.access?.[feature] === true);
+// What their role allows, as "row.action": hasAccess(me, "leads.delete"). The list is
+// Backend/utils/permissions.js; the server enforces it, this only decides what is shown.
+export const hasAccess = (admin, permission) =>
+  Boolean(admin) && (admin.role === "super" || admin.access?.[permission] === true);
 
 // Where a role signs in, on the current domain: team -> team.buzingbee.com
 export const portalHost = (role) => {
@@ -162,6 +150,8 @@ const handleResponse = async (response) => {
   return response.json();
 };
 
+const adminRequest = (path, opts) => leadRequest(path, { ...opts, base: "/admin" });
+
 // Admin API
 export const adminAPI = {
   // WhatsApp OTP sign-in (code goes to the phone saved on the account)
@@ -218,6 +208,9 @@ export const adminAPI = {
     const data = await handleResponse(response);
     return data.admins || [];
   },
+  // The same without telecallers, who work in the phone app only: for finance, users and
+  // permissions. Leads keep the full list, as telecallers are given leads
+  listOffice: async () => (await adminAPI.listUsers()).filter((u) => !(u.role === "team" && u.telecaller?.enabled)),
 
   // Get admin profile
   getProfile: async () => {
@@ -268,7 +261,12 @@ export const adminAPI = {
     return handleResponse(response);
   },
 
-  // changes: { role?, showBills?, showCrm?, access?: { [feature]: true | false | null } }
+  // Roles of this panel (super admin): { roles, menu } with menu the rows of the role screen
+  roles: () => adminRequest("/roles"),
+  saveRole: (id, body) => adminRequest(id ? `/roles/${id}` : "/roles", { method: id ? "PUT" : "POST", body }),
+  removeRole: (id) => adminRequest(`/roles/${id}`, { method: "DELETE" }),
+
+  // changes: { roleId }, or { permissions } of their own instead (null: back to the role's)
   updateUser: async (id, changes) => {
     const response = await fetch(`${API_BASE_URL}/admin/users/${id}`, {
       method: "PATCH",
@@ -473,6 +471,25 @@ export const analyticsAPI = {
     return handleResponse(response);
   },
 
+  // the dashboard: totals, how they grew, top services and the lead funnel
+  getHome: async (website) => {
+    const response = await fetch(`${API_BASE_URL}/analytics/home?${new URLSearchParams({ website })}`, {
+      headers: { Authorization: `Bearer ${getAuthToken()}` },
+    });
+    return handleResponse(response);
+  },
+
+  // { widgets: keys in order, or null for the default; everyone: make it the default }
+  saveWidgets: (body) => leadRequest("/home/widgets", { method: "PUT", body, base: "/analytics" }),
+
+  // the Analytics page: visitors, enquiries and clients, with the same time before
+  getSummary: async ({ website, days }) => {
+    const response = await fetch(`${API_BASE_URL}/analytics/summary?${new URLSearchParams({ website, days })}`, {
+      headers: { Authorization: `Bearer ${getAuthToken()}` },
+    });
+    return handleResponse(response);
+  },
+
   getOverview: async ({ website, page, device, days = 7 } = {}) => {
     const params = new URLSearchParams();
     if (website) params.append("website", website);
@@ -586,8 +603,8 @@ export const enquiryAPI = {
   },
 
   // Stats
-  getStats: async () => {
-    const response = await fetch(`${API_BASE_URL}/enquiries/stats?site=${getBlogSite()}`, {
+  getStats: async (site = getBlogSite()) => {
+    const response = await fetch(`${API_BASE_URL}/enquiries/stats?site=${site}`, {
       headers: { Authorization: `Bearer ${getAuthToken()}` },
     });
     return handleResponse(response);
@@ -863,19 +880,20 @@ export const financeAPI = {
 };
 
 // Sales CRM (everyone with CRM access gets every lead)
-const leadRequest = async (path, { method = "GET", body, params, base = "/leads" } = {}) => {
+const leadRequest = async (path, { method = "GET", body, params, base = "/leads", as = "json" } = {}) => {
   const query = params
     ? new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString()
     : "";
+  const json = body && !(body instanceof FormData);
   const response = await fetch(`${API_BASE_URL}${base}${path}${query ? `?${query}` : ""}`, {
     method,
     headers: {
       Authorization: `Bearer ${getAuthToken()}`,
-      ...(body ? { "Content-Type": "application/json" } : {}),
+      ...(json ? { "Content-Type": "application/json" } : {}),
     },
-    body: body ? JSON.stringify(body) : undefined,
+    body: json ? JSON.stringify(body) : body,
   });
-  return handleResponse(response);
+  return as === "blob" && response.ok ? response.blob() : handleResponse(response);
 };
 
 export const leadAPI = {
@@ -893,12 +911,12 @@ export const leadAPI = {
   // master lists for the lead dropdowns: { sources, industries, lostReasons }, each [{ value, label }]
   options: () => leadRequest("/options"),
   saveOptions: (body) => leadRequest("/options", { method: "PUT", body }),
+  // leads and calls of the last `days` (7, 30 or 84), and who made them
+  analytics: (days) => leadRequest("/analytics", { params: { days }, base: "/crm" }),
 };
 
 // Calls captured by the field app (same CRM access rule; team sees only its own)
 export const mobileAPI = {
-  // the field app's newest build (public)
-  appVersion: async () => handleResponse(await fetch(`${API_BASE_URL}/app/version`)),
   calls: (params) => leadRequest("/calls", { params, base: "/mobile" }),
   // ring a lead from the BuzingBee app on my own phone
   dial: (leadId) => leadRequest("/dial", { method: "POST", body: { leadId }, base: "/mobile" }),
@@ -907,10 +925,11 @@ export const mobileAPI = {
   leadTasks: (leadId) => leadRequest("/admin/tasks", { params: { leadId }, base: "/mobile" }),
   createTask: (body) => leadRequest("/admin/tasks", { method: "POST", body, base: "/mobile" }),
   cancelTask: (id) => leadRequest(`/admin/tasks/${id}/cancel`, { method: "POST", base: "/mobile" }),
-  // Managers: field phones with their health status, and revoke/restore
+  // Managers: field phones with their health status, and revoke/restore/delete
   devices: () => leadRequest("/admin/devices", { base: "/mobile" }),
   revokeDevice: (id) => leadRequest(`/admin/devices/${id}/revoke`, { method: "POST", base: "/mobile" }),
   restoreDevice: (id) => leadRequest(`/admin/devices/${id}/restore`, { method: "POST", base: "/mobile" }),
+  deleteDevice: (id) => leadRequest(`/admin/devices/${id}`, { method: "DELETE", base: "/mobile" }),
   // Managers: telecallers (salary, incentive, allotted phone + SIM) with the month's numbers
   telecallers: (params) => leadRequest("/admin/telecallers", { params, base: "/mobile" }),
   telecaller: (id, params) => leadRequest(`/admin/telecallers/${id}`, { params, base: "/mobile" }),
@@ -921,9 +940,39 @@ export const mobileAPI = {
     leadRequest(`/admin/telecallers/${id}/leaves/${leaveId}`, { method: "PATCH", body: { status }, base: "/mobile" }),
   // Pay a finished month's salary: makes its salary slip
   paySalary: (id, month) => leadRequest(`/admin/telecallers/${id}/pay`, { method: "POST", body: { month }, base: "/mobile" }),
+  // A telecaller's papers. Opening one returns a Blob: it is private and needs the sign-in header
+  addTelecallerDocument: (id, kind, file) => {
+    const body = new FormData();
+    body.append("kind", kind);
+    body.append("file", file);
+    return leadRequest(`/admin/telecallers/${id}/documents`, { method: "POST", body, base: "/mobile" });
+  },
+  telecallerDocument: (id, docId) => leadRequest(`/admin/telecallers/${id}/documents/${docId}`, { base: "/mobile", as: "blob" }),
+  removeTelecallerDocument: (id, docId) => leadRequest(`/admin/telecallers/${id}/documents/${docId}`, { method: "DELETE", base: "/mobile" }),
   createTelecaller: (body) => leadRequest("/admin/telecallers", { method: "POST", body, base: "/mobile" }),
   setTelecaller: (id, body) => leadRequest(`/admin/telecallers/${id}`, { method: "PUT", body, base: "/mobile" }),
   removeTelecaller: (id) => leadRequest(`/admin/telecallers/${id}`, { method: "DELETE", base: "/mobile" }),
+};
+
+// The companies using the CRM (../CRM): their plans and bills. Super admin only.
+const companyRequest = (path, opts) => leadRequest(path, { ...opts, base: "/companies" });
+export const companyAPI = {
+  list: () => companyRequest(""),
+  // calls and new leads for each day, of every company or of one
+  use: (days, company) => companyRequest(`/use?days=${days}${company ? `&company=${company}` : ""}`),
+  get: (id) => companyRequest(`/${id}`),
+  create: (body) => companyRequest("", { method: "POST", body }),
+  update: (id, body) => companyRequest(`/${id}`, { method: "PATCH", body }),
+  uploadLogo: (id, file) => {
+    const body = new FormData();
+    body.append("logo", file);
+    return companyRequest(`/${id}/logo`, { method: "POST", body });
+  },
+  removeLogo: (id) => companyRequest(`/${id}/logo`, { method: "DELETE" }),
+  quote: (body) => companyRequest("/quote", { method: "POST", body }),
+  purchase: (id, body) => companyRequest(`/${id}/purchase`, { method: "POST", body }),
+  extendTrial: (id, days) => companyRequest(`/${id}/trial`, { method: "POST", body: { days } }),
+  markPaid: (id, billId, body) => companyRequest(`/${id}/bills/${billId}/paid`, { method: "POST", body }),
 };
 
 // Auth helpers

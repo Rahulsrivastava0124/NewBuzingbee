@@ -6,17 +6,19 @@ const {
   updateAdminProfile,
   updatePaymentDetails,
   listAdmins,
-  updateAdminRole,
+  setUserAccess,
   editAdmin,
   deleteAdmin,
 } = require("../controllers/adminController");
 const {
   sendLoginOtp,
   verifyLoginOtp,
+  chooseCompany,
   sendEmailLoginOtp,
   verifyEmailLoginOtp,
 } = require("../controllers/adminOtpLoginController");
 const { protectAdmin, requireSuper, requireAccess } = require("../middleware/authMiddleware");
+const roles = require("../controllers/officeRoleController");
 const { listAuditLog } = require("../middleware/auditLog");
 
 const {
@@ -52,6 +54,7 @@ const otpSendLimiter = rateLimit({
 });
 router.post("/login/otp/send", otpSendLimiter, sendLoginOtp);
 router.post("/login/otp/verify", authLimiter, verifyLoginOtp);
+router.post("/login/company", authLimiter, chooseCompany); // same number in two companies
 router.post("/login/email/send", otpSendLimiter, sendEmailLoginOtp);
 router.post("/login/email/verify", authLimiter, verifyEmailLoginOtp);
 router.get("/smtp/status", protectAdmin, requireSuper, async (_req, res) => {
@@ -92,10 +95,14 @@ router.post("/smtp/test", protectAdmin, requireSuper, async (req, res) => {
 // Audit log of admin actions: super admin only now that there are roles
 router.get("/audit-log", protectAdmin, requireSuper, listAuditLog);
 router.get("/users", protectAdmin, listAdmins);
-router.patch("/users/:id", protectAdmin, requireSuper, updateAdminRole);
+router.patch("/users/:id", protectAdmin, requireSuper, setUserAccess);
 // name / email / phone; admins may edit team members only (checked in the controller)
-router.put("/users/:id", protectAdmin, requireAccess("users"), editAdmin);
+router.put("/users/:id", protectAdmin, requireAccess("users.update"), editAdmin);
 router.delete("/users/:id", protectAdmin, requireSuper, deleteAdmin);
+router.get("/roles", protectAdmin, requireSuper, roles.listRoles);
+router.post("/roles", protectAdmin, requireSuper, roles.saveRole);
+router.put("/roles/:id", protectAdmin, requireSuper, roles.saveRole);
+router.delete("/roles/:id", protectAdmin, requireSuper, roles.removeRole);
 router.get("/profile", protectAdmin, getAdminProfile);
 router.put("/profile", protectAdmin, updateAdminProfile);
 router.put("/profile/payment", protectAdmin, updatePaymentDetails);

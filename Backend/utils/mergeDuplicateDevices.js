@@ -10,6 +10,7 @@
 // Uses MONGO_URI from .env.
 const Device = require("../models/Device");
 const CallRecord = require("../models/CallRecord");
+const { acrossCompanies } = require("./tenant");
 require("../models/Admin"); // for populate
 
 const lastActive = (d) => new Date(d.lastHeartbeatAt || d.lastSeenAt || 0).getTime();
@@ -63,7 +64,7 @@ if (require.main === module) {
   const apply = process.argv.includes("--apply");
   (async () => {
     await mongoose.connect(process.env.MONGO_URI);
-    const report = await merge({ apply });
+    const report = await acrossCompanies(() => merge({ apply }));
     console.log(report.length ? report.join("\n") : "No duplicate phones.");
     if (report.length) console.log(apply ? "Merged." : "Dry run. Run with --apply to merge.");
     await mongoose.disconnect();

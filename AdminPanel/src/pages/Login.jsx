@@ -165,7 +165,7 @@ export default function Login() {
         placeItems: "center",
         p: 2,
         background:
-          "radial-gradient(circle at 20% 10%, rgba(245,166,35,0.22), transparent 45%), radial-gradient(circle at 85% 90%, rgba(255,140,0,0.14), transparent 40%)",
+          "radial-gradient(circle at 20% 10%, rgba(255,201,3,0.18), transparent 45%), radial-gradient(circle at 85% 90%, rgba(126,64,250,0.10), transparent 40%)",
         bgcolor: "background.default",
       }}
     >
@@ -175,7 +175,6 @@ export default function Login() {
           maxWidth: 460,
           minHeight: { sm: 560 },
           p: { xs: 4, sm: 6 },
-          borderRadius: 1,
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",

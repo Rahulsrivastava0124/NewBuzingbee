@@ -6,7 +6,7 @@ const Recording = require("../models/Recording");
 const CallTask = require("../models/CallTask");
 const Admin = require("../models/Admin");
 const { isPushEnabled, notifyAdmin, notifyInBackground } = require("../services/pushService");
-const { nextSequence } = require("../models/Counter");
+const { nextLeadId } = require("../models/Counter");
 const { pageByIdDesc } = require("../utils/paginate");
 const { escapeRegex } = require("../utils/validate");
 const { ok, created, bad, notFound, forbidden, fail } = require("../utils/respond");
@@ -16,12 +16,10 @@ const {
   getSignedReadUrl,
 } = require("../services/storageService");
 
-// Every user's calls, recordings and tasks: the "All leads" switch. Without it the
-// app lists only your own leads, but any lead can be opened, rung and updated by id
-// (as on the web CRM).
-const isManager = (req) => Admin.can(req.admin, "allLeads");
-const leadScope = (req) => (isManager(req) ? {} : { owner: req.admin.id });
-const callScope = (req) => (isManager(req) ? {} : { admin: req.admin.id });
+// Whose calls and recordings: "Everyone's calls". The app's own lists show everyone's
+// leads only to those who have both; a lead opened by id goes by Lead.visibleTo.
+const leadScope = (req) => (Admin.seesEveryone(req.admin) ? {} : { owner: req.admin.id });
+const callScope = (req) => (Admin.can(req.admin, "calls.read") ? {} : { admin: req.admin.id });
 
 const last10 = (phone) => String(phone || "").replace(/\D/g, "").slice(-10);
 
@@ -233,17 +231,9 @@ const deviceStatus = (d, now = Date.now()) => {
   return { status: issues.length ? "attention" : "ok", issues };
 };
 
-// devices: the "Field phones" switch; tasks for other people's leads: "All leads"
-const requireManager = (req, res, feature = "allLeads") => {
-  if (Admin.can(req.admin, feature)) return true;
-  forbidden(res, feature === "devices" ? "You don't have access to field phones" : "You don't have access to everyone's leads");
-  return false;
-};
-
 // Managers: every registered phone with its owner and health status.
 const listDevices = async (req, res) => {
   try {
-    if (!requireManager(req, res, "devices")) return;
     const devices = await Device.find({}).populate("admin", "username phone").sort({ lastSeenAt: -1 }).lean();
     const now = Date.now();
     return ok(res, {
@@ -274,7 +264,6 @@ const listDevices = async (req, res) => {
 // Managers: revoke (stop capture on that phone) or restore a device.
 const setDeviceRevoked = (revoked) => async (req, res) => {
   try {
-    if (!requireManager(req, res, "devices")) return;
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res, "Device");
     const device = await Device.findByIdAndUpdate(
       req.params.id,
@@ -285,6 +274,21 @@ const setDeviceRevoked = (revoked) => async (req, res) => {
     return ok(res, { id: String(device._id), revokedAt: device.revokedAt });
   } catch (error) {
     return fail(res, revoked ? "Failed to revoke device" : "Failed to restore device", error);
+  }
+};
+
+// Managers: take a phone off the list for good. Its calls and recordings stay. If
+// the app is still signed in on it, it registers again as a new phone.
+const deleteDevice = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id) || !(await Device.exists({ _id: id }))) return notFound(res, "Device");
+    // First: a telecaller left allotted to a phone that is gone would have every call refused
+    await Admin.updateMany({ "telecaller.device": id }, { $set: { "telecaller.device": null, "telecaller.simId": "" } });
+    await Device.deleteOne({ _id: id });
+    return ok(res, { id });
+  } catch (error) {
+    return fail(res, "Failed to delete device", error);
   }
 };
 
@@ -367,8 +371,8 @@ const ackTask = async (req, res) => {
 // Manager: tasks for one lead (newest first), for the web lead page.
 const listLeadTasks = async (req, res) => {
   try {
-    if (!requireManager(req, res)) return;
     if (!mongoose.isValidObjectId(req.query.leadId)) return bad(res, "leadId is required");
+    if (!(await Lead.exists({ _id: req.query.leadId, ...Lead.visibleTo(req.admin) }))) return notFound(res, "Lead");
     const tasks = await CallTask.find({ lead: req.query.leadId })
       .sort({ createdAt: -1 })
       .limit(20)
@@ -384,10 +388,9 @@ const listLeadTasks = async (req, res) => {
 // lead's owner and must be able to use the CRM.
 const createTask = async (req, res) => {
   try {
-    if (!requireManager(req, res)) return;
     const { leadId, assigneeId, note, dueAt } = req.body || {};
     if (!mongoose.isValidObjectId(leadId)) return bad(res, "leadId is required");
-    const lead = await Lead.findById(leadId);
+    const lead = await Lead.findOne({ _id: leadId, ...Lead.visibleTo(req.admin) });
     if (!lead) return notFound(res, "Lead");
 
     const who = assigneeId || lead.owner;
@@ -429,7 +432,7 @@ const dialOnPhone = async (req, res) => {
   try {
     const { leadId } = req.body || {};
     if (!mongoose.isValidObjectId(leadId)) return bad(res, "leadId is required");
-    const lead = await Lead.findOne({ _id: leadId }).select("businessName phone doNotContact");
+    const lead = await Lead.findOne({ _id: leadId, ...Lead.visibleTo(req.admin) }).select("businessName phone doNotContact");
     if (!lead) return notFound(res, "Lead");
     if (!last10(lead.phone)) return bad(res, "This lead has no phone number");
     if (lead.doNotContact) return bad(res, "This lead is marked do not contact");
@@ -457,7 +460,6 @@ const dialOnPhone = async (req, res) => {
 // Manager: cancel an open task.
 const cancelTask = async (req, res) => {
   try {
-    if (!requireManager(req, res)) return;
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res, "Task");
     const task = await CallTask.findOneAndUpdate(
       { _id: req.params.id, status: { $in: CallTask.OPEN } },
@@ -521,11 +523,12 @@ const getLeads = async (req, res) => {
   }
 };
 
-const findLead = (id) => (mongoose.isValidObjectId(id) ? Lead.findOne({ _id: id }) : null);
+const findLead = (req) =>
+  mongoose.isValidObjectId(req.params.id) ? Lead.findOne({ _id: req.params.id, ...Lead.visibleTo(req.admin) }) : null;
 
 const getLead = async (req, res) => {
   try {
-    const lead = await findLead(req.params.id);
+    const lead = await findLead(req);
     if (!lead) return notFound(res, "Lead");
     await lead.populate("owner", "username email phone");
     return ok(res, { lead });
@@ -538,7 +541,7 @@ const getLead = async (req, res) => {
 // cadence) and optionally moves the stage / follow-up date; links a CallRecord.
 const logOutcome = async (req, res) => {
   try {
-    const lead = await findLead(req.params.id);
+    const lead = await findLead(req);
     if (!lead) return notFound(res, "Lead");
 
     const { outcome, note, stage, nextFollowUpAt, callRecordId } = req.body || {};
@@ -824,7 +827,7 @@ const createLead = async (req, res) => {
       createdBy: req.admin.id,
     });
     await lead.validate();
-    lead.leadId = `BB${String(await nextSequence("lead")).padStart(3, "0")}`;
+    lead.leadId = await nextLeadId();
     await lead.save();
     await lead.populate("owner", "username");
     return created(res, { lead });
@@ -849,7 +852,7 @@ const convertCallToLead = async (req, res) => {
       createdBy: req.admin.id,
     });
     await lead.validate();
-    lead.leadId = `BB${String(await nextSequence("lead")).padStart(3, "0")}`;
+    lead.leadId = await nextLeadId();
     await lead.save();
 
     if (callRecordId && mongoose.isValidObjectId(callRecordId)) {
@@ -944,7 +947,7 @@ const confirmRecording = async (req, res) => {
 const getRecordingUrl = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res, "Recording");
-    const filter = { _id: req.params.id, ...(isManager(req) ? {} : { admin: req.admin.id }) };
+    const filter = { _id: req.params.id, ...callScope(req) };
     const recording = await Recording.findOne(filter);
     if (!recording) return notFound(res, "Recording");
 
@@ -969,6 +972,7 @@ module.exports = {
   dialOnPhone,
   revokeDevice: setDeviceRevoked(true),
   restoreDevice: setDeviceRevoked(false),
+  deleteDevice,
   getLeads,
   getLead,
   createLead,
@@ -981,7 +985,7 @@ module.exports = {
   getRecordingUrl,
   // exported for tests
   _internals: {
-    isManager, leadScope, callScope, last10, deviceStatus, followUpRange, parseLocation,
+    leadScope, callScope, last10, deviceStatus, followUpRange, parseLocation,
     autoLogCall, recentAutoCall, agentLoggedCall, callNote, isContactCall, allotmentBlock,
   },
 };

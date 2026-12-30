@@ -10,8 +10,9 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { blogAPI } from "../services/api";
-import { LoadingState } from "../components/common";
+import { LoadingState, SummaryCard, SummaryRow } from "../components/common";
 import { ArrowLeft, Eye, Flag, Pencil, Tag, User } from "lucide-react";
+import useMay from "../utils/useMay";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -26,21 +27,8 @@ const formatDate = (value) => {
   });
 };
 
-function Fact({ icon, label, children }) {
-  return (
-    <Paper sx={{ p: 2 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", color: "text.secondary", mb: 0.5 }}>
-        {icon}
-        <Typography variant="caption" sx={{ fontWeight: 600, textTransform: "uppercase" }}>
-          {label}
-        </Typography>
-      </Stack>
-      <Typography sx={{ fontWeight: 600, fontSize: 18 }}>{children}</Typography>
-    </Paper>
-  );
-}
-
 export default function BlogDetails() {
+  const may = useMay();
   const navigate = useNavigate();
   const { id } = useParams();
   const [blog, setBlog] = useState(null);
@@ -74,48 +62,38 @@ export default function BlogDetails() {
         <Button startIcon={<ArrowLeft />} color="inherit" onClick={() => navigate(-1)}>
           Back
         </Button>
-        <Button
-          variant="outlined"
-          startIcon={<Pencil />}
-          onClick={() => navigate(`/dashboard/edit-blog/${blog._id || id}`)}
-        >
-          Edit
-        </Button>
+        {may("blogs.update") && (
+          <Button
+            variant="outlined"
+            startIcon={<Pencil />}
+            onClick={() => navigate(`/dashboard/edit-blog/${blog._id || id}`)}
+          >
+            Edit
+          </Button>
+        )}
       </Stack>
 
-      <Typography variant="h4" component="h1" sx={{ mb: 2 }}>
+      <Typography variant="h4" component="h2" sx={{ mb: 2 }}>
         {blog.title}
       </Typography>
 
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <Fact icon={<User size={18} />} label="Author">
-            {blog.author || "Admin"}
-          </Fact>
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <Fact icon={<Flag size={18} />} label="Status">
-            <Chip size="small" label={blog.status || "draft"} />
-          </Fact>
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <Fact icon={<Tag size={18} />} label="Category">
-            {blog.category || "General"}
-          </Fact>
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <Fact icon={<Eye size={18} />} label="Views">
-            {(blog.views || 0).toLocaleString()}
-          </Fact>
-        </Grid>
-      </Grid>
+      <SummaryRow>
+        {[
+          ["Author", blog.author || "Admin", <User />, "amber"],
+          ["Status", <Chip key="status" size="small" label={blog.status || "draft"} />, <Flag />, "blue"],
+          ["Category", blog.category || "General", <Tag />, "green"],
+          ["Views", (blog.views || 0).toLocaleString(), <Eye />, "violet"],
+        ].map(([label, value, icon, tone]) => (
+          <SummaryCard key={label} label={label} value={value} icon={icon} tone={tone} />
+        ))}
+      </SummaryRow>
 
       {blog.image && (
         <Box
           component="img"
           src={blog.image}
           alt={blog.title}
-          sx={{ width: "100%", maxHeight: 420, objectFit: "cover", borderRadius: 1, mb: 3 }}
+          sx={{ width: "100%", maxHeight: 420, objectFit: "cover", borderRadius: 1.5, mb: 3 }}
         />
       )}
 

@@ -3,7 +3,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -13,35 +12,14 @@ import TableFooter from "@mui/material/TableFooter";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
-import { ArrowLeft, BookOpen, FilePlus, Pencil, Printer, ReceiptText } from "lucide-react";
+import { ArrowLeft, BookOpen, CalendarClock, CircleAlert, FilePlus, IndianRupee, Pencil, Printer, ReceiptText } from "lucide-react";
 import Link from "@mui/material/Link";
 import { financeAPI } from "../../services/api";
-import { EmptyState, LoadingState, PageHeader, stackOnPhone } from "../../components/common";
+import { EmptyState, LoadingState, PageHeader, SummaryCard, SummaryRow, stackOnPhone } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { StatusBadge } from "./shared";
 import { billingText, dueLabel, fmtDate, isRepeat, methodLabel, money } from "./format";
-
-function Stat({ label, value, sub, color }) {
-  return (
-    <Paper sx={{ p: { xs: 2, sm: 2.5 }, height: "100%" }}>
-      <Typography
-        variant="caption"
-        color="text.secondary"
-        sx={{ fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.07em" }}
-      >
-        {label}
-      </Typography>
-      <Typography variant="h5" sx={{ mt: 0.5, color: color || "text.primary", fontSize: { xs: 18, sm: 24 }, overflowWrap: "anywhere" }}>
-        {value}
-      </Typography>
-      {sub && (
-        <Typography variant="body2" color="text.secondary">
-          {sub}
-        </Typography>
-      )}
-    </Paper>
-  );
-}
+import useMay from "../../utils/useMay";
 
 // money still owed on an invoice
 const balanceOf = (inv) => Math.max(Math.round(((inv.total || 0) - (inv.amountPaid || 0)) * 100) / 100, 0);
@@ -59,6 +37,7 @@ const nextBillOf = (inv) => {
 };
 
 export default function ClientLedger() {
+  const may = useMay();
   const { id } = useParams();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
@@ -110,55 +89,52 @@ export default function ClientLedger() {
             >
               Print
             </Button>
-            {/* the server only shows clients you may edit */}
-            <Button
-              className="no-print"
-              variant="outlined"
-              startIcon={<Pencil />}
-              onClick={() => navigate(`/dashboard/finance/clients/${client._id}/edit`)}
-            >
-              Edit
-            </Button>
-            <Button
-              className="no-print"
-              variant="contained"
-              startIcon={<FilePlus />}
-              onClick={() => navigate(`/dashboard/finance/invoices/new?client=${client._id}`)}
-            >
-              New invoice
-            </Button>
+            {may(client.personal ? "personalClients.update" : "companyClients.update") && (
+              <Button
+                className="no-print"
+                variant="outlined"
+                startIcon={<Pencil />}
+                onClick={() => navigate(`/dashboard/finance/clients/${client._id}/edit`)}
+              >
+                Edit
+              </Button>
+            )}
+            {may("invoices.create") && (
+              <Button
+                className="no-print"
+                variant="contained"
+                startIcon={<FilePlus />}
+                onClick={() => navigate(`/dashboard/finance/invoices/new?client=${client._id}`)}
+              >
+                New invoice
+              </Button>
+            )}
           </>
         }
       />
 
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <Stat label="Invoiced" value={money(totals.invoiced)} sub={`${totals.invoiceCount} invoices`} />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <Stat label="Received" value={money(totals.paid)} color="success.main" />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <Stat
-            label="Balance due"
-            value={money(totals.balance)}
-            color={totals.balance > 0 ? "error.main" : undefined}
-            sub={totals.overdueAmount > 0 ? `${money(totals.overdueAmount)} overdue` : undefined}
-          />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <Stat
-            label="Next due"
-            value={nextDue ? fmtDate(nextDue.dueDate) : "Nothing due"}
-            color={nextDue?.overdue ? "error.main" : undefined}
-            sub={
-              nextDue
-                ? `${dueLabel(nextDue.dueDate)} · ${money(nextDue.amount)}`
-                : "All invoices are settled"
-            }
-          />
-        </Grid>
-      </Grid>
+      <SummaryRow>
+        <SummaryCard tone="violet" icon={<ReceiptText />} label="Invoiced" value={money(totals.invoiced)} sub={`${totals.invoiceCount} invoices`} />
+        <SummaryCard tone="green" icon={<IndianRupee />} label="Received" value={money(totals.paid)} />
+        <SummaryCard
+          label="Balance due"
+          value={money(totals.balance)}
+          tone={totals.balance > 0 ? "red" : "green"}
+          icon={<CircleAlert />}
+          sub={totals.overdueAmount > 0 ? `${money(totals.overdueAmount)} overdue` : undefined}
+        />
+        <SummaryCard
+          label="Next due"
+          value={nextDue ? fmtDate(nextDue.dueDate) : "Nothing due"}
+          tone={nextDue?.overdue ? "red" : "amber"}
+          icon={<CalendarClock />}
+          sub={
+            nextDue
+              ? `${dueLabel(nextDue.dueDate)} · ${money(nextDue.amount)}`
+              : "All invoices are settled"
+          }
+        />
+      </SummaryRow>
 
       <Box className="no-print" sx={{ mb: 3 }}>
         <DataTable
@@ -170,7 +146,7 @@ export default function ClientLedger() {
               mobile: "title",
               value: (inv) => inv.number,
               render: (inv) => (
-                <Box component="span" sx={{ fontWeight: 600, color: "primary.dark" }}>
+                <Box component="span" sx={{ fontWeight: 600, color: "secondary.main" }}>
                   {inv.number}
                 </Box>
               ),

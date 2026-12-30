@@ -1,0 +1,554 @@
+// Run: node controllers/companyIsolation.check.js
+// The one check that needs a database: it starts its own empty mongod (or uses
+// TEST_MONGO_URI, as CI does), never the one in .env.
+// Onboards BuzingBee and two clients as BuzingBee's panel does, then goes through every CRM
+// route as company A with company B's ids. A must never see, change or count B's data,
+// nor reach BuzingBee's own back office.
+const assert = require("assert");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { spawn } = require("child_process");
+process.env.JWT_SECRET = "isolation-check-secret-that-is-long-enough-0123456789";
+for (const k of ["AUTHKEY_API_KEY", "FIREBASE_PROJECT_ID", "SMTP_HOST", "SMTP_USER", "SMTP_PASS", "R2_ACCESS_KEY_ID", "AWS_ACCESS_KEY_ID"]) process.env[k] = "";
+
+const express = require("express");
+const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
+const Admin = require("../models/Admin");
+const CallRecord = require("../models/CallRecord");
+const CallTask = require("../models/CallTask");
+const Company = require("../models/Company");
+const CompanyBill = require("../models/CompanyBill");
+const Device = require("../models/Device");
+const Lead = require("../models/Lead");
+const Leave = require("../models/Leave");
+const Recording = require("../models/Recording");
+const Role = require("../models/Role");
+const TelecallerDocument = require("../models/TelecallerDocument");
+const { HOME_ID, inCompany, acrossCompanies } = require("../utils/tenant");
+const { forgetEveryone } = require("../middleware/authMiddleware");
+const HR = ["telecallers.update", "leaves.update", "salary.update", "papers.read"];
+const TEAM = ["team.create", "team.update", "team.delete", "roles.create", "roles.update", "roles.delete"];
+
+const ROUTERS = {
+  "/api/admin": require("../routes/adminRoutes"),
+  "/api/leads": require("../routes/leadRoutes"),
+  "/api/mobile": require("../routes/mobileRoutes"),
+  "/api/crm": require("../routes/crmRoutes"),
+  "/api/companies": require("../routes/companyRoutes"),
+  "/api/finance": require("../routes/financeRoutes"),
+  "/api/settings": require("../routes/settingsRoutes"),
+  "/api/analytics": require("../routes/analyticsRoutes"),
+  "/api/enquiries": require("../routes/enquiryRoutes"),
+};
+
+const startMongo = async () => {
+  if (process.env.TEST_MONGO_URI) return { uri: process.env.TEST_MONGO_URI, stop: () => {} };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "beeleads-check-"));
+  const port = 27100 + (process.pid % 800);
+  const proc = spawn("mongod", ["--dbpath", dir, "--port", String(port), "--bind_ip", "127.0.0.1", "--quiet"], { stdio: "ignore" });
+  await new Promise((resolve, reject) => {
+    proc.once("error", () => reject(new Error("mongod is not installed. Set TEST_MONGO_URI to an empty test database.")));
+    proc.once("spawn", resolve);
+  });
+  return {
+    uri: `mongodb://127.0.0.1:${port}`,
+    stop: () => new Promise((done) => proc.once("exit", () => (fs.rmSync(dir, { recursive: true, force: true }), done())) && proc.kill()),
+  };
+};
+
+const routesOf = (base) =>
+  ROUTERS[base].stack
+    .filter((l) => l.route)
+    .flatMap((l) => Object.keys(l.route.methods).map((m) => ({ method: m.toUpperCase(), path: base + (l.route.path === "/" ? "" : l.route.path) })));
+
+const main = async () => {
+  const app = express();
+  app.use(express.json({ limit: "5mb" }));
+  for (const [base, router] of Object.entries(ROUTERS)) app.use(base, router);
+  const server = await new Promise((r) => { const s = app.listen(0, () => r(s)); });
+  const call = async (who, method, url, body) => {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}${url}`, {
+      method,
+      headers: { "Content-Type": "application/json", "X-BB-Device-Id": who.device || "", Authorization: `Bearer ${who.token}` },
+      body: body === undefined || method === "GET" ? undefined : JSON.stringify(body),
+    });
+    const text = await res.text();
+    let json = {};
+    try { json = JSON.parse(text); } catch { /* not JSON */ }
+    return { status: res.status, text, json };
+  };
+  const PDF = `%PDF-1.4\n${"x".repeat(200)}`;
+  const upload = async (who, tele, kind, name, content = PDF) => {
+    const form = new FormData();
+    form.append("kind", kind);
+    form.append("file", new Blob([content], { type: "application/pdf" }), name);
+    const res = await fetch(`http://127.0.0.1:${server.address().port}/api/mobile/admin/telecallers/${tele}/documents`, {
+      method: "POST", headers: { Authorization: `Bearer ${who.token}` }, body: form,
+    });
+    const text = await res.text();
+    return { status: res.status, text, json: JSON.parse(text) };
+  };
+  const tokenFor = (id) => jwt.sign({ id: String(id) }, process.env.JWT_SECRET, { expiresIn: "1h" });
+  const good = (r, what) => { assert.ok(r.status < 300, `${what}: ${r.status} ${r.text.slice(0, 300)}`); return r.json; };
+
+  // ---- 1. BuzingBee as it is today: records with no company, and the old indexes ----
+  const old = { createdAt: new Date("2026-01-01"), updatedAt: new Date("2026-01-01") };
+  const superId = new mongoose.Types.ObjectId();
+  const teleId = new mongoose.Types.ObjectId();
+  await Admin.collection.insertMany([
+    { _id: superId, username: "Boss", email: Admin.SUPER_EMAIL, role: "super", phone: "9000000001", ...old },
+    { _id: teleId, username: "HOME-SECRET Priya", email: "priya@home.test", role: "team", showCrm: true, telecaller: { enabled: true }, ...old },
+  ]);
+  await Lead.collection.insertOne({ leadId: "BB001", businessName: "HOME-SECRET Bakery", phone: "9111111111", stage: "new", dealStatus: "open", owner: teleId, activities: [], ...old });
+  await Admin.collection.createIndex({ username: 1 }, { unique: true });
+  await Lead.collection.createIndex({ leadId: 1 }, { unique: true });
+  await mongoose.connection.collection("counters").insertOne({ key: "lead", seq: 1 });
+  const boss = { token: tokenFor(superId) };
+
+  // it keeps working before anything is onboarded
+  assert.strictEqual(good(await call(boss, "GET", "/api/leads"), "old leads").leads.length, 1);
+
+  // ---- 2. Onboarding: BuzingBee first, with the clients' form ----
+  const client = (tag, n) => ({
+    name: `${tag} Traders`, plan: "start", months: 3, telecallerSetup: true,
+    owner: { name: "Rahul", phone: `98000000${n}0`, email: `owner@${tag.toLowerCase()}.test` },
+  });
+  assert.strictEqual((await call(boss, "POST", "/api/companies", client("AAA", 1))).status, 400, "BuzingBee comes first");
+  good(await call(boss, "POST", "/api/companies", { home: true, name: "BuzingBee", plan: "own" }), "onboard BuzingBee");
+  const adopted = await Lead.collection.findOne({ leadId: "BB001" });
+  assert.strictEqual(String(adopted.company), String(HOME_ID));
+  assert.strictEqual(+adopted.updatedAt, +old.updatedAt, "dates stay as they were");
+  const names = [...(await Lead.collection.indexes()), ...(await Admin.collection.indexes())].map((i) => i.name);
+  assert.ok(!names.includes("leadId_1") && !names.includes("username_1"), "old rules are gone");
+  assert.ok(names.includes("company_1_leadId_1") && names.includes("company_1_username_1"), "new rules are there");
+
+  const ids = {};
+  for (const [tag, n] of [["AAA", 1], ["BBB", 2]]) ids[tag] = good(await call(boss, "POST", "/api/companies", client(tag, n)), `onboard ${tag}`).id;
+  assert.strictEqual((await call(boss, "POST", "/api/companies", client("AAA", 1))).status, 400, "one email, one account");
+  const bill = await CompanyBill.findOne({ company: ids.AAA }).lean();
+  assert.deepStrictEqual([bill.subtotal, bill.gst, bill.total], [7200, 1296, 8496]); // 3 x 1,800 + 1,800 setup
+  // BuzingBee sees counts only
+  const list = await call(boss, "GET", "/api/companies");
+  assert.ok(!/Bakery|Priya/.test(list.text), "no lead or telecaller names for BuzingBee");
+
+  // ---- 3. The same work in both companies ----
+  const world = {};
+  for (const tag of ["AAA", "BBB"]) {
+    const owner = await inCompany(ids[tag], () => Admin.findOne({ isOwner: true }));
+    const w = { tag, owner: { token: tokenFor(owner._id), device: `phone-${tag}` } };
+    const as = (m, u, b) => call(w.owner, m, u, b).then((r) => good(r, `${tag} ${m} ${u}`));
+    w.ownerId = String(owner._id);
+    w.tele = (await as("POST", "/api/mobile/admin/telecallers", {
+      username: "Priya", email: `priya@${tag.toLowerCase()}.test`, phone: "9222222222", callingNumber: "9333333333", salary: 10000,
+    })).id;
+    w.lead = (await as("POST", "/api/leads", { businessName: `${tag}-SECRET Shop`, phone: "9444444444", source: "google", owner: w.tele })).lead;
+    w.activity = (await as("POST", `/api/leads/${w.lead._id}/activities`, { type: "note", note: `${tag}-SECRET note` })).lead.activities[0]._id;
+    w.leave = (await as("POST", `/api/mobile/admin/telecallers/${w.tele}/leaves`, { date: "2026-12-08", reason: `${tag}-SECRET` })).id;
+    w.task = (await as("POST", "/api/mobile/admin/tasks", { leadId: w.lead._id, note: `${tag}-SECRET` })).task.id;
+    w.device = (await as("POST", "/api/mobile/devices/register", { deviceId: w.owner.device, model: `${tag}-SECRET` })).device.id;
+    await as("POST", "/api/mobile/call-logs", {
+      rows: [{ sourceCallId: "1", phone: "9444444444", direction: "outbound", durationSec: 30, startedAt: new Date().toISOString() }],
+    });
+    w.call = String((await inCompany(ids[tag], () => CallRecord.findOne()))._id);
+    w.recording = String((await inCompany(ids[tag], () => new Recording({ admin: w.ownerId, call: w.call, r2Key: `${tag}-SECRET.m4a` }).save()))._id);
+    w.doc = good(await upload(w.owner, w.tele, "aadhaar", `${tag}-SECRET.pdf`), "Aadhaar card").documents[0].id;
+    w.role = (await as("POST", "/api/crm/roles", { name: `${tag}-SECRET role`, portal: "team", permissions: HR })).id;
+    w.person = (await as("POST", "/api/crm/team", {
+      name: `${tag}-SECRET Amit`, email: `amit@${tag.toLowerCase()}.test`, phone: "9555555555", roleId: w.role,
+    })).id;
+    w.sales = { token: tokenFor(w.person) };
+    await as("PUT", "/api/leads/options", { sources: [{ label: `${tag}-SECRET source` }, { value: "website", label: "Website" }, { value: "other", label: "Other" }, { value: "google", label: "Google" }] });
+    world[tag] = w;
+  }
+  const { AAA: a, BBB: b } = world;
+  assert.strictEqual(a.lead.leadId, "L001");
+  assert.strictEqual(b.lead.leadId, "L001", "each company counts its own leads");
+
+  // ---- 4. Everything B has, as it should still be at the end ----
+  const snapshot = () =>
+    inCompany(ids.BBB, async () =>
+      JSON.stringify(await Promise.all([Admin, Lead, CallRecord, CallTask, Recording, Device, Leave, Role, TelecallerDocument].map((M) => M.find().sort({ _id: 1 }).lean()))),
+    );
+  const before = await snapshot();
+
+  // ---- 5. Every CRM route as A, with B's ids wherever an id can go ----
+  const bIds = { lead: b.lead._id, tele: b.tele, device: b.device, call: b.call, recording: b.recording, task: b.task, leave: b.leave, role: b.role, person: b.person, owner: b.ownerId, activity: b.activity };
+  const body = {
+    leadId: b.lead._id, callRecordId: b.call, assigneeId: b.tele, owner: b.tele, roleId: b.role, device: b.device, ids: [b.lead._id],
+    action: "delete", stage: "contacted", businessName: "Taken over", name: "Taken Over", username: "Taken Over", email: "taken@over.test",
+    phone: "9666666666", type: "note", note: "x", date: "2026-12-09", month: "2026-11", status: "done", outcome: "x", company: ids.BBB, access: {},
+    key: "x", contentType: "audio/mp4", bytes: 10, accepted: true,
+  };
+  let tried = 0;
+  for (const base of ["/api/leads", "/api/mobile", "/api/crm"]) {
+    for (const route of routesOf(base)) {
+      const params = route.path.match(/:\w+/g) || [];
+      if (!params.length) {
+        if (route.method !== "GET") continue; // done below, one by one
+        for (const query of ["", `?owner=${b.tele}&leadId=${b.lead._id}&device=${b.device}&company=${ids.BBB}&q=SECRET`]) {
+          for (const who of [a.owner, a.sales]) {
+            const r = await call(who, "GET", route.path + query);
+            assert.ok(!/BBB-SECRET|HOME-SECRET/.test(r.text), `${route.path}${query} shows another company's data`);
+            tried += 1;
+          }
+        }
+        continue;
+      }
+      for (const id of Object.values(bIds)) {
+        const url = params.reduce((u, p, i) => u.replace(p, i === 0 ? id : ({ ":leaveId": b.leave, ":docId": b.doc })[p] || b.activity), route.path);
+        for (const status of ["done", "approved"]) {
+          const r = await call(a.owner, route.method, url, { ...body, status });
+          assert.ok([400, 403, 404].includes(r.status), `${route.method} ${url} gave ${r.status}: ${r.text.slice(0, 200)}`);
+          assert.ok(!/BBB-SECRET/.test(r.text), `${route.method} ${url} shows another company's data`);
+          tried += 1;
+        }
+      }
+    }
+  }
+  // the ones that take B's ids in the body
+  const refused = async (method, url, b2) => {
+    const r = await call(a.owner, method, url, b2);
+    assert.ok([400, 403, 404].includes(r.status), `${method} ${url} gave ${r.status}: ${r.text.slice(0, 200)}`);
+  };
+  await refused("POST", "/api/leads", { businessName: "X", owner: b.tele });
+  await refused("PUT", `/api/leads/${a.lead._id}`, { owner: b.tele });
+  await refused("POST", "/api/leads/bulk", { ids: [a.lead._id], action: "assign", owner: b.tele });
+  await refused("POST", "/api/mobile/admin/tasks", { leadId: b.lead._id });
+  await refused("POST", "/api/mobile/admin/tasks", { leadId: a.lead._id, assigneeId: b.tele });
+  await refused("POST", "/api/mobile/dial", { leadId: b.lead._id });
+  await refused("POST", "/api/crm/team", { name: "New", email: "new@aaa.test", phone: "9777777777", roleId: b.role });
+  await refused("PUT", `/api/mobile/admin/telecallers/${a.tele}`, { username: "Priya", email: "priya@aaa.test", device: b.device });
+  for (const action of ["delete", "stage"]) {
+    assert.strictEqual(good(await call(a.owner, "POST", "/api/leads/bulk", { ids: [b.lead._id], action, stage: "contacted" }), action).count, 0);
+  }
+  // an import doesn't tell A that B already has this number
+  assert.strictEqual(good(await call(a.owner, "POST", "/api/leads/import", { rows: [{ business: "Imported", phone: "9444444400" }] }), "import").created, 1);
+  await call(a.owner, "POST", "/api/mobile/leads/from-call", { phone: "9444444401", callRecordId: b.call });
+  await call(a.owner, "POST", `/api/mobile/leads/${a.lead._id}/outcome`, { outcome: "connected", callRecordId: b.call });
+  assert.strictEqual(await snapshot(), before, "B's data must be exactly as it was");
+
+  // ---- 6. BuzingBee's own back office is shut to clients, whatever is added to it ----
+  const PUBLIC = /^\/api\/(settings\/brand|enquiries\/(otp|submit)|analytics\/(track|collect|event)|admin\/login)/;
+  const MINE = new Set(["GET /api/admin/profile", "PUT /api/admin/profile", "GET /api/admin/users"]);
+  for (const base of ["/api/admin", "/api/companies", "/api/finance", "/api/settings", "/api/analytics", "/api/enquiries"]) {
+    for (const route of routesOf(base)) {
+      if (PUBLIC.test(route.path) || MINE.has(`${route.method} ${route.path}`) || route.path === "/api/admin/register") continue;
+      const r = await call(a.owner, route.method, route.path.replace(/:\w+/g, String(superId)), {});
+      assert.strictEqual(r.status, 403, `${route.method} ${route.path} is open to a client: ${r.status} ${r.text.slice(0, 200)}`);
+      tried += 1;
+    }
+  }
+
+  // ---- 7. Inside a company: a role gives what it says ----
+  good(await call(a.owner, "PUT", `/api/crm/roles/${a.role}`, { name: "Sales plain", portal: "team", permissions: ["leads.create", "leads.update", "reports.read"] }), "role change");
+  assert.strictEqual(good(await call(a.sales, "GET", "/api/leads"), "own leads").leads.length, 0, "a salesperson sees their own leads only");
+  assert.strictEqual((await call(a.sales, "GET", `/api/leads/${a.lead._id}`)).status, 404);
+  const numbers = async (who) => good(await call(who, "GET", "/api/crm/analytics?days=7"), "analytics");
+  const [all, own] = [await numbers(a.owner), await numbers(a.sales)];
+  assert.ok(all.everyone && all.now.leads >= 1 && all.now.calls === 1 && all.people.length, "the owner's analytics cover the company");
+  assert.deepStrictEqual([own.everyone, own.now.leads, own.now.calls, own.people], [false, 0, 0, []], "a salesperson's cover their own work");
+  assert.strictEqual((await call(a.sales, "GET", "/api/crm/team")).status, 403);
+  assert.strictEqual((await call(a.sales, "GET", "/api/mobile/admin/telecallers")).status, 403);
+  // nobody can give away more than they have
+  good(await call(a.owner, "PUT", `/api/crm/roles/${a.role}`, { name: "Team lead", portal: "team", permissions: TEAM }), "users only");
+  assert.strictEqual((await call(a.sales, "POST", "/api/crm/roles", { name: "Boss", permissions: HR })).status, 403);
+  assert.strictEqual((await call(a.owner, "POST", "/api/crm/roles", { name: "team LEAD", permissions: HR })).status, 400, "one of a name");
+  assert.strictEqual((await call(a.sales, "PUT", `/api/crm/roles/${a.role}`, { name: "Team lead", permissions: [...TEAM, ...HR] })).status, 403);
+  const adminRole = await inCompany(ids.AAA, () => Role.findOne({ name: "Admin" }));
+  assert.strictEqual((await call(a.sales, "POST", "/api/crm/team", { name: "Friend", email: "f@aaa.test", phone: "9888888888", roleId: adminRole._id })).status, 400);
+  assert.strictEqual((await call(a.sales, "DELETE", `/api/crm/team/${a.ownerId}`)).status, 403, "the owner can't be removed");
+
+  // a role from before permissions keeps what its switches gave
+  const switches = async (access) => {
+    await Role.collection.updateOne({ _id: new mongoose.Types.ObjectId(String(a.role)) }, { $unset: { permissions: 1 }, $set: { access } });
+    forgetEveryone();
+  };
+  await switches({ hr: true });
+  assert.strictEqual((await call(a.sales, "GET", "/api/mobile/admin/telecallers")).status, 200);
+  assert.strictEqual((await call(a.sales, "GET", "/api/crm/team")).status, 403);
+  // someone who may look at telecallers but not at pay, leaves or papers doesn't get them; and
+  // their save can't change the pay
+  const theirPage = `/api/mobile/admin/telecallers/${a.tele}`;
+  const ownerView = good(await call(a.owner, "GET", theirPage), "the owner's view");
+  assert.ok(ownerView.telecaller.salary > 0 && ownerView.documents.length && "net" in ownerView.telecaller);
+  good(await call(a.owner, "PUT", `/api/crm/roles/${a.role}`, { name: "Floor manager", portal: "team", permissions: ["telecallers.update"] }), "no pay");
+  const plainView = good(await call(a.sales, "GET", theirPage), "their view");
+  assert.deepStrictEqual([plainView.documents, plainView.leaves, plainView.payslips, plainView.telecaller.payDue], [[], [], [], null]);
+  const inList = good(await call(a.sales, "GET", "/api/mobile/admin/telecallers"), "the list").telecallers[0];
+  for (const k of ["salary", "incentivePct", "salaryDay", "net", "incentive"]) assert.ok(!(k in plainView.telecaller) && !(k in inList), `${k} is shown`);
+  good(await call(a.sales, "PUT", theirPage, { username: ownerView.telecaller.username, salary: 999999, incentivePct: 50, paidLeaves: 9 }), "their save");
+  const saved = good(await call(a.owner, "GET", theirPage), "after").telecaller;
+  assert.deepStrictEqual([saved.salary, saved.incentivePct, saved.paidLeaves], [ownerView.telecaller.salary, ownerView.telecaller.incentivePct, ownerView.telecaller.paidLeaves]);
+  good(await call(a.owner, "PUT", `/api/crm/roles/${a.role}`, { name: "Team lead", portal: "team", permissions: TEAM }), "as it was");
+
+  // A's own stage is A's alone (the list is kept in memory between requests)
+  const { options } = good(await call(a.owner, "GET", "/api/leads/options"), "options");
+  good(await call(a.owner, "PUT", "/api/leads/options", { stages: [...options.stages, { label: "Demo done" }] }), "own stage");
+  good(await call(a.owner, "PUT", `/api/leads/${a.lead._id}`, { stage: "demo-done" }), "A uses its stage");
+  assert.strictEqual((await call(b.owner, "PUT", `/api/leads/${b.lead._id}`, { stage: "demo-done" })).status, 400, "B doesn't have A's stage");
+  good(await call(b.owner, "PUT", `/api/leads/${b.lead._id}`, { stage: "contacted" }), "B's own stages");
+  good(await call(a.owner, "PUT", `/api/leads/${a.lead._id}`, { stage: "demo-done" }), "A still has it");
+
+  // A telecaller's papers: for people with HR access, on that person's own page only
+  const papers = `/api/mobile/admin/telecallers/${a.tele}/documents`;
+  assert.strictEqual((await call(a.owner, "GET", `${papers}/${a.doc}`)).text, PDF, "the file comes back as it was");
+  assert.strictEqual((await call(a.owner, "GET", `${papers}/${b.doc}`)).status, 404, "not another company's, from one's own page");
+  assert.strictEqual((await call(a.owner, "DELETE", `${papers}/${b.doc}`)).status, 404);
+  assert.strictEqual((await call(a.sales, "GET", `${papers}/${a.doc}`)).status, 403, "needs HR access");
+  assert.strictEqual((await call({ token: tokenFor(a.tele) }, "GET", `${papers}/${a.doc}`)).status, 403, "not for telecallers");
+  assert.strictEqual((await upload(a.sales, a.tele, "aadhaar", "x.pdf")).status, 403);
+  assert.strictEqual((await upload(a.owner, a.tele, "aadhaar", "x.pdf", "<script>")).status, 400, "a PDF or a photo, whatever it says it is");
+  assert.strictEqual((await upload(a.owner, a.tele, "constructor", "x.pdf")).status, 400);
+  good(await upload(a.owner, a.tele, "aadhaar", "back.pdf"), "the other side");
+  assert.strictEqual((await upload(a.owner, a.tele, "aadhaar", "third.pdf")).status, 400, "two sides, no more");
+  const shown = good(await call(a.owner, "GET", `/api/mobile/admin/telecallers/${a.tele}`), "their page");
+  assert.deepStrictEqual(shown.documents.map((d) => d.filename), ["AAA-SECRET.pdf", "back.pdf"]);
+  assert.ok(!JSON.stringify(shown).includes("xxxx"), "the list never carries the files");
+  assert.strictEqual(good(await call(a.owner, "DELETE", `${papers}/${a.doc}`), "remove").documents.length, 1);
+
+  // What BuzingBee sees of the use: counts, of all companies together or of one
+  const use = async (q = "") => good(await call(boss, "GET", `/api/companies/use?days=7${q}`), "use");
+  const [every, one] = [await use(), await use(`&company=${ids.AAA}`)];
+  assert.deepStrictEqual([every.now.calls, every.now.answered, one.now.calls, one.now.answered], [2, 2, 1, 1]);
+  assert.deepStrictEqual([one.daily.length, one.daily.at(-1).calls, one.before.calls], [7, 1, 0]);
+  assert.ok(every.now.leads > one.now.leads && !/SECRET/.test(JSON.stringify(every)));
+  assert.strictEqual((await call(boss, "GET", "/api/companies/use?company=x")).status, 404);
+  assert.strictEqual(good(await call(boss, "GET", "/api/companies"), "list").companies.find((c) => c.id === ids.AAA).usage.phones, 1);
+
+  // The phones of a client: the phone itself, never whose it is, its numbers or its place. BuzingBee's own: with the person
+  await inCompany(ids.AAA, () => Device.updateOne(
+    { _id: a.device }, { $set: { deviceName: "Priya's phone", phoneNumbers: ["9333333333"], location: { lat: 1, lng: 2, at: new Date(), place: "Dhanbad" } } },
+  ));
+  const page = async (id) => good(await call(boss, "GET", `/api/companies/${id}`), "company page");
+  const [phone, ...more] = (await page(ids.AAA)).phones;
+  assert.deepStrictEqual([phone.id, phone.model, phone.status, more.length], [a.device, "AAA-SECRET", "never", 0]);
+  assert.ok(!/Priya|Rahul|9333333333|Dhanbad|"user"|"name"/.test(JSON.stringify(phone)), "nothing about the person");
+  await inCompany(HOME_ID, () => new Device({ admin: teleId, deviceId: "home-1", model: "Test phone" }).save());
+  assert.deepStrictEqual((await page(HOME_ID)).phones.map((d) => [d.model, d.user]), [["Test phone", "HOME-SECRET Priya"]]);
+
+  // A client's logo: added by BuzingBee only, and seen by that client's people only
+  const logo = async (who, bytes, type = "image/png") => {
+    const form = new FormData();
+    form.append("logo", new Blob([bytes], { type }), "logo.png");
+    const res = await fetch(`http://127.0.0.1:${server.address().port}/api/companies/${ids.AAA}/logo`, { method: "POST", headers: { Authorization: `Bearer ${who.token}` }, body: form });
+    return res.status;
+  };
+  const logoSeenBy = async (who) => good(await call(who, "GET", "/api/admin/profile"), "profile").admin.company.logoUrl;
+  const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  assert.strictEqual(await logo(a.owner, PNG), 403, "never by the client");
+  assert.strictEqual(await logo(boss, "not a picture"), 400);
+  assert.strictEqual(await logo(boss, "<svg/>", "image/svg+xml"), 400);
+  assert.strictEqual(await logoSeenBy(a.owner), "", "none yet: their name shows");
+  assert.strictEqual(await logo(boss, PNG), 200);
+  assert.ok((await logoSeenBy(a.owner)).startsWith("data:image/png;base64,"), "seen at once");
+  assert.strictEqual(await logoSeenBy(b.owner), "", "never another client's");
+  good(await call(boss, "DELETE", `/api/companies/${ids.AAA}/logo`), "remove the logo");
+  assert.strictEqual(await logoSeenBy(a.owner), "");
+
+  // The first page of BuzingBee's panel: its own leads only, and each part only for those who may open its page
+  const Analytics = require("../models/Analytics");
+  const Enquiry = require("../models/Enquiry");
+  const DAY = 86400000;
+  const ago = (days) => new Date(Date.now() - days * DAY);
+  const see = (ip, page, days) => ({ website: "buzingbee", device: "mobile", ipAddress: ip, page, eventDate: ago(days) });
+  await Analytics.collection.insertMany([see("1", "/", 0), see("1", "/pricing", 0), see("2", "/", 2), see("2", "/", 9), see("3", "/", 40)]);
+  const wrote = { site: "buzingbee", name: "x", email: "x@x.test", status: "new", service: "seo" };
+  const { insertedIds: asked } = await Enquiry.collection.insertMany([{ ...wrote, createdAt: ago(1) }, { ...wrote, createdAt: ago(20) }, { ...wrote, createdAt: ago(90) }]);
+  const deal = { businessName: "x", stage: "won", dealStatus: "won", activities: [], company: new mongoose.Types.ObjectId(HOME_ID) };
+  await Lead.collection.insertMany([
+    { ...deal, leadId: "H1", services: ["seo", "branding"], proposalValue: 1000, enquiry: asked[0], createdAt: ago(1) },
+    { ...deal, leadId: "H2", services: ["seo"], proposalValue: 300, createdAt: ago(60) },
+    { ...deal, leadId: "H3", services: ["seo"], stage: "new", dealStatus: "open", enquiry: asked[1], createdAt: ago(20) },
+  ]);
+  // Something to do for each: a follow-up of yesterday (one of BuzingBee's, one of a client's), an expense, a leave, a draft, a bill
+  await Lead.collection.insertOne({ ...deal, leadId: "H4", businessName: "Late", stage: "new", dealStatus: "open", createdAt: new Date(), nextFollowUpAt: ago(1) });
+  await Lead.collection.updateOne({ _id: new mongoose.Types.ObjectId(String(a.lead._id)) }, { $set: { nextFollowUpAt: ago(1) } });
+  const raw = (name, doc) => mongoose.connection.collection(name).insertOne(doc);
+  await raw("expenses", { title: "x", amount: 1, status: "pending" });
+  await raw("leaves", { admin: teleId, date: "2026-01-01", status: "pending" });
+  await raw("blogs", { title: "x", site: "buzingbee", status: "draft" });
+  await raw("invoices", { number: "X", status: "sent", total: 10, amountPaid: 4, dueDate: ago(1) });
+  await raw("invoices", { number: "Y", status: "paid", total: 10, amountPaid: 10, dueDate: ago(1) });
+  const first = good(await call(boss, "GET", "/api/analytics/home"), "dashboard");
+  const dueBefore = await inCompany(HOME_ID, () => Lead.countDocuments({ nextFollowUpAt: { $ne: null, $lt: ago(0.99) } }));
+  const waits = Object.fromEntries(first.waiting.map((w) => [w.key, w.n]));
+  assert.deepStrictEqual(waits, { overdue: 1, enquiries: 3, followUps: dueBefore, expenses: 1, leaves: 1, drafts: 1 });
+  assert.deepStrictEqual([first.newest.length <= 5, first.newest[0].businessName], [true, "Late"]);
+  assert.ok(!/AAA-SECRET|BBB-SECRET/.test(JSON.stringify(first)), "nothing of a client");
+  const homeLeads = await inCompany(HOME_ID, () => Lead.countDocuments());
+  assert.deepStrictEqual([first.leads.total, first.leads.trend.length], [homeLeads, 7], "no client's leads");
+  assert.strictEqual(first.leads.before + first.leads.trend.reduce((s, n) => s + n), homeLeads);
+  assert.deepStrictEqual([first.enquiries.total, first.enquiries.before], [3, 2]);
+  assert.deepStrictEqual([first.traffic.total, first.traffic.before], [3, 1]);
+  assert.deepStrictEqual(first.services, [
+    { value: "seo", label: "SEO", leads: 3, before: 1, revenue: 800 },
+    { value: "branding", label: "Branding", leads: 1, before: 0, revenue: 500 },
+  ]);
+  assert.deepStrictEqual(first.funnel.map((s) => s.n), [2, 1, 2, 1]);
+  const plainId = new mongoose.Types.ObjectId();
+  await Admin.collection.insertOne({ _id: plainId, username: "Plain", email: "plain@home.test", role: "team", access: { analytics: false } });
+  const less = good(await call({ token: tokenFor(plainId) }, "GET", "/api/analytics/home"), "a team member's dashboard");
+  assert.deepStrictEqual(Object.keys(less).filter((k) => less[k] && k !== "success"), ["enquiries", "waiting", "widgets"], "nothing they could not open");
+  assert.deepStrictEqual(less.waiting.map((w) => w.key), ["enquiries"], "nor hear of it");
+  assert.strictEqual((await call(a.owner, "GET", "/api/analytics/home")).status, 403, "not for clients");
+  // BuzingBee's own roles: the first visit makes a set to start from, which changes nobody
+  const roleList = async () => good(await call(boss, "GET", "/api/admin/roles"), "roles").roles;
+  assert.deepStrictEqual((await roleList()).map((r) => [r.name, r.people]).slice(0, 3), [["Admin", 0], ["Manager", 0], ["Sales", 0]]);
+  const mayDo = async (who, path) => (await call(who, "GET", path)).status !== 403;
+  const plainToken = { token: tokenFor(plainId) };
+  assert.ok(await mayDo(plainToken, "/api/finance/invoices"), "the older switches still say");
+  const desk = good(await call(boss, "POST", "/api/admin/roles", { name: "Desk", portal: "team", permissions: ["enquiries.update"] }), "a role").id;
+  assert.strictEqual((await call(boss, "POST", "/api/admin/roles", { name: "desk", permissions: ["blogs.read"] })).status, 400, "one of a name");
+  assert.strictEqual((await call(boss, "POST", "/api/admin/roles", { name: "Empty", permissions: [] })).status, 400);
+  good(await call(boss, "PATCH", `/api/admin/users/${plainId}`, { roleId: desk }), "give it");
+  assert.deepStrictEqual([await mayDo(plainToken, "/api/enquiries"), await mayDo(plainToken, "/api/finance/invoices")], [true, false]);
+  good(await call(boss, "PUT", `/api/admin/roles/${desk}`, { name: "Desk", portal: "team", permissions: ["blogs.read"] }), "change it");
+  assert.deepStrictEqual([await mayDo(plainToken, "/api/enquiries"), await mayDo(plainToken, "/api/blog/stats")], [false, true], "its people follow at once");
+  assert.strictEqual((await call(boss, "DELETE", `/api/admin/roles/${desk}`)).status, 400, "someone has it");
+  assert.strictEqual((await call(plainToken, "PATCH", `/api/admin/users/${plainId}`, { permissions: ["leads.delete"] })).status, 403, "nobody gives themselves more");
+  assert.strictEqual((await call(boss, "PATCH", `/api/admin/users/${a.ownerId}`, { roleId: desk })).status, 404, "a client's people are not ours to change");
+  await Admin.collection.updateOne({ _id: plainId }, { $set: { officeRole: null }, $unset: { permissions: 1, ownPermissions: 1 } });
+  forgetEveryone();
+  good(await call(boss, "DELETE", `/api/admin/roles/${desk}`), "nobody has it now");
+
+  // Each arranges their own dashboard; the super admin also the one everybody else has
+  const plain = { token: tokenFor(plainId) };
+  const arrange = (who, body) => call(who, "PUT", "/api/analytics/home/widgets", body);
+  const widgetsOf = async (who) => good(await call(who, "GET", "/api/analytics/home"), "dashboard").widgets;
+  assert.deepStrictEqual([first.widgets.mine, first.widgets.standard.length], [null, 13]);
+  good(await arrange(plain, { widgets: ["newest", "leads", "newest"] }), "own dashboard");
+  assert.deepStrictEqual([(await widgetsOf(plain)).mine, (await widgetsOf(boss)).mine], [["newest", "leads"], null]);
+  good(await arrange(boss, { widgets: ["waiting"], everyone: true }), "the default");
+  assert.deepStrictEqual(await widgetsOf(plain), { mine: ["newest", "leads"], standard: ["waiting"] }, "their own stays");
+  good(await arrange(plain, { widgets: null }), "back to the default");
+  assert.deepStrictEqual(await widgetsOf(plain), { mine: null, standard: ["waiting"] });
+  good(await arrange(plain, { widgets: [] }), "an empty one");
+  assert.deepStrictEqual((await widgetsOf(plain)).mine, []);
+  // a layout saved before the CRM funnel was there gets it, beside the other funnel
+  for (const [saved, shown] of [[["leads", "funnel", "waiting"], ["leads", "funnel", "crmFunnel", "waiting"]], [["leads"], ["leads", "crmFunnel"]]]) {
+    await Admin.collection.updateOne({ _id: plainId }, { $set: { dashboard: saved } });
+    assert.deepStrictEqual((await widgetsOf(plain)).mine, shown);
+  }
+  const no = await Promise.all([arrange(plain, { widgets: ["leads"], everyone: true }), arrange(plain, { widgets: ["salary"] }), arrange(boss, { widgets: null, everyone: true }), arrange(a.owner, { widgets: ["leads"] })]);
+  assert.deepStrictEqual(no.map((r) => r.status), [403, 400, 400, 403]);
+  // Website analytics: each day's numbers add up to the total
+  const web = good(await call(boss, "GET", "/api/analytics/summary?website=buzingbee&days=30"), "website analytics");
+  const added = (key) => web.daily.reduce((s, d) => s + d[key], 0);
+  assert.deepStrictEqual([web.now.enquiries, web.now.clients, web.before.clients], [2, 1, 0]);
+  assert.deepStrictEqual([added("enquiries"), added("clients")], [2, 1]);
+
+  // The website's messages by form; support is counted apart, as it is no lead
+  await Enquiry.collection.insertMany([{ ...wrote, service: "support", createdAt: ago(1) }, { ...wrote, source: "audit-popup", status: "read", createdAt: ago(1) }]);
+  const sums = good(await call(boss, "GET", "/api/enquiries/stats"), "enquiries");
+  assert.deepStrictEqual([sums.total, sums.support, sums.from], [5, 1, { contact: 3, support: 1, audit: 1, call: 0 }]);
+  const asks = async (from) => good(await call(boss, "GET", `/api/enquiries?from=${from}`), "enquiries").enquiries;
+  assert.deepStrictEqual([(await asks("support")).length, (await asks("contact")).length, (await asks("nonsense")).length], [1, 3, 5]);
+  const [help] = await asks("support");
+  assert.strictEqual(good(await call(boss, "GET", `/api/enquiries/${help._id}`), "a support request").enquiry.lead, null);
+  assert.ok(good(await call(boss, "GET", `/api/enquiries/${asked[0]}`), "an enquiry").enquiry.lead, "says which lead it is");
+
+  // The top bar's search
+  const find = async (who, q) => good(await call(who, "GET", `/api/leads?search=${encodeURIComponent(q)}`), "search").leads.map((l) => l.leadId);
+  assert.deepStrictEqual([await find(boss, "h2"), await find(boss, ".*"), (await find(a.owner, "secret")).length], [["H2"], [], 1]);
+  await Lead.collection.deleteMany({ leadId: /^H\d$/ });
+
+  // Deleting a phone: its calls stay, and the telecaller it was allotted to can call from another one
+  const allotted = () => inCompany(ids.AAA, () => Admin.findById(a.tele).select("telecaller").lean());
+  await inCompany(ids.AAA, () => Admin.updateOne({ _id: a.tele }, { $set: { "telecaller.device": a.device, "telecaller.simId": "1" } }));
+  assert.strictEqual((await call(a.sales, "DELETE", `/api/mobile/admin/devices/${a.device}`)).status, 403, "needs access to phones");
+  good(await call(a.owner, "DELETE", `/api/mobile/admin/devices/${a.device}`), "delete a phone");
+  assert.strictEqual((await call(a.owner, "DELETE", `/api/mobile/admin/devices/${a.device}`)).status, 404, "already gone");
+  assert.deepStrictEqual([(await allotted()).telecaller.device, (await allotted()).telecaller.simId], [null, ""], "allotment cleared");
+  assert.ok(await inCompany(ids.AAA, () => CallRecord.exists({ _id: a.call })), "its calls stay");
+  assert.strictEqual(good(await call(a.owner, "GET", "/api/mobile/admin/devices"), "phones").devices.length, 0);
+
+  // ---- 8. The plan's limits, and what happens when it ends ----
+  for (let i = 0; i < 4; i += 1) good(await call(a.owner, "POST", "/api/mobile/admin/telecallers", { username: `Caller ${i}`, email: `c${i}@aaa.test` }), "telecaller");
+  assert.strictEqual((await call(a.owner, "POST", "/api/mobile/admin/telecallers", { username: "Sixth", email: "c6@aaa.test" })).status, 400, "5 telecallers");
+  good(await call(a.owner, "POST", "/api/crm/team", { name: "Third", email: "t@aaa.test", phone: "9888888881", roleId: adminRole._id }), "third login");
+  assert.strictEqual((await call(a.owner, "POST", "/api/crm/team", { name: "Fourth", email: "u@aaa.test", phone: "9888888882", roleId: adminRole._id })).status, 400, "3 office logins");
+  good(await call(boss, "POST", `/api/companies/${ids.AAA}/purchase`, { extraTelecallers: 1 }), "one more telecaller");
+  good(await call(a.owner, "POST", "/api/mobile/admin/telecallers", { username: "Sixth", email: "c6@aaa.test" }), "sixth");
+
+  const ends = async (days) => { await Company.updateOne({ _id: ids.AAA }, { endsAt: new Date(Date.now() - days * 86400000) }); forgetEveryone(); };
+  await ends(3);
+  good(await call(a.owner, "POST", "/api/leads", { businessName: "In the week of grace" }), "grace");
+  await ends(8);
+  assert.strictEqual((await call(a.owner, "POST", "/api/leads", { businessName: "Late" })).status, 402);
+  good(await call(a.owner, "GET", "/api/leads"), "still readable");
+  good(await call(boss, "POST", `/api/companies/${ids.AAA}/purchase`, { months: 1 }), "renew");
+  good(await call(a.owner, "POST", "/api/leads", { businessName: "Back" }), "renewed");
+  good(await call(boss, "PATCH", `/api/companies/${ids.AAA}`, { paused: true }), "pause");
+  assert.strictEqual((await call(a.owner, "GET", "/api/leads")).status, 403);
+  good(await call(b.owner, "GET", "/api/leads"), "B is not touched by A's pause");
+
+  // Money taken by hand: with a new plan, or later on its bill
+  const buy = (body) => call(boss, "POST", `/api/companies/${ids.AAA}/purchase`, body);
+  const billsOf = async (id) => good(await call(boss, "GET", `/api/companies/${id}`), "a client").bills;
+  const had = (await billsOf(ids.AAA)).length;
+  for (const paid of [{ method: "card" }, "cash", { method: "cash", paidOn: "2999-01-01" }]) assert.strictEqual((await buy({ months: 1, paid })).status, 400);
+  assert.strictEqual((await billsOf(ids.AAA)).length, had, "a wrong payment makes no bill");
+  good(await buy({ whatsappSetup: true, paid: { method: "cash" } }), "setup, paid in cash");
+  assert.strictEqual((await call(a.owner, "GET", "/api/leads")).status, 403, "setup work alone does not end a pause");
+  good(await buy({ months: 1, paid: { method: "online", reference: " UTR 1 " } }), "renew, paid online");
+  good(await call(a.owner, "GET", "/api/leads"), "paid for: they work again");
+  good(await buy({ months: 1 }), "renew, pays later");
+  const [later, online, cash] = await billsOf(ids.AAA);
+  assert.deepStrictEqual([later, online, cash].map((x) => [x.method, x.reference, Boolean(x.paidOn)]), [["", "", false], ["online", "UTR 1", true], ["cash", "", true]]);
+  const pay = (body) => call(boss, "POST", `/api/companies/${ids.AAA}/bills/${later.id}/paid`, body);
+  assert.strictEqual((await pay({ method: "" })).status, 400);
+  good(await call(boss, "PATCH", `/api/companies/${ids.AAA}`, { paused: true }), "paused until they pay");
+  good(await pay({ method: "cash" }), "paid later, in cash");
+  good(await call(a.owner, "GET", "/api/leads"), "paid: they work again");
+  assert.strictEqual((await pay({ method: "cash" })).status, 404, "only once");
+  assert.strictEqual((await call(a.owner, "POST", `/api/companies/${ids.AAA}/bills/${later.id}/paid`, { method: "cash" })).status, 403, "never by the client");
+  const born = good(await call(boss, "POST", "/api/companies", { name: "Paid Co", owner: { name: "Paid Owner", phone: "9888888890", email: "paid@co.test" }, plan: "start", months: 3, paid: { method: "cash" } }), "onboard, paid");
+  assert.deepStrictEqual((await billsOf(born.id)).map((x) => [x.method, Boolean(x.paidOn)]), [["cash", true]]);
+
+  // ---- 9. No company set: the query fails, it never runs unfiltered ----
+  await assert.rejects(async () => Lead.find(), /No company set/);
+  await assert.rejects(async () => Lead.aggregate([{ $match: {} }]), /No company set/);
+  await assert.rejects(async () => new Lead({ businessName: "x" }).save(), /No company set/);
+  await inCompany(ids.AAA, async () => {
+    await assert.rejects(async () => Lead.updateMany({}, { $set: { company: ids.BBB } }), /another company/);
+    await assert.rejects(async () => Lead.aggregate([{ $lookup: { from: "admins", as: "x", pipeline: [] } }]), /other companies/);
+    await assert.rejects(async () => Lead.estimatedDocumentCount(), /not separated/);
+  });
+  for (const tag of ["AAA", "BBB"]) {
+    const [counted, summed] = await inCompany(ids[tag], () => Promise.all([Lead.countDocuments(), Lead.aggregate([{ $count: "n" }])]));
+    assert.strictEqual(summed[0].n, counted, "totals count one company only");
+  }
+  const theirs = await inCompany(ids.BBB, () => Lead.findOne());
+  await assert.rejects(async () => inCompany(ids.AAA, () => theirs.save()), /another company/);
+  assert.strictEqual(await acrossCompanies(() => Lead.countDocuments({ company: HOME_ID })), 1, "BuzingBee's own lead is untouched");
+
+  // ---- 10. Nothing in the code goes round the separation ----
+  const root = path.join(__dirname, "..");
+  const files = ["controllers", "services", "middleware", "routes", "models", "utils"].flatMap((d) => fs.readdirSync(path.join(root, d)).map((f) => path.join(d, f)));
+  for (const f of files.filter((x) => x.endsWith(".js") && !x.endsWith(".check.js") && !/utils\/(tenant|setUpHome)\.js$/.test(x))) {
+    const code = fs.readFileSync(path.join(root, f), "utf8");
+    assert.ok(!/\b(insertMany|bulkWrite|bulkSave|estimatedDocumentCount)\(|\.collection\.|connection\.db\b/.test(code), `${f} goes round utils/tenant.js`);
+  }
+
+  server.close();
+  console.log(`companyIsolation.check: ok (${tried} requests with another company's ids)`);
+};
+
+(async () => {
+  const mongo = await startMongo();
+  const dbName = `beeleads_check_${process.pid}`;
+  try {
+    await mongoose.connect(mongo.uri, { dbName });
+    await main();
+    await mongoose.connection.dropDatabase();
+  } finally {
+    await mongoose.disconnect();
+    await mongo.stop();
+  }
+  process.exit(0);
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

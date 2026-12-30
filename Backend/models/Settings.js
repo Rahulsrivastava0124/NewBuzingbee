@@ -65,6 +65,8 @@ const settingsSchema = new mongoose.Schema(
         },
       ]),
     ),
+    // The dashboard of everyone who did not arrange their own; unset: every widget
+    dashboard: { type: [String], default: undefined },
     // CRM master lists for the lead dropdowns (services/leadOptions.js); the lead
     // stores `value`, the dropdown shows `label`. Unset until first saved.
     leadOptions: {

@@ -212,18 +212,12 @@ export default function CaseStudyForm() {
   return (
     <Box component="form" onSubmit={handleSubmit}>
       <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={2}
-        sx={{ mb: 3, alignItems: { sm: "center" }, justifyContent: "space-between" }}
+        direction="row"
+        sx={{ mb: 1.5, justifyContent: "space-between" }}
       >
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-          <Button color="inherit" startIcon={<ArrowLeft />} onClick={() => navigate(-1)}>
-            Back
-          </Button>
-          <Typography variant="h5" component="h1">
-            {isEditing ? "Edit Case Study" : "New Case Study"}
-          </Typography>
-        </Stack>
+        <Button color="inherit" startIcon={<ArrowLeft />} onClick={() => navigate(-1)}>
+          Back
+        </Button>
         <Button
           type="submit"
           variant="contained"
@@ -451,7 +445,7 @@ export default function CaseStudyForm() {
                       alt="Preview"
                       onError={() => setPreviewError(true)}
                       onLoad={() => setPreviewError(false)}
-                      sx={{ width: "100%", borderRadius: 1, display: previewError ? "none" : "block" }}
+                      sx={{ width: "100%", borderRadius: 1.5, display: previewError ? "none" : "block" }}
                     />
                     {previewError && (
                       <Alert severity="warning">

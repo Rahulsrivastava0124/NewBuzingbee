@@ -5,6 +5,7 @@
 const Device = require("../models/Device");
 const Lead = require("../models/Lead");
 const { isPushEnabled, notifyAdmin } = require("./pushService");
+const { acrossCompanies } = require("../utils/tenant");
 
 const IST_OFFSET_MS = 330 * 60 * 1000; // UTC+5:30, no DST
 const DIGEST_AT_MIN = 9 * 60 + 30; // 9:30 am
@@ -50,4 +51,5 @@ const runFollowUpDigest = async (now = new Date()) => {
   await Device.updateMany({ _id: { $in: pending.map((d) => d._id) } }, { $set: { digestSentOn: clock.date } });
 };
 
-module.exports = { runFollowUpDigest, _internals: { istClock, digestMessage, DIGEST_AT_MIN } };
+// Every company's phones; each person is only ever told about their own leads
+module.exports = { runFollowUpDigest: (now) => acrossCompanies(() => runFollowUpDigest(now)), _internals: { istClock, digestMessage, DIGEST_AT_MIN } };

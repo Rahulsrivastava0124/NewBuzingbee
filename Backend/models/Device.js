@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { companyScoped } = require("../utils/tenant");
 
 // Where the phone was at a check-in (Android location, plus the area name the
 // phone looked up). Kept until a newer fix arrives.
@@ -99,5 +100,7 @@ deviceSchema.statics.matchCallingNumber = (devices, callingNumber) => {
   const d = devices.find((x) => (x.phoneNumbers || []).some((n) => last10(n) === want));
   return d ? { device: d._id, simId: "" } : null;
 };
+
+deviceSchema.plugin(companyScoped);
 
 module.exports = mongoose.model("Device", deviceSchema);

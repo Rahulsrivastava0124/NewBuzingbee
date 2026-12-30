@@ -75,7 +75,7 @@ function MessageCard({ message, busy, onSave, onTest }) {
         />
       </Stack>
 
-      <Typography variant="caption" color="text.secondary" sx={{ px: 1.25, py: 0.75, borderRadius: 1, bgcolor: "background.default" }}>
+      <Typography variant="caption" color="text.secondary" sx={{ px: 1.25, py: 0.75, borderRadius: 0.75, bgcolor: "background.default" }}>
         Template variables: {message.variables}
       </Typography>
 

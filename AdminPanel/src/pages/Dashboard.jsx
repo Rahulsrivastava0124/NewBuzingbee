@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
+import Alert from "@mui/material/Alert";
 import AppBar from "@mui/material/AppBar";
 import Avatar from "@mui/material/Avatar";
 import Badge from "@mui/material/Badge";
@@ -8,19 +9,16 @@ import Breadcrumbs from "@mui/material/Breadcrumbs";
 import ButtonBase from "@mui/material/ButtonBase";
 import MuiMenu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
-import Chip from "@mui/material/Chip";
 import Collapse from "@mui/material/Collapse";
+import Dialog from "@mui/material/Dialog";
 import Divider from "@mui/material/Divider";
 import Drawer from "@mui/material/Drawer";
 import GlobalStyles from "@mui/material/GlobalStyles";
 import IconButton from "@mui/material/IconButton";
-import InputAdornment from "@mui/material/InputAdornment";
 import List from "@mui/material/List";
 import ListItemButton from "@mui/material/ListItemButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
-import ListItemText from "@mui/material/ListItemText";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Toolbar from "@mui/material/Toolbar";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
@@ -33,27 +31,29 @@ import {
   caseStudyAPI,
   enquiryAPI,
   PORTAL,
-  PORTAL_LABELS,
   IS_CRM_PORTAL,
   canUseCrm,
   hasAccess,
   portalHost,
 } from "../services/api";
-import { Smartphone, Download, Headset, Archive, ArrowLeft, CalendarClock, ChevronRight, Home, ListChecks, PhoneCall, Users, BookOpen, HandCoins, Wallet, ChevronDown, Briefcase, Contact, FileText, Inbox, LayoutDashboard, LogOut, Menu, KeyRound, PanelLeftClose, PanelLeftOpen, ReceiptText, Search, Settings, ShieldCheck, Target, TrendingUp, UserRound } from "lucide-react";
+import { Globe, Hexagon, Receipt, Smartphone, Building2, Headset, IndianRupee, Archive, ArrowLeft, CalendarClock, ChevronRight, Home, ListChecks, PhoneCall, Users, BookOpen, HandCoins, Wallet, ChevronDown, Briefcase, Contact, FileText, Inbox, LogOut, Menu, KeyRound, PanelLeftClose, PanelLeftOpen, ReceiptText, Search, Settings, ShieldCheck, Target, TrendingUp, UserRound } from "lucide-react";
 import BrandMark from "../components/Brand";
 import CrmRail, { RAIL_WIDTH } from "../components/CrmRail";
 import SiteSwitcher from "../components/SiteSwitcher";
 import { getBlogSite, setBlogSite } from "../services/api";
 import { useFeedback } from "../components/Feedback";
 import NotificationBell from "../components/NotificationBell";
+import AppDownload from "../components/AppDownload";
+import GlobalSearch from "../components/GlobalSearch";
+import { CustomizeButton } from "./DashboardWidgets";
 
-const DRAWER_WIDTH = 280;
+const DRAWER_WIDTH = 240;
 // Desktop sidebar closed down to icons only; the choice is remembered per browser
 const COLLAPSED_WIDTH = 72;
 const COLLAPSED_KEY = "adminSidebarCollapsed";
-const TOPBAR_HEIGHT = 52;
+const TOPBAR_HEIGHT = 72;
+const CHOSEN = "#fef2ca"; // the page that is open, in the menu
 const SIDEBAR_BG = "background.paper";
-const SIDEBAR_KEY = "adminSidebarSections";
 
 const printStyles = {
   // No page margin = no room for the browser's date/title/URL header and footer;
@@ -70,6 +70,58 @@ const printStyles = {
     },
     "html body": { padding: "12mm !important", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" },
   },
+};
+
+const menuRow = {
+  width: "100%",
+  minHeight: 40,
+  py: 0.5,
+  px: 1.5,
+  gap: 1.5,
+  borderRadius: 1,
+  color: "text.primary",
+  fontSize: 15,
+  fontWeight: 500,
+  "&:hover": { bgcolor: "action.hover" },
+  "&.Mui-focusVisible": { boxShadow: "0 0 0 2px rgba(126, 64, 250, .45)" },
+  "& svg": { width: 19, height: 19 },
+};
+// New enquiries nobody has looked at yet
+const Waiting = ({ n }) => (
+  <Box component="span" sx={{ minWidth: 26, px: 0.75, borderRadius: 0.75, bgcolor: "secondary.main", color: "#fff", fontSize: 12.5, fontWeight: 600, lineHeight: "20px", textAlign: "center" }}>
+    {n}
+  </Box>
+);
+
+// The permission each page needs (any one of them), first match wins; the rest are open to all
+const PAGES = [
+  [/\/crm\/leads/, "leads.read"],
+  [/\/crm\/telecallers\/new/, "telecallers.create"],
+  [/\/crm\/telecallers/, "telecallers.read"],
+  [/\/crm\/devices/, "devices.read"],
+  [/\/finance\/clients\/new/, "companyClients.create", "personalClients.create"],
+  [/\/finance\/clients\/[^/]+\/edit/, "companyClients.update", "personalClients.update"],
+  [/\/finance\/clients/, "companyClients.read", "personalClients.read"],
+  [/\/finance\/invoices\/new/, "invoices.create"],
+  [/\/finance\/invoices\/[^/]+\/edit/, "invoices.update"],
+  [/\/finance\/invoices/, "invoices.read"],
+  [/\/finance\/expenses/, "expenses.read"],
+  [/\/finance\/wallet/, "wallet.read"],
+  [/\/enquiries/, "enquiries.read"],
+  [/\/(create|add)-blog/, "blogs.create"],
+  [/\/edit-blog/, "blogs.update"],
+  [/\/blogs?(\/|$)/, "blogs.read"],
+  [/\/create-case-study/, "caseStudies.create"],
+  [/\/edit-case-study/, "caseStudies.update"],
+  [/\/case-studies/, "caseStudies.read"],
+  [/\/traffic/, "traffic.read"],
+  // no role has these: the super admin's alone
+  [/\/(permissions|companies|finance\/loans|users\/[^/]+\/wallet)/, "super"],
+  [/\/users/, "users.read"],
+];
+const allowed = (admin, path) => {
+  const [, ...any] = PAGES.find(([page]) => page.test(path)) || [];
+  return !any.length || any.some((p) => hasAccess(admin, p));
 };
 
 function Dashboard() {
@@ -94,40 +146,39 @@ function Dashboard() {
   };
   const [counts, setCounts] = useState({ total: 0 });
   const [csCount, setCsCount] = useState(0);
-  const [newEnqCount, setNewEnqCount] = useState(0);
+  // website messages: all of them, and the new ones (support requests apart, they are no leads)
+  const [enq, setEnq] = useState({ total: 0, new: 0, support: 0 });
   const [admin, setAdmin] = useState(null);
+  const [named, setNamed] = useState({}); // a page's own name, see usePageName
   const [menuAnchor, setMenuAnchor] = useState(null);
   const initial = (admin?.username || "A").charAt(0).toUpperCase();
-  const [search, setSearch] = useState("");
-  const [openSections, setOpenSections] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(SIDEBAR_KEY) || "null");
-      if (saved && typeof saved === "object") return saved;
-    } catch {
-      // ignore corrupt storage
-    }
-    return { Content: true, Finance: true, Manage: true };
-  });
-
+  const [searching, setSearching] = useState(false); // the search on small screens
   const path = location.pathname;
+  // The group opened by hand, until another page is opened; otherwise the current page's own
+  const [picked, setPicked] = useState({ path: "", label: "" });
   const statusFromQuery = new URLSearchParams(location.search).get("status");
   const statusTab = new URLSearchParams(location.search).get("tab");
   // Settings pages that shape the CRM (the rail's "Customize" item)
   const CRM_TABS = ["fields", "stages", "outcomes", "products", "crm"];
 
+  const may = (permission) => hasAccess(admin, permission);
   useEffect(() => {
     let cancelled = false;
     const loadCounts = async () => {
       try {
-        const [stats, csStats, enqStats] = await Promise.all([
-          blogAPI.getStats(),
-          caseStudyAPI.getStats().catch(() => ({ total: 0 })),
-          enquiryAPI.getStats().catch(() => ({ new: 0 })),
+        // only what they may see; the count sits on Leads for people who have it, and
+        // Leads has both websites' enquiries
+        const count = (permission, get) => (hasAccess(admin, permission) ? get().catch(() => ({})) : {});
+        const [stats, csStats, enqStats, enqAll] = await Promise.all([
+          count("blogs.read", () => blogAPI.getStats()),
+          count("caseStudies.read", () => caseStudyAPI.getStats()),
+          count("enquiries.read", () => enquiryAPI.getStats()),
+          hasAccess(admin, "leads.read") && count("enquiries.read", () => enquiryAPI.getStats("all")),
         ]);
         if (cancelled) return;
         setCounts({ total: stats.total || 0 });
         setCsCount(csStats.total || 0);
-        setNewEnqCount(enqStats.new || 0);
+        setEnq({ total: enqStats.total || 0, new: (enqAll || enqStats).new || 0, support: enqStats.support || 0 });
       } catch {
         // sidebar counts are best-effort
       }
@@ -136,20 +187,21 @@ function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, [path, site]);
+  }, [path, site, admin]);
 
-  // crm.buzingbee.com is the CRM alone (plus the person's own settings)
+  // crm.buzingbee.com is the CRM alone (plus the person's own settings): it opens at the
+  // first page they have there
   useEffect(() => {
-    if (IS_CRM_PORTAL && !/^\/dashboard\/(crm|settings)/.test(path)) {
-      navigate("/dashboard/crm/leads", { replace: true });
+    if (IS_CRM_PORTAL && admin && !/^\/dashboard\/(crm|settings)/.test(path)) {
+      navigate(["/dashboard/crm/leads", "/dashboard/crm/telecallers", "/dashboard/crm/devices", "/dashboard/settings"].find((to) => allowed(admin, to)), { replace: true });
     }
-  }, [path, navigate]);
+  }, [path, navigate, admin]);
 
   // Leave BuzingBee-only pages when switching to another website
   useEffect(() => {
     if (
       site === "hustlershive" &&
-      /^\/dashboard\/(finance|case-stud|create-case|edit-case|settings)/.test(path)
+      /^\/dashboard\/(finance|companies|case-stud|create-case|edit-case|settings)/.test(path)
     ) {
       navigate("/dashboard", { replace: true });
     }
@@ -181,17 +233,6 @@ function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const toggleSection = (label) =>
-    setOpenSections((prev) => ({ ...prev, [label]: !prev[label] }));
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(SIDEBAR_KEY, JSON.stringify(openSections));
-    } catch {
-      // storage unavailable (private mode); sidebar state just won't persist
-    }
-  }, [openSections]);
-
   const handleLogout = () => {
     authHelper.removeToken();
     notify("You've been signed out", "info");
@@ -203,41 +244,31 @@ function Dashboard() {
     setMobileOpen(false);
   };
 
-  const submitSearch = (e) => {
-    e.preventDefault();
-    const q = search.trim();
-    navigate(`/dashboard/blogs${q ? `?search=${encodeURIComponent(q)}` : ""}`);
-  };
-
   // Finance is BuzingBee's own books, so it never appears on another website's dashboard.
   // Wait for the profile so the Finance group doesn't flash for users without access.
-  const canSeeBills =
-    site === "buzingbee" &&
-    Boolean(admin) &&
-    (admin.role === "super" || admin.showBills !== false);
+  const canSeeBills = site === "buzingbee" && may("invoices.read");
+  const canSeeClients = site === "buzingbee" && (may("companyClients.read") || may("personalClients.read"));
 
+  // Enquiries are leads for everyone who can open the leads
+  const enquiriesAt = may("leads.read") ? "/dashboard/crm/leads" : "/dashboard/enquiries";
   const salesSection = {
     label: "Sales",
+    icon: <Target />,
     items: [
-      {
-        to: "/dashboard/crm/leads",
-        label: "Leads (CRM)",
-        icon: <Target />,
-        selected: path.startsWith("/dashboard/crm/leads"),
-      },
-      // which field phones are syncing/recording: the Field phones feature
-      ...(hasAccess(admin, "devices")
+      ...(may("leads.read")
         ? [
             {
-              to: "/dashboard/crm/devices",
-              label: "Field phones",
-              icon: <Smartphone />,
-              selected: path.startsWith("/dashboard/crm/devices"),
+              to: "/dashboard/crm/leads",
+              label: "Leads",
+              icon: <Users />,
+              // website enquiries nobody has worked on yet
+              badge: enq.new,
+              badgeColor: "error",
+              selected: path.startsWith("/dashboard/crm/leads"),
             },
           ]
         : []),
-      // Telecallers, their leaves and payslips: the HR feature
-      ...(hasAccess(admin, "hr")
+      ...(may("telecallers.read")
         ? [
             {
               to: "/dashboard/crm/telecallers",
@@ -247,7 +278,32 @@ function Dashboard() {
             },
           ]
         : []),
-      { to: "/dashboard/crm/app", label: "Mobile app", icon: <Download />, selected: path === "/dashboard/crm/app" },
+      // which field phones are syncing/recording
+      ...(may("devices.read")
+        ? [
+            {
+              to: "/dashboard/crm/devices",
+              label: "Phones",
+              icon: <Smartphone />,
+              selected: path.startsWith("/dashboard/crm/devices"),
+            },
+          ]
+        : []),
+    ],
+  };
+  // The CRM as a product (../CRM): the clients using it ("companies" in the code; Finance has its own clients). The API is super admin only too.
+  const inCompanies = path.startsWith("/dashboard/companies");
+  const crmSection = {
+    label: "CRM",
+    icon: <Hexagon />,
+    items: [
+      {
+        to: "/dashboard/companies",
+        label: "Clients",
+        icon: <Building2 />,
+        selected: inCompanies && !path.endsWith("/bills"),
+      },
+      { to: "/dashboard/companies/bills", label: "Bills", icon: <IndianRupee />, selected: path === "/dashboard/companies/bills" },
     ],
   };
   const settingsItem = {
@@ -264,66 +320,40 @@ function Dashboard() {
         {
           to: "/dashboard",
           label: "Dashboard",
-          icon: <LayoutDashboard />,
+          icon: <Home />,
           selected: path === "/dashboard" || path === "/dashboard/",
         },
       ],
     },
-    // Blogs and case studies: users with the Content feature (the API enforces it too)
-    ...(hasAccess(admin, "content")
-      ? [
-    {
-      label: "Content",
-      items: [
-        {
-          to: "/dashboard/blogs",
-          label: "All Blogs",
-          icon: <FileText />,
-          badge: counts.total,
-          // drafts and scheduled posts are filters on the blogs page itself
-          selected: path.startsWith("/dashboard/blogs"),
-        },
-        {
-          to: "/dashboard/case-studies",
-          label: "Case Studies",
-          icon: <Briefcase />,
-          badge: csCount,
-          selected: path.startsWith("/dashboard/case-studies"),
-        },
-      ],
-    },
-        ]
-      : []),
-    // Team members only see the CRM when the super admin allows it
-    ...(canUseCrm(admin) ? [salesSection] : []),
-    ...(canSeeBills
-      ? [
+    salesSection,
+    ...(admin?.role === "super" && site === "buzingbee" ? [crmSection] : []),
     {
       label: "Finance",
+      icon: <Wallet />,
       items: [
-        {
+        canSeeClients && {
           to: "/dashboard/finance/clients",
           label: "Clients",
           icon: <Contact />,
           selected: path.startsWith("/dashboard/finance/clients"),
         },
-        {
+        canSeeBills && {
           to: "/dashboard/finance/invoices",
           label: "Invoices",
           icon: <ReceiptText />,
           selected: path.startsWith("/dashboard/finance/invoices"),
         },
-        {
+        may("expenses.read") && {
+          to: "/dashboard/finance/expenses",
+          label: "Expenses",
+          icon: <Receipt />,
+          selected: path.startsWith("/dashboard/finance/expenses"),
+        },
+        may("wallet.read") && {
           to: "/dashboard/finance/wallet",
           label: admin?.role === "super" ? "Wallet & Ledger" : "My Wallet",
           icon: <BookOpen />,
           selected: path.startsWith("/dashboard/finance/wallet"),
-        },
-        {
-          to: "/dashboard/finance/expenses",
-          label: "Expenses",
-          icon: <Wallet />,
-          selected: path.startsWith("/dashboard/finance/expenses"),
         },
         // loans move company money: super admin only
         ...(admin?.role === "super"
@@ -336,41 +366,71 @@ function Dashboard() {
               },
             ]
           : []),
-      ],
+      ].filter(Boolean),
     },
-        ]
-      : []),
     {
-      label: "Manage",
+      label: "Website",
+      icon: <Globe />,
+      apart: true, // a line above: the business before it, the panel's own things from here on
       items: [
-        ...(hasAccess(admin, "enquiries")
+        // What people wrote on the website: contact us, support, audits and calls
+        ...(may("enquiries.read")
           ? [
               {
                 to: "/dashboard/enquiries",
                 label: "Enquiries",
                 icon: <Inbox />,
-                badge: newEnqCount,
-                badgeColor: "error",
+                // with leads the new ones already show there
+                ...(may("leads.read") ? { badge: enq.total } : { badge: enq.new + enq.support, badgeColor: "error" }),
                 selected: path.startsWith("/dashboard/enquiries"),
               },
             ]
           : []),
-        ...(hasAccess(admin, "analytics")
+        ...(may("blogs.read")
+          ? [
+              {
+                to: "/dashboard/blogs",
+                label: "Blogs",
+                icon: <FileText />,
+                badge: counts.total,
+                // drafts and scheduled posts are filters on the blogs page itself
+                selected: /^\/dashboard\/(blogs?|[a-z]+-blog)(\/|$)/.test(path),
+              },
+            ]
+          : []),
+        ...(may("caseStudies.read")
+          ? [
+              {
+                to: "/dashboard/case-studies",
+                label: "Case studies",
+                icon: <Briefcase />,
+                badge: csCount,
+                selected: /^\/dashboard\/(case-studies|[a-z]+-case-study)(\/|$)/.test(path),
+              },
+            ]
+          : []),
+        ...(may("traffic.read")
           ? [
               {
                 to: "/dashboard/traffic",
-                label: "Traffic & Leads",
+                label: "Website analytics",
                 icon: <TrendingUp />,
                 selected: path.startsWith("/dashboard/traffic"),
               },
             ]
           : []),
-        ...(hasAccess(admin, "users")
+      ],
+    },
+    {
+      label: "Admin",
+      icon: <ShieldCheck />,
+      items: [
+        ...(may("users.read")
           ? [
               {
                 to: "/dashboard/users",
                 label: admin?.role === "super" ? "Users" : "Team",
-                icon: <ShieldCheck />,
+                icon: <UserRound />,
                 selected: path.startsWith("/dashboard/users"),
               },
             ]
@@ -380,43 +440,31 @@ function Dashboard() {
           ? [
               {
                 to: "/dashboard/permissions",
-                label: "Roles & Permissions",
+                label: "Roles & permissions",
                 icon: <KeyRound />,
                 selected: path.startsWith("/dashboard/permissions"),
               },
             ]
           : []),
-        settingsItem,
       ],
     },
   ];
-
-  // Opening a page (e.g. via a link) expands the group that contains it
-  useEffect(() => {
-    const active = sections.find((sec) => sec.items.some((i) => i.selected));
-    if (active && active.items.length > 1) {
-      setOpenSections((prev) =>
-        prev[active.label] ? prev : { ...prev, [active.label]: true },
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, statusFromQuery]);
 
   const getBreadcrumb = () => {
     if (path === "/dashboard" || path === "/dashboard/") {
       return ["Dashboard", "Overview"];
     }
     if (path.startsWith("/dashboard/blogs")) {
-      if (statusFromQuery === "draft") return ["Content", "Drafts"];
-      if (statusFromQuery === "scheduled") return ["Content", "Scheduled"];
-      return ["Content", "All Blogs"];
+      if (statusFromQuery === "draft") return ["Website", "Drafts"];
+      if (statusFromQuery === "scheduled") return ["Website", "Scheduled"];
+      return ["Website", "Blogs"];
     }
-    if (path.startsWith("/dashboard/blog/")) return ["Content", "Blog"];
-    if (path.startsWith("/dashboard/create-blog")) return ["Content", "Create Blog"];
-    if (path.startsWith("/dashboard/edit-blog")) return ["Content", "Edit Blog"];
-    if (path.startsWith("/dashboard/case-studies")) return ["Content", "Case Studies"];
-    if (path.startsWith("/dashboard/create-case-study")) return ["Content", "New Case Study"];
-    if (path.startsWith("/dashboard/edit-case-study")) return ["Content", "Edit Case Study"];
+    if (path.startsWith("/dashboard/blog/")) return ["Website", "Blog"];
+    if (path.startsWith("/dashboard/create-blog")) return ["Website", "Create Blog"];
+    if (path.startsWith("/dashboard/edit-blog")) return ["Website", "Edit Blog"];
+    if (path.startsWith("/dashboard/case-studies")) return ["Website", "Case studies"];
+    if (path.startsWith("/dashboard/create-case-study")) return ["Website", "New Case Study"];
+    if (path.startsWith("/dashboard/edit-case-study")) return ["Website", "Edit Case Study"];
     if (path.startsWith("/dashboard/finance")) {
       const subs = {
         clients: "Clients",
@@ -428,22 +476,27 @@ function Dashboard() {
       return ["Finance", subs[path.split("/")[3]] || "Finance"];
     }
     if (path.startsWith("/dashboard/crm/leads/")) return ["Sales", "Lead"];
-    if (path.startsWith("/dashboard/crm/devices")) return ["Sales", "Field phones"];
+    if (path.startsWith("/dashboard/crm/devices")) return ["Sales", "Phones"];
     if (path.startsWith("/dashboard/crm/telecallers")) return ["Sales", "Telecallers"];
-    if (path === "/dashboard/crm/app") return ["Sales", "Mobile app"];
     if (path.startsWith("/dashboard/crm")) {
       const views = { today: "Follow-ups", open: "All Leads", upcoming: "Upcoming", closed: "Closed" };
       return ["Sales", (IS_CRM_PORTAL && views[new URLSearchParams(location.search).get("view") || "today"]) || "Leads"];
     }
-    if (path.startsWith("/dashboard/enquiries")) return ["Manage", "Enquiries"];
-    if (path.startsWith("/dashboard/traffic")) return ["Analytics", "Traffic & Leads"];
-    if (path.startsWith("/dashboard/users")) return ["Manage", "Users"];
-    if (path.startsWith("/dashboard/permissions")) return ["Manage", "Roles & Permissions"];
-    if (path.startsWith("/dashboard/settings")) return ["Manage", "Settings"];
+    if (inCompanies) {
+      const subs = { new: "Onboarding", bills: "Bills" };
+      const sub = path.split("/")[3];
+      return ["CRM", sub ? subs[sub] || "Client" : "Clients"];
+    }
+    if (path.startsWith("/dashboard/enquiries")) return ["Website", "Enquiries"];
+    if (path.startsWith("/dashboard/traffic")) return ["Website", path.endsWith("/visits") ? "All visits" : "Website analytics"];
+    if (path.startsWith("/dashboard/users")) return ["Admin", admin?.role === "super" ? "Users" : "Team"];
+    if (path.startsWith("/dashboard/permissions")) return ["Admin", "Roles & permissions"];
+    if (path.startsWith("/dashboard/settings")) return ["Dashboard", "Settings"];
     return ["Dashboard", "Overview"];
   };
 
-  const [crumbMain, crumbSub] = getBreadcrumb();
+  const [crumbMain, crumb] = getBreadcrumb();
+  const crumbSub = named.path === path ? named.name : crumb;
   // React Router counts in-app history entries; with none (opened from a link or a
   // new tab) there is nothing to go back to, so the back arrow is hidden
   const canGoBack = (window.history.state?.idx ?? 0) > 0;
@@ -452,25 +505,27 @@ function Dashboard() {
   // The views are the Leads page's tabs, opened by ?view=
   const view = new URLSearchParams(location.search).get("view") || "today";
   const onLeads = path === "/dashboard/crm/leads";
-  const isManager = hasAccess(admin, "crmSettings");
+  const isManager = may("crmSettings.update");
   const crmItems = [
-    { to: "/dashboard/crm/leads?view=today", label: "Follow-ups", icon: <PhoneCall />, selected: onLeads && view === "today" },
-    { to: "/dashboard/crm/leads?view=open", label: "All Leads", icon: <Users />, selected: (onLeads && view === "open") || path.startsWith("/dashboard/crm/leads/") },
-    { to: "/dashboard/crm/leads?view=upcoming", label: "Upcoming", icon: <CalendarClock />, selected: onLeads && view === "upcoming" },
-    { to: "/dashboard/crm/leads?view=closed", label: "Closed", icon: <Archive />, selected: onLeads && view === "closed" },
-    ...(hasAccess(admin, "devices")
+    ...(may("leads.read")
+      ? [
+          { to: "/dashboard/crm/leads?view=today", label: "Follow-ups", icon: <PhoneCall />, selected: onLeads && view === "today" },
+          { to: "/dashboard/crm/leads?view=open", label: "All Leads", icon: <Users />, selected: (onLeads && view === "open") || path.startsWith("/dashboard/crm/leads/") },
+          { to: "/dashboard/crm/leads?view=upcoming", label: "Upcoming", icon: <CalendarClock />, selected: onLeads && view === "upcoming" },
+          { to: "/dashboard/crm/leads?view=closed", label: "Closed", icon: <Archive />, selected: onLeads && view === "closed" },
+        ]
+      : []),
+    ...(may("devices.read")
       ? [{ to: "/dashboard/crm/devices", label: "Phones", icon: <Smartphone />, selected: path.startsWith("/dashboard/crm/devices") }]
       : []),
-    ...(hasAccess(admin, "hr")
+    ...(may("telecallers.read")
       ? [{ to: "/dashboard/crm/telecallers", label: "Telecallers", icon: <Headset />, selected: path.startsWith("/dashboard/crm/telecallers") }]
       : []),
-    { to: "/dashboard/crm/app", label: "Mobile app", icon: <Download />, selected: path === "/dashboard/crm/app" },
     ...(isManager
       ? [
           { to: "/dashboard/settings?tab=fields", label: "Customize", icon: <ListChecks />, selected: path.startsWith("/dashboard/settings") && CRM_TABS.includes(statusTab) },
         ]
       : []),
-    { ...settingsItem, selected: path.startsWith("/dashboard/settings") && !(isManager && CRM_TABS.includes(statusTab)) },
   ];
   // "Add Lead" opens the quick add panel (single) or the CSV import (bulk) on the Leads page
   const addLead = (kind = "single") => {
@@ -479,64 +534,88 @@ function Dashboard() {
   };
 
   // Finance, case studies and company settings only hold BuzingBee data
-  const hiddenForSite = { hustlershive: ["Finance", "Case Studies", "Settings"] }[site] || [];
+  const hiddenForSite = { hustlershive: ["Finance", "Case studies", "Settings"] }[site] || [];
   const visibleSections = IS_CRM_PORTAL
     ? [{ label: "CRM", items: crmItems }]
     : sections
         .filter((s) => !hiddenForSite.includes(s.label))
         .map((s) => ({ ...s, items: s.items.filter((i) => !hiddenForSite.includes(i.label)) }))
         .filter((s) => s.items.length);
+  // In the sidebar's footer, whatever the menu above it holds
+  const settings = (IS_CRM_PORTAL || !hiddenForSite.includes("Settings")) && {
+    ...settingsItem,
+    selected: settingsItem.selected && !(IS_CRM_PORTAL && isManager && CRM_TABS.includes(statusTab)),
+  };
+  const searchIn = {
+    pages: [...visibleSections.flatMap((s) => s.items), settings].filter(Boolean),
+    within: [may("leads.read") && "leads", canSeeClients && "clients", may("blogs.read") && "blogs"].filter(Boolean),
+  };
+  // One group open at a time, so the whole menu fits on the screen
+  const groups = visibleSections.filter((s) => s.items.length > 1);
+  const openGroup = picked.path === path ? picked.label : (groups.find((g) => g.items.some((i) => i.selected)) || groups[0])?.label;
 
   // Desktop sidebar closed to icons: every page as an icon with its name in a tooltip
   const narrow = isDesktop && collapsed && !IS_CRM_PORTAL;
   const sidebarWidth = IS_CRM_PORTAL ? RAIL_WIDTH : narrow ? COLLAPSED_WIDTH : DRAWER_WIDTH;
 
-  const iconRail = (
-    <List disablePadding sx={{ display: "grid", gap: 0.5, pt: 1 }}>
-      {visibleSections.flatMap((section) => section.items).map((item) => (
-        <Tooltip key={item.to} title={item.label} placement="right">
-          <ListItemButton
-            selected={item.selected}
-            onClick={() => go(item.to)}
-            aria-label={item.label}
-            aria-current={item.selected ? "page" : undefined}
-            sx={(t) => ({
-              justifyContent: "center",
-              minHeight: 40,
-              borderRadius: 1,
-              color: "text.primary",
-              "&.Mui-selected, &.Mui-selected:hover": {
-                bgcolor: `color-mix(in srgb, ${t.vars.palette.primary.main} 16%, transparent)`,
-                color: "primary.dark",
-              },
-              "& svg": { width: 20, height: 20 },
-            })}
-          >
-            <Badge variant="dot" color={item.badgeColor || "primary"} invisible={!(item.badge > 0)}>
-              {item.icon}
-            </Badge>
-          </ListItemButton>
-        </Tooltip>
-      ))}
-    </List>
+  const iconItem = (item) => (
+    <Tooltip key={item.to} title={item.label} placement="right">
+      <ListItemButton
+        selected={item.selected}
+        onClick={() => go(item.to)}
+        aria-label={item.label}
+        aria-current={item.selected ? "page" : undefined}
+        sx={{
+          justifyContent: "center",
+          minHeight: 40,
+          borderRadius: 1,
+          color: "text.primary",
+          "&.Mui-selected, &.Mui-selected:hover": { bgcolor: CHOSEN },
+          "& svg": { width: 20, height: 20 },
+        }}
+      >
+        <Badge variant="dot" color={item.badgeColor === "error" ? "secondary" : "primary"} invisible={!(item.badge > 0)}>
+          {item.icon}
+        </Badge>
+      </ListItemButton>
+    </Tooltip>
+  );
+
+  const menuItem = (item, single = true) => (
+    <ListItemButton
+      key={item.to}
+      selected={item.selected}
+      onClick={() => go(item.to)}
+      aria-current={item.selected ? "page" : undefined}
+      sx={{
+        ...menuRow,
+        ...(!single && { minHeight: 36, fontSize: 14.5, px: 1.25 }),
+        fontWeight: item.selected ? 600 : single ? 500 : 400,
+        "&.Mui-selected, &.Mui-selected:hover": { bgcolor: CHOSEN },
+      }}
+    >
+      {single && item.icon}
+      <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        {item.label}
+      </Box>
+      {item.badge > 0 && (item.badgeColor === "error" ? <Waiting n={item.badge} /> : <Box component="span" sx={{ fontSize: 13, color: "text.secondary" }}>{item.badge}</Box>)}
+    </ListItemButton>
   );
 
   const drawerContent = (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", bgcolor: SIDEBAR_BG }}>
       <Stack
-        direction="row"
-        sx={{ height: TOPBAR_HEIGHT, flexShrink: 0, px: narrow ? 0 : 2, alignItems: "center", justifyContent: narrow ? "center" : "space-between" }}
+        direction={narrow ? "column" : "row"}
+        sx={{ height: narrow ? "auto" : TOPBAR_HEIGHT, flexShrink: 0, px: narrow ? 0 : 2, pt: narrow ? 1.75 : 0, gap: 1, alignItems: "center", justifyContent: "space-between" }}
       >
-        {!narrow && (
-          <ButtonBase
-            onClick={() => go("/dashboard")}
-            aria-label="Go to dashboard"
-            sx={{ borderRadius: 1, p: 0.25, "&.Mui-focusVisible": { boxShadow: "0 0 0 3px rgba(161,161,170,.5)" } }}
-          >
-            <BrandMark size={58} site={site} />
-          </ButtonBase>
-        )}
-        {/* Close/open the sidebar; closed, it takes the small logo's place */}
+        <ButtonBase
+          onClick={() => go("/dashboard")}
+          aria-label="Go to dashboard"
+          sx={{ borderRadius: 1, p: 0.25, "&.Mui-focusVisible": { boxShadow: "0 0 0 3px rgba(161,161,170,.5)" } }}
+        >
+          <BrandMark size={narrow ? 40 : 58} site={site} small={narrow} />
+        </ButtonBase>
+        {/* Close/open the sidebar; closed, it sits under the small logo */}
         {isDesktop && !IS_CRM_PORTAL && (
           <Tooltip title={collapsed ? "Open sidebar" : "Close sidebar"} placement="right">
             <IconButton
@@ -552,80 +631,29 @@ function Dashboard() {
         )}
       </Stack>
 
-      <Box component="nav" aria-label="Main" sx={{ flex: 1, overflowY: "auto", px: narrow ? 1 : 1.5, pb: 2 }}>
-        {narrow ? iconRail : visibleSections.map((section) => {
+      <Box component="nav" aria-label="Main" sx={{ flex: 1, overflowY: "auto", px: narrow ? 1 : 1.25, pt: narrow ? 0 : 1, pb: 2 }}>
+        {narrow ? <List disablePadding sx={{ display: "grid", gap: 0.5, pt: 1 }}>{visibleSections.flatMap((section) => section.items).map(iconItem)}</List> : visibleSections.map((section) => {
           const single = section.items.length === 1;
-          // Groups never toggled before (e.g. newly added ones) start open
-          const isOpen = single || openSections[section.label] !== false;
+          const isOpen = single || openGroup === section.label;
+          // a closed group still says that something in it is waiting
+          const waiting = isOpen ? 0 : section.items.reduce((n, i) => n + (i.badgeColor === "error" ? i.badge : 0), 0);
 
           return (
-            <Box key={section.label} sx={{ pt: single ? 0.5 : 1 }}>
+            <Box key={section.label} sx={{ pt: 0.5, ...(section.apart && { mt: 1.5, pt: 1.5, borderTop: 1, borderColor: "divider" }) }}>
               {!single && (
-                <ButtonBase
-                  onClick={() => toggleSection(section.label)}
-                  aria-expanded={isOpen}
-                  sx={{
-                    width: "100%",
-                    height: 34,
-                    px: 1.5,
-                    borderRadius: 1,
-                    justifyContent: "space-between",
-                    color: "text.primary",
-                    fontSize: 15,
-                    fontWeight: 600,
-                    "&:hover": { color: "text.primary", bgcolor: "action.hover" },
-                  }}
-                >
-                  {section.label}
-                  <ChevronDown
-                    size={18}
-                    style={{
-                      transition: "transform .2s ease",
-                      transform: isOpen ? "rotate(0deg)" : "rotate(-90deg)",
-                    }}
-                  />
+                <ButtonBase onClick={() => setPicked({ path, label: isOpen ? "" : section.label })} aria-expanded={isOpen} sx={menuRow}>
+                  {section.icon}
+                  <Box component="span" sx={{ flex: 1, textAlign: "left" }}>
+                    {section.label}
+                  </Box>
+                  {waiting > 0 && <Waiting n={waiting} />}
+                  <ChevronDown size={17} style={{ transition: "transform .2s ease", transform: isOpen ? "rotate(180deg)" : "none" }} />
                 </ButtonBase>
               )}
               <Collapse in={isOpen} timeout="auto" unmountOnExit>
-                <List disablePadding sx={{ display: "grid", gap: 0.25 }}>
-                  {section.items.map((item) => (
-                    <ListItemButton
-                      key={item.to}
-                      selected={item.selected}
-                      onClick={() => go(item.to)}
-                      aria-current={item.selected ? "page" : undefined}
-                      sx={(t) => ({
-                        color: "text.primary",
-                        "&.Mui-selected, &.Mui-selected:hover": {
-                          bgcolor: `color-mix(in srgb, ${t.vars.palette.primary.main} 16%, transparent)`,
-                        },
-                        "&.Mui-selected .MuiListItemIcon-root, &.Mui-selected .MuiListItemText-primary": {
-                          color: "primary.dark",
-                        },
-                        minHeight: 36,
-                        py: 0.5,
-                        px: 1.5,
-                        gap: 1.5,
-                        borderRadius: 1,
-                        "& .MuiListItemIcon-root": { minWidth: 0 },
-                        "& .MuiListItemIcon-root svg": { width: 20, height: 20 },
-                      })}
-                    >
-                      <ListItemIcon>{item.icon}</ListItemIcon>
-                      <ListItemText
-                        primary={item.label}
-                        slotProps={{ primary: { noWrap: true, sx: { fontSize: 15, fontWeight: item.selected ? 600 : 400 } } }}
-                      />
-                      {item.badge > 0 && (
-                        <Chip
-                          size="small"
-                          label={item.badge}
-                          color={item.badgeColor || "primary"}
-                          sx={{ height: 20, fontSize: 11 }}
-                        />
-                      )}
-                    </ListItemButton>
-                  ))}
+                {/* a group's pages hang under its icon */}
+                <List disablePadding sx={{ display: "grid", gap: 0.25, ...(!single && { ml: 2.5, pl: 1.25, my: 0.5, borderLeft: 1, borderColor: "divider" }) }}>
+                  {section.items.map((item) => menuItem(item, single))}
                 </List>
               </Collapse>
             </Box>
@@ -634,11 +662,15 @@ function Dashboard() {
       </Box>
 
       {/* pinned footer: stays put while the menu above scrolls (the CRM has one website) */}
-      {!IS_CRM_PORTAL && !narrow && (
-        <Box sx={{ flexShrink: 0, px: 1.5, py: 1.5, borderTop: 1, borderColor: "divider" }}>
-          <SiteSwitcher site={site} onChange={switchSite} />
-        </Box>
-      )}
+      <Box sx={{ flexShrink: 0, px: narrow ? 1 : 1.25, py: 1.25, display: "grid", gap: 0.5, borderTop: 1, borderColor: "divider" }}>
+        <AppDownload iconOnly={narrow} sx={narrow ? undefined : { ...menuRow, justifyContent: "flex-start" }} />
+        {settings && (narrow ? iconItem(settings) : menuItem(settings))}
+        {!IS_CRM_PORTAL && !narrow && (
+          <Box sx={{ mt: 0.5 }}>
+            <SiteSwitcher site={site} onChange={switchSite} />
+          </Box>
+        )}
+      </Box>
     </Box>
   );
 
@@ -657,11 +689,11 @@ function Dashboard() {
           <Box sx={{ width: RAIL_WIDTH, height: "100%", borderRight: 1, borderColor: "divider", overflow: "hidden" }}>
             <CrmRail
               items={crmItems}
+              settings={settings}
               onNavigate={go}
+              add={[may("leads.create") && "single", may("import.create") && "bulk"].filter(Boolean)}
               onAddLead={addLead}
-              initial={initial}
-              onAccount={(e) => setMenuAnchor(e.currentTarget)}
-              onHome={() => go("/dashboard/crm/leads")}
+              onHome={() => go("/dashboard")}
             />
           </Box>
         ) : isDesktop ? (
@@ -717,8 +749,9 @@ function Dashboard() {
           }}
         >
           <Toolbar disableGutters sx={{ gap: { xs: 1, sm: 2 }, height: TOPBAR_HEIGHT, minHeight: { xs: TOPBAR_HEIGHT, sm: TOPBAR_HEIGHT }, px: { xs: 1.5, sm: 2, md: 3 } }}>
-            {/* Left and right zones share the leftover width equally, so the search stays centred */}
-            <Stack direction="row" sx={{ flex: "1 1 0", minWidth: 0, alignItems: "center", gap: 1 }}>
+            {/* Left and right zones share the leftover width equally, so the search stays centred;
+                where it is tight, the search gives way to the greeting */}
+            <Stack direction="row" sx={{ flex: "1 1 0", minWidth: { xs: 0, lg: path === "/dashboard" ? 330 : 0 }, alignItems: "center", gap: 1 }}>
               {!isDesktop && (
                 <>
                   <IconButton aria-label="Open menu" onClick={() => setMobileOpen(true)} size="small">
@@ -727,16 +760,16 @@ function Dashboard() {
                   <Divider orientation="vertical" flexItem sx={{ my: 2 }} />
                 </>
               )}
-              {/* Home greets the signed-in user with their role; other pages show where you are */}
+              {/* Home greets the signed-in user (on a phone the page does); other pages show where you are */}
               {path === "/dashboard" || path === "/dashboard/" ? (
-                <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
-                  <Typography noWrap sx={{ fontWeight: 500 }}>
-                    Welcome, {admin?.username || "there"}
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography noWrap component="h1" sx={{ display: { xs: "block", sm: "none" }, fontWeight: 600 }}>
+                    Dashboard
                   </Typography>
-                  {admin?.role && (
-                    <Chip size="small" color="primary" label={PORTAL_LABELS[admin.role] || admin.role} sx={{ display: { xs: "none", sm: "inline-flex" } }} />
-                  )}
-                </Stack>
+                  <Typography noWrap component="h1" sx={{ display: { xs: "none", sm: "block" }, fontSize: { sm: 19, lg: 23 }, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.3 }}>
+                    Welcome back, {admin?.username || "there"} <span aria-hidden>👋</span>
+                  </Typography>
+                </Box>
               ) : (
                 <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", minWidth: 0 }}>
                 {canGoBack && (
@@ -746,10 +779,15 @@ function Dashboard() {
                 )}
                 <Breadcrumbs
                   separator={IS_CRM_PORTAL ? <ChevronRight size={14} /> : "/"}
-                  sx={{ minWidth: 0, "& .MuiBreadcrumbs-ol": { flexWrap: "nowrap" } }}
+                  sx={{
+                    minWidth: 0,
+                    "& .MuiBreadcrumbs-ol": { flexWrap: "nowrap" },
+                    // a phone shows the page's own name only, so nothing to separate
+                    "& .MuiBreadcrumbs-separator": { display: { xs: IS_CRM_PORTAL ? "flex" : "none", sm: "flex" } },
+                  }}
                 >
                   {IS_CRM_PORTAL ? (
-                    <IconButton size="small" aria-label="Home" onClick={() => go("/dashboard/crm/leads")} sx={{ color: "text.secondary" }}>
+                    <IconButton size="small" aria-label="Home" onClick={() => go("/dashboard")} sx={{ color: "text.secondary" }}>
                       <Home size={17} />
                     </IconButton>
                   ) : (
@@ -757,7 +795,7 @@ function Dashboard() {
                       {crumbMain}
                     </Typography>
                   )}
-                  <Typography noWrap sx={{ fontWeight: 500 }}>
+                  <Typography noWrap component="h1" title={crumbSub} sx={{ fontWeight: 500 }}>
                     {crumbSub}
                   </Typography>
                 </Breadcrumbs>
@@ -765,47 +803,30 @@ function Dashboard() {
               )}
             </Stack>
 
-            <Box
-              component="form"
-              role="search"
-              onSubmit={submitSearch}
-              sx={{
-                flex: "0 1 420px",
-                minWidth: 0,
-                display: { xs: "none", sm: IS_CRM_PORTAL ? "none" : "block" },
-              }}
-            >
-              <TextField
-                placeholder="Search blogs…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                slotProps={{
-                  htmlInput: { "aria-label": "Search blogs" },
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <Search size={16} />
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-              />
-            </Box>
+            {/* below lg there is a search icon instead: the menu button and page name need the room */}
+            {!IS_CRM_PORTAL && (
+              <Box role="search" sx={{ flex: "0 1 clamp(320px, 34vw, 600px)", minWidth: 0, display: { xs: "none", lg: "block" } }}>
+                <GlobalSearch {...searchIn} />
+              </Box>
+            )}
 
             <Stack
               direction="row"
-              sx={{ flex: "1 1 0", minWidth: 0, alignItems: "center", justifyContent: "flex-end", gap: 0.5 }}
+              // the search box gives way before anything here is cut or covered
+              sx={{ flex: "1 1 0", minWidth: { xs: 0, sm: "max-content" }, alignItems: "center", justifyContent: "flex-end", gap: 0.5 }}
             >
+              {path === "/dashboard" && !location.search.includes("customize") && <CustomizeButton />}
               {!IS_CRM_PORTAL && (
                 <>
                   <IconButton
-                    aria-label="Search blogs"
-                    onClick={() => navigate("/dashboard/blogs")}
-                    sx={{ display: { xs: "inline-flex", sm: "none" } }}
+                    aria-label="Search"
+                    onClick={() => setSearching(true)}
+                    sx={{ display: { xs: "inline-flex", lg: "none" } }}
                   >
                     <Search size={18} />
                   </IconButton>
-                  <NotificationBell newEnquiries={newEnqCount} showInvoices={canSeeBills} />
+                  <NotificationBell newEnquiries={enq.new} newSupport={enq.support} enquiriesAt={enquiriesAt} showInvoices={canSeeBills} />
+                  <Divider orientation="vertical" flexItem sx={{ my: 1, mx: 0.75, display: { xs: "none", sm: "block" } }} />
                 </>
               )}
               <ButtonBase
@@ -814,11 +835,10 @@ function Dashboard() {
                 aria-haspopup="menu"
                 aria-expanded={Boolean(menuAnchor)}
                 sx={{
-                  // the CRM rail has the avatar on desktop
-                  display: IS_CRM_PORTAL && isDesktop ? "none" : "inline-flex",
                   borderRadius: 1,
                   p: 0.5,
-                  pr: { xs: 0.5, md: 1 },
+                  pr: { xs: 0, md: 1 },
+                  ml: { xs: 0.5, sm: 0 }, // clear of the bell's count
                   gap: 1,
                   minWidth: 0,
                   "&:hover": { bgcolor: "action.hover" },
@@ -828,7 +848,7 @@ function Dashboard() {
                 <Avatar sx={{ bgcolor: "primary.main", color: "primary.contrastText", width: 36, height: 36 }}>
                   {initial}
                 </Avatar>
-                <Box sx={{ textAlign: "left", display: { xs: "none", md: "block" }, minWidth: 0, maxWidth: 180 }}>
+                <Box sx={{ textAlign: "left", display: { xs: "none", lg: "block" }, minWidth: 0, maxWidth: 180 }}>
                   <Typography noWrap sx={{ fontWeight: 500, lineHeight: 1.25 }}>
                     {accountName}
                   </Typography>
@@ -884,6 +904,11 @@ function Dashboard() {
             </Stack>
           </Toolbar>
         </AppBar>
+        <Dialog open={searching} onClose={() => setSearching(false)} maxWidth="sm" sx={{ "& .MuiDialog-container": { alignItems: "flex-start" } }} aria-label="Search">
+          <Box sx={{ p: 1.5 }}>
+            <GlobalSearch {...searchIn} autoFocus onDone={() => setSearching(false)} />
+          </Box>
+        </Dialog>
 
         <Box
           component="main"
@@ -895,10 +920,16 @@ function Dashboard() {
             px: "10px",
             pt: "10px",
             pb: { xs: 2, sm: 3 },
+            "&:has(> .flush)": { p: 0 },
             bgcolor: "background.default",
           }}
         >
-          <Outlet key={site} context={{ admin, canSeeBills, site }} />
+          {/* a page their role doesn't have, opened by its address */}
+          {!admin || allowed(admin, path) ? (
+            <Outlet key={site} context={{ admin, canSeeBills, enquiriesAt, site, setNamed }} />
+          ) : (
+            <Alert severity="info">Your role doesn&apos;t include this page. Ask the super admin if you need it.</Alert>
+          )}
         </Box>
       </Box>
     </Box>

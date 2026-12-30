@@ -10,7 +10,7 @@ import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { adminAPI, hasAccess } from "../services/api";
-import { IconTile, LoadingState, PageHeader, WhatsAppIcon } from "../components/common";
+import { IconTile, LoadingState, WhatsAppIcon } from "../components/common";
 import CompanyTab from "./settings/CompanyTab";
 import EmailTab from "./settings/EmailTab";
 import WhatsAppTab from "./settings/WhatsAppTab";
@@ -220,8 +220,8 @@ export default function SettingsPage() {
   const [params, setParams] = useSearchParams();
   const { admin } = useOutletContext() || {};
   const isSuper = admin?.role === "super";
-  // CRM customization tabs: the CRM settings feature
-  const isManager = hasAccess(admin, "crmSettings");
+  // the CRM customization tabs
+  const isManager = hasAccess(admin, "crmSettings.update");
   const tabs = TABS.filter((t) => (t.superOnly ? isSuper : t.notSuper ? !isSuper : t.managers ? isManager : true));
   const current = tabs.some((t) => t.key === params.get("tab"))
     ? params.get("tab")
@@ -229,9 +229,6 @@ export default function SettingsPage() {
 
   return (
     <Box>
-      <PageHeader
-        title="Settings"
-      />
       {/* Phones: tabs. Wider screens: a grouped menu on the left */}
       <Tabs
         value={current}
@@ -259,7 +256,7 @@ export default function SettingsPage() {
             if (!items.length) return null;
             return (
               <Box key={group} sx={{ mb: 2.5 }}>
-                <Typography variant="caption" sx={{ display: "block", px: 1.5, mb: 0.75, fontWeight: 600, letterSpacing: 0.6, color: "text.secondary", textTransform: "uppercase" }}>
+                <Typography variant="caption" sx={{ display: "block", px: 1.5, mb: 0.75, fontWeight: 600, color: "text.secondary" }}>
                   {group}
                 </Typography>
                 {items.map((t) => {
@@ -275,12 +272,12 @@ export default function SettingsPage() {
                         gap: 1.25,
                         px: 1.5,
                         py: 1,
-                        borderRadius: 1.5,
+                        borderRadius: 1,
                         fontSize: 15,
-                        color: on ? "primary.dark" : "text.primary",
+                        color: "text.primary",
                         fontWeight: on ? 600 : 400,
-                        bgcolor: on ? "action.selected" : "transparent",
-                        "&:hover": { bgcolor: on ? "action.selected" : "action.hover" },
+                        bgcolor: on ? "#fef2ca" : "transparent",
+                        "&:hover": { bgcolor: on ? "#fef2ca" : "action.hover" },
                       }}
                     >
                       {t.icon}
@@ -292,7 +289,7 @@ export default function SettingsPage() {
             );
           })}
         </Box>
-        <Box sx={{ minWidth: 0 }}>
+        <Box key={current} className="rise" sx={{ minWidth: 0 }}>
           {current === "profile" && <ProfileSettings />}
           {current === "payment" && <PaymentTab />}
           {current === "company" && <CompanyTab />}

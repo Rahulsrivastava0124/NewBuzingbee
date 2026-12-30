@@ -1,441 +1,343 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link as RouterLink, useOutletContext, useSearchParams } from "react-router-dom";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
-import Grid from "@mui/material/Grid";
-import List from "@mui/material/List";
-import ListItemButton from "@mui/material/ListItemButton";
-import ListItemIcon from "@mui/material/ListItemIcon";
-import ListItemText from "@mui/material/ListItemText";
 import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
 import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip as RTooltip,
-  ResponsiveContainer,
-} from "recharts";
-import { blogAPI, analyticsAPI, enquiryAPI, getBlogSite } from "../services/api";
-import { StatCard, stackOnPhone } from "../components/common";
+  ArrowRight,
+  ArrowUp,
+  Briefcase,
+  ChartColumn,
+  Code,
+  FileText,
+  Funnel as FunnelIcon,
+  Layers,
+  Mail,
+  Megaphone,
+  MousePointer2,
+  Palette,
+  Search,
+  Share2,
+  ShoppingBag,
+  Smartphone,
+  Users,
+  Zap,
+} from "lucide-react";
+import { analyticsAPI, getBlogSite, hasAccess } from "../services/api";
+import { Funnel, Growth, growth, Sparkline, TrendPanel } from "../components/charts";
+import { LoadingState, Panel, SummaryCard, SummaryRow } from "../components/common";
+import { useFeedback } from "../components/Feedback";
 import FinanceOverview from "./finance/FinanceOverview";
-import { ChevronRight, FileText, Inbox, PenLine, Plus, ReceiptText, Settings, TrendingUp, ArrowRight } from "lucide-react";
+import { CustomizeBar, Widget } from "./DashboardWidgets";
+import { CrmClients, CrmFunnel, NewestLeads, Telecallers, Waiting } from "./DashboardWork";
 
-const RANGE_OPTIONS = [
-  { value: "24h", label: "Last 24 Hours", shortLabel: "24h", mode: "hourly", hours: 24 },
-  { value: "7d", label: "Last 7 Days", shortLabel: "7d", mode: "daily", days: 7 },
-  { value: "30d", label: "Last 1 Month", shortLabel: "1m", mode: "daily", days: 30 },
-  { value: "60d", label: "Last 2 Months", shortLabel: "2m", mode: "daily", days: 60 },
+const plain = (n) => n.toLocaleString("en-IN");
+
+const TRAFFIC_RANGES = [
+  { value: "24h", label: "Last 24 hours", hours: 24 },
+  { value: "7d", label: "Last 7 days", days: 7 },
+  { value: "30d", label: "Last 30 days", days: 30 },
+  { value: "60d", label: "Last 60 days", days: 60 },
 ];
 
-const formatChartTick = (value, isHourly) => {
-  if (!value) return "";
-  const date = new Date(value);
-  if (isHourly) {
-    return date.toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-  }
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-};
+function TrafficTrend({ website }) {
+  const [value, setValue] = useState("7d");
+  const [points, setPoints] = useState(null);
+  const range = TRAFFIC_RANGES.find((r) => r.value === value);
 
-const ChartTooltip = ({ active, payload, isHourly }) => {
-  if (!active || !payload?.length) return null;
-  const item = payload[0].payload;
-
-  return (
-    <Paper sx={{ px: 1.5, py: 1 }}>
-      <Typography variant="caption" color="text.secondary">
-        {formatChartTick(item.x, isHourly)}
-      </Typography>
-      <Typography sx={{ fontWeight: 600, color: "primary.main" }}>
-        {payload[0].value} views
-      </Typography>
-    </Paper>
-  );
-};
-
-const formatDate = (value) =>
-  value
-    ? new Date(value).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
+  useEffect(() => {
+    let live = true;
+    const { hours, days } = TRAFFIC_RANGES.find((r) => r.value === value);
+    (hours ? analyticsAPI.getHourly({ website, hours }) : analyticsAPI.getOverview({ website, days }))
+      .then((res) => {
+        if (!live) return;
+        setPoints(
+          hours
+            ? res.hourlyViews.map((h) => ({ n: h.views, label: new Date(h.time).toLocaleTimeString("en-IN", { hour: "numeric" }) }))
+            : res.dailyViews.map((d) => ({ n: d.views, label: new Date(`${d.date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) })),
+        );
       })
-    : "—";
-
-function DashboardHome() {
-  const navigate = useNavigate();
-  const { canSeeBills } = useOutletContext() || {};
-  const theme = useTheme();
-  const [stats, setStats] = useState({ total: 0, drafts: 0, published: 0 });
-  const [enqStats, setEnqStats] = useState({ total: 0, new: 0 });
-  const [recentEnquiries, setRecentEnquiries] = useState([]);
-  const [selectedRangeValue, setSelectedRangeValue] = useState("7d");
-  const [analyticsLoading, setAnalyticsLoading] = useState(false);
-  const [analytics, setAnalytics] = useState({
-    totalViews: 0,
-    trendViews: [],
-    topPages: [],
-    devices: [],
-  });
-  const website = getBlogSite();
-
-  const selectedRange =
-    RANGE_OPTIONS.find((o) => o.value === selectedRangeValue) || RANGE_OPTIONS[1];
-  const isHourlyRange = selectedRange.mode === "hourly";
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const [statsRes, enqStatsRes, enqList] = await Promise.all([
-          blogAPI.getStats(),
-          enquiryAPI.getStats().catch(() => ({ total: 0, new: 0 })),
-          enquiryAPI.getAll({ limit: 4 }).catch(() => ({ enquiries: [] })),
-        ]);
-        if (cancelled) return;
-        setStats({
-          total: statsRes.total || 0,
-          drafts: statsRes.drafts || 0,
-          published: statsRes.published || 0,
-        });
-        setEnqStats({ total: enqStatsRes.total || 0, new: enqStatsRes.new || 0 });
-        setRecentEnquiries((enqList.enquiries || []).slice(0, 4));
-      } catch {
-        if (!cancelled) setRecentEnquiries([]);
-      }
-    };
-    load();
+      .catch(() => live && setPoints([]));
     return () => {
-      cancelled = true;
+      live = false;
     };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    const loadTrend = async () => {
-      setAnalyticsLoading(true);
-      try {
-        const res = isHourlyRange
-          ? await analyticsAPI.getHourly({ website, hours: selectedRange.hours })
-          : await analyticsAPI.getOverview({ website, days: selectedRange.days });
-        if (cancelled) return;
-        setAnalytics({
-          totalViews: res.totalViews || 0,
-          trendViews: isHourlyRange
-            ? (res.hourlyViews || []).map((i) => ({ x: i.time, views: i.views }))
-            : (res.dailyViews || []).map((i) => ({ x: i.date, views: i.views })),
-          topPages: res.topPages || [],
-          devices: res.devices || [],
-        });
-      } catch {
-        if (!cancelled) {
-          setAnalytics({ totalViews: 0, trendViews: [], topPages: [], devices: [] });
-        }
-      } finally {
-        if (!cancelled) setAnalyticsLoading(false);
-      }
-    };
-    loadTrend();
-    return () => {
-      cancelled = true;
-    };
-  }, [website, isHourlyRange, selectedRange.days, selectedRange.hours]);
-
-  const chartData = useMemo(
-    () =>
-      (analytics.trendViews || []).map((item) => ({
-        ...item,
-        label: formatChartTick(item.x, isHourlyRange),
-      })),
-    [analytics.trendViews, isHourlyRange],
-  );
-
-  const quickActions = [
-    {
-      icon: <Plus />,
-      title: "Create New Blog",
-      desc: "Start writing a new post",
-      to: "/dashboard/create-blog",
-    },
-    {
-      icon: <FileText />,
-      title: "View All Blogs",
-      desc: "Browse your content library",
-      to: "/dashboard/blogs",
-    },
-    {
-      icon: <Inbox />,
-      title: "View Enquiries",
-      desc: enqStats.new > 0 ? `${enqStats.new} unread messages` : "Manage contact requests",
-      to: "/dashboard/enquiries",
-    },
-    ...(canSeeBills
-      ? [
-          {
-            icon: <ReceiptText />,
-            title: "New Invoice",
-            desc: "Bill a client",
-            to: "/dashboard/finance/invoices/new",
-          },
-        ]
-      : []),
-    {
-      icon: <TrendingUp />,
-      title: "View Analytics",
-      desc: "Track visits and leads",
-      to: "/dashboard/traffic",
-    },
-    {
-      icon: <Settings />,
-      title: "Manage Settings",
-      desc: "Configure your panel",
-      to: "/dashboard/settings",
-    },
-  ];
-
-
-  // Traffic chart: beside the finance chart (same row) or alone when bills are hidden
-  const trafficTrend = (
-      <Paper sx={{ p: { xs: 2, sm: 3 }, height: "100%" }}>
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={2}
-          sx={{ justifyContent: "space-between", mb: 2 }}
-        >
-          <Box>
-            <Typography variant="h6">Traffic Trend</Typography>
-            <Typography variant="body2" color="text.secondary">
-              {selectedRange.label}
-            </Typography>
-          </Box>
-          <TextField
-            select
-            value={selectedRangeValue}
-            onChange={(e) => setSelectedRangeValue(e.target.value)}
-            disabled={analyticsLoading}
-            sx={{ width: { sm: 200 } }}
-            aria-label="Traffic range"
-          >
-            {RANGE_OPTIONS.map((o) => (
-              <MenuItem key={o.value} value={o.value}>
-                {o.label}
-              </MenuItem>
-            ))}
-          </TextField>
-        </Stack>
-        <ResponsiveContainer width="100%" height={280}>
-          <LineChart data={chartData} margin={{ top: 20, right: 20, left: -10, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} vertical={false} />
-            <XAxis
-              dataKey="label"
-              tick={{ fill: theme.palette.text.secondary, fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
-              interval="preserveStartEnd"
-            />
-            <YAxis
-              tick={{ fill: theme.palette.text.secondary, fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
-              allowDecimals={false}
-            />
-            <RTooltip content={<ChartTooltip isHourly={isHourlyRange} />} />
-            <Line
-              type="monotone"
-              dataKey="views"
-              stroke={theme.palette.primary.main}
-              strokeWidth={2}
-              dot={false}
-              activeDot={{ r: 4, strokeWidth: 0 }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </Paper>
-  );
+  }, [website, value]);
 
   return (
-    <Box>
-
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 6, lg: 3 }}>
-          <StatCard
-            label="Total Blogs"
-            value={stats.total}
-            icon={<FileText />}
-            color="primary"
-            caption={`${stats.published} published`}
-          />
-        </Grid>
-        <Grid size={{ xs: 6, lg: 3 }}>
-          <StatCard
-            label="Draft Blogs"
-            value={stats.drafts}
-            icon={<PenLine />}
-            color="info"
-            caption="In progress"
-          />
-        </Grid>
-        <Grid size={{ xs: 6, lg: 3 }}>
-          <StatCard
-            label={`Traffic & Clicks (${selectedRange.shortLabel})`}
-            value={analytics.totalViews.toLocaleString()}
-            icon={<TrendingUp />}
-            color="success"
-            caption="Tracked with analytics API"
-          />
-        </Grid>
-        <Grid size={{ xs: 6, lg: 3 }}>
-          <StatCard
-            label="Total Enquiries"
-            value={enqStats.total}
-            icon={<Inbox />}
-            color="error"
-            caption={enqStats.new > 0 ? `${enqStats.new} unread` : "All caught up"}
-            chip={
-              enqStats.new > 0 ? (
-                <Chip size="small" color="error" label={`${enqStats.new} new`} />
-              ) : null
-            }
-          />
-        </Grid>
-      </Grid>
-
-      {canSeeBills ? (
-        <Box component="section" sx={{ mb: 3 }}>
-          <FinanceOverview aside={trafficTrend} />
-        </Box>
-      ) : (
-        <Box sx={{ mb: 3 }}>{trafficTrend}</Box>
-      )}
-
-
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        {[
-          [
-            `${stats.published} blogs are published`,
-            "live",
-            "success.main",
-          ],
-          [
-            `${analytics.topPages[0]?.page || "/dashboard"} top page`,
-            `${analytics.topPages[0]?.views || 0} views`,
-            "info.main",
-          ],
-          [
-            `${analytics.devices.find((d) => d.device === "mobile")?.views || 0} mobile visits`,
-            selectedRange.shortLabel,
-            "primary.main",
-          ],
-        ].map(([text, tag, color]) => (
-          <Grid key={text} size={{ xs: 12, md: 4 }}>
-            <Paper sx={{ p: 2 }}>
-              <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-                <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: color }} />
-                <Typography sx={{ flex: 1 }} noWrap>
-                  {text}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {tag}
-                </Typography>
-              </Stack>
-            </Paper>
-          </Grid>
-        ))}
-      </Grid>
-
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 12, lg: 7 }}>
-          <Paper sx={{ height: "100%" }}>
-            <Stack
-              direction="row"
-              sx={{ p: 2.5, justifyContent: "space-between", alignItems: "center" }}
-            >
-              <Typography variant="h6">Recent Enquiries</Typography>
-              <Button size="small" endIcon={<ArrowRight size={16} />} onClick={() => navigate("/dashboard/enquiries")}>
-                View all
-              </Button>
-            </Stack>
-            <TableContainer>
-              <Table size="small" sx={stackOnPhone}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Name</TableCell>
-                    <TableCell>Email</TableCell>
-                    <TableCell>Service</TableCell>
-                    <TableCell>Status</TableCell>
-                    <TableCell>Date</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {recentEnquiries.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={5}>No enquiries yet.</TableCell>
-                    </TableRow>
-                  ) : (
-                    recentEnquiries.map((enq) => (
-                      <TableRow key={enq._id} hover>
-                        <TableCell data-primary>
-                          <Typography sx={{ fontWeight: 600 }}>{enq.name}</Typography>
-                        </TableCell>
-                        <TableCell data-label="Email">{enq.email || "—"}</TableCell>
-                        <TableCell data-label="Service">{enq.service || "—"}</TableCell>
-                        <TableCell data-label="Status">
-                          <Chip
-                            size="small"
-                            label={enq.status}
-                            color={enq.status === "new" ? "error" : "default"}
-                          />
-                        </TableCell>
-                        <TableCell data-label="Date">{formatDate(enq.createdAt)}</TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Paper>
-        </Grid>
-
-        <Grid size={{ xs: 12, lg: 5 }}>
-          <Paper sx={{ height: "100%" }}>
-            <Typography variant="h6" sx={{ p: 2.5, pb: 1 }}>
-              Quick Actions
-            </Typography>
-            <List sx={{ px: 1, pb: 1 }}>
-              {quickActions.map((a) => (
-                <ListItemButton key={a.title} onClick={() => navigate(a.to)} sx={{ borderRadius: 1 }}>
-                  <ListItemIcon sx={{ color: "primary.main" }}>{a.icon}</ListItemIcon>
-                  <ListItemText
-                    primary={a.title}
-                    secondary={a.desc}
-                    slotProps={{ primary: { sx: { fontWeight: 600 } } }}
-                  />
-                  <ChevronRight color="disabled" />
-                </ListItemButton>
-              ))}
-            </List>
-          </Paper>
-        </Grid>
-      </Grid>
-    </Box>
+    <TrendPanel
+      title="Traffic Trend"
+      hint={`Pages opened on the website, ${range.label.toLowerCase()}.`}
+      data={points}
+      series={[{ key: "n", name: "Traffic" }]}
+      empty="No visits in this time."
+      action={
+        <TextField
+          select
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          sx={{ width: 148, flexShrink: 0 }}
+          slotProps={{ htmlInput: { "aria-label": "Days to show" } }}
+        >
+          {TRAFFIC_RANGES.map((r) => (
+            <MenuItem key={r.value} value={r.value}>
+              {r.label}
+            </MenuItem>
+          ))}
+        </TextField>
+      }
+    />
   );
 }
 
-export default DashboardHome;
+// Settings > CRM keeps the list of services; one added there gets the briefcase
+const SERVICE_ICONS = {
+  "web-development": [Code, "#2563eb"],
+  "mobile-app": [Smartphone, "#7e40fa"],
+  "ai-ml": [Zap, "#f0b400"],
+  seo: [Search, "#16a34a"],
+  "social-media": [Share2, "#db2777"],
+  ppc: [Megaphone, "#7e40fa"],
+  "email-marketing": [Mail, "#ea580c"],
+  branding: [Palette, "#db2777"],
+  ecommerce: [ShoppingBag, "#16a34a"],
+  other: [Layers, "#6b7280"],
+};
+
+function TopServices({ rows, to }) {
+  return (
+    <Panel
+      sx={{ height: "100%" }}
+      icon={<ChartColumn />}
+      title="Top Services Performance"
+      hint="Leads and revenue by service."
+      action={
+        <Button component={RouterLink} to={to} endIcon={<ArrowRight />} sx={{ px: 1, flexShrink: 0 }}>
+          View all
+        </Button>
+      }
+    >
+      {!rows.length ? (
+        <Typography color="textSecondary">No lead has a service yet. Choose one on a lead and it is counted here.</Typography>
+      ) : (
+        <Table
+          sx={{
+            "& th:first-of-type": { borderRadius: "8px 0 0 8px" },
+            "& th:last-of-type": { borderRadius: "0 8px 8px 0" },
+            "& th, & td": { px: { xs: 0.75, sm: 1.5 } },
+            "& td": { py: 1.1, fontSize: { xs: 13, sm: 14.5 } },
+          }}
+        >
+          <TableHead>
+            <TableRow>
+              <TableCell>Service</TableCell>
+              <TableCell align="right">Leads</TableCell>
+              <TableCell align="right">
+                <Tooltip title="Value of the deals won">
+                  <span>Revenue</span>
+                </Tooltip>
+              </TableCell>
+              <TableCell align="right">
+                <Tooltip title="Leads now against 30 days ago">
+                  <span>Growth</span>
+                </Tooltip>
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map((r) => {
+              const [Icon, color] = SERVICE_ICONS[r.value] || [Briefcase, "#7e40fa"];
+              const pct = growth(r.leads, r.before);
+              return (
+                <TableRow key={r.value}>
+                  <TableCell>
+                    <Stack direction="row" sx={{ alignItems: "center", gap: 1.5 }}>
+                      <Box component={Icon} size={20} color={color} aria-hidden sx={{ display: { xs: "none", sm: "block" } }} />
+                      {r.label}
+                    </Stack>
+                  </TableCell>
+                  <TableCell align="right">{plain(r.leads)}</TableCell>
+                  <TableCell align="right">₹{plain(r.revenue)}</TableCell>
+                  <TableCell align="right">
+                    {pct ? <Chip size="small" color="success" icon={<ArrowUp size={14} />} label={`+${pct}%`} /> : <Chip size="small" label={pct === null ? "New" : "0%"} />}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      )}
+    </Panel>
+  );
+}
+
+const LeadFunnel = ({ steps }) => (
+  <Panel sx={{ height: "100%" }} icon={<FunnelIcon />} title="Lead Funnel" hint="From website visitors to qualified leads, last 30 days.">
+    <Funnel steps={steps} />
+  </Panel>
+);
+
+export default function DashboardHome() {
+  const { admin, canSeeBills, enquiriesAt } = useOutletContext() || {};
+  const { notify } = useFeedback();
+  const theme = useTheme();
+  const website = getBlogSite();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  // arranging it is a place of its own in the address (?customize), so Back leaves it
+  const [params, setParams] = useSearchParams();
+  const editing = params.has("customize");
+  const [draft, setDraft] = useState(null); // the widgets as arranged so far; null: nothing changed
+  const [everyone, setEveryone] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    analyticsAPI
+      .getHome(website)
+      .then((r) => live && setData(r))
+      .catch((e) => live && setError(e.message));
+    return () => {
+      live = false;
+    };
+  }, [website]);
+  useEffect(() => {
+    if (editing) return;
+    setDraft(null);
+    setEveryone(false);
+  }, [editing]);
+
+  if (error) return <Alert severity="error">{error}</Alert>;
+  if (!data) return <LoadingState text="Loading your dashboard..." />;
+
+  const { primary, secondary, info, success } = theme.palette;
+  const week = "in last 7 days";
+  const card = (key, label, { line, since = week, ...more }) =>
+    data[key] && {
+      name: label,
+      card: true,
+      body: (
+        <SummaryCard
+          label={label}
+          {...more}
+          value={plain(data[key].total)}
+          sub={<Growth now={data[key].total} before={data[key].before} since={since} />}
+          trend={<Sparkline id={key} data={data[key].trend.map((views) => ({ views }))} color={line} sx={{ flex: "none", width: { xs: 56, sm: 72 }, height: 23 }} />}
+        />
+      ),
+    };
+  const panel = (allowed, name, body) => allowed && { name, body };
+  const isSuper = admin?.role === "super";
+
+  // Every widget this person may have; the server leaves out the numbers they may not see
+  const all = {
+    leads: card("leads", "Total Leads", { icon: <Users />, tone: "amber", line: primary.main, to: "/dashboard/crm/leads?view=open" }),
+    enquiries: card("enquiries", "Total Enquiries", { icon: <Mail />, tone: "violet", line: secondary.main, to: enquiriesAt }),
+    blogs: card("blogs", "Total Blogs", { icon: <FileText />, tone: "blue", line: info.main, to: "/dashboard/blogs" }),
+    traffic: card("traffic", "Website Traffic", { icon: <MousePointer2 />, tone: "green", line: success.main, since: "vs last week", to: "/dashboard/traffic" }),
+    finance: panel(canSeeBills, "Finance Overview", <FinanceOverview />),
+    trafficTrend: panel(data.traffic, "Traffic Trend", <TrafficTrend website={website} />),
+    services: panel(data.services, "Top Services", <TopServices rows={data.services} to="/dashboard/crm/leads?view=open" />),
+    funnel: panel(data.funnel, "Lead Funnel", <LeadFunnel steps={data.funnel} />),
+    crmFunnel: panel(hasAccess(admin, "reports.read"), "CRM Funnel", <CrmFunnel />),
+    waiting: panel(true, "Needs your attention", <Waiting items={data.waiting} enquiriesAt={enquiriesAt} />),
+    newest: panel(data.newest, "Newest leads", <NewestLeads leads={data.newest} />),
+    telecallers: panel(["reports.read", "everyone.read", "calls.read"].every((p) => hasAccess(admin, p)), "Telecallers", <Telecallers to={hasAccess(admin, "telecallers.read") && "/dashboard/crm/telecallers"} />),
+    beeLeads: panel(isSuper, "CRM clients", <CrmClients />),
+  };
+  // `chosen` may name some they can't have here (Finance on another website): kept, not shown
+  const saved = data.widgets.mine || data.widgets.standard;
+  const chosen = draft || saved;
+  const change = (fn) => setDraft((d) => fn(d || saved));
+  const cards = chosen.filter((k) => all[k]?.card);
+  const panels = chosen.filter((k) => all[k] && !all[k].card);
+
+  const move = (key, target) =>
+    change((list) => {
+      const next = list.filter((k) => k !== key);
+      next.splice(list.indexOf(target), 0, key);
+      return next;
+    });
+  const close = () => setParams({}, { replace: true });
+  const save = async () => {
+    const { standard } = data.widgets;
+    // the same as the default: follow it, also when it changes later
+    const widgets = !everyone && chosen.join() === standard.join() ? null : chosen;
+    setSaving(true);
+    try {
+      await analyticsAPI.saveWidgets({ widgets, everyone });
+      setData({ ...data, widgets: everyone ? { mine: null, standard: chosen } : { mine: widgets, standard } });
+      notify(everyone ? "Saved as the default" : "Dashboard saved", "success");
+      close();
+    } catch (e) {
+      notify(e.message || "Could not save the dashboard", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+  const widgets = (keys, group) =>
+    keys.map((key, i) => (
+      <Widget
+        key={key}
+        id={key}
+        group={group}
+        name={all[key].name}
+        editing={editing}
+        prev={keys[i - 1]}
+        next={keys[i + 1]}
+        onMove={move}
+        onRemove={() => change((list) => list.filter((k) => k !== key))}
+      >
+        {all[key].body}
+      </Widget>
+    ));
+
+  return (
+    <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
+
+      {editing && (
+        <CustomizeBar
+          hidden={Object.keys(all).filter((k) => all[k] && !chosen.includes(k)).map((k) => [k, all[k].name])}
+          onAdd={(key) => change((list) => [...list, key])}
+          onReset={() => setDraft(data.widgets.standard)}
+          everyone={isSuper ? everyone : null}
+          onEveryone={setEveryone}
+          onCancel={close}
+          onSave={save}
+          saving={saving}
+        />
+      )}
+
+      {cards.length > 0 && <SummaryRow sx={{ mb: 0 }}>{widgets(cards, "card")}</SummaryRow>}
+
+      {/* two to a row; an odd one at the end takes the whole row */}
+      <Box
+        sx={{
+          display: "grid",
+          gap: 1.5,
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" },
+          "& > :last-of-type:nth-of-type(odd)": { gridColumn: "1 / -1" },
+        }}
+      >
+        {widgets(panels, "panel")}
+      </Box>
+
+      {!editing && !cards.length && !panels.length && (
+        <Typography color="textSecondary" sx={{ textAlign: "center", py: 8 }}>
+          Your dashboard is empty. Press Customize and add what you want to see.
+        </Typography>
+      )}
+    </Box>
+  );
+}

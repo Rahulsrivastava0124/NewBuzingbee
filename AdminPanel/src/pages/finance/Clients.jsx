@@ -15,7 +15,8 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { adminAPI, financeAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, SearchField, SummaryCard } from "../../components/common";
+import useMay from "../../utils/useMay";
+import { LoadingState, SearchField, SummaryCard, SummaryRow } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { money } from "./format";
 
@@ -34,16 +35,20 @@ const statusOf = (c) =>
 function Initial({ text }) {
   return (
     <Box
-      sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 1.5, display: "grid", placeItems: "center", bgcolor: "#f1f1f4", color: "text.secondary", fontWeight: 600, fontSize: 14 }}
+      sx={{ width: 34, height: 34, flexShrink: 0, borderRadius: 1, display: "grid", placeItems: "center", bgcolor: "#f1f1f4", color: "text.secondary", fontWeight: 600, fontSize: 14 }}
     >
       {(text || "?").trim().charAt(0).toUpperCase()}
     </Box>
   );
 }
 
+// what a client is for permissions
+const kindOf = (c) => (c.personal ? "personalClients" : "companyClients");
+
 function MoreActions({ client, onPay, onInvoice, onDelete }) {
   const [anchor, setAnchor] = useState(null);
   const close = () => setAnchor(null);
+  if (!onInvoice && !onDelete && !(onPay && client.nextDue)) return null;
   const run = (fn) => () => {
     close();
     fn(client);
@@ -56,7 +61,7 @@ function MoreActions({ client, onPay, onInvoice, onDelete }) {
         </IconButton>
       </Tooltip>
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={close} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}>
-        {client.nextDue && (
+        {onPay && client.nextDue && (
           <MenuItem onClick={run(onPay)}>
             <ListItemIcon>
               <IndianRupee size={16} />
@@ -64,24 +69,29 @@ function MoreActions({ client, onPay, onInvoice, onDelete }) {
             Record payment
           </MenuItem>
         )}
-        <MenuItem onClick={run(onInvoice)}>
-          <ListItemIcon>
-            <FilePlus size={16} />
-          </ListItemIcon>
-          New invoice
-        </MenuItem>
-        <MenuItem onClick={run(onDelete)} sx={{ color: "error.main" }}>
-          <ListItemIcon sx={{ color: "inherit" }}>
-            <Trash2 size={16} />
-          </ListItemIcon>
-          Delete client
-        </MenuItem>
+        {onInvoice && (
+          <MenuItem onClick={run(onInvoice)}>
+            <ListItemIcon>
+              <FilePlus size={16} />
+            </ListItemIcon>
+            New invoice
+          </MenuItem>
+        )}
+        {onDelete && (
+          <MenuItem onClick={run(onDelete)} sx={{ color: "error.main" }}>
+            <ListItemIcon sx={{ color: "inherit" }}>
+              <Trash2 size={16} />
+            </ListItemIcon>
+            Delete client
+          </MenuItem>
+        )}
       </Menu>
     </>
   );
 }
 
 export default function Clients() {
+  const may = useMay();
   const navigate = useNavigate();
   const { confirm, notify } = useFeedback();
   const [clients, setClients] = useState([]);
@@ -93,7 +103,7 @@ export default function Clients() {
   const [managerFilter, setManagerFilter] = useState("all");
 
   useEffect(() => {
-    adminAPI.listUsers().then(setTeam).catch(() => {});
+    adminAPI.listOffice().then(setTeam).catch(() => {});
     adminAPI
       .getProfile()
       .then((res) => setMe(res?.admin || null))
@@ -216,17 +226,8 @@ export default function Clients() {
 
   return (
     <Box>
-      {/* cards keep a sensible width: 240-340px each on wider screens, never stretched */}
-      <Box
-        sx={{
-          display: "grid",
-          gap: 2,
-          mb: 2.5,
-          gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(240px, 340px))" },
-          "& > :first-of-type": { gridColumn: { xs: "1 / -1", sm: "auto" } },
-        }}
-      >
-        <SummaryCard tone="blue" label="Total invoiced" value={money(sum("invoiced"))} sub={`${clients.length} clients`} icon={<Wallet />} />
+      <SummaryRow>
+        <SummaryCard tone="violet" label="Total invoiced" value={money(sum("invoiced"))} sub={`${clients.length} clients`} icon={<Wallet />} />
         <SummaryCard tone="green" label="Total received" value={money(sum("paid"))} icon={<IndianRupee />} />
         <SummaryCard
           tone={overdue ? "red" : "amber"}
@@ -235,7 +236,7 @@ export default function Clients() {
           sub={overdue ? `${overdue} overdue` : undefined}
           icon={<ClipboardClock />}
         />
-      </Box>
+      </SummaryRow>
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -269,9 +270,11 @@ export default function Clients() {
               renderInput={(params) => <TextField {...params} label="Managed by" />}
               sx={{ width: { md: 200 } }}
             />
-            <Button variant="contained" startIcon={<Plus />} onClick={() => navigate("/dashboard/finance/clients/new")} sx={{ flexShrink: 0 }}>
-              Add client
-            </Button>
+            {(may("companyClients.create") || may("personalClients.create")) && (
+              <Button variant="contained" startIcon={<Plus />} onClick={() => navigate("/dashboard/finance/clients/new")} sx={{ flexShrink: 0 }}>
+                Add client
+              </Button>
+            )}
           </Stack>
         }
         actions={(c) => (
@@ -281,17 +284,18 @@ export default function Clients() {
                 <Eye size={18} />
               </IconButton>
             </Tooltip>
-            {/* the server only lists clients you may edit */}
-            <Tooltip title="Edit">
-              <IconButton size="small" aria-label="Edit" onClick={() => navigate(`/dashboard/finance/clients/${c._id}/edit`)}>
-                <Pencil size={17} />
-              </IconButton>
-            </Tooltip>
+            {may(`${kindOf(c)}.update`) && (
+              <Tooltip title="Edit">
+                <IconButton size="small" aria-label="Edit" onClick={() => navigate(`/dashboard/finance/clients/${c._id}/edit`)}>
+                  <Pencil size={17} />
+                </IconButton>
+              </Tooltip>
+            )}
             <MoreActions
               client={c}
-              onPay={(x) => navigate(`/dashboard/finance/invoices/${x.nextDue.invoiceId}?pay=1`)}
-              onInvoice={(x) => navigate(`/dashboard/finance/invoices/new?client=${x._id}`)}
-              onDelete={remove}
+              onPay={may("payments.create") && ((x) => navigate(`/dashboard/finance/invoices/${x.nextDue.invoiceId}?pay=1`))}
+              onInvoice={may("invoices.create") && ((x) => navigate(`/dashboard/finance/invoices/new?client=${x._id}`))}
+              onDelete={may(`${kindOf(c)}.delete`) && remove}
             />
           </>
         )}

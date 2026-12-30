@@ -6,7 +6,6 @@ import DialogActions from "@mui/material/DialogActions";
 import Grid from "@mui/material/Grid";
 import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
@@ -15,11 +14,11 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { adminAPI, financeAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, PageHeader, TableToolbar } from "../../components/common";
+import { LoadingState, PageHeader, TableToolbar, SummaryCard, SummaryRow } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { Modal } from "./shared";
 import { dateToApi, fmtDate, money, titleCase, toInputDate } from "./format";
-import { BookOpen, Plus, Printer, Trash2 } from "lucide-react";
+import { BookOpen, Plus, Printer, Trash2, Wallet, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import DateField from "../../components/DateField";
 
 const SOURCES = [
@@ -47,23 +46,6 @@ const blank = () => ({
   category: "manual",
   date: toInputDate(),
 });
-
-function Stat({ label, value, color }) {
-  return (
-    <Paper sx={{ p: 2.5 }}>
-      <Typography
-        variant="caption"
-        color="text.secondary"
-        sx={{ fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.07em" }}
-      >
-        {label}
-      </Typography>
-      <Typography variant="h5" sx={{ color }}>
-        {value}
-      </Typography>
-    </Paper>
-  );
-}
 
 export default function WalletLedger() {
   const { notify, confirm } = useFeedback();
@@ -185,21 +167,11 @@ export default function WalletLedger() {
         </Alert>
       )}
 
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 12, sm: 4 }}>
-          <Stat
-            label={own ? "My balance" : "Balance"}
-            value={money(data.balance)}
-            color={data.balance < 0 ? "error.main" : undefined}
-          />
-        </Grid>
-        <Grid size={{ xs: 6, sm: 4 }}>
-          <Stat label={own ? "Received" : "Total credit"} value={money(data.totalCredit)} color="success.main" />
-        </Grid>
-        <Grid size={{ xs: 6, sm: 4 }}>
-          <Stat label={own ? "Spent" : "Total debit"} value={money(data.totalDebit)} color="error.main" />
-        </Grid>
-      </Grid>
+      <SummaryRow>
+        <SummaryCard label={own ? "My balance" : "Balance"} value={money(data.balance)} tone={data.balance < 0 ? "red" : "amber"} icon={<Wallet />} />
+        <SummaryCard label={own ? "Received" : "Total credit"} value={money(data.totalCredit)} tone="green" icon={<ArrowDownLeft />} />
+        <SummaryCard label={own ? "Spent" : "Total debit"} value={money(data.totalDebit)} tone="red" icon={<ArrowUpRight />} />
+      </SummaryRow>
 
       <DataTable
         columns={[

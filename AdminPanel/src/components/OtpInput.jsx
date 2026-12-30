@@ -93,7 +93,7 @@ export default function OtpInput({ value, onChange, length = 6, disabled, autoFo
             bgcolor: d ? "#fffaf0" : "background.paper",
             border: "1.5px solid",
             borderColor: d ? "primary.main" : "grey.400",
-            borderRadius: 2,
+            borderRadius: 1,
             outline: "none",
             caretColor: "transparent",
             transition: "border-color .15s, box-shadow .15s, background-color .15s",

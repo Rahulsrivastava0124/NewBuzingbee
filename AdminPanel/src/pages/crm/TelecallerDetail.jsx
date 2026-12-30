@@ -6,7 +6,6 @@ import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Divider from "@mui/material/Divider";
 import FormControlLabel from "@mui/material/FormControlLabel";
-import Grid from "@mui/material/Grid";
 import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
 import MenuItem from "@mui/material/MenuItem";
@@ -19,15 +18,16 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { CalendarOff, Download, FileText, IndianRupee, RefreshCw, Pencil, Trash2, Trophy, UserMinus } from "lucide-react";
+import { CalendarClock, CalendarOff, CircleX, Clock, Download, FileText, IndianRupee, Pencil, PhoneCall, PhoneOutgoing, Trash2, Trophy, UserMinus, UsersRound } from "lucide-react";
 import { mobileAPI, settingsAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, PageHeader, StatCard } from "../../components/common";
+import useMay from "../../utils/useMay";
+import { LoadingState, PageHeader, SummaryCard, SummaryRow } from "../../components/common";
 import { Modal } from "../finance/shared";
 import { money } from "../finance/format";
 import { simText, thisMonth } from "./labels";
+import TelecallerDocuments from "./TelecallerDocuments";
 import { useLeadOptions } from "./useLeadOptions";
 import BrandMark from "../../components/Brand";
 import companyStamp from "../../assets/invoice-stamp.png";
@@ -42,7 +42,6 @@ const EMPTY = {
   email: "",
   phone: "",
   callingNumber: "",
-  designation: "",
   joinedOn: "",
   salary: "",
   incentivePct: "",
@@ -63,8 +62,8 @@ const ordinal = (n) =>
 
 function Section({ id, title, subtitle, action, children }) {
   return (
-    <Paper id={id} variant="outlined" sx={{ p: { xs: 2, sm: 3 }, mb: 3, scrollMarginTop: 80 }}>
-      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start", mb: 2.5, gap: 2 }}>
+    <Paper id={id} variant="outlined" sx={{ p: { xs: 2, sm: 3 }, mb: 1.5, overflowX: "auto", scrollMarginTop: 80 }}>
+      <Stack direction={{ xs: "column", sm: "row" }} sx={{ justifyContent: "space-between", alignItems: "flex-start", mb: 2.5, gap: { xs: 1.5, sm: 2 } }}>
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 700 }}>
             {title}
@@ -87,11 +86,14 @@ export default function TelecallerDetail() {
   const isNew = id === "new";
   const navigate = useNavigate();
   const { notify, confirm } = useFeedback();
-  const editing = useLocation().hash === "#details"; // opened with Edit: only the setup form
+  const may = useMay();
+  const editing = useLocation().hash === "#details" && may("telecallers.update"); // opened with Edit: only the setup form
+  const setsPay = may("salary.update");
   const { stages: stageNames, lists: leadLists } = useLeadOptions();
   const [month, setMonth] = useState(thisMonth);
   const [data, setData] = useState(null); // { telecaller, leaves, payslips }
   const [form, setForm] = useState(isNew ? EMPTY : null);
+  const [papers, setPapers] = useState([]); // a new telecaller's files, uploaded once they are saved
   const [devices, setDevices] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -114,7 +116,6 @@ export default function TelecallerDetail() {
               email: t.email || "",
               phone: t.phone || "",
               callingNumber: t.callingNumber || "",
-              designation: t.designation,
               joinedOn: t.joinedOn ? t.joinedOn.slice(0, 10) : "",
               salary: t.salary,
               incentivePct: t.incentivePct,
@@ -142,12 +143,18 @@ export default function TelecallerDetail() {
     if (loaded && window.location.hash === "#details") document.getElementById("details")?.scrollIntoView({ behavior: "smooth" });
   }, [loaded]);
 
+  const seesPhones = may("devices.read");
   useEffect(() => {
-    Promise.all([mobileAPI.devices(), settingsAPI.get()])
-      .then(([d, s]) => {
-        setDevices((d.devices || []).filter((x) => !x.revokedAt));
-        setCompany(s.company || {});
-      })
+    if (!seesPhones) return;
+    mobileAPI
+      .devices()
+      .then((d) => setDevices((d.devices || []).filter((x) => !x.revokedAt)))
+      .catch(() => {});
+  }, [seesPhones]);
+  useEffect(() => {
+    settingsAPI
+      .get()
+      .then((s) => setCompany(s.company || {}))
       .catch(() => {});
   }, []);
 
@@ -158,6 +165,17 @@ export default function TelecallerDetail() {
   const sims = devices.find((d) => d.id === form.device)?.sims || [];
   const t = data?.telecaller;
   const viewing = !isNew && !editing; // View: the overview (CRM, conversions, payments), no setup form
+  const documents = may(isNew ? "papers.create" : "papers.read") && (
+    <Section title="Documents" subtitle="Private: only people whose role allows it can open them. PDF or photo, up to 8 MB each.">
+      <TelecallerDocuments
+        id={isNew ? null : id}
+        documents={data?.documents}
+        onDocuments={(list) => setData((d) => ({ ...d, documents: list }))}
+        pending={papers}
+        onPending={setPapers}
+      />
+    </Section>
+  );
 
   const save = async () => {
     setSaving(true);
@@ -167,7 +185,6 @@ export default function TelecallerDetail() {
       email: form.email.trim(),
       phone: form.phone.trim(),
       callingNumber: form.callingNumber.trim(),
-      designation: form.designation,
       joinedOn: form.joinedOn || null,
       salary: Number(form.salary) || 0,
       incentivePct: Number(form.incentivePct) || 0,
@@ -182,8 +199,12 @@ export default function TelecallerDetail() {
     try {
       if (isNew) {
         const res = await mobileAPI.createTelecaller(body);
-        notify("Telecaller added", "success");
-        navigate(`/dashboard/crm/telecallers/${res.id}`, { replace: true });
+        const failed = [];
+        for (const p of papers) await mobileAPI.addTelecallerDocument(res.id, p.kind, p.file).catch(() => failed.push(p.file.name));
+        setPapers([]); // this page stays open, now for the telecaller just added
+        if (failed.length) notify(`Telecaller added, but these files were not saved: ${failed.join(", ")}. Add them again here.`, "error");
+        else notify("Telecaller added", "success");
+        navigate(`/dashboard/crm/telecallers/${res.id}${failed.length ? "#details" : ""}`, { replace: true });
       } else {
         await mobileAPI.setTelecaller(id, body);
         notify("Saved", "success");
@@ -269,7 +290,7 @@ export default function TelecallerDetail() {
 
 
   return (
-    <Box sx={{ maxWidth: 1100 }}>
+    <Box>
       <PageHeader
         title={isNew ? "Add telecaller" : t.username}
         subtitle={
@@ -277,7 +298,6 @@ export default function TelecallerDetail() {
             ? undefined
             : [
                 t.empId,
-                t.designation,
                 t.callingNumber && `calls from ${t.callingNumber}`,
                 t.joinedOn && `joined ${new Date(t.joinedOn).toLocaleDateString("en-IN")}`,
               ]
@@ -295,14 +315,16 @@ export default function TelecallerDetail() {
                 onChange={(e) => e.target.value && setMonth(e.target.value)}
                 slotProps={{ inputLabel: { shrink: true } }}
               />
-              <Button
-                variant="outlined"
-                startIcon={<Pencil size={16} />}
-                onClick={() => navigate(`/dashboard/crm/telecallers/${id}#details`)}
-                sx={{ whiteSpace: "nowrap" }}
-              >
-                Edit
-              </Button>
+              {may("telecallers.update") && (
+                <Button
+                  variant="outlined"
+                  startIcon={<Pencil size={16} />}
+                  onClick={() => navigate(`/dashboard/crm/telecallers/${id}#details`)}
+                  sx={{ whiteSpace: "nowrap" }}
+                >
+                  Edit
+                </Button>
+              )}
             </Stack>
           )
         }
@@ -320,39 +342,31 @@ export default function TelecallerDetail() {
         </Alert>
       )}
 
-      {viewing && (
-        <Grid container spacing={2} sx={{ mb: 3 }}>
-          <Grid size={{ xs: 6, md: 3 }}>
-            <StatCard label="Salary" value={money(t.salary)} icon={<IndianRupee />} />
-          </Grid>
-          <Grid size={{ xs: 6, md: 3 }}>
-            <StatCard
-              label="Leave cut"
-              value={money(t.leaveDeduction)}
-              caption={`${t.leaveDays} leave day(s), ${t.paidLeaves} free`}
-              icon={<CalendarOff />}
-              color="error"
-            />
-          </Grid>
-          <Grid size={{ xs: 6, md: 3 }}>
-            <StatCard
-              label="Incentive"
-              value={money(t.incentive)}
-              caption={`${t.converted.length} converted · ${money(t.wonValue)}`}
-              icon={<Trophy />}
-              color="success"
-            />
-          </Grid>
-          <Grid size={{ xs: 6, md: 3 }}>
-            <StatCard
-              label="Net pay"
-              value={money(t.net)}
-              caption={monthName(month)}
-              icon={<IndianRupee />}
-              color="info"
-            />
-          </Grid>
-        </Grid>
+      {viewing && may("salary.read") && (
+        <SummaryRow>
+          <SummaryCard label="Salary" value={money(t.salary)} icon={<IndianRupee />} tone="violet" />
+          <SummaryCard
+            label="Leave cut"
+            value={money(t.leaveDeduction)}
+            sub={`${t.leaveDays} leave day(s), ${t.paidLeaves} free`}
+            icon={<CalendarOff />}
+            tone="red"
+          />
+          <SummaryCard
+            label="Incentive"
+            value={money(t.incentive)}
+            sub={`${t.converted.length} converted · ${money(t.wonValue)}`}
+            icon={<Trophy />}
+            tone="green"
+          />
+          <SummaryCard
+            label="Net pay"
+            value={money(t.net)}
+            sub={monthName(month)}
+            icon={<IndianRupee />}
+            tone="blue"
+          />
+        </SummaryRow>
       )}
 
       {!viewing && (
@@ -384,12 +398,6 @@ export default function TelecallerDetail() {
             helperText="The work SIM they call leads from. It also signs them in to the app, so change it when the SIM goes to someone else"
           />
           <TextField
-            label="Designation"
-            value={form.designation}
-            onChange={set("designation")}
-            placeholder="Telecaller"
-          />
-          <TextField
             label="Joined on"
             type="date"
             value={form.joinedOn}
@@ -399,50 +407,56 @@ export default function TelecallerDetail() {
         </Box>
       </Section>
 
-      <Section title="Salary details" subtitle="Net pay = salary − leaves beyond the free leaves + incentive">
+      {documents}
+
+      <Section title={setsPay ? "Salary details" : "Days off"} subtitle={setsPay && "Net pay = salary − leaves beyond the free leaves + incentive"}>
         <Box sx={GRID}>
-          <TextField
-            label="Monthly salary"
-            type="number"
-            value={form.salary}
-            onChange={set("salary")}
-            slotProps={{
-              input: { startAdornment: <InputAdornment position="start">₹</InputAdornment> },
-              htmlInput: { min: 0 },
-            }}
-          />
-          <TextField
-            label="Incentive"
-            type="number"
-            value={form.incentivePct}
-            onChange={set("incentivePct")}
-            helperText="% of the deal value of the leads they win"
-            slotProps={{
-              input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
-              htmlInput: { min: 0, max: 100 },
-            }}
-          />
-          <TextField
-            select
-            label="Salary date"
-            value={form.salaryDay}
-            onChange={set("salaryDay")}
-            helperText="Last month's salary slip is made on this day every month"
-          >
-            {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
-              <MenuItem key={d} value={d}>
-                {ordinal(d)} of every month
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            label="Free leaves per month"
-            type="number"
-            value={form.paidLeaves}
-            onChange={set("paidLeaves")}
-            helperText="Each leave day beyond these cuts one day's salary"
-            slotProps={{ htmlInput: { min: 0, max: 31, step: 0.5 } }}
-          />
+          {setsPay && (
+            <>
+              <TextField
+                label="Monthly salary"
+                type="number"
+                value={form.salary}
+                onChange={set("salary")}
+                slotProps={{
+                  input: { startAdornment: <InputAdornment position="start">₹</InputAdornment> },
+                  htmlInput: { min: 0 },
+                }}
+              />
+              <TextField
+                label="Incentive"
+                type="number"
+                value={form.incentivePct}
+                onChange={set("incentivePct")}
+                helperText="% of the deal value of the leads they win"
+                slotProps={{
+                  input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
+                  htmlInput: { min: 0, max: 100 },
+                }}
+              />
+              <TextField
+                select
+                label="Salary date"
+                value={form.salaryDay}
+                onChange={set("salaryDay")}
+                helperText="Last month's salary slip is made on this day every month"
+              >
+                {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+                  <MenuItem key={d} value={d}>
+                    {ordinal(d)} of every month
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                label="Free leaves per month"
+                type="number"
+                value={form.paidLeaves}
+                onChange={set("paidLeaves")}
+                helperText="Each leave day beyond these cuts one day's salary"
+                slotProps={{ htmlInput: { min: 0, max: 31, step: 0.5 } }}
+              />
+            </>
+          )}
           <Box sx={FULL}>
             <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
               Week off
@@ -490,7 +504,7 @@ export default function TelecallerDetail() {
               </Box>
             }
           />
-          {form.bind && (
+          {form.bind && seesPhones && (
             <>
               <TextField
                 select
@@ -553,7 +567,7 @@ export default function TelecallerDetail() {
       </Section>
 
       <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end", mb: 4 }}>
-        {!isNew && (
+        {!isNew && may("telecallers.delete") && (
           <Button
             color="error"
             startIcon={<UserMinus size={16} />}
@@ -617,161 +631,176 @@ export default function TelecallerDetail() {
             )}
           </Section>
 
-          <Section
-            title="Leave details"
-            subtitle={`${monthName(month)}: ${t.leaveDays} day(s) of leave, ${t.paidLeaves} free, ${t.unpaidLeaves} cut (${money(t.leaveDeduction)})`}
-          >
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mb: 2 }}>
-              <TextField
-                type="date"
-                size="small"
-                label="Date"
-                value={leave.date}
-                onChange={(e) => setLeave({ ...leave, date: e.target.value })}
-                slotProps={{ inputLabel: { shrink: true } }}
-              />
-              <TextField
-                select
-                size="small"
-                label="Length"
-                value={leave.half ? "half" : "full"}
-                onChange={(e) => setLeave({ ...leave, half: e.target.value === "half" })}
-                sx={{ minWidth: 130 }}
-              >
-                <MenuItem value="full">Full day</MenuItem>
-                <MenuItem value="half">Half day</MenuItem>
-              </TextField>
-              <TextField
-                size="small"
-                label="Reason"
-                value={leave.reason}
-                onChange={(e) => setLeave({ ...leave, reason: e.target.value })}
-                sx={{ flex: 1 }}
-              />
-              <Button
-                variant="outlined"
-                onClick={addLeave}
-                disabled={!leave.date || (t.weekOffs || []).includes(new Date(`${leave.date}T00:00:00`).getDay())}
-                sx={{ whiteSpace: "nowrap" }}
-              >
-                Add leave
-              </Button>
-            </Stack>
-            {data.leaves.length ? (
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Date</TableCell>
-                    <TableCell>Length</TableCell>
-                    <TableCell>Reason</TableCell>
-                    <TableCell>Status</TableCell>
-                    <TableCell />
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {data.leaves.map((l) => (
-                    <TableRow key={l.id}>
-                      <TableCell>{dayName(l.date)}</TableCell>
-                      <TableCell>{l.half ? "Half day" : "Full day"}</TableCell>
-                      <TableCell>{l.reason || "—"}</TableCell>
-                      <TableCell>
-                        {l.status === "pending" ? (
-                          <Stack direction="row" spacing={1}>
-                            <Button
+          {may("leaves.read") && (
+            <Section
+              title="Leave details"
+              subtitle={
+                may("salary.read")
+                  ? `${monthName(month)}: ${t.leaveDays} day(s) of leave, ${t.paidLeaves} free, ${t.unpaidLeaves} cut (${money(t.leaveDeduction)})`
+                  : `${monthName(month)}: ${t.leaveDays} day(s) of leave`
+              }
+            >
+              {may("leaves.create") && (
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mb: 2 }}>
+                  <TextField
+                    type="date"
+                    size="small"
+                    label="Date"
+                    value={leave.date}
+                    onChange={(e) => setLeave({ ...leave, date: e.target.value })}
+                    slotProps={{ inputLabel: { shrink: true } }}
+                  />
+                  <TextField
+                    select
+                    size="small"
+                    label="Length"
+                    value={leave.half ? "half" : "full"}
+                    onChange={(e) => setLeave({ ...leave, half: e.target.value === "half" })}
+                    sx={{ minWidth: 130 }}
+                  >
+                    <MenuItem value="full">Full day</MenuItem>
+                    <MenuItem value="half">Half day</MenuItem>
+                  </TextField>
+                  <TextField
+                    size="small"
+                    label="Reason"
+                    value={leave.reason}
+                    onChange={(e) => setLeave({ ...leave, reason: e.target.value })}
+                    sx={{ flex: 1 }}
+                  />
+                  <Button
+                    variant="outlined"
+                    onClick={addLeave}
+                    disabled={!leave.date || (t.weekOffs || []).includes(new Date(`${leave.date}T00:00:00`).getDay())}
+                    sx={{ whiteSpace: "nowrap" }}
+                  >
+                    Add leave
+                  </Button>
+                </Stack>
+              )}
+              {data.leaves.length ? (
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Date</TableCell>
+                      <TableCell>Length</TableCell>
+                      <TableCell>Reason</TableCell>
+                      <TableCell>Status</TableCell>
+                      <TableCell />
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {data.leaves.map((l) => (
+                      <TableRow key={l.id}>
+                        <TableCell>{dayName(l.date)}</TableCell>
+                        <TableCell>{l.half ? "Half day" : "Full day"}</TableCell>
+                        <TableCell>{l.reason || "—"}</TableCell>
+                        <TableCell>
+                          {l.status === "pending" && may("leaves.update") ? (
+                            <Stack direction="row" spacing={1}>
+                              <Button
+                                size="small"
+                                variant="contained"
+                                color="success"
+                                onClick={() => setLeaveStatus(l, "approved")}
+                              >
+                                Approve
+                              </Button>
+                              <Button size="small" color="error" onClick={() => setLeaveStatus(l, "rejected")}>
+                                Reject
+                              </Button>
+                            </Stack>
+                          ) : (
+                            <Chip
                               size="small"
-                              variant="contained"
-                              color="success"
-                              onClick={() => setLeaveStatus(l, "approved")}
-                            >
-                              Approve
-                            </Button>
-                            <Button size="small" color="error" onClick={() => setLeaveStatus(l, "rejected")}>
-                              Reject
-                            </Button>
-                          </Stack>
-                        ) : (
-                          <Chip
-                            size="small"
-                            label={l.status === "rejected" ? "Rejected" : "Approved"}
-                            color={l.status === "rejected" ? "error" : "success"}
-                            variant="outlined"
-                          />
-                        )}
-                      </TableCell>
-                      <TableCell align="right">
-                        <IconButton size="small" color="error" aria-label="Remove leave" onClick={() => removeLeave(l)}>
-                          <Trash2 size={16} />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <Typography variant="body2" color="text.secondary">
-                No leaves in {monthName(month)}.
-              </Typography>
-            )}
-          </Section>
+                              label={{ rejected: "Rejected", pending: "Waiting" }[l.status] || "Approved"}
+                              color={{ rejected: "error", pending: "warning" }[l.status] || "success"}
+                              variant="outlined"
+                            />
+                          )}
+                        </TableCell>
+                        <TableCell align="right">
+                          {may("leaves.delete") && (
+                            <IconButton size="small" color="error" aria-label="Remove leave" onClick={() => removeLeave(l)}>
+                              <Trash2 size={16} />
+                            </IconButton>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  No leaves in {monthName(month)}.
+                </Typography>
+              )}
+            </Section>
+          )}
 
-          <Section
-            title="Payment history"
-            subtitle={`${money(data.payslips.reduce((sum, p) => sum + (p.paidAt ? p.net : 0), 0))} paid in ${
-              data.payslips.length
-            } month(s). Pay from the ${ordinal(t.salaryDay)} of each month for the month before; the salary slip is made then.`}
-            action={
-              t.payDue && (
-                <Button
-                  variant="contained"
-                  color="success"
-                  startIcon={<IndianRupee size={16} />}
-                  onClick={paySalary}
-                  sx={{ whiteSpace: "nowrap" }}
-                >
-                  Pay {money(t.payDue.net)} for {monthName(t.payDue.month)}
-                </Button>
-              )
-            }
-          >
-            {data.payslips.length ? (
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Month</TableCell>
-                    <TableCell align="right">Salary</TableCell>
-                    <TableCell align="right">Leave cut</TableCell>
-                    <TableCell align="right">Incentive</TableCell>
-                    <TableCell align="right">Net pay</TableCell>
-                    <TableCell>Paid on</TableCell>
-                    <TableCell />
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {data.payslips.map((p) => (
-                    <TableRow key={p.id} hover sx={{ cursor: "pointer" }} onClick={() => setSlip(p)}>
-                      <TableCell sx={{ fontWeight: 600 }}>{monthName(p.month)}</TableCell>
-                      <TableCell align="right">{money(p.salary)}</TableCell>
-                      <TableCell align="right">{p.leaveDeduction ? `−${money(p.leaveDeduction)}` : "—"}</TableCell>
-                      <TableCell align="right">{money(p.incentive)}</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700 }}>
-                        {money(p.net)}
-                      </TableCell>
-                      <TableCell>{new Date(p.paidAt || p.generatedAt).toLocaleDateString("en-IN")}</TableCell>
-                      <TableCell align="right">
-                        <Button size="small" startIcon={<FileText size={14} />}>
-                          View
-                        </Button>
-                      </TableCell>
+          {may("salary.read") && (
+            <Section
+              title="Payment history"
+              subtitle={`${money(data.payslips.reduce((sum, p) => sum + (p.paidAt ? p.net : 0), 0))} paid in ${
+                data.payslips.length
+              } month(s). Pay from the ${ordinal(t.salaryDay)} of each month for the month before; the salary slip is made then.`}
+              action={
+                t.payDue &&
+                may("salary.create") && (
+                  <Button
+                    variant="contained"
+                    color="success"
+                    startIcon={<IndianRupee size={16} />}
+                    onClick={paySalary}
+                    sx={{ whiteSpace: "nowrap" }}
+                  >
+                    Pay {money(t.payDue.net)} for {monthName(t.payDue.month)}
+                  </Button>
+                )
+              }
+            >
+              {data.payslips.length ? (
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Month</TableCell>
+                      <TableCell align="right">Salary</TableCell>
+                      <TableCell align="right">Leave cut</TableCell>
+                      <TableCell align="right">Incentive</TableCell>
+                      <TableCell align="right">Net pay</TableCell>
+                      <TableCell>Paid on</TableCell>
+                      <TableCell />
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <Typography variant="body2" color="text.secondary">
-                No payments yet. Pay their salary from the {ordinal(t.salaryDay)} of next month to make the first one.
-              </Typography>
-            )}
-          </Section>
+                  </TableHead>
+                  <TableBody>
+                    {data.payslips.map((p) => (
+                      <TableRow key={p.id} hover sx={{ cursor: "pointer" }} onClick={() => setSlip(p)}>
+                        <TableCell sx={{ fontWeight: 600 }}>{monthName(p.month)}</TableCell>
+                        <TableCell align="right">{money(p.salary)}</TableCell>
+                        <TableCell align="right">{p.leaveDeduction ? `−${money(p.leaveDeduction)}` : "—"}</TableCell>
+                        <TableCell align="right">{money(p.incentive)}</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 700 }}>
+                          {money(p.net)}
+                        </TableCell>
+                        <TableCell>{new Date(p.paidAt || p.generatedAt).toLocaleDateString("en-IN")}</TableCell>
+                        <TableCell align="right">
+                          <Button size="small" startIcon={<FileText size={14} />}>
+                            View
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  No payments yet. Pay their salary from the {ordinal(t.salaryDay)} of next month to make the first one.
+                </Typography>
+              )}
+            </Section>
+          )}
+
+          {documents}
         </>
       )}
 
@@ -790,35 +819,28 @@ export default function TelecallerDetail() {
 // The month's calls and leads, and every lead of theirs by stage
 function CrmOverview({ crm, month, stageNames, stageOrder }) {
   const m = crm.month;
-  const tile = (label, value, color) => (
-    <Box key={label} sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 1 }}>
-      <Typography variant="caption" color="text.secondary">
-        {label}
-      </Typography>
-      <Typography sx={{ fontSize: 20, fontWeight: 700, color }}>{value}</Typography>
-    </Box>
-  );
   const order = stageOrder.map((s) => s.value);
   const stages = Object.entries(crm.leads.stages).sort(
     ([a], [b]) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99),
   );
   return (
-    <Section title="CRM" subtitle={`Calls in ${monthName(month)} and all their leads`}>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(6, 1fr)" }, gap: 1.5, mb: 2.5 }}>
-        {tile("Calls made", m.calls)}
-        {tile("Connected", m.connected, "success.main")}
-        {tile("Calling time", duration(m.talkSec))}
-        {tile("Avg. call", duration(m.avgSec))}
-        {tile("Leads called", m.leadsCalled)}
-        {tile("New leads", m.newLeads)}
-      </Box>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(5, 1fr)" }, gap: 1.5, mb: 2 }}>
-        {tile("All leads", crm.leads.total)}
-        {tile("Open", crm.leads.open, "info.main")}
-        {tile("Won", crm.leads.won, "success.main")}
-        {tile("Lost", crm.leads.lost, "error.main")}
-        {tile("Follow-ups due", crm.leads.followUpsDue, crm.leads.followUpsDue ? "warning.dark" : undefined)}
-      </Box>
+    <Box component="section" sx={{ mb: 3 }}>
+      <Typography variant="h6" sx={{ fontWeight: 700 }}>
+        CRM
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+        Calls in {monthName(month)} and all their leads
+      </Typography>
+      <SummaryRow>
+        <SummaryCard label="Calls made" value={m.calls} icon={<PhoneCall />} tone="violet" />
+        <SummaryCard label="Connected" value={m.connected} icon={<PhoneOutgoing />} tone="green" />
+        <SummaryCard label="Calling time" value={duration(m.talkSec)} sub={`${duration(m.avgSec)} for each call`} icon={<Clock />} tone="blue" />
+        <SummaryCard label="Leads called" value={m.leadsCalled} sub={`${m.newLeads} new ${m.newLeads === 1 ? "lead" : "leads"}`} icon={<UsersRound />} tone="amber" />
+        <SummaryCard label="All leads" value={crm.leads.total} icon={<UsersRound />} tone="violet" />
+        <SummaryCard label="Open" value={crm.leads.open} sub={`${crm.leads.followUpsDue} ${crm.leads.followUpsDue === 1 ? "follow-up" : "follow-ups"} due`} icon={<CalendarClock />} tone="blue" />
+        <SummaryCard label="Won" value={crm.leads.won} icon={<Trophy />} tone="green" />
+        <SummaryCard label="Lost" value={crm.leads.lost} icon={<CircleX />} tone="red" />
+      </SummaryRow>
       {stages.length > 0 && (
         <Stack direction="row" sx={{ gap: 1, flexWrap: "wrap" }}>
           {stages.map(([stage, n]) => (
@@ -826,7 +848,7 @@ function CrmOverview({ crm, month, stageNames, stageOrder }) {
           ))}
         </Stack>
       )}
-    </Section>
+    </Box>
   );
 }
 
@@ -866,7 +888,7 @@ const SOFT = "#f3f4f6";
 const GREEN = "#15803d";
 
 // A label : value line in the employee summary
-const SummaryRow = ({ label, value }) => (
+const SlipRow = ({ label, value }) => (
   <Box sx={{ display: "grid", gridTemplateColumns: "130px 12px 1fr", py: 0.4 }}>
     <Box component="span" sx={{ color: MUTED }}>
       {label}
@@ -944,12 +966,12 @@ function SlipDialog({ slip, person, company, onClose }) {
               <Typography sx={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: MUTED, mb: 1 }}>
                 EMPLOYEE SUMMARY
               </Typography>
-              <SummaryRow label="Employee Name" value={person.username} />
-              <SummaryRow label="Employee ID" value={person.empId || "—"} />
-              <SummaryRow label="Designation" value={person.designation || "Telecaller"} />
-              <SummaryRow label="Date of Joining" value={date(person.joinedOn)} />
-              <SummaryRow label="Pay Period" value={monthName(slip.month)} />
-              <SummaryRow label="Pay Date" value={date(slip.paidAt)} />
+              <SlipRow label="Employee Name" value={person.username} />
+              <SlipRow label="Employee ID" value={person.empId || "—"} />
+              <SlipRow label="Designation" value="Telecaller" />
+              <SlipRow label="Date of Joining" value={date(person.joinedOn)} />
+              <SlipRow label="Pay Period" value={monthName(slip.month)} />
+              <SlipRow label="Pay Date" value={date(slip.paidAt)} />
             </Box>
             <Box sx={{ width: 250, border: `1px solid ${LINE}`, borderRadius: "8px", overflow: "hidden" }}>
               <Box sx={{ p: 2, bgcolor: "#f0fdf4", borderLeft: `4px solid ${GREEN}` }}>
@@ -957,8 +979,8 @@ function SlipDialog({ slip, person, company, onClose }) {
                 <Typography sx={{ fontSize: 12, color: MUTED }}>Employee Net Pay</Typography>
               </Box>
               <Box sx={{ px: 2, py: 1.25, borderTop: `1px dashed ${LINE}` }}>
-                <SummaryRow label="Paid Days" value={slip.daysInMonth - lopDays} />
-                <SummaryRow label="LOP Days" value={lopDays} />
+                <SlipRow label="Paid Days" value={slip.daysInMonth - lopDays} />
+                <SlipRow label="LOP Days" value={lopDays} />
               </Box>
             </Box>
           </Stack>

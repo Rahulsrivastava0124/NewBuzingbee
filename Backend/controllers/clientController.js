@@ -1,10 +1,11 @@
 const Client = require("../models/Client");
 const ClientDocument = require("../models/ClientDocument");
+const { cleanFilename, sendPrivateFile } = require("../utils/privateFile");
 const Invoice = require("../models/Invoice");
 const Payment = require("../models/Payment");
 const Admin = require("../models/Admin");
 const mongoose = require("mongoose");
-const { invoiceScope, clientScope, clientEditScope } = require("../utils/billingScope");
+const { invoiceScope, clientScope } = require("../utils/billingScope");
 const { errorDetail } = require("../utils/errors");
 const { syncClientPayments } = require("../utils/paymentLedger");
 const { normalizeIndianMobile } = require("../utils/whatsappOtp");
@@ -47,13 +48,13 @@ const ownPersonal = (data, req) => {
   return data;
 };
 
-// A user without the "Company clients" or "Personal clients" switch may not save that kind
+// Someone who may not add (or change) company or personal clients may not save that kind
 const kindNotAllowed = (data, req, creating) => {
   if (req.admin?.role === "super") return null;
   if (!creating && data.personal === undefined) return null;
-  const personal = data.personal === true;
-  if (personal && !Admin.can(req.admin, "personalClients")) return "You don't have access to personal clients";
-  if (!personal && !Admin.can(req.admin, "companyClients")) return "You don't have access to company clients";
+  const kind = data.personal === true ? "personal" : "company";
+  const action = creating ? "create" : "update";
+  if (!Admin.can(req.admin, `${kind}Clients.${action}`)) return `You can't ${creating ? "add" : "change"} ${kind} clients`;
   return null;
 };
 
@@ -226,14 +227,14 @@ const updateClient = async (req, res) => {
     // admin/team may keep a manager someone else set, so look up the current one
     const existing =
       data.managedBy && req.admin?.role !== "super" && mongoose.isValidObjectId(req.params.id)
-        ? await Client.findOne({ _id: req.params.id, ...(await clientEditScope(req)) }, "managedBy")
+        ? await Client.findOne({ _id: req.params.id, ...clientScope(req, "update") }, "managedBy")
         : null;
     const invalid = validateClient(data, false) || (await validateManager(data.managedBy, req, existing?.managedBy));
     if (invalid) {
       return res.status(400).json({ success: false, message: invalid });
     }
     const client = await Client.findOneAndUpdate(
-      { _id: req.params.id, ...(await clientEditScope(req)) },
+      { _id: req.params.id, ...clientScope(req, "update") },
       data,
       { returnDocument: "after", runValidators: true },
     ).populate("managedBy", MANAGER_FIELDS);
@@ -259,7 +260,7 @@ const deleteClient = async (req, res) => {
         message: "Client has invoices. Delete them first.",
       });
     }
-    const client = await Client.findOneAndDelete({ _id: req.params.id, ...(await clientEditScope(req)) });
+    const client = await Client.findOneAndDelete({ _id: req.params.id, ...clientScope(req, "delete") });
     if (!client) {
       return res
         .status(404)
@@ -290,13 +291,13 @@ const getClient = async (req, res) => {
 };
 
 // Documents: anyone who can see the client may view them; adding or removing one
-// needs edit access (the same people today, kept apart in case that changes)
+// is changing the client
 const findClient = async (req, res, forChange) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     res.status(404).json({ success: false, message: "Client not found" });
     return null;
   }
-  const scope = forChange ? await clientEditScope(req) : await clientScope(req);
+  const scope = clientScope(req, forChange ? "update" : "read");
   const client = await Client.findOne({ _id: req.params.id, ...scope });
   if (!client) res.status(404).json({ success: false, message: "Client not found" });
   return client;
@@ -313,10 +314,6 @@ const DOC_RULES = {
   other: { label: "Other files", types: [...PDF, ...PICTURES], single: false, typeText: "a PDF or image" },
 };
 const DOC_KINDS = Object.keys(DOC_RULES);
-const cleanFilename = (name) =>
-  String(name || "document")
-    .replace(/[^\w.\- ]+/g, "_")
-    .slice(0, 120) || "document";
 
 // POST /clients/:id/documents (multipart: file, kind)
 const uploadDocument = async (req, res) => {
@@ -358,14 +355,7 @@ const getDocument = async (req, res) => {
     const meta = mongoose.isValidObjectId(req.params.docId) && client.documents.id(req.params.docId);
     const file = meta && (await ClientDocument.findOne({ _id: meta._id, client: client._id }));
     if (!file) return res.status(404).json({ success: false, message: "File not found" });
-    res.set({
-      "Content-Type": file.mimetype,
-      "Content-Length": file.data.length,
-      "Content-Disposition": `inline; filename="${cleanFilename(meta.filename)}"`,
-      "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff",
-    });
-    return res.send(file.data);
+    return sendPrivateFile(res, { filename: meta.filename, mimetype: file.mimetype, data: file.data });
   } catch (error) {
     return fail(res, "Failed to load the file", error);
   }

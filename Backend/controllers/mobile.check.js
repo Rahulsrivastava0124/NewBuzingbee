@@ -122,10 +122,7 @@ const fakeRes = () => {
   );
 
   // ---- scope rules ----
-  const { isManager, leadScope, callScope, last10 } = mobile._internals;
-  assert.strictEqual(isManager({ admin: { role: "super" } }), true);
-  assert.strictEqual(isManager({ admin: { role: "admin" } }), true);
-  assert.strictEqual(isManager({ admin: { role: "team" } }), false);
+  const { leadScope, callScope, last10 } = mobile._internals;
   assert.deepStrictEqual(leadScope({ admin: { role: "admin" } }), {});
   assert.deepStrictEqual(leadScope({ admin: { role: "team", id: "A1" } }), { owner: "A1" });
   assert.deepStrictEqual(callScope({ admin: { role: "team", id: "A1" } }), { admin: "A1" });
@@ -389,17 +386,7 @@ const fakeRes = () => {
     assert.strictEqual(followUpRange("2026-01-01", "2026-12-31"), null, "more than 31 days");
   }
 
-  // ---- device admin is manager-only ----
-  {
-    const res = fakeRes();
-    await mobile.listDevices({ admin: { role: "team", id: "A1" } }, res);
-    assert.strictEqual(res.statusCode, 403, "team members can't list devices");
-    const res2 = fakeRes();
-    await mobile.revokeDevice({ admin: { role: "team", id: "A1" }, params: { id: "x" } }, res2);
-    assert.strictEqual(res2.statusCode, 403, "team members can't revoke devices");
-  }
-
-  // ---- call tasks: validation + manager-only (no DB reached) ----
+  // ---- call tasks: validation (who may: routes/featureAccess.check.js; no DB reached) ----
   {
     const team = { role: "team", id: "A1" };
     let res = fakeRes();
@@ -408,11 +395,6 @@ const fakeRes = () => {
     res = fakeRes();
     await mobile.ackTask({ admin: team, params: { id: "not-an-id" }, body: { status: "done" } }, res);
     assert.strictEqual(res.statusCode, 404, "bad task id is not found");
-    for (const h of ["createTask", "listLeadTasks", "cancelTask"]) {
-      res = fakeRes();
-      await mobile[h]({ admin: team, params: { id: "x" }, query: {}, body: {} }, res);
-      assert.strictEqual(res.statusCode, 403, `${h} is manager-only`);
-    }
     res = fakeRes();
     await mobile.createTask({ admin: { role: "admin", id: "M1" }, body: { leadId: "nope" } }, res);
     assert.strictEqual(res.statusCode, 400, "createTask needs a valid leadId");
@@ -423,7 +405,7 @@ const fakeRes = () => {
 
   // ---- every route handler is wired ----
   for (const name of [
-    "registerDevice", "setConsent", "deviceHeartbeat", "listDevices", "revokeDevice", "restoreDevice",
+    "registerDevice", "setConsent", "deviceHeartbeat", "listDevices", "revokeDevice", "restoreDevice", "deleteDevice",
     "getMyTasks", "ackTask", "listLeadTasks", "createTask", "cancelTask", "getLeads", "getLead", "createLead", "logOutcome",
     "syncCallLogs", "getCalls", "convertCallToLead",
     "presignRecording", "confirmRecording", "getRecordingUrl",

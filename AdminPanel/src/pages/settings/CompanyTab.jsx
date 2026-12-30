@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -7,9 +7,10 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { Building2, ImagePlus, Save, Trash2, Upload } from "lucide-react";
+import { Building2, Save } from "lucide-react";
 import { settingsAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
+import LogoField from "../../components/LogoField";
 import { LoadingState } from "../../components/common";
 
 const EMPTY = {
@@ -40,8 +41,6 @@ export default function CompanyTab() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [logoBusy, setLogoBusy] = useState(false);
-  const fileRef = useRef(null);
 
   useEffect(() => {
     settingsAPI
@@ -52,45 +51,7 @@ export default function CompanyTab() {
   }, []);
 
   // Logo changes are saved immediately; the rest of the form saves with the button
-  const handleLogoFile = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-
-    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      setError("Logo must be a PNG, JPG or WebP image.");
-      return;
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      setError("Logo must be 2 MB or smaller.");
-      return;
-    }
-
-    setError("");
-    setLogoBusy(true);
-    try {
-      const data = await settingsAPI.uploadLogo(file);
-      setForm((prev) => ({ ...prev, logoUrl: data.logoUrl }));
-      notify("Logo updated", "success");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLogoBusy(false);
-    }
-  };
-
-  const handleLogoRemove = async () => {
-    setLogoBusy(true);
-    try {
-      await settingsAPI.removeLogo();
-      setForm((prev) => ({ ...prev, logoUrl: "" }));
-      notify("Logo removed", "success");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLogoBusy(false);
-    }
-  };
+  const logoSaved = ({ logoUrl }) => setForm((prev) => ({ ...prev, logoUrl }));
 
   const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
@@ -175,70 +136,12 @@ export default function CompanyTab() {
           <Typography variant="subtitle2" sx={{ mb: 1 }}>
             Logo
           </Typography>
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            spacing={2}
-            sx={{ alignItems: { sm: "center" } }}
-          >
-            <Box
-              sx={{
-                width: 160,
-                height: 80,
-                flexShrink: 0,
-                display: "grid",
-                placeItems: "center",
-                border: 1,
-                borderColor: "divider",
-                borderRadius: 1,
-                bgcolor: "action.hover",
-                overflow: "hidden",
-              }}
-            >
-              {form.logoUrl ? (
-                <Box
-                  component="img"
-                  src={form.logoUrl}
-                  alt="Company logo"
-                  sx={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
-                />
-              ) : (
-                <ImagePlus size={28} color="var(--mui-palette-text-disabled)" />
-              )}
-            </Box>
-            <Stack spacing={1}>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                hidden
-                onChange={handleLogoFile}
-              />
-              <Stack direction="row" spacing={1}>
-                <Button
-                  variant="outlined"
-                  startIcon={<Upload />}
-                  disabled={logoBusy}
-                  onClick={() => fileRef.current?.click()}
-                >
-                  {logoBusy ? "Uploading..." : form.logoUrl ? "Replace logo" : "Upload logo"}
-                </Button>
-                {form.logoUrl && (
-                  <Button
-                    color="error"
-                    startIcon={<Trash2 />}
-                    disabled={logoBusy}
-                    onClick={handleLogoRemove}
-                  >
-                    Remove
-                  </Button>
-                )}
-              </Stack>
-              <Typography variant="caption" color="text.secondary">
-                PNG, JPG or WebP, up to 2 MB. A wide logo on a transparent
-                background looks best on invoices.
-              </Typography>
-            </Stack>
-          </Stack>
+          <LogoField
+            url={form.logoUrl}
+            hint="A wide logo on a transparent background looks best on invoices."
+            onUpload={(file) => settingsAPI.uploadLogo(file).then(logoSaved)}
+            onRemove={() => settingsAPI.removeLogo().then(logoSaved)}
+          />
         </Grid>
         <Grid size={12}>
           <Typography variant="subtitle2">Payment details</Typography>

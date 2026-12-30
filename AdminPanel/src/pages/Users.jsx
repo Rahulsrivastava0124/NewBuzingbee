@@ -9,16 +9,13 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
-import FormControlLabel from "@mui/material/FormControlLabel";
 import MenuItem from "@mui/material/MenuItem";
-import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
-import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { Eye, Pencil, Plus, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Eye, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import Checkbox from "@mui/material/Checkbox";
 import ListItemText from "@mui/material/ListItemText";
 import { SERVICE_LABELS, adminAPI, financeAPI, hasAccess, portalHost } from "../services/api";
@@ -28,11 +25,12 @@ import DataTable from "../components/DataTable";
 import { Modal } from "./finance/shared";
 import { money } from "./finance/format";
 
-const ROLE_COLORS = { super: "warning", admin: "primary", team: "default" };
 const ROLE_LABELS = { super: "Super admin", admin: "Admin", team: "Team" };
 // "other" is for enquiries only, not something a person handles
 const SERVICE_KEYS = Object.keys(SERVICE_LABELS).filter((k) => k !== "other");
-const EMPTY_USER = { username: "", email: "", phone: "", services: [], role: "team", showBills: false, showCrm: false };
+const EMPTY_USER = { username: "", email: "", phone: "", services: [], roleId: "" };
+
+const roleOf = (u) => (u.role === "super" ? ROLE_LABELS.super : u.officeRole?.name || u.crmRole?.name || ROLE_LABELS[u.role] || u.role);
 
 // Two-column form grid (one column on phones); FULL spans both columns
 const FORM_GRID = {
@@ -93,11 +91,12 @@ function ServicesField({ value, onChange }) {
 export default function Users() {
   const { notify, confirm } = useFeedback();
   const navigate = useNavigate();
-  const [me, setMe] = useState(null);
+  const { admin: me } = useOutletContext();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_USER);
+  const [roles, setRoles] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   // Expense wallet per user (adminId -> { spent, paid, balance })
@@ -107,31 +106,18 @@ export default function Users() {
   const [editError, setEditError] = useState("");
 
   const isSuper = me?.role === "super";
-  // the Users feature: manage the team (team members only, edit only: no roles, bills, pay or delete)
-  const canManageTeam = hasAccess(me, "users");
-  // Telecallers sign in with a team account too, but they are managed on the Telecallers page.
-  // An admin who is also a telecaller still belongs here.
-  const rows = users.filter((u) => (isSuper || u.role === "team") && !(u.role === "team" && u.telecaller?.enabled));
-
-  useEffect(() => {
-    adminAPI
-      .getProfile()
-      .then((res) =>
-        setMe(
-          res?.admin
-            ? { id: String(res.admin._id || res.admin.id), role: res.admin.role, access: res.admin.access }
-            : null,
-        ),
-      )
-      .catch(() => {});
-  }, []);
+  // others than the super admin: team members only, edit only (no roles, pay or delete)
+  const canManageTeam = hasAccess(me, "users.read");
+  const canEdit = hasAccess(me, "users.update");
+  // Telecallers are not in this list (listOffice): they have their own page
+  const rows = users.filter((u) => isSuper || u.role === "team");
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const [list, walletData] = await Promise.all([
-        adminAPI.listUsers(),
-        financeAPI.expenseWallets.getAll().catch(() => ({ wallets: [] })),
+        adminAPI.listOffice(),
+        isSuper ? financeAPI.expenseWallets.getAll().catch(() => ({})) : {},
       ]);
       setUsers(list);
       setWallets(Object.fromEntries((walletData.wallets || []).map((w) => [String(w.adminId), w])));
@@ -140,16 +126,26 @@ export default function Users() {
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, isSuper]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (me) load();
+  }, [load, me]);
+
+  const openAdd = () => {
+    setError("");
+    setOpen(true);
+    adminAPI.roles().then((res) => setRoles(res.roles), (err) => setError(err.message));
+  };
 
   const handleCreate = async () => {
     setError("");
     if (!form.username || !form.email) {
       setError("Username and email are required");
+      return;
+    }
+    if (!form.roleId) {
+      setError("Choose a role");
       return;
     }
     setSaving(true);
@@ -164,20 +160,6 @@ export default function Users() {
     } finally {
       setSaving(false);
     }
-  };
-
-  const updateUser = async (user, changes, doneMessage) => {
-    try {
-      await adminAPI.updateUser(user._id, changes);
-      notify(doneMessage, "success");
-      await load();
-    } catch (err) {
-      notify(err.message || "Could not update user", "error");
-    }
-  };
-
-  const handleRoleChange = (user, nextRole) => {
-    if (nextRole !== user.role) updateUser(user, { role: nextRole }, "Role updated");
   };
 
   const handleDelete = async (user) => {
@@ -238,12 +220,13 @@ export default function Users() {
     render: (u) => (wallets[u._id] ? render(wallets[u._id]) : "—"),
   });
 
+  const role = roles.find((r) => r.id === form.roleId);
+
   if (!canManageTeam) {
     return (
       <Box>
-        <PageHeader title="User management" />
         <Alert severity="info">
-          You don't have access to user management. Ask the super admin to turn on the Users feature.
+          You don't have access to user management. Ask the super admin to add it to your role.
         </Alert>
       </Box>
     );
@@ -252,27 +235,12 @@ export default function Users() {
   return (
     <Box>
       <PageHeader
-        title={isSuper ? "User management" : "My team"}
         actions={
-          <>
-            <Button
-              variant="outlined"
-              startIcon={<RefreshCw size={16} />}
-              onClick={load}
-              disabled={loading}
-            >
-              Refresh
+          isSuper && (
+            <Button variant="contained" startIcon={<Plus size={16} />} onClick={openAdd}>
+              Add user
             </Button>
-            {isSuper && (
-              <Button
-                variant="contained"
-                startIcon={<Plus size={16} />}
-                onClick={() => setOpen(true)}
-              >
-                Add user
-              </Button>
-            )}
-          </>
+          )
         }
       />
 
@@ -282,7 +250,7 @@ export default function Users() {
         <DataTable
           rows={rows}
           minWidth={1100}
-          initialSort={{ key: "role", dir: "asc" }}
+          initialSort={{ key: "username", dir: "asc" }}
           empty={
             isSuper
               ? { icon: <ShieldCheck />, title: "No users", text: "Add someone with the button above." }
@@ -302,7 +270,7 @@ export default function Users() {
                   <Box sx={{ minWidth: 0 }}>
                     <Typography sx={{ fontWeight: 600 }} noWrap>
                       {u.username}
-                      {me?.id === u._id && <Chip size="small" label="you" sx={{ ml: 1 }} />}
+                      {me?._id === u._id && <Chip size="small" label="you" sx={{ ml: 1 }} />}
                     </Typography>
                   </Box>
                 </Stack>
@@ -314,33 +282,15 @@ export default function Users() {
               key: "role",
               label: "Role",
               mobile: "subtitle",
-              value: (u) => ({ super: 0, admin: 1, team: 2 })[u.role || "admin"],
-              render: (u) =>
-                u.role === "super" || !isSuper ? (
-                  !isSuper ? (
-                    <Chip size="small" label={ROLE_LABELS[u.role] || u.role} color={ROLE_COLORS[u.role]} />
-                  ) : (
-                  <Chip size="small" label={ROLE_LABELS.super} color={ROLE_COLORS.super} />
-                  )
-                ) : (
-                  <Select
-                    size="small"
-                    value={u.role || "admin"}
-                    onChange={(e) => handleRoleChange(u, e.target.value)}
-                    disabled={me?.id === u._id}
-                    sx={{ minWidth: 120 }}
-                  >
-                    <MenuItem value="admin">{ROLE_LABELS.admin}</MenuItem>
-                    <MenuItem value="team">{ROLE_LABELS.team}</MenuItem>
-                  </Select>
-                ),
+              value: roleOf,
+              render: (u) => <Chip size="small" label={roleOf(u)} color={u.role === "super" ? "warning" : "default"} />,
             },
             // every approved expense they entered, whichever wallet paid it
-            walletCol("expenses", "Expenses", (w) => money(w.expenses || 0)),
+            ...(isSuper ? [walletCol("expenses", "Expenses", (w) => money(w.expenses || 0))] : []),
           ]}
           actions={(u) => {
             const pinned = u.role === "super";
-            const isSelf = me?.id === u._id;
+            const isSelf = me?._id === u._id;
             const editBtn = (
               <Tooltip title="Edit user">
                 <IconButton size="small" aria-label={`Edit ${u.username}`} onClick={() => openEdit(u)}>
@@ -348,7 +298,7 @@ export default function Users() {
                 </IconButton>
               </Tooltip>
             );
-            if (!isSuper) return editBtn;
+            if (!isSuper) return canEdit && editBtn;
             return (
               <>
                 {editBtn}
@@ -456,39 +406,19 @@ export default function Users() {
             <ServicesField value={form} onChange={setForm} />
             <TextField
               select
+              required
               label="Role"
-              value={form.role}
-              // admins usually get the CRM; the switch below can turn it off
-              onChange={(e) => setForm({ ...form, role: e.target.value, showCrm: e.target.value === "admin" })}
-              helperText={
-                <>
-                  Signs in at <b>{portalHost(form.role)}</b>
-                </>
-              }
+              value={form.roleId}
+              onChange={(e) => setForm({ ...form, roleId: e.target.value })}
+              sx={FULL}
+              helperText={role ? <>Signs in at <b>{portalHost(role.portal)}</b></> : "What they can see and do. Roles are made in Roles & permissions"}
             >
-              <MenuItem value="admin">{ROLE_LABELS.admin}</MenuItem>
-              <MenuItem value="team">{ROLE_LABELS.team}</MenuItem>
+              {roles.map((r) => (
+                <MenuItem key={r.id} value={r.id}>
+                  {r.name}
+                </MenuItem>
+              ))}
             </TextField>
-            <FormControlLabel
-              sx={{ alignSelf: "start", mt: 1 }}
-              control={
-                <Switch
-                  checked={form.showBills}
-                  onChange={(e) => setForm({ ...form, showBills: e.target.checked })}
-                />
-              }
-              label="Show bills (Finance section)"
-            />
-            <FormControlLabel
-              sx={{ alignSelf: "start", mt: 1 }}
-              control={
-                <Switch
-                  checked={form.showCrm}
-                  onChange={(e) => setForm({ ...form, showCrm: e.target.checked })}
-                />
-              }
-              label={`CRM access (Leads tab and ${portalHost("crm")})`}
-            />
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>

@@ -8,13 +8,13 @@ import DialogActions from "@mui/material/DialogActions";
 import Grid from "@mui/material/Grid";
 import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { financeAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, PageHeader, SearchField, SummaryCard, TableToolbar } from "../../components/common";
+import useMay from "../../utils/useMay";
+import { LoadingState, PageHeader, SearchField, SummaryCard, SummaryRow, TableToolbar } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { Modal, StatusBadge } from "./shared";
 import {
@@ -56,33 +56,18 @@ function TotalCards({ rows, wallets, spentBy }) {
   const owedTo = spentBy === "company" ? [] : wallets.filter((w) => spentBy === "all" || String(w.adminId) === String(spentBy));
   const due = owedTo.reduce((sum, w) => sum + Math.max(0, -(w.balance || 0)), 0);
   return (
-    <Box
-      sx={{
-        display: "grid",
-        gap: 2,
-        mb: 2.5,
-        gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(240px, 340px))" },
-      }}
-    >
-      <SummaryCard tone="blue" label="Total expense" value={money(total)} icon={<Receipt />} />
+    <SummaryRow>
+      <SummaryCard tone="violet" label="Total expense" value={money(total)} icon={<Receipt />} />
       <SummaryCard tone="green" label="Total paid" value={money(Math.max(0, total - due))} icon={<IndianRupee />} />
       <SummaryCard tone={due > 0 ? "amber" : "green"} label="Total due" value={money(due)} icon={<CircleAlert />} />
-    </Box>
+    </SummaryRow>
   );
 }
 
 function WalletCards({ wallet }) {
   const owed = wallet.balance < 0;
   return (
-    // same sizing as the other summary cards: 240-340px each, never stretched
-    <Box
-      sx={{
-        display: "grid",
-        gap: 2,
-        mb: 2.5,
-        gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(240px, 340px))" },
-      }}
-    >
+    <SummaryRow>
       <SummaryCard tone="green" label="Received" value={money(wallet.paid)} sub="Paid to you" icon={<IndianRupee />} />
       <SummaryCard tone="red" label="My spend" value={money(wallet.spent)} sub="From your wallet" icon={<Receipt />} />
       <SummaryCard
@@ -96,11 +81,12 @@ function WalletCards({ wallet }) {
       {wallet.companyPaid > 0 && (
         <SummaryCard tone="blue" label="Company paid" value={money(wallet.companyPaid)} sub="Logged by you, not in your wallet" icon={<Building2 />} />
       )}
-    </Box>
+    </SummaryRow>
   );
 }
 
 export default function Expenses() {
+  const may = useMay();
   const { confirm, notify } = useFeedback();
   const { admin } = useOutletContext() || {};
   const isSuper = admin?.role === "super";
@@ -272,7 +258,7 @@ export default function Expenses() {
 
   // Super admin can edit any expense; admin/team only while it is still pending
   // (their edit sends it back for approval)
-  const canEdit = (x) => isSuper || (x.status || "approved") === "pending";
+  const canEdit = (x) => isSuper || (may("expenses.update") && (x.status || "approved") === "pending");
   const startEdit = (x) => {
     setFormError("");
     setEditing({
@@ -371,17 +357,19 @@ export default function Expenses() {
         title="Expenses"
         actions={
           <>
-            <Button
-              className="no-print"
-              variant="contained"
-              startIcon={<Plus />}
-              onClick={() => {
-                setFormError("");
-                setEditing(blank());
-              }}
-            >
-              Add Expense
-            </Button>
+            {may("expenses.create") && (
+              <Button
+                className="no-print"
+                variant="contained"
+                startIcon={<Plus />}
+                onClick={() => {
+                  setFormError("");
+                  setEditing(blank());
+                }}
+              >
+                Add Expense
+              </Button>
+            )}
           </>
         }
       />
@@ -606,7 +594,7 @@ export default function Expenses() {
                       p: 1.5,
                       border: 1,
                       borderColor: "divider",
-                      borderRadius: 1,
+                      borderRadius: 1.5,
                     }}
                   >
                     <FileText size={20} />

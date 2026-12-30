@@ -33,7 +33,7 @@ const dial = async (admin, body) => {
   await mobile.dialOnPhone({ admin, body }, res);
   return res;
 };
-const team = { id: "T1", role: "team", access: { allLeads: false } };
+const team = { id: "T1", role: "team", access: { "leads.read": true, "everyone.read": true } };
 
 (async () => {
   // pushes to the caller's own phones, never anyone else's
@@ -47,10 +47,10 @@ const team = { id: "T1", role: "team", access: { allLeads: false } };
   assert.ok(!JSON.stringify(pushes.at(-1).payload).includes("98765"), "the number stays out of the push");
 
   // any lead can be rung, always from the caller's own phone
-  res = await dial({ id: "T2", role: "team", access: { allLeads: false } }, { leadId: LEAD_ID });
+  res = await dial({ id: "T2", role: "team", access: { "leads.read": true, "everyone.read": true } }, { leadId: LEAD_ID });
   assert.strictEqual(res.statusCode, 200, "another team member's lead");
   assert.strictEqual(pushes.at(-1).adminId, "T2");
-  res = await dial({ id: "M1", role: "admin", access: { allLeads: true } }, { leadId: LEAD_ID });
+  res = await dial({ id: "M1", role: "admin", access: { "leads.read": true, "everyone.read": true, "calls.read": true } }, { leadId: LEAD_ID });
   assert.strictEqual(res.statusCode, 200, "all-leads users may ring any lead");
 
   // refusals

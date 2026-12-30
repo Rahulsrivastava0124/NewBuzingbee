@@ -17,11 +17,13 @@ import CardMedia from "@mui/material/CardMedia";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
 import { useTheme } from "@mui/material/styles";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { BLOG_SITES, blogAPI, getBlogSite } from "../services/api";
+import { blogAPI, getBlogSite } from "../services/api";
 import { useFeedback } from "../components/Feedback";
+import useMay from "../utils/useMay";
 import { EmptyState, LoadingState, PageHeader, SearchField, TableToolbar } from "../components/common";
+import { ChartTip, Sparkline, TrendChart } from "../components/charts";
 import { Eye, FileText, Pencil, Plus, Trash2 } from "lucide-react";
 
 // Time filter for the views graphs (the API allows up to 90 days)
@@ -34,25 +36,6 @@ const RANGES = [
 const shortDate = (key) => new Date(`${key}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
 // Tiny 14-day views line for a card
-function Sparkline({ id, data, color }) {
-  const fillId = `spark-${id}`;
-  return (
-    <Box sx={{ height: 36, flex: 1, minWidth: 0 }} aria-hidden>
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-          <defs>
-            <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={color} stopOpacity={0.35} />
-              <stop offset="100%" stopColor={color} stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <Area type="monotone" dataKey="views" stroke={color} strokeWidth={2} fill={`url(#${fillId})`} isAnimationActive={false} />
-        </AreaChart>
-      </ResponsiveContainer>
-    </Box>
-  );
-}
-
 const STATUS_FILTERS = [
   ["all", "All"],
   ["published", "Published"],
@@ -69,6 +52,7 @@ const STATUS_COLOR = {
 };
 
 export default function BlogList() {
+  const may = useMay();
   const navigate = useNavigate();
   const { confirm, notify } = useFeedback();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -192,9 +176,10 @@ export default function BlogList() {
   if (loading) return <LoadingState text="Loading blogs..." />;
 
   const accent = theme.palette.primary.main;
+  const line = theme.palette.secondary.main;
   const labelWidth = isPhone ? 130 : 260;
   const labelChars = isPhone ? 16 : 34;
-  const totalSeries = (daily?.days || []).map((d, i) => ({ day: shortDate(d), views: daily.totals[i] }));
+  const totalSeries = (daily?.days || []).map((d, i) => ({ label: shortDate(d), views: daily.totals[i] }));
   const periodViews = (daily?.totals || []).reduce((a, b) => a + b, 0);
   // "By post": top 10 of the posts currently shown, by all-time views
   const topPosts = [...filteredBlogs]
@@ -217,15 +202,16 @@ export default function BlogList() {
   return (
     <Box>
       <PageHeader
-        title={`${BLOG_SITES.find((s) => s.value === site)?.label} Blogs`}
         actions={
-          <Button
-            variant="contained"
-            startIcon={<Plus />}
-            onClick={() => navigate("/dashboard/create-blog")}
-          >
-            Create New Post
-          </Button>
+          may("blogs.create") && (
+            <Button
+              variant="contained"
+              startIcon={<Plus />}
+              onClick={() => navigate("/dashboard/create-blog")}
+            >
+              Create New Post
+            </Button>
+          )
         }
       />
 
@@ -290,13 +276,14 @@ export default function BlogList() {
                   />
                   <RTooltip
                     cursor={{ fill: theme.palette.action.hover }}
-                    formatter={(v) => [`${v.toLocaleString()} views`, "All time"]}
-                    labelFormatter={(_, payload) => payload?.[0]?.payload?.title || ""}
+                    content={({ active, payload }) =>
+                      active && payload?.length ? <ChartTip title={payload[0].payload.title} rows={[["Views", payload[0].value.toLocaleString("en-IN")]]} /> : null
+                    }
                   />
                   <Bar
                     dataKey="views"
                     fill={accent}
-                    radius={[0, 6, 6, 0]}
+                    radius={[0, 4, 4, 0]}
                     cursor="pointer"
                     onClick={(d) => navigate(`/dashboard/blog/${d.id}`)}
                     label={{ position: "right", fontSize: 12, fill: theme.palette.text.secondary, formatter: (v) => v.toLocaleString() }}
@@ -314,22 +301,8 @@ export default function BlogList() {
             </Typography>
           </Stack>
         ) : (
-          <Box sx={{ height: 220 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={totalSeries} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={accent} stopOpacity={0.3} />
-                    <stop offset="100%" stopColor={accent} stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} vertical={false} />
-                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} interval="preserveStartEnd" minTickGap={24} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} allowDecimals={false} width={40} />
-                <RTooltip formatter={(v) => [`${v} views`, "Views"]} />
-                <Area type="monotone" dataKey="views" stroke={accent} strokeWidth={2} fill="url(#viewsFill)" />
-              </AreaChart>
-            </ResponsiveContainer>
+          <Box sx={{ height: 320 }}>
+            <TrendChart data={totalSeries} series={[{ key: "views", name: "Views" }]} />
           </Box>
         )}
       </Paper>
@@ -397,7 +370,7 @@ export default function BlogList() {
                           </Typography>
                         </Stack>
                       </Tooltip>
-                      {daily && <Sparkline id={id} data={series} color={recent ? accent : theme.palette.divider} />}
+                      {daily && <Sparkline id={id} data={series} color={recent ? line : theme.palette.divider} />}
                     </Stack>
                   </CardContent>
                   <CardActions sx={{ px: 2, pb: 2, pt: 0, gap: 1 }}>
@@ -406,17 +379,21 @@ export default function BlogList() {
                         <Eye />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Edit">
-                      <IconButton size="small" color="primary" aria-label="Edit" onClick={() => navigate(`/dashboard/edit-blog/${id}`)}>
-                        <Pencil />
-                      </IconButton>
-                    </Tooltip>
+                    {may("blogs.update") && (
+                      <Tooltip title="Edit">
+                        <IconButton size="small" color="primary" aria-label="Edit" onClick={() => navigate(`/dashboard/edit-blog/${id}`)}>
+                          <Pencil />
+                        </IconButton>
+                      </Tooltip>
+                    )}
                     <Box sx={{ flex: 1 }} />
-                    <Tooltip title="Delete post">
-                      <IconButton size="small" color="error" aria-label={`Delete ${blog.title}`} onClick={() => handleDelete(id)}>
-                        <Trash2 />
-                      </IconButton>
-                    </Tooltip>
+                    {may("blogs.delete") && (
+                      <Tooltip title="Delete post">
+                        <IconButton size="small" color="error" aria-label={`Delete ${blog.title}`} onClick={() => handleDelete(id)}>
+                          <Trash2 />
+                        </IconButton>
+                      </Tooltip>
+                    )}
                   </CardActions>
                 </Card>
               </Grid>

@@ -9,6 +9,7 @@ const CallRecord = require("../models/CallRecord");
 const Leave = require("../models/Leave");
 const Payslip = require("../models/Payslip");
 const Lead = require("../models/Lead");
+const TelecallerDocument = require("../models/TelecallerDocument");
 const { ok, created, bad, notFound, forbidden, fail } = require("../utils/respond");
 const { forgetAdmin } = require("../middleware/authMiddleware");
 const {
@@ -23,18 +24,34 @@ const {
   workStats,
 } = require("../services/payslips");
 const { nextSequence } = require("../models/Counter");
+const Company = require("../models/Company");
+const { companyKey } = require("../utils/tenant");
 const { isWeekOff } = require("../services/payslips");
+const { cleanFilename, sendPrivateFile } = require("../utils/privateFile");
 
 // "EMP001", once per person
 const ensureEmpId = async (user) => {
-  if (!user.telecaller?.empId) user.telecaller.empId = `EMP${String(await nextSequence("empId")).padStart(3, "0")}`;
+  if (!user.telecaller?.empId) user.telecaller.empId = `EMP${String(await nextSequence(companyKey("empId"))).padStart(3, "0")}`;
 };
 
-// Managing telecallers (setup, leaves, payslips) is the HR feature switch
-const isManager = (req) => Admin.can(req.admin, "hr");
-// Super admin: anyone. Others: team members only, never their own pay or leaves
+// Super admin: anyone. Others: team members only, never their own pay or leaves. On a Bee
+// Leads role: telecallers only (an HR person must not reach an office login from here).
 const canManage = (req, user) =>
-  req.admin.role === "super" || (user.role === "team" && String(user._id) !== String(req.admin.id));
+  req.admin.role === "super" ||
+  (user.role === "team" &&
+    String(user._id) !== String(req.admin.id) &&
+    (!req.admin.crmOnly || (user.telecaller?.enabled && !user.crmRole)));
+
+// Why the company can't have one more telecaller on its plan, or null
+// ponytail: counted, not locked: two added in the same instant could pass the limit by one
+const seatsFull = async (req) => {
+  const company = await Company.findById(req.admin.companyId).select("telecallers").lean();
+  if (company?.telecallers == null) return null;
+  const used = await Admin.countDocuments({ "telecaller.enabled": true });
+  return used < company.telecallers
+    ? null
+    : `Your plan has ${company.telecallers} telecallers and all are in use. Ask BuzingBee to add more.`;
+};
 
 const callStats = async (ids, from, to) =>
   CallRecord.aggregate([
@@ -61,7 +78,6 @@ const view = (u, { device, won, leaves, calls, days }) => {
     email: u.email,
     phone: u.phone,
     callingNumber: tc.callingNumber || "",
-    designation: tc.designation || "",
     joinedOn: tc.joinedOn || null,
     salaryDay: tc.salaryDay || 1,
     paidLeaves: tc.paidLeaves || 0,
@@ -79,6 +95,17 @@ const view = (u, { device, won, leaves, calls, days }) => {
     calls: c?.total || 0,
     connected: c?.connected || 0,
   };
+};
+
+// What `view` shows only to those who may see salaries
+const PAY = ["salary", "incentivePct", "salaryDay", "leaveDeduction", "wonValue", "incentive", "net"];
+const withoutPay = (person) => Object.fromEntries(Object.entries(person).filter(([k]) => !PAY.includes(k)));
+const seesPay = (req) => Admin.can(req.admin, "salary.read");
+// The salary part of the setup stays as it is for someone who may not change it
+const keepPay = (req, user, b) => {
+  if (Admin.can(req.admin, "salary.update")) return b;
+  const { salary, incentivePct, salaryDay, paidLeaves } = user.telecaller || {};
+  return { ...b, salary, incentivePct, salaryDay, paidLeaves };
 };
 
 // Last month's salary, once their salary date has come and it isn't paid yet:
@@ -108,7 +135,6 @@ const payDues = async (users, now = new Date()) => {
 // GET /mobile/admin/telecallers?month=YYYY-MM
 const listTelecallers = async (req, res) => {
   try {
-    if (!isManager(req)) return forbidden(res, "Only admins can see telecallers");
     const r = monthRange(req.query.month);
     const users = await Admin.find({ "telecaller.enabled": true })
       .select("username email phone role telecaller createdAt")
@@ -124,16 +150,14 @@ const listTelecallers = async (req, res) => {
       payDues(users),
     ]);
     const telecallers = users.map((u) => {
-      return {
-        ...view(u, {
-          device: devices.find((d) => String(d._id) === String(u.telecaller.device)),
-          won,
-          leaves,
-          calls,
-          days: r.days,
-        }),
-        payDue: dues[String(u._id)] || null,
-      };
+      const person = view(u, {
+        device: devices.find((d) => String(d._id) === String(u.telecaller.device)),
+        won,
+        leaves,
+        calls,
+        days: r.days,
+      });
+      return seesPay(req) ? { ...person, payDue: dues[String(u._id)] || null } : withoutPay(person);
     });
     return ok(res, { month: r.month, telecallers });
   } catch (error) {
@@ -142,7 +166,6 @@ const listTelecallers = async (req, res) => {
 };
 
 const loadUser = async (req, res) => {
-  if (!isManager(req)) return forbidden(res, "Only admins can manage telecallers");
   if (!mongoose.isValidObjectId(req.params.id)) return notFound(res, "User");
   const user = await Admin.findById(req.params.id);
   if (!user) return notFound(res, "User");
@@ -184,8 +207,70 @@ const crmData = async (userId, r) => {
   };
 };
 
+// The papers kept for a telecaller, and how many files of each (an Aadhaar has two sides)
+const DOC_LIMITS = { aadhaar: 2, other: 10 };
+const documentsOf = async (userId) =>
+  (await TelecallerDocument.find({ admin: userId }).select("-data").sort({ createdAt: 1 }).lean()).map((d) => ({
+    id: String(d._id),
+    kind: d.kind,
+    filename: d.filename,
+    size: d.size,
+    uploadedAt: d.createdAt,
+  }));
+
+// POST /mobile/admin/telecallers/:id/documents (multipart: file, kind)
+const addDocument = async (req, res) => {
+  try {
+    const user = await loadUser(req, res);
+    if (!user || res.headersSent) return;
+    const kind = String(req.body?.kind || "");
+    if (!Object.hasOwn(DOC_LIMITS, kind)) return bad(res, "Choose which document this is");
+    if ((await TelecallerDocument.countDocuments({ admin: user._id, kind })) >= DOC_LIMITS[kind]) {
+      return bad(res, `Up to ${DOC_LIMITS[kind]} files are kept here. Remove one first.`);
+    }
+    await TelecallerDocument.create({
+      admin: user._id,
+      kind,
+      filename: cleanFilename(req.file.originalname),
+      mimetype: req.file.mimetype,
+      size: req.file.size,
+      data: req.file.buffer,
+      uploadedBy: req.admin.id,
+    });
+    return created(res, { documents: await documentsOf(user._id) });
+  } catch (error) {
+    return fail(res, "Failed to upload the file", error);
+  }
+};
+
+// GET /mobile/admin/telecallers/:id/documents/:docId — the file itself
+const getDocument = async (req, res) => {
+  try {
+    const user = await loadUser(req, res);
+    if (!user || res.headersSent) return;
+    const { docId } = req.params;
+    const doc = mongoose.isValidObjectId(docId) && (await TelecallerDocument.findOne({ _id: docId, admin: user._id }));
+    return doc ? sendPrivateFile(res, doc) : notFound(res, "File");
+  } catch (error) {
+    return fail(res, "Failed to load the file", error);
+  }
+};
+
+// DELETE /mobile/admin/telecallers/:id/documents/:docId
+const removeDocument = async (req, res) => {
+  try {
+    const user = await loadUser(req, res);
+    if (!user || res.headersSent) return;
+    const { docId } = req.params;
+    const gone = mongoose.isValidObjectId(docId) && (await TelecallerDocument.deleteOne({ _id: docId, admin: user._id })).deletedCount;
+    return gone ? ok(res, { documents: await documentsOf(user._id) }) : notFound(res, "File");
+  } catch (error) {
+    return fail(res, "Failed to remove the file", error);
+  }
+};
+
 // GET /mobile/admin/telecallers/:id?month=YYYY-MM — the page: setup, the month's
-// pay, its leaves and every salary slip
+// pay, its leaves, papers and every salary slip
 const getTelecaller = async (req, res) => {
   try {
     const user = await loadUser(req, res);
@@ -200,16 +285,19 @@ const getTelecaller = async (req, res) => {
       user.telecaller?.device ? Device.findById(user.telecaller.device).lean() : null,
       Payslip.find({ admin: user._id }).sort({ month: -1 }).lean(),
     ]);
+    const person = view(user.toObject(), { device, won, leaves, calls, days: r.days });
+    const [pay, papers, days] = ["salary.read", "papers.read", "leaves.read"].map((p) => Admin.can(req.admin, p));
     return ok(res, {
       month: r.month,
       telecaller: {
-        ...view(user.toObject(), { device, won, leaves, calls, days: r.days }),
+        ...(pay ? person : withoutPay(person)),
         enabled: Boolean(user.telecaller?.enabled),
         firstMonth: firstMonth(user),
-        payDue: (await payDues([user]))[String(user._id)] || null,
+        payDue: (pay && (await payDues([user]))[String(user._id)]) || null,
       },
       crm: await crmData(user._id, r),
-      leaves: (
+      documents: papers ? await documentsOf(user._id) : [],
+      leaves: !days ? [] : (
         await Leave.find({ admin: user._id, date: { $regex: `^${r.month}-` } })
           .sort({ date: 1 })
           .lean()
@@ -220,8 +308,8 @@ const getTelecaller = async (req, res) => {
         reason: l.reason,
         status: l.status || "approved",
       })),
-      pendingLeaves: await Leave.countDocuments({ admin: user._id, status: "pending" }),
-      payslips: payslips.map(({ _id, admin: _admin, __v: _v, ...p }) => ({ id: String(_id), ...p })),
+      pendingLeaves: days ? await Leave.countDocuments({ admin: user._id, status: "pending" }) : 0,
+      payslips: !pay ? [] : payslips.map(({ _id, admin: _admin, __v: _v, ...p }) => ({ id: String(_id), ...p })),
     });
   } catch (error) {
     return fail(res, "Failed to fetch telecaller", error);
@@ -240,8 +328,8 @@ const applyPerson = async (user, b) => {
   if (email === Admin.SUPER_EMAIL && user.email !== Admin.SUPER_EMAIL) return "That email is reserved";
   const digits = phone.replace(/\D/g, "").length;
   if (phone && !(/^\+?[\d\s-]+$/.test(phone) && digits >= 7 && digits <= 15)) return "Enter a valid phone number";
-  const taken = await Admin.exists({ _id: { $ne: user._id }, $or: [{ username }, { email }] });
-  if (taken) return "Someone with this name or email already exists";
+  const taken = await Admin.taken({ id: user._id, username, email });
+  if (taken) return taken;
   Object.assign(user, { username, email, phone });
   return null;
 };
@@ -297,9 +385,6 @@ const applyTelecaller = async (user, b) => {
     salaryDay,
     paidLeaves,
     weekOffs: [...new Set(weekOffs)].sort(),
-    designation: String(b.designation || "")
-      .trim()
-      .slice(0, 60),
     joinedOn,
     bindPhone: b.bind !== false,
     device: device?._id || null,
@@ -313,13 +398,15 @@ const applyTelecaller = async (user, b) => {
 // (to sign in to the field app) who is a telecaller. Super admin and admins.
 const createTelecaller = async (req, res) => {
   try {
-    if (!isManager(req)) return forbidden(res, "Only admins can add telecallers");
     const user = new Admin({ role: "team", showCrm: true, showBills: false });
     const b = req.body || {};
     if (!String(b.username || "").trim() || !String(b.email || "").trim()) {
       return bad(res, "Name and email are required");
     }
-    const err = (await applyPerson(user, b)) || (await applyTelecaller(user, { ...b, device: null, simId: "" }));
+    const err =
+      (await seatsFull(req)) ||
+      (await applyPerson(user, b)) ||
+      (await applyTelecaller(user, keepPay(req, user, { ...b, device: null, simId: "" })));
     if (err) return bad(res, err);
     await ensureEmpId(user);
     await user.save();
@@ -337,7 +424,8 @@ const setTelecaller = async (req, res) => {
     const user = await loadUser(req, res);
     if (!user || res.headersSent) return;
     const b = req.body || {};
-    const err = (await applyPerson(user, b)) || (await applyTelecaller(user, b));
+    const err =
+      (!user.telecaller?.enabled && (await seatsFull(req))) || (await applyPerson(user, b)) || (await applyTelecaller(user, keepPay(req, user, b)));
     if (err) return bad(res, err);
     await ensureEmpId(user);
     await user.save();
@@ -357,6 +445,7 @@ const removeTelecaller = async (req, res) => {
     if (!user || res.headersSent) return;
     user.telecaller = { enabled: false, empId: user.telecaller?.empId || "" };
     await user.save();
+    forgetAdmin(user._id); // out of the app at once
     return ok(res, { id: String(user._id) });
   } catch (error) {
     return fail(res, "Failed to remove telecaller", error);
@@ -455,4 +544,7 @@ module.exports = {
   removeLeave,
   setLeaveStatus,
   paySalary,
+  addDocument,
+  getDocument,
+  removeDocument,
 };

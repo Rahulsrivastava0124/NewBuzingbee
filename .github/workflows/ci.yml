@@ -9,6 +9,10 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: Backend } }
+    # an empty database for the one check that needs it (companyIsolation)
+    services:
+      mongo: { image: "mongo:7", ports: ["27017:27017"] }
+    env: { TEST_MONGO_URI: "mongodb://127.0.0.1:27017" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,6 +28,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm, cache-dependency-path: AdminPanel/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  crm:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: CRM } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: CRM/package-lock.json }
       - run: npm ci
       - run: npm run lint
       - run: npm run build

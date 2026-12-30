@@ -55,7 +55,7 @@ export default function SiteSwitcher({ site, onChange }) {
         onClose={close}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "bottom", horizontal: "left" }}
-        slotProps={{ paper: { sx: { width: 300, p: 1, borderRadius: 1, ml: 1 } } }}
+        slotProps={{ paper: { sx: { width: 300, p: 1, ml: 1 } } }}
       >
         <Stack
           direction="row"

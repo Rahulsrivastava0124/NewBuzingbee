@@ -21,7 +21,8 @@ import { Building2, CalendarClock, CircleCheck, Phone, UserRound } from "lucide-
 import { fmtDate } from "../finance/format";
 import { TEMPERATURES } from "./labels";
 import useDialOnPhone from "./useDialOnPhone";
-import { FIRST_ARROW, NEXT_ARROW, inr } from "./pipelineStages";
+import { FIRST_ARROW, LAST_ARROW, NEXT_ARROW, inr } from "./pipelineStages";
+import LeadMarks from "./LeadMarks";
 
 const TEMP_TONES = {
   hot: { fg: "#dc2626", bg: "#fee2e2" },
@@ -32,7 +33,7 @@ const TEMP_TONES = {
 
 const pill = (tone) => ({
   px: 1,
-  borderRadius: 5,
+  borderRadius: 0.75,
   fontSize: 11.5,
   fontWeight: 700,
   lineHeight: "20px",
@@ -77,9 +78,12 @@ function LeadCard({ lead, overlay }) {
       {/* Name and industry, with the temperature (or the won check) on the right */}
       <Stack direction="row" sx={{ alignItems: "flex-start", justifyContent: "space-between", gap: 1 }}>
         <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 700, fontSize: 14.5, lineHeight: 1.3 }} noWrap title={lead.businessName}>
-            {lead.businessName}
-          </Typography>
+          <Stack direction="row" sx={{ alignItems: "center", gap: 0.75 }}>
+            <Typography sx={{ fontWeight: 700, fontSize: 14.5, lineHeight: 1.3 }} noWrap title={lead.businessName}>
+              {lead.businessName}
+            </Typography>
+            <LeadMarks lead={lead} size={15} />
+          </Stack>
           {lead.industry && (
             <Box sx={meta}>
               <Building2 size={13} />
@@ -138,17 +142,18 @@ function LeadCard({ lead, overlay }) {
   );
 }
 
-function SortableCard({ lead, onOpen, ...card }) {
+function SortableCard({ lead, onOpen, fixed, ...card }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: lead._id,
     data: { stage: lead.stage, lead },
+    disabled: fixed, // someone who can only look
   });
   return (
     <Box
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      aria-label={`${lead.businessName}, draggable`}
+      aria-label={fixed ? lead.businessName : `${lead.businessName}, draggable`}
       onClick={() => onOpen(lead)}
       onKeyDown={(e) => {
         // Space picks the card up (the keyboard sensor); Enter opens the lead
@@ -159,7 +164,7 @@ function SortableCard({ lead, onOpen, ...card }) {
         transform: CSS.Translate.toString(transform),
         transition,
         opacity: isDragging ? 0.35 : 1,
-        cursor: "grab",
+        cursor: fixed ? "pointer" : "grab",
         borderRadius: 1.5,
         outline: "none",
         "&:focus-visible": { boxShadow: (t) => `0 0 0 2px ${t.palette.primary.main}` },
@@ -178,15 +183,15 @@ function Column({ column, first, last, children }) {
       aria-label={`${column.label}, ${column.leads.length} lead${column.leads.length === 1 ? "" : "s"}`}
       sx={{ width: { xs: 262, md: 276 }, flex: "none", display: "flex", flexDirection: "column" }}
     >
-      {/* The header is an arrow into the next stage: 20px past the column spans the
-          12px gap and puts the tip in the next arrow's notch */}
+      {/* The header is an arrow into the next stage: only its 14px tip goes past the column,
+          so its straight edges line up with the column on both sides */}
       <Box
         sx={{
           pl: first ? 1.5 : 3.25,
           pr: 2.5,
           py: 1.25,
-          mr: last ? 0 : "-20px",
-          clipPath: first ? FIRST_ARROW : NEXT_ARROW,
+          mr: last ? 0 : "-14px",
+          clipPath: first ? FIRST_ARROW : last ? LAST_ARROW : NEXT_ARROW,
           bgcolor: column.color,
           color: "#fff",
         }}
@@ -207,11 +212,11 @@ function Column({ column, first, last, children }) {
           gap: 1,
           minHeight: 140,
           // the cards scroll inside the column; the header stays put
-          maxHeight: { xs: "60vh", md: "max(320px, calc(100vh - 300px))" },
+          maxHeight: { xs: "60vh", md: "max(320px, calc(100vh - 290px))" },
           overflowY: "auto",
           // only up/down stays in the column: a sideways swipe over the cards slides the board
           overscrollBehaviorY: "contain",
-          borderRadius: "0 0 8px 8px",
+          borderRadius: "0 0 12px 12px",
           bgcolor: "#f3f4f6",
           outline: isOver ? `2px dashed ${column.color}` : "2px dashed transparent",
           outlineOffset: -4,
@@ -319,6 +324,7 @@ export default function PipelineBoard({ columns, onMove, onOpen }) {
             <SortableContext id={column.value} items={column.leads.map((l) => l._id)} strategy={verticalListSortingStrategy}>
               {column.leads.map((lead) => (
                 <SortableCard
+                  fixed={!onMove}
                   key={lead._id}
                   lead={lead}
                   onOpen={onOpen}

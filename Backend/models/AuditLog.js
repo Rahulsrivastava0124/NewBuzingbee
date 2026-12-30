@@ -6,6 +6,7 @@ const auditLogSchema = new mongoose.Schema(
   {
     admin: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", default: null },
     username: { type: String, default: "" },
+    company: { type: mongoose.Schema.Types.ObjectId, default: null }, // null = BuzingBee (or nobody signed in)
     action: { type: String, required: true }, // e.g. "create", "update", "delete", "login"
     method: { type: String, default: "" },
     path: { type: String, default: "" },

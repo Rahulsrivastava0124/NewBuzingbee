@@ -12,28 +12,6 @@ export const STAGES = {
   won: "Won",
   lost: "Lost",
 };
-// Pill colours per stage (text, tint), used in the lead list and side panel
-export const STAGE_TONES = {
-  new: { fg: "#1d4ed8", bg: "#dbeafe" },
-  contacted: { fg: "#7c3aed", bg: "#ede9fe" },
-  qualified: { fg: "#0f766e", bg: "#ccfbf1" },
-  "meeting-booked": { fg: "#a21caf", bg: "#fae8ff" },
-  "proposal-sent": { fg: "#b45309", bg: "#fef3c7" },
-  negotiation: { fg: "#c2410c", bg: "#ffedd5" },
-  won: { fg: "#15803d", bg: "#dcfce7" },
-  lost: { fg: "#b91c1c", bg: "#fee2e2" },
-};
-// Stages admins add get a colour from this set, by position
-const STAGE_PALETTE = [
-  { fg: "#0369a1", bg: "#e0f2fe" },
-  { fg: "#4d7c0f", bg: "#ecfccb" },
-  { fg: "#be185d", bg: "#fce7f3" },
-  { fg: "#4338ca", bg: "#e0e7ff" },
-  { fg: "#a16207", bg: "#fef9c3" },
-  { fg: "#0f766e", bg: "#ccfbf1" },
-];
-export const stageTone = (value, stageList = []) =>
-  STAGE_TONES[value] || STAGE_PALETTE[Math.max(0, stageList.findIndex((s) => s.value === value)) % STAGE_PALETTE.length];
 export const DEAL_STATUSES = { open: "Open", won: "Won", lost: "Lost" };
 export const DEAL_COLORS = { open: "default", won: "success", lost: "error" };
 export const BUDGET_TYPES = { disclosed: "Disclosed", estimated: "Estimated", unknown: "Unknown" };
@@ -106,3 +84,28 @@ export const handoverText = (l, { sources, products }) =>
 // Telecallers: this month in India ("2026-12") and a SIM as "airtel · 98…"
 export const thisMonth = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 7);
 export const simText = (s) => (s ? [s.label || "SIM", s.number].filter(Boolean).join(" · ") : "Any SIM");
+
+// How a field phone is doing (worked out by the server), and when something last happened on it
+export const PHONE_STATUS = {
+  ok: { label: "OK", color: "success" },
+  attention: { label: "Needs attention", color: "warning" },
+  offline: { label: "Offline", color: "error" },
+  never: { label: "Not reporting", color: "default" },
+  revoked: { label: "Revoked", color: "default" },
+};
+export const timeAgo = (date) => {
+  if (!date) return "Never";
+  const mins = Math.round((Date.now() - new Date(date)) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return fmtDateTime(date);
+};
+
+// The app reports Android's API level (34), not the version people know (Android 14)
+export const androidText = (level) => {
+  const n = Number(level);
+  if (!n) return "";
+  return `Android ${n >= 33 ? n - 20 : n >= 31 ? 12 : n >= 28 ? n - 19 : level}`;
+};

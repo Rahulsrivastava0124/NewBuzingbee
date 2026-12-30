@@ -1,15 +1,18 @@
 // Run: node controllers/leadController.check.js  (no database needed)
 const assert = require("assert");
 const Lead = require("../models/Lead");
+const Enquiry = require("../models/Enquiry");
 const Admin = require("../models/Admin");
 const Counter = require("../models/Counter");
 const Settings = require("../models/Settings");
 const ctrl = require("./leadController");
+const { HOME_ID, inCompany } = require("../utils/tenant");
 
 const DAY = 86400000;
 const ownerId = "64b000000000000000000001";
 const otherId = "64b000000000000000000002";
-const team = { admin: { id: ownerId, role: "team", username: "anshu" } };
+// "Team" by the older switches: every lead to see and change, none to give away or delete
+const team = { admin: { id: ownerId, role: "team", username: "anshu", access: Admin.accessFor({ role: "team", showCrm: true }) } };
 const boss = { admin: { id: otherId, role: "super", username: "rahul" } };
 
 const fakeRes = () => {
@@ -51,7 +54,7 @@ const USERS = {
   [otherId]: { role: "super" },
   [noCrmId]: { role: "team", showCrm: false },
 };
-Admin.findById = (id) => ({ select: () => ({ lean: async () => USERS[String(id)] || null }) });
+Admin.findById = (id) => ({ select: () => ({ populate() { return this; }, lean: async () => USERS[String(id)] || null }) });
 let lastQuery;
 let found = null;
 Lead.findOne = (q) => {
@@ -62,7 +65,8 @@ Lead.findOne = (q) => {
   return p;
 };
 
-(async () => {
+// as BuzingBee's own team
+inCompany(HOME_ID, async () => {
   // Cadence: Day 0 due now, then Day 1, 3, 6, 12, then nurture
   const t0 = new Date("2026-11-02T10:00:00Z");
   const lead = new Lead({ businessName: "Acme", owner: ownerId });
@@ -154,7 +158,7 @@ Lead.findOne = (q) => {
   // CSV import: free column names, unknown columns kept as a note, duplicates skipped
   const realFind = Lead.find;
   Lead.find = () => ({ select: () => ({ lean: async () => [{ phone: "+91 98765 43210", email: "old@x.com" }] }) });
-  Admin.find = () => ({ select: () => ({ lean: async () => [{ _id: ownerId, username: "Anshu", role: "team", showCrm: true }] }) });
+  Admin.find = () => ({ select: () => ({ populate() { return this; }, lean: async () => [{ _id: ownerId, username: "Anshu", role: "team", showCrm: true }] }) });
   saved.length = 0;
   res = await call(ctrl.importLeads, {
     ...boss,
@@ -255,10 +259,24 @@ Lead.findOne = (q) => {
   assert.strictEqual(res.statusCode, 400, "owner needs CRM access");
   res = await call(ctrl.bulkUpdate, { ...boss, body: { ids, action: "assign", owner: otherId } });
   assert.ok(bulkLeads.every((l) => String(l.owner) === otherId));
+  // the enquiries of deleted leads are finished with
+  let archived;
+  const realDistinct = Lead.distinct;
+  Lead.distinct = async () => [null, otherId];
+  Enquiry.updateMany = async (q, change) => (archived = [q._id.$in, change.status]);
   Lead.deleteMany = async (q) => ((bulkFilter = q), { deletedCount: q._id.$in.length });
   res = await call(ctrl.bulkUpdate, { ...boss, body: { ids, action: "delete" } });
   assert.strictEqual(res.body.count, 2);
   assert.strictEqual(bulkFilter.owner, undefined, "managers act on any lead");
+  assert.deepStrictEqual(archived, [[otherId], "archived"]);
+  Lead.distinct = realDistinct;
+
+  // A lead whose website enquiry was verified says so; every other lead does not
+  const fromSite = new Lead({ businessName: "S1", owner: ownerId, enquiry: otherId });
+  Enquiry.distinct = async (_field, q) => q._id.$in.filter((id) => String(id) === otherId && q.phoneVerified);
+  Lead.find = () => ({ slice: () => ({ populate: () => ({ sort: () => ({ limit: async () => [fromSite, bulkLeads[0]] }) }) }) });
+  res = await call(ctrl.getLeads, boss);
+  assert.deepStrictEqual(res.body.leads.map((l) => l.phoneVerified), [true, false]);
   Lead.find = realFind;
 
   // Stages: admins add, rename and reorder; new/contacted/won/lost always stay, in place
@@ -318,7 +336,7 @@ Lead.findOne = (q) => {
   Lead.find = realFind;
 
   console.log("leads: all checks passed");
-})().catch((err) => {
+}).catch((err) => {
   console.error(err);
   process.exit(1);
 });

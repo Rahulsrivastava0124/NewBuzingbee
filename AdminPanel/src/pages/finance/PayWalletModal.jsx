@@ -54,7 +54,7 @@ function UpiQr({ user, amount }) {
     );
   }
   return (
-    <Stack direction="row" spacing={2} alignItems="center" sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 1 }}>
+    <Stack direction="row" spacing={2} alignItems="center" sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 1.5 }}>
       {qr.link === link && qr.url ? (
         <Box component="img" src={qr.url} alt={`UPI QR code to pay ${name}`} sx={{ width: 140, height: 140 }} />
       ) : (

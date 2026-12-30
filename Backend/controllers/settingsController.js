@@ -4,7 +4,6 @@ const { errorDetail } = require("../utils/errors");
 const { uploadLogoAndGetUrl, uploadSharedFile } = require("../services/storageService");
 const Admin = require("../models/Admin");
 const { dayMonthYear } = require("../utils/invoiceText");
-const { sniffImageType } = require("../utils/imageSniff");
 const { PAYMENT_FIELDS, UPI_RE } = require("../utils/payment");
 const {
   WHATSAPP_MESSAGES,
@@ -268,9 +267,6 @@ const testSmtp = async (req, res) => {
 const uploadLogo = async (req, res) => {
   try {
     if (!req.file) return fail(res, 400, "Choose an image to upload");
-    const detected = sniffImageType(req.file.buffer);
-    if (!detected) return fail(res, 400, "The uploaded file is not a valid image");
-    req.file.mimetype = detected;
     const url = await uploadLogoAndGetUrl(req.file);
     if (!url) return fail(res, 400, "The uploaded file was empty");
 

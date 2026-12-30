@@ -1,4 +1,5 @@
 const multer = require("multer");
+const { keepCompany } = require("../utils/tenant");
 const { sniffImageType, sniffInvoiceType } = require("../utils/imageSniff");
 const storage = multer.memoryStorage();
 
@@ -34,7 +35,7 @@ const uploadBlogImage = {
   single: (field) => [
     // Turn multer's errors (wrong type, too large) into a clean 400
     (req, res, next) =>
-      rawBlogUpload.single(field)(req, res, (error) => {
+      keepCompany(rawBlogUpload.single(field))(req, res, (error) => {
         if (!error) return next();
         return res.status(400).json({
           success: false,
@@ -51,7 +52,7 @@ const uploadBlogImage = {
 // Logos: raster formats only (SVG can carry scripts), 2 MB cap
 const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
-const uploadLogo = multer({
+const rawLogoUpload = multer({
   storage,
   limits: { fileSize: 2 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
@@ -62,6 +63,19 @@ const uploadLogo = multer({
     cb(new Error("Logo must be a PNG, JPEG or WebP image"));
   },
 });
+
+// [parse, verify] for the form field "logo"
+const uploadLogo = [
+  (req, res, next) =>
+    keepCompany(rawLogoUpload.single("logo"))(req, res, (error) => {
+      if (!error) return next();
+      return res.status(400).json({
+        success: false,
+        message: error.code === "LIMIT_FILE_SIZE" ? "Logo must be 2 MB or smaller" : error.message,
+      });
+    }),
+  verifyImageContent,
+];
 
 // Private documents: PDF or photo (PNG, JPEG, WebP), 8 MB cap. The content is
 // checked too, since the declared type comes from the client.
@@ -74,7 +88,7 @@ const rawDocUpload = multer({
 // uploadDocument("file", "Agreement") -> [parse, verify]; `label` names the file in errors
 const uploadDocument = (field, label = "File") => [
   (req, res, next) =>
-    rawDocUpload.single(field)(req, res, (error) => {
+    keepCompany(rawDocUpload.single(field))(req, res, (error) => {
       if (!error) return next();
       return res.status(400).json({
         success: false,

@@ -2,13 +2,20 @@
 const assert = require("assert");
 const ExpensePayout = require("../models/ExpensePayout");
 const Expense = require("../models/Expense");
-const { walletSummary, ledgerForPayout, ownLedgerRows } = require("./expenseWalletController");
-const { hitsCompanyWallet, canChange, walletOwner } = require("./expenseController");
+const { hasWallet, walletSummary, ledgerForPayout, ownLedgerRows } = require("./expenseWalletController");
+const { hitsCompanyWallet, canChange, walletOwner, ownScope } = require("./expenseController");
 
 // New expenses: the super admin's are company expenses, everyone else's are personal
 assert.strictEqual(walletOwner({ admin: { id: "a1", role: "super" } }), null);
 assert.strictEqual(walletOwner({ admin: { id: "a2", role: "admin" } }), "a2");
 assert.strictEqual(walletOwner({ admin: { id: "a3", role: "team" } }), "a3");
+
+// Expenses anyone but the super admin sees, in the list and in the dashboard's totals: their own
+assert.deepStrictEqual(ownScope({ admin: { id: "a1", role: "super" } }), {});
+assert.deepStrictEqual(
+  ownScope({ admin: { id: "6accce58a1c5368f1a629acd", role: "team" } }).$or.map((o) => Object.entries(o).map(String)[0]),
+  ["spentBy,6accce58a1c5368f1a629acd", "createdBy,6accce58a1c5368f1a629acd"],
+);
 
 // Balance = paid - spent: negative means the company owes the person
 assert.deepStrictEqual(walletSummary(1500.1, 0), { spent: 1500.1, paid: 0, balance: -1500.1 });
@@ -64,5 +71,10 @@ for (const status of ["approved", "rejected", "cancelled"]) {
   assert.strictEqual(canChange(false, { status }), false);
   assert.strictEqual(canChange(true, { status }), true);
 }
+
+// Telecallers are left out, but never money: one with a balance or entries stays listed
+const caller = { role: "team", telecaller: { enabled: true } };
+assert.deepStrictEqual([hasWallet(caller, 0, 0, 0), hasWallet(caller, 0, 50, 0)], [false, true]);
+assert.deepStrictEqual([hasWallet({ role: "team" }, 0, 0, 0), hasWallet({ ...caller, role: "admin" }, 0, 0, 0)], [true, true]);
 
 console.log("expenseWalletController checks passed");

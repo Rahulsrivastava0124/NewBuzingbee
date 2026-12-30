@@ -18,6 +18,7 @@ import { adminAPI, financeAPI, hasAccess } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState } from "../../components/common";
 import ClientDocuments from "./ClientDocuments";
+import usePageName from "../../utils/usePageName";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const STATES = [
@@ -96,8 +97,9 @@ export default function ClientForm() {
   const { admin } = useOutletContext() || {};
   // the super admin never has personal clients; others need the Personal clients feature,
   // and someone without Company clients may only add personal ones
-  const canMarkPersonal = admin?.role !== "super" && hasAccess(admin, "personalClients");
-  const personalOnly = canMarkPersonal && !hasAccess(admin, "companyClients");
+  const action = id ? "update" : "create";
+  const canMarkPersonal = admin?.role !== "super" && hasAccess(admin, `personalClients.${action}`);
+  const personalOnly = canMarkPersonal && !hasAccess(admin, `companyClients.${action}`);
   const [team, setTeam] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [savedManager, setSavedManager] = useState("");
@@ -108,7 +110,7 @@ export default function ClientForm() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    adminAPI.listUsers().then(setTeam).catch(() => {});
+    adminAPI.listOffice().then(setTeam).catch(() => {});
     if (id) {
       financeAPI.clients
         .get(id)
@@ -194,6 +196,7 @@ export default function ClientForm() {
     }
   };
 
+  usePageName(id ? "Edit client" : "Add client");
   if (loading) return <LoadingState />;
 
   const cell = { xs: 12, sm: 6, md: 4 };
@@ -204,9 +207,6 @@ export default function ClientForm() {
         direction="row"
         sx={{ alignItems: "center", justifyContent: "space-between", gap: 2, px: { xs: 2, sm: 3 }, py: 1.75, borderBottom: 1, borderColor: "divider" }}
       >
-        <Typography component="h1" sx={{ fontWeight: 600, fontSize: 17 }} noWrap>
-          {id ? `Edit ${form.company || form.name || "client"}` : "Add new client"}
-        </Typography>
         <Button startIcon={<ArrowLeft size={16} />} color="inherit" onClick={back} sx={{ fontWeight: 600, flexShrink: 0 }}>
           {id ? "Back to client" : "Back to list"}
         </Button>
@@ -253,7 +253,7 @@ export default function ClientForm() {
               isOptionEqualToValue={(a, b) => a._id === b._id}
               renderOption={({ key, ...props }, t) => (
                 <Box component="li" key={key} {...props} sx={{ gap: 1.25 }}>
-                  <Box sx={{ width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: "#fff7e6", color: "primary.dark", fontSize: 12, fontWeight: 700 }}>
+                  <Box sx={{ width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: "#fff4cc", color: "text.primary", fontSize: 12, fontWeight: 700 }}>
                     {t.username.charAt(0).toUpperCase()}
                   </Box>
                   <Box sx={{ minWidth: 0 }}>

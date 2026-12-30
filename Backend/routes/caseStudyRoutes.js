@@ -8,27 +8,28 @@ const {
   deleteCaseStudy,
   getCaseStudyStats,
 } = require("../controllers/caseStudyController");
-const { protectAdmin, optionalAdmin, requireAccess } = require("../middleware/authMiddleware");
+const { protectAdmin, optionalAdmin, publicUnless, requireAccess } = require("../middleware/authMiddleware");
 const { uploadBlogImage } = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
 // Case studies are public content: only users with the Content feature may write them
-const contentEditor = [protectAdmin, requireAccess("content")];
+const editor = (action) => [protectAdmin, requireAccess(`caseStudies.${action}`)];
+const reader = [optionalAdmin, publicUnless("caseStudies.read")]; // drafts too, for those who may read them
 
 // Public
-router.get("/", optionalAdmin, getAllCaseStudies);
-router.get("/slug/:slug", optionalAdmin, getCaseStudyBySlug);
+router.get("/", reader, getAllCaseStudies);
+router.get("/slug/:slug", reader, getCaseStudyBySlug);
 
 // Protected
-router.get("/stats", protectAdmin, getCaseStudyStats);
-router.post("/", contentEditor, uploadBlogImage.single("image"), addCaseStudy);
-router.get("/:id", optionalAdmin, getCaseStudyById);
+router.get("/stats", editor("read"), getCaseStudyStats);
+router.post("/", editor("create"), uploadBlogImage.single("image"), addCaseStudy);
+router.get("/:id", reader, getCaseStudyById);
 router.put(
   "/:id",
-  contentEditor,
+  editor("update"),
   uploadBlogImage.single("image"),
   updateCaseStudy,
 );
-router.delete("/:id", contentEditor, deleteCaseStudy);
+router.delete("/:id", editor("delete"), deleteCaseStudy);
 
 module.exports = router;

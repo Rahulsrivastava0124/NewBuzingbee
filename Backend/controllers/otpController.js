@@ -168,11 +168,12 @@ const verifyOtp = async (req, res) => {
       return res.status(200).json({ success: true, message: "Your WhatsApp number is verified. Thank you!" });
     }
     const enquiry = before;
+    enquiry.phoneVerified = true;
 
-    // Verified leads go into the CRM, then the team is told (email + WhatsApp).
+    // The lead made on submit gets its tick, then the team is told (email + WhatsApp).
     // Neither is awaited: a problem there must not fail the visitor's verification.
     createLeadFromEnquiry(enquiry)
-      .catch((error) => console.error("[otp] CRM lead creation failed:", error.message))
+      .catch((error) => console.error("[otp] CRM lead update failed:", error.message))
       .finally(() => alertTeam(enquiry));
 
     if (enquiry.email) {

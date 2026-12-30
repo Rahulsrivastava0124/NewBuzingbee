@@ -98,7 +98,7 @@ export default function LeadStagesTab() {
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "repeat(3, minmax(0, 1fr))" }, gap: 2, alignItems: "start" }}>
         <Card title="Initial stage" help="New leads start in this stage.">
           <Row value="new" label={byValue("new").label} onLabel={(v) => rename("new", v)} count={counts.new || 0} tone={{ bg: "#fff7ed", border: "#fed7aa" }}>
-            <Typography variant="caption" sx={{ px: 0.75, borderRadius: 1, bgcolor: "#ffedd5", color: "#9a3412", fontWeight: 600 }}>
+            <Typography variant="caption" sx={{ px: 0.75, borderRadius: 0.75, bgcolor: "#ffedd5", color: "#9a3412", fontWeight: 600 }}>
               Default
             </Typography>
           </Row>
@@ -112,7 +112,7 @@ export default function LeadStagesTab() {
           <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mb: 1 }}>
             <Flag size={14} color="#7c3aed" />
             <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", letterSpacing: 0.4 }}>
-              WEEKLY TARGETS TRACK {tracked} OF 3
+              Weekly targets track {tracked} of 3
             </Typography>
           </Stack>
           <Stack spacing={1}>
@@ -170,21 +170,21 @@ export default function LeadStagesTab() {
           <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mb: 0.75, color: "success.main" }}>
             <CircleCheck size={14} />
             <Typography variant="caption" sx={{ fontWeight: 600 }}>
-              WON
+              Won
             </Typography>
           </Stack>
           <Row value="won" label={byValue("won").label} onLabel={(v) => rename("won", v)} count={counts.won || 0} tone={{ bg: "#f0fdf4", border: "#bbf7d0" }} />
           <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mb: 0.75, mt: 2, color: "error.main" }}>
             <CircleX size={14} />
             <Typography variant="caption" sx={{ fontWeight: 600 }}>
-              LOST
+              Lost
             </Typography>
           </Stack>
           <Row value="lost" label={byValue("lost").label} onLabel={(v) => rename("lost", v)} count={counts.lost || 0} tone={{ bg: "#fef2f2", border: "#fecaca" }} />
 
           <Box sx={{ mt: 2, p: 1.5, border: 1, borderColor: "divider", borderRadius: 1.5 }}>
             <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", letterSpacing: 0.4 }}>
-              REASONS FOR LOST LEADS ({reasons.length})
+              Reasons for lost leads ({reasons.length})
             </Typography>
             <Stack spacing={0.75} sx={{ mt: 1 }}>
               {reasons.map((r, i) => {

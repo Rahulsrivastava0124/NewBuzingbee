@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Admin = require("./models/Admin");
 const { isProduction } = require("./config");
+const { HOME_ID, inCompany } = require("./utils/tenant");
 
 // Creates the first admin from DEFAULT_ADMIN_* when no admin exists yet.
 // There are no passwords: that admin signs in with a code sent to the email.
@@ -35,7 +36,7 @@ const connectionPromise = mongoose
   })
   .then(async () => {
     console.log("Connected to MongoDB");
-    await seedDefaultAdmin();
+    await inCompany(HOME_ID, seedDefaultAdmin);
   })
   .catch((err) => {
     console.error("MongoDB connection error:", err);

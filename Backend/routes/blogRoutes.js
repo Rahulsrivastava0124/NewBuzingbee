@@ -9,24 +9,25 @@ const {
   getBlogStats,
   getBlogViewsDaily,
 } = require("../controllers/blogController");
-const { protectAdmin, optionalAdmin, requireAccess } = require("../middleware/authMiddleware");
+const { protectAdmin, optionalAdmin, publicUnless, requireAccess } = require("../middleware/authMiddleware");
 const { uploadBlogImage } = require("../middleware/uploadMiddleware");
 const { uploadBlogImageAndGetUrl } = require("../services/storageService");
 
 const router = express.Router();
 // Blogs are public content: only users with the Content feature may write them
-const contentEditor = [protectAdmin, requireAccess("content")];
+const editor = (action) => [protectAdmin, requireAccess(`blogs.${action}`)];
+const reader = [optionalAdmin, publicUnless("blogs.read")]; // drafts too, for those who may read them
 
-router.post("/add", contentEditor, uploadBlogImage.single("image"), addBlog);
-router.get("/all", optionalAdmin, getAllBlogs);
+router.post("/add", editor("create"), uploadBlogImage.single("image"), addBlog);
+router.get("/all", reader, getAllBlogs);
 
 // REST-style endpoints used by frontend
-router.get("/stats", protectAdmin, getBlogStats);
+router.get("/stats", editor("read"), getBlogStats);
 // Before "/:id" so "views" is not read as a blog id
-router.get("/views/daily", protectAdmin, getBlogViewsDaily);
+router.get("/views/daily", editor("read"), getBlogViewsDaily);
 router.post(
   "/upload-image",
-  contentEditor,
+  editor("create"),
   uploadBlogImage.single("image"),
   async (req, res) => {
     try {
@@ -53,11 +54,11 @@ router.post(
     }
   },
 );
-router.get("/", optionalAdmin, getAllBlogs); // Public: published only unless an admin token is sent
-router.get("/slug/:slug", optionalAdmin, getBlogBySlug); // Public endpoint for fetching single blog by slug
-router.get("/:id", optionalAdmin, getBlogById); // Public endpoint for fetching single blog
-router.post("/", contentEditor, uploadBlogImage.single("image"), addBlog);
-router.put("/:id", contentEditor, uploadBlogImage.single("image"), updateBlog);
-router.delete("/:id", contentEditor, deleteBlog);
+router.get("/", reader, getAllBlogs); // Public: published only unless an admin token is sent
+router.get("/slug/:slug", reader, getBlogBySlug); // Public endpoint for fetching single blog by slug
+router.get("/:id", reader, getBlogById); // Public endpoint for fetching single blog
+router.post("/", editor("create"), uploadBlogImage.single("image"), addBlog);
+router.put("/:id", editor("update"), uploadBlogImage.single("image"), updateBlog);
+router.delete("/:id", editor("delete"), deleteBlog);
 
 module.exports = router;

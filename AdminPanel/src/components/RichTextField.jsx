@@ -43,13 +43,13 @@ export default function RichTextField({
       <Box
         sx={{
           "& .ql-toolbar": {
-            borderTopLeftRadius: 10,
-            borderTopRightRadius: 10,
+            borderTopLeftRadius: 8,
+            borderTopRightRadius: 8,
             borderColor: "divider",
           },
           "& .ql-container": {
-            borderBottomLeftRadius: 10,
-            borderBottomRightRadius: 10,
+            borderBottomLeftRadius: 8,
+            borderBottomRightRadius: 8,
             borderColor: "divider",
             fontFamily: "inherit",
             fontSize: 15,

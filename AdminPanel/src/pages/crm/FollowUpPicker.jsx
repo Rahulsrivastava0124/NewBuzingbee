@@ -16,7 +16,7 @@ const tomorrowAt9 = () => {
   d.setHours(9, 0, 0, 0);
   return d;
 };
-const LABEL = { fontSize: 11, fontWeight: 600, letterSpacing: 0.4, textTransform: "uppercase", color: "text.secondary" };
+const LABEL = { fontSize: 11, fontWeight: 600, color: "text.secondary" };
 
 // Schedule the next follow-up in one click: in 1 hour, in 3 hours, tomorrow 9 am,
 // or a custom date and time; an optional note is logged with it.

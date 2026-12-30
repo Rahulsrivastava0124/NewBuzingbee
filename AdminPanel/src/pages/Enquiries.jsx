@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -11,16 +11,31 @@ import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { SERVICE_LABELS, adminAPI, canUseCrm, enquiryAPI } from "../services/api";
+import { SERVICE_LABELS, enquiryAPI } from "../services/api";
+import { useKeepFresh } from "../services/useKeepFresh";
 import { useFeedback } from "../components/Feedback";
-import { LoadingState, PageHeader, SearchField, TableToolbar } from "../components/common";
+import useMay from "../utils/useMay";
+import { LoadingState, SearchField, TableToolbar } from "../components/common";
 import DataTable from "../components/DataTable";
-import { Eye, MessagesSquare, RefreshCw, Search, Target, Trash2, X } from "lucide-react";
+import { CalendarClock, Eye, Inbox, LifeBuoy, Mail, MessagesSquare, Search, Target, Trash2, X } from "lucide-react";
+
+// The website's forms, as tabs. The keys are the API's
+const FROM = [
+  { key: "all", label: "All", icon: <Inbox size={17} /> },
+  { key: "contact", label: "Contact us", icon: <Mail size={17} /> },
+  { key: "support", label: "Support", icon: <LifeBuoy size={17} /> },
+  { key: "audit", label: "Free audit", icon: <Search size={17} /> },
+  { key: "call", label: "Book a call", icon: <CalendarClock size={17} /> },
+];
+const FORMS = { "audit-popup": "Free audit", "book-call-section": "Book a call" };
+const serviceName = (v) => (v === "support" ? "Support" : SERVICE_LABELS[v] || v);
 
 const STATUS_COLORS = {
   new: "success",
@@ -60,7 +75,7 @@ function Field({ label, children }) {
       <Typography
         variant="caption"
         color="text.secondary"
-        sx={{ fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.07em" }}
+        sx={{ fontWeight: 600 }}
       >
         {label}
       </Typography>
@@ -102,15 +117,12 @@ const leadFromEnquiry = (e) => ({
 
 export default function Enquiries() {
   const navigate = useNavigate();
-  // "Convert to CRM lead" only for people who can use the CRM
-  const [crmAllowed, setCrmAllowed] = useState(false);
-  useEffect(() => {
-    adminAPI
-      .getProfile()
-      .then((res) => setCrmAllowed(canUseCrm(res?.admin)))
-      .catch(() => {});
-  }, []);
+  const may = useMay();
+  const canUpdate = may("enquiries.update");
   const { confirm, notify } = useFeedback();
+  const [params, setParams] = useSearchParams();
+  const from = FROM.some((f) => f.key === params.get("from")) ? params.get("from") : "all";
+  const [counts, setCounts] = useState({});
   const [enquiries, setEnquiries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -118,6 +130,7 @@ export default function Enquiries() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterVerified, setFilterVerified] = useState("all");
   const [selected, setSelected] = useState(null);
+  const [closing, setClosing] = useState(false); // sliding out, with the enquiry still in it
   const [detailLoading, setDetailLoading] = useState(false);
   const [noteText, setNoteText] = useState("");
   const [saving, setSaving] = useState(false);
@@ -125,17 +138,18 @@ export default function Enquiries() {
   const latest = useRef(0); // only the newest request may update the list
 
   const fetchEnquiries = useCallback(
-    async ({ showLoader = false } = {}) => {
+    async () => {
       const req = ++latest.current;
       try {
-        if (showLoader) setLoading(true);
-        const filters = {};
+        const filters = { limit: 1000 }; // ponytail: all at once, the table pages them; page on the server past a few thousand
+        if (from !== "all") filters.from = from;
         if (filterStatus !== "all") filters.status = filterStatus;
         if (filterVerified !== "all") filters.verified = String(filterVerified === "verified");
         if (searchTerm.trim()) filters.search = searchTerm.trim();
-        const data = await enquiryAPI.getAll(filters);
+        const [data, stats] = await Promise.all([enquiryAPI.getAll(filters), enquiryAPI.getStats()]);
         if (req !== latest.current) return;
         setEnquiries(data.enquiries || []);
+        setCounts({ all: stats.total, ...stats.from });
         setError("");
       } catch (err) {
         if (req === latest.current) setError(err.message);
@@ -143,7 +157,7 @@ export default function Enquiries() {
         if (req === latest.current) setLoading(false);
       }
     },
-    [filterStatus, filterVerified, searchTerm],
+    [from, filterStatus, filterVerified, searchTerm],
   );
 
   // Loading starts true for the first fetch; later searches keep the table (and the
@@ -152,27 +166,28 @@ export default function Enquiries() {
     const t = setTimeout(fetchEnquiries, 250);
     return () => clearTimeout(t);
   }, [fetchEnquiries]);
+  useKeepFresh(fetchEnquiries);
 
   const handleOpen = async (enquiry) => {
+    setClosing(false);
     setSelected(enquiry);
     setNoteText(enquiry.adminNotes || "");
     setDetailLoading(enquiry.status === "new");
-    if (enquiry.status === "new") {
-      try {
-        const updated = await enquiryAPI.getById(enquiry._id);
-        // another enquiry may have been opened meanwhile
-        setSelected((cur) => (cur?._id === updated._id ? updated : cur));
-        setEnquiries((prev) => prev.map((e) => (e._id === updated._id ? updated : e)));
-      } catch {
-        /* ignore */
-      } finally {
-        setDetailLoading(false);
-      }
+    try {
+      const updated = await enquiryAPI.getById(enquiry._id); // marks it read, and says which lead it is
+      // another enquiry may have been opened meanwhile
+      setSelected((cur) => (cur?._id === updated._id ? updated : cur));
+      setEnquiries((prev) => prev.map((e) => (e._id === updated._id ? updated : e)));
+    } catch {
+      /* ignore */
+    } finally {
+      setDetailLoading(false);
     }
   };
 
   const handleClose = () => {
     setSelected(null);
+    setClosing(false);
     setNoteText("");
   };
 
@@ -180,7 +195,7 @@ export default function Enquiries() {
     try {
       const updated = await enquiryAPI.update(id, { status });
       setEnquiries((prev) => prev.map((e) => (e._id === id ? updated : e)));
-      if (selected?._id === id) setSelected(updated);
+      if (selected?._id === id) setSelected({ ...updated, lead: selected.lead });
     } catch (err) {
       notify("Failed to update status: " + err.message, "error");
     }
@@ -191,7 +206,7 @@ export default function Enquiries() {
     try {
       setSaving(true);
       const updated = await enquiryAPI.update(selected._id, { adminNotes: noteText });
-      setSelected(updated);
+      setSelected({ ...updated, lead: selected.lead });
       setEnquiries((prev) => prev.map((e) => (e._id === updated._id ? updated : e)));
       notify("Note saved", "success");
     } catch (err) {
@@ -211,7 +226,7 @@ export default function Enquiries() {
     try {
       await enquiryAPI.delete(id);
       setEnquiries((prev) => prev.filter((e) => e._id !== id));
-      if (selected?._id === id) handleClose();
+      if (selected?._id === id) setClosing(true);
       notify("Enquiry deleted", "success");
     } catch (err) {
       notify("Failed to delete: " + err.message, "error");
@@ -223,19 +238,6 @@ export default function Enquiries() {
 
   return (
     <Box>
-      <PageHeader
-        title="Enquiries"
-        actions={
-          <Button
-            variant="outlined"
-            startIcon={<RefreshCw />}
-            onClick={() => fetchEnquiries({ showLoader: true })}
-          >
-            Refresh
-          </Button>
-        }
-      />
-
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
@@ -248,6 +250,32 @@ export default function Enquiries() {
         onRowClick={handleOpen}
         empty={{ icon: <MessagesSquare />, title: "No enquiries", text: "No enquiries match these filters." }}
         toolbar={
+          <>
+          <Tabs
+            value={from}
+            onChange={(_, v) => setParams(v === "all" ? {} : { from: v }, { replace: true })}
+            variant="scrollable"
+            scrollButtons={false}
+            aria-label="Which form"
+            sx={{ borderBottom: 1, borderColor: "divider", mx: "-10px", mt: { xs: -1.5, sm: -2 }, mb: { xs: 1.5, sm: 2 }, px: 1 }} // to the card's edges
+          >
+            {FROM.map((f) => (
+              <Tab
+                key={f.key}
+                value={f.key}
+                icon={f.icon}
+                iconPosition="start"
+                label={
+                  <span>
+                    {f.label}
+                    <Box component="span" sx={{ ml: 0.75, fontSize: 13, fontWeight: 500, color: "text.secondary" }}>
+                      {counts[f.key] ?? ""}
+                    </Box>
+                  </span>
+                }
+              />
+            ))}
+          </Tabs>
           <TableToolbar>
             <SearchField value={searchTerm} onChange={setSearchTerm} placeholder="Search name, email or service..." />
             <ToggleButtonGroup exclusive size="small" value={filterStatus} onChange={(_, v) => v && setFilterStatus(v)}>
@@ -258,11 +286,12 @@ export default function Enquiries() {
               ))}
             </ToggleButtonGroup>
             <ToggleButtonGroup exclusive size="small" value={filterVerified} onChange={(_, v) => v && setFilterVerified(v)}>
-              <ToggleButton value="all">All leads</ToggleButton>
+              <ToggleButton value="all">All numbers</ToggleButton>
               <ToggleButton value="verified">Verified</ToggleButton>
               <ToggleButton value="unverified">Unverified</ToggleButton>
             </ToggleButtonGroup>
           </TableToolbar>
+          </>
         }
         columns={[
           {
@@ -283,8 +312,8 @@ export default function Enquiries() {
           {
             key: "service",
             label: "Service",
-            value: (enq) => SERVICE_LABELS[enq.service] || enq.service || "",
-            render: (enq) => SERVICE_LABELS[enq.service] || enq.service || "—",
+            value: (enq) => serviceName(enq.service) || "",
+            render: (enq) => serviceName(enq.service) || "—",
           },
           {
             key: "budget",
@@ -294,7 +323,7 @@ export default function Enquiries() {
           },
           {
             key: "phoneVerified",
-            label: "Lead",
+            label: "Number",
             value: (enq) => (enq.phoneVerified ? 1 : 0),
             render: (enq) => <VerifiedChip verified={enq.phoneVerified} />,
           },
@@ -320,20 +349,22 @@ export default function Enquiries() {
                 <Eye />
               </IconButton>
             </Tooltip>
-            <Tooltip title="Delete enquiry">
-              <IconButton size="small" color="error" aria-label={`Delete enquiry from ${enq.name}`} onClick={() => handleDelete(enq._id)}>
-                <Trash2 />
-              </IconButton>
-            </Tooltip>
+            {may("enquiries.delete") && (
+              <Tooltip title="Delete enquiry">
+                <IconButton size="small" color="error" aria-label={`Delete enquiry from ${enq.name}`} onClick={() => handleDelete(enq._id)}>
+                  <Trash2 />
+                </IconButton>
+              </Tooltip>
+            )}
           </>
         )}
       />
 
       <Drawer
         anchor="right"
-        open={Boolean(selected)}
-        onClose={handleClose}
-        slotProps={{ paper: { sx: { width: { xs: "100%", sm: 480 } } } }}
+        open={Boolean(selected) && !closing}
+        onClose={() => setClosing(true)}
+        slotProps={{ transition: { onExited: handleClose }, paper: { sx: { width: { xs: "100%", sm: 480 } } } }}
       >
         {selected && (
           <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
@@ -349,7 +380,7 @@ export default function Enquiries() {
               }}
             >
               <Typography variant="h6">Enquiry detail</Typography>
-              <IconButton onClick={handleClose} aria-label="Close">
+              <IconButton onClick={() => setClosing(true)} aria-label="Close">
                 <X />
               </IconButton>
             </Stack>
@@ -361,7 +392,7 @@ export default function Enquiries() {
             ) : (
               <Stack spacing={3} sx={{ p: 3, overflowY: "auto" }}>
                 <Box>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: "uppercase" }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                     Status
                   </Typography>
                   <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1, mt: 0.5 }}>
@@ -369,10 +400,10 @@ export default function Enquiries() {
                       <Chip
                         key={val}
                         label={label}
-                        clickable
+                        clickable={canUpdate}
                         color={selected.status === val ? "primary" : "default"}
                         variant={selected.status === val ? "filled" : "outlined"}
-                        onClick={() => handleStatusChange(selected._id, val)}
+                        onClick={canUpdate ? () => handleStatusChange(selected._id, val) : undefined}
                       />
                     ))}
                   </Stack>
@@ -405,7 +436,7 @@ export default function Enquiries() {
                     {selected.service && (
                       <Grid size={6}>
                         <Field label="Service">
-                          {SERVICE_LABELS[selected.service] || selected.service}
+                          {serviceName(selected.service)}
                         </Field>
                       </Grid>
                     )}
@@ -420,13 +451,13 @@ export default function Enquiries() {
                       <Field label="Received">{formatDate(selected.createdAt)}</Field>
                     </Grid>
                     <Grid size={6}>
-                      <Field label="Source">{selected.source || "contact-form"}</Field>
+                      <Field label="Form">{FORMS[selected.source] || "Contact us"}</Field>
                     </Grid>
                   </Grid>
                 </Paper>
 
                 <Box>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: "uppercase" }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                     Message
                   </Typography>
                   <Paper sx={{ p: 2, mt: 0.5, whiteSpace: "pre-wrap", lineHeight: 1.7 }}>
@@ -437,17 +468,21 @@ export default function Enquiries() {
                 <Button
                   variant="contained"
                   href={`mailto:${selected.email}?subject=${encodeURIComponent("Re: Your Enquiry at BuzingBee")}`}
-                  onClick={() => handleStatusChange(selected._id, "replied")}
+                  onClick={canUpdate ? () => handleStatusChange(selected._id, "replied") : undefined}
                 >
                   Reply via email
                 </Button>
-                {crmAllowed && (
+                {selected.lead !== undefined && may(selected.lead ? "leads.read" : "leads.create") && (
                   <Button
                     variant="outlined"
                     startIcon={<Target size={16} />}
-                    onClick={() => navigate("/dashboard/crm/leads", { state: { prefill: leadFromEnquiry(selected) } })}
+                    onClick={() =>
+                      selected.lead
+                        ? navigate(`/dashboard/crm/leads?lead=${selected.lead}`)
+                        : navigate("/dashboard/crm/leads", { state: { prefill: leadFromEnquiry(selected) } })
+                    }
                   >
-                    Convert to CRM lead
+                    {selected.lead ? "Open lead" : "Make it a lead"}
                   </Button>
                 )}
 
@@ -459,9 +494,10 @@ export default function Enquiries() {
                     placeholder="Add internal notes about this enquiry..."
                     value={noteText}
                     onChange={(e) => setNoteText(e.target.value)}
+                    disabled={!canUpdate}
                   />
                   <Box>
-                    <Button variant="outlined" onClick={handleSaveNote} disabled={saving}>
+                    <Button variant="outlined" onClick={handleSaveNote} disabled={saving || !canUpdate}>
                       {saving ? "Saving..." : "Save note"}
                     </Button>
                   </Box>

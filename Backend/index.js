@@ -19,6 +19,8 @@ const financeRoutes = require("./routes/financeRoutes");
 const settingsRoutes = require("./routes/settingsRoutes");
 const leadRoutes = require("./routes/leadRoutes");
 const mobileRoutes = require("./routes/mobileRoutes");
+const crmRoutes = require("./routes/crmRoutes");
+const companyRoutes = require("./routes/companyRoutes");
 const appRoutes = require("./routes/appRoutes");
 const { runFollowUpDigest } = require("./services/followUpDigest");
 const { runOverdueReminders } = require("./services/overdueReminders");
@@ -26,6 +28,7 @@ const { runRecurringInvoices } = require("./services/recurringInvoices");
 const { loadSmtpIntoMailer, loadWhatsAppSettings } = require("./controllers/settingsController");
 const { autoPublishScheduledBlogs } = require("./controllers/blogController");
 const { checkR2Connection } = require("./services/storageService");
+const { HOME_ID, inCompany } = require("./utils/tenant");
 const {
   checkSmtpConnection,
   logSmtpStatus,
@@ -105,6 +108,8 @@ app.use("/api/finance", financeRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/leads", leadRoutes);
 app.use("/api/mobile", mobileRoutes);
+app.use("/api/crm", crmRoutes); // a company's own team, roles and plan
+app.use("/api/companies", companyRoutes); // the companies using the CRM
 // /app is the short link people share; the panel and the app call it under /api
 app.use(["/app", "/api/app"], appRoutes);
 app.use("/health", healthRoutes);
@@ -213,7 +218,7 @@ connectionPromise
     });
 
     // Bills created before invoices had an owner belong to the super admin
-    assignUnownedInvoices().catch((error) => {
+    inCompany(HOME_ID, assignUnownedInvoices).catch((error) => {
       console.error("[invoices] Could not assign unowned invoices:", error.message);
     });
 

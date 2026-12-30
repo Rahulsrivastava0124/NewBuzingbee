@@ -38,6 +38,7 @@ export default function ContactPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
     reset,
+    watch,
   } = useForm<ContactFormData>();
 
   const [submitState, setSubmitState] = useState<"idle" | "success" | "error">(
@@ -238,6 +239,7 @@ export default function ContactPage() {
                     <option value="branding">Brand Identity & Logo</option>
                     <option value="ecommerce">E-Commerce Solutions</option>
                     <option value="other">Other</option>
+                    <option value="support">Support for my project</option>
                   </select>
                   {errors.service && (
                     <p className="text-red-400 text-xs mt-1">
@@ -249,11 +251,19 @@ export default function ContactPage() {
 
               <div>
                 <textarea
-                  {...register("message")}
-                  placeholder="Tell us about your project (optional)"
+                  {...register("message", {
+                    // support without a word on what is wrong can't be answered
+                    validate: (text, form) => form.service !== "support" || Boolean(text.trim()) || "Please tell us what you need help with",
+                  })}
+                  placeholder={watch("service") === "support" ? "What do you need help with? *" : "Tell us about your project (optional)"}
                   rows={4}
                   className={inputClasses}
                 />
+                {errors.message && (
+                  <p className="text-red-400 text-xs mt-1">
+                    {errors.message.message}
+                  </p>
+                )}
               </div>
 
               <TurnstileWidget

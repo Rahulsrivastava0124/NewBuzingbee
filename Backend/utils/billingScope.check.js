@@ -21,7 +21,7 @@ Client.distinct = async (_field, q) => {
 Invoice.distinct = async () => [hiddenInvoice];
 Payment.distinct = async () => [hiddenPayment];
 
-const { invoiceScope, ledgerScope, clientScope, clientEditScope } = require("./billingScope");
+const { invoiceScope, ledgerScope, clientScope } = require("./billingScope");
 const req = (role, billedBy) => ({ admin: { id: me, role }, query: billedBy ? { billedBy } : {} });
 const ids = (arr) => arr.map(String);
 
@@ -56,8 +56,12 @@ const matches = (q, doc) =>
     }
     assert.strictEqual(matches(clientScope(req("super")), doc), superSees, JSON.stringify(doc));
   }
-  // Editing follows seeing
-  assert.strictEqual(clientEditScope, clientScope);
+  // Someone who may see both kinds but change only personal ones
+  const access = { "companyClients.read": true, "personalClients.read": true, "personalClients.update": true, "invoices.read": true };
+  const own = { admin: { id: me, role: "team", access }, query: {} };
+  assert.ok(matches(clientScope(own), { createdBy: me }) && !matches(clientScope(own, "update"), { createdBy: me }), "company client: seen, not changed");
+  assert.ok(matches(clientScope(own, "update"), { createdBy: me, personal: true, managedBy: me }), "personal client: changed");
+  assert.deepStrictEqual(await invoiceScope({ admin: { id: me, role: "team", access: {} } }), { _id: { $in: [] } }, "no invoices without the permission");
 
   // Invoices: admin/team never see bills for hidden clients; own bills + managed clients;
   // ?billedBy can't widen it

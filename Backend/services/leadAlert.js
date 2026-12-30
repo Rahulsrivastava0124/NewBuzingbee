@@ -11,6 +11,7 @@
 const Admin = require("../models/Admin");
 const Settings = require("../models/Settings");
 const { sendMail } = require("./mailService");
+const { HOME_ID, inCompany } = require("../utils/tenant");
 const { normalizeIndianMobile, sendWhatsAppTemplate, widFor } = require("../utils/whatsappOtp");
 
 const SERVICE_LABELS = {
@@ -23,6 +24,7 @@ const SERVICE_LABELS = {
   "email-marketing": "Email Marketing",
   branding: "Brand Identity & Logo",
   ecommerce: "E-Commerce Solutions",
+  support: "Support",
   other: "Other",
 };
 
@@ -64,7 +66,10 @@ const templateValues = (e) => {
 // Admins to alert: those serving the enquiry's service, else the super admin.
 // Each WhatsApp number is alerted once, even if two accounts share it.
 const findRecipients = async (service) => {
-  const withPhone = await Admin.find({ phone: { $nin: ["", null] } }).select("username role phone services");
+  // website enquiries are BuzingBee's own: only its people are told
+  const withPhone = await inCompany(HOME_ID, () =>
+    Admin.find({ phone: { $nin: ["", null] } }).select("username role phone services"),
+  );
   let picked = service ? withPhone.filter((a) => (a.services || []).includes(service)) : [];
   if (picked.length === 0) picked = withPhone.filter((a) => a.role === "super");
 
@@ -99,6 +104,7 @@ const escapeHtml = (value) =>
 // Tells the team a lead came in, at the company email from Settings (or the super
 // admin's address). The visitor's text only goes into the body, escaped.
 const buildTeamAlert = (e) => {
+  const next = e.service === "support" ? "Open Enquiries in the admin panel to answer." : "Open Leads in the admin panel to follow up.";
   const rows = [
     ["Website", e.site],
     ["Name", e.name],
@@ -111,7 +117,7 @@ const buildTeamAlert = (e) => {
   return {
     subject: `New enquiry: ${e.name.replace(/[\r\n]+/g, " ").slice(0, 80)}${e.service ? ` (${e.service})` : ""}`,
     replyTo: e.email,
-    text: [...rows.map(([k, v]) => `${k}: ${v}`), "", e.message, "", "Open Enquiries in the admin panel to follow up."].join("\n"),
+    text: [...rows.map(([k, v]) => `${k}: ${v}`), "", e.message, "", next].join("\n"),
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;color:#0f172a">
         <h2 style="margin:0 0 12px">New enquiry</h2>
@@ -119,7 +125,7 @@ const buildTeamAlert = (e) => {
           .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#64748b">${k}</td><td style="padding:4px 0">${escapeHtml(v)}</td></tr>`)
           .join("")}</table>
         <p style="white-space:pre-wrap;background:#f8fafc;padding:12px;border-radius:6px">${escapeHtml(e.message)}</p>
-        <p style="color:#64748b;font-size:13px">Open Enquiries in the admin panel to follow up.</p>
+        <p style="color:#64748b;font-size:13px">${next}</p>
       </div>`,
   };
 };
@@ -141,4 +147,4 @@ const alertTeam = (enquiry) => {
   });
 };
 
-module.exports = { alertTeam, buildTeamAlert, sendLeadAlert, findRecipients, templateValues, SERVICE_LABELS };
+module.exports = { alertTeam, buildTeamAlert, sendLeadAlert, findRecipients, templateValues, SERVICE_LABELS, SITE_LABELS };

@@ -24,7 +24,8 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { financeAPI, settingsAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, SummaryCard, WhatsAppIcon } from "../../components/common";
+import useMay from "../../utils/useMay";
+import { LoadingState, SummaryCard, SummaryRow, WhatsAppIcon } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { Modal, StatusBadge } from "./shared";
 import {
@@ -59,6 +60,11 @@ import QRCode from "qrcode";
 import BrandMark from "../../components/Brand";
 import DateField from "../../components/DateField";
 import companyStamp from "../../assets/invoice-stamp.png";
+import usePageName from "../../utils/usePageName";
+
+// The invoice a client gets keeps its own colours, whatever the panel around it wears
+const HONEY = "#f5a623";
+const HONEY_DEEP = "#e8920a";
 
 // Public site hosting the legal policies linked from the invoice footer
 const SITE_URL = "https://buzingbee.com";
@@ -157,6 +163,7 @@ const waNumber = (phone) => {
 };
 
 export default function InvoiceDetails() {
+  const may = useMay();
   const { id } = useParams();
   const navigate = useNavigate();
   const { confirm, notify } = useFeedback();
@@ -344,6 +351,7 @@ export default function InvoiceDetails() {
     }
   };
 
+  usePageName(invoice?.number);
   // A failed first load replaces the page; a failed refresh only shows a banner (below)
   if (!invoice) return error ? <Alert severity="error">{error}</Alert> : <LoadingState text="Loading invoice..." />;
 
@@ -383,10 +391,12 @@ export default function InvoiceDetails() {
     running = Math.round((running + row.debit - row.credit) * 100) / 100;
     return { ...row, balance: running };
   });
-  const canPay = !["cancelled", "paid"].includes(invoice.status) && invoice.balance > 0;
+  const canPay =
+    may("payments.create") && !["cancelled", "paid"].includes(invoice.status) && invoice.balance > 0;
 
   const showPayment = Boolean(payee.bankAccountNumber || payee.upiId);
-  const editable = !["cancelled", "paid"].includes(invoice.status);
+  const editable =
+    may("invoices.update") && !["cancelled", "paid"].includes(invoice.status);
   const overdue = canPay && new Date(invoice.dueDate) < new Date(new Date().toDateString());
   const clientName = c.billingName || c.company || c.name || "Client";
   const phone = waNumber(c.phone);
@@ -491,12 +501,7 @@ export default function InvoiceDetails() {
               <ArrowLeft size={20} />
             </IconButton>
             <Box sx={{ minWidth: 0 }}>
-              <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
-                <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 22, md: 28 } }}>
-                  {invoice.number}
-                </Typography>
-                <StatusBadge status={overdue ? "overdue" : invoice.status} />
-              </Stack>
+              <StatusBadge status={overdue ? "overdue" : invoice.status} />
               <Typography color="text.secondary" noWrap sx={{ fontSize: 14 }}>
                 {clientName} · Issued {fmtDate(invoice.issueDate)}
               </Typography>
@@ -515,7 +520,7 @@ export default function InvoiceDetails() {
             <Button variant="outlined" startIcon={<Printer />} onClick={printInvoice}>
               Invoice PDF
             </Button>
-            {phone && invoice.status !== "cancelled" && (
+            {phone && invoice.status !== "cancelled" && may("invoices.update") && (
               <Button
                 variant="outlined"
                 color="success"
@@ -541,7 +546,7 @@ export default function InvoiceDetails() {
               anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
               transformOrigin={{ vertical: "top", horizontal: "right" }}
             >
-              {invoice.status === "draft" && (
+              {invoice.status === "draft" && may("invoices.update") && (
                 <MenuItem onClick={more(() => setStatus("sent"))}>
                   <ListItemIcon>
                     <Send size={16} />
@@ -570,7 +575,7 @@ export default function InvoiceDetails() {
                 </ListItemIcon>
                 Copy reminder text
               </MenuItem>
-              {invoice.status !== "cancelled" && invoice.amountPaid === 0 && (
+              {invoice.status !== "cancelled" && invoice.amountPaid === 0 && may("invoices.update") && (
                 <MenuItem onClick={more(cancelInvoice)} sx={{ color: "error.main" }}>
                   <ListItemIcon sx={{ color: "inherit" }}>
                     <Ban size={16} />
@@ -589,18 +594,8 @@ export default function InvoiceDetails() {
         )}
 
         {/* Money at a glance */}
-        <Box
-          sx={{
-            display: "grid",
-            gap: 2,
-            mb: 2.5,
-            gridTemplateColumns: {
-              xs: "repeat(2, minmax(0, 1fr))",
-              md: "repeat(4, minmax(0, 1fr))",
-            },
-          }}
-        >
-          <SummaryCard tone="blue" label="Total" value={money(invoice.total)} icon={<Receipt />} />
+        <SummaryRow>
+          <SummaryCard tone="violet" label="Total" value={money(invoice.total)} icon={<Receipt />} />
           <SummaryCard tone="green" label="Paid" value={money(invoice.amountPaid)} icon={<IndianRupee />} />
           <SummaryCard
             tone={invoice.balance > 0 ? "red" : "green"}
@@ -614,7 +609,7 @@ export default function InvoiceDetails() {
             value={fmtDate(invoice.dueDate)}
             icon={<CalendarClock />}
           />
-        </Box>
+        </SummaryRow>
 
         <Grid container spacing={2.5}>
           {/* Left: what was billed, and the money movements */}
@@ -670,7 +665,7 @@ export default function InvoiceDetails() {
                 toolbar={
                   <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 1, flexWrap: "wrap" }} useFlexGap>
                     <Typography sx={{ fontWeight: 600, fontSize: 16 }}>Services</Typography>
-                    {invoice.items.some((it) => it.nextBillAt) && invoice.status !== "cancelled" && (
+                    {invoice.items.some((it) => it.nextBillAt) && invoice.status !== "cancelled" && may("invoices.update") && (
                       <Button size="small" color="error" onClick={stopRepeat} sx={{ ml: "auto" }}>
                         Stop repeat billing
                       </Button>
@@ -737,11 +732,11 @@ export default function InvoiceDetails() {
                     )}
                   </Stack>
                 }
-                actions={(p) => (
+                actions={may("payments.delete") && ((p) => (
                   <IconButton size="small" color="error" aria-label="Remove payment" onClick={() => removePayment(p)}>
                     <Trash2 size={17} />
                   </IconButton>
-                )}
+                ))}
                 empty={{
                   icon: <IndianRupee />,
                   title: "No payments yet",
@@ -802,7 +797,8 @@ export default function InvoiceDetails() {
               <Section
                 title="Client"
                 action={
-                  c._id && (
+                  c._id &&
+                  may(c.personal ? "personalClients.read" : "companyClients.read") && (
                     <Button size="small" onClick={() => navigate(`/dashboard/finance/clients/${c._id}`)}>
                       View
                     </Button>
@@ -926,7 +922,7 @@ export default function InvoiceDetails() {
             // fixed sizes only: the PDF is drawn from a copy of the page that drops responsive values
             p: "36px 44px 28px",
             border: 0,
-            borderTop: (t) => `8px solid ${t.palette.primary.main}`,
+            borderTop: `8px solid ${HONEY}`,
             borderRadius: 0,
             boxShadow: "none",
             color: SHEET_INK,
@@ -965,7 +961,7 @@ export default function InvoiceDetails() {
             <Box sx={{ textAlign: "right", flexShrink: 0 }}>
               <Typography
                 component="h2"
-                sx={{ fontSize: 30, fontWeight: 800, letterSpacing: "0.14em", lineHeight: 1, color: "primary.dark" }}
+                sx={{ fontSize: 30, fontWeight: 800, letterSpacing: "0.14em", lineHeight: 1, color: HONEY_DEEP }}
               >
                 {company.gstin && invoice.taxRate > 0 ? "TAX INVOICE" : "INVOICE"}
               </Typography>
@@ -1123,7 +1119,7 @@ export default function InvoiceDetails() {
                   px: "12px",
                   py: "8px",
                   borderRadius: 1,
-                  bgcolor: "primary.main",
+                  bgcolor: HONEY,
                   justifyContent: "space-between",
                   alignItems: "baseline",
                 }}
@@ -1227,7 +1223,7 @@ export default function InvoiceDetails() {
                           display: "inline-block",
                           mt: "8px",
                           fontSize: 12,
-                          color: "primary.dark",
+                          color: HONEY_DEEP,
                           fontWeight: 600,
                         }}
                       >

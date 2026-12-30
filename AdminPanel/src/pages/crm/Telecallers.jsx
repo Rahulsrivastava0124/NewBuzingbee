@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Grid from "@mui/material/Grid";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { Eye, Headset, IndianRupee, Pencil, Smartphone, Trophy, UserPlus } from "lucide-react";
+import { Eye, Headset, IndianRupee, Pencil, Trophy, UserPlus } from "lucide-react";
 import { mobileAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, PageHeader, StatCard } from "../../components/common";
+import useMay from "../../utils/useMay";
+import { LoadingState, PageHeader, SummaryCard, SummaryRow } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { money } from "../finance/format";
 import { thisMonth } from "./labels";
@@ -23,6 +23,7 @@ import { thisMonth } from "./labels";
 export default function Telecallers() {
   const { notify, confirm } = useFeedback();
   const navigate = useNavigate();
+  const may = useMay();
   const [month, setMonth] = useState(thisMonth);
   const [rows, setRows] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -100,7 +101,7 @@ export default function Telecallers() {
       ),
     },
     { key: "converted", label: "Converted", align: "right", value: (t) => t.converted.length },
-    {
+    may("salary.read") && {
       key: "net",
       label: "Net pay",
       align: "right",
@@ -111,12 +112,11 @@ export default function Telecallers() {
         </Typography>
       ),
     },
-  ];
+  ].filter(Boolean);
 
   return (
     <Box>
       <PageHeader
-        title="Telecallers"
         actions={
           <Stack direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
             <TextField
@@ -128,46 +128,31 @@ export default function Telecallers() {
               slotProps={{ inputLabel: { shrink: true } }}
               sx={{ width: 170 }}
             />
-            <Button
-              variant="outlined"
-              startIcon={<Smartphone size={16} />}
-              component={RouterLink}
-              to="/dashboard/crm/app"
-              sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
-            >
-              Get the app
-            </Button>
-            <Button
-              variant="contained"
-              startIcon={<UserPlus size={16} />}
-              onClick={() => open(null)}
-              sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
-            >
-              Add telecaller
-            </Button>
+            {may("telecallers.create") && (
+              <Button
+                variant="contained"
+                startIcon={<UserPlus size={16} />}
+                onClick={() => open(null)}
+                sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
+              >
+                Add telecaller
+              </Button>
+            )}
           </Stack>
         }
       />
 
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard label="Telecallers" value={rows.length} icon={<Headset />} />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard
-            label="Converted clients"
-            value={rows.reduce((s, t) => s + t.converted.length, 0)}
-            icon={<Trophy />}
-            color="success"
-          />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard label="Incentives" value={money(sum("incentive"))} icon={<IndianRupee />} color="warning" />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard label="Total payout" value={money(sum("net"))} icon={<IndianRupee />} color="info" />
-        </Grid>
-      </Grid>
+      <SummaryRow>
+        <SummaryCard label="Telecallers" value={rows.length} icon={<Headset />} tone="violet" />
+        <SummaryCard
+          label="Converted clients"
+          value={rows.reduce((s, t) => s + t.converted.length, 0)}
+          icon={<Trophy />}
+          tone="green"
+        />
+        {may("salary.read") && <SummaryCard label="Incentives" value={money(sum("incentive"))} icon={<IndianRupee />} tone="amber" />}
+        {may("salary.read") && <SummaryCard label="Total payout" value={money(sum("net"))} icon={<IndianRupee />} tone="blue" />}
+      </SummaryRow>
 
       <DataTable
         rows={rows}
@@ -183,7 +168,7 @@ export default function Telecallers() {
         }}
         actions={(t) => (
           <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", justifyContent: "flex-end" }}>
-            {t.payDue && (
+            {t.payDue && may("salary.create") && (
               <Button
                 size="small"
                 variant="contained"
@@ -200,11 +185,13 @@ export default function Telecallers() {
                 <Eye size={16} />
               </IconButton>
             </Tooltip>
-            <Tooltip title="Edit">
-              <IconButton size="small" aria-label={`Edit ${t.username}`} onClick={() => navigate(`/dashboard/crm/telecallers/${t.id}#details`)}>
-                <Pencil size={16} />
-              </IconButton>
-            </Tooltip>
+            {may("telecallers.update") && (
+              <Tooltip title="Edit">
+                <IconButton size="small" aria-label={`Edit ${t.username}`} onClick={() => navigate(`/dashboard/crm/telecallers/${t.id}#details`)}>
+                  <Pencil size={16} />
+                </IconButton>
+              </Tooltip>
+            )}
           </Stack>
         )}
       />

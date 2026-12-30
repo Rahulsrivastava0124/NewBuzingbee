@@ -9,6 +9,7 @@
 // Uses MONGO_URI from .env.
 const Lead = require("../models/Lead");
 const CallRecord = require("../models/CallRecord");
+const { acrossCompanies } = require("./tenant");
 const Admin = require("../models/Admin");
 const { _internals } = require("../controllers/mobileController");
 
@@ -59,7 +60,7 @@ if (require.main === module) {
   const apply = process.argv.includes("--apply");
   (async () => {
     await mongoose.connect(process.env.MONGO_URI);
-    const r = await backfill({ apply });
+    const r = await acrossCompanies(() => backfill({ apply }));
     console.log(
       `${apply ? "Added" : "Would add"} ${r.added} call activit${r.added === 1 ? "y" : "ies"} to ${r.leadsChanged} of ${r.leads} lead(s) with synced calls.` +
         (apply ? "" : " Run with --apply to write them."),

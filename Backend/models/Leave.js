@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { companyScoped } = require("../utils/tenant");
 
 // A day (or half day) a telecaller was on leave. Leaves past the telecaller's
 // free leaves for the month cut a day's salary each on the salary slip.
@@ -16,5 +17,7 @@ const leaveSchema = new mongoose.Schema(
   { timestamps: true },
 );
 leaveSchema.index({ admin: 1, date: 1 }, { unique: true });
+
+leaveSchema.plugin(companyScoped);
 
 module.exports = mongoose.model("Leave", leaveSchema);

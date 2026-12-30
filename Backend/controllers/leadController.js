@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const Lead = require("../models/Lead");
 const Admin = require("../models/Admin");
 const Enquiry = require("../models/Enquiry");
-const { nextSequence } = require("../models/Counter");
+const { nextLeadId } = require("../models/Counter");
 const { notifyInBackground } = require("../services/pushService");
 
 // Tell a lead's new owner on their phone, unless they assigned it to themselves.
@@ -11,6 +11,7 @@ const pushAssigned = (req, ownerId, body, leadId) => {
   notifyInBackground(ownerId, { title: "New lead assigned", body, data: { type: "lead", leadId } });
 };
 const { LISTS, getLeadOptions, saveLeadOptions, checkLeadOptions, cleanCustom, OptionsError } = require("../services/leadOptions");
+const { escapeRegex } = require("../utils/validate");
 
 const fail = (res, message, error) => {
   // a custom field value that doesn't fit its field
@@ -25,9 +26,10 @@ const fail = (res, message, error) => {
 const bad = (res, message) => res.status(400).json({ success: false, message });
 const notFound = (res) => res.status(404).json({ success: false, message: "Lead not found" });
 
-// Everyone in the CRM sees and edits every lead; reassigning and deleting them
-// is the "All leads" switch
-const isManager = (req) => Admin.can(req.admin, "allLeads");
+// Which leads: Lead.visibleTo. What may be done with them: the routes, and below where one
+// request can do several things
+const may = (req, permission) => Admin.can(req.admin, permission);
+const denied = (res, message) => res.status(403).json({ success: false, message });
 
 const TEXT_FIELDS = [
   "businessName",
@@ -73,22 +75,36 @@ const applyFields = (lead, body, options) => {
   if (body.doNotContact !== undefined) lead.doNotContact = Boolean(body.doNotContact);
 };
 
-// Managers may assign anyone; team members always own what they create
+// Without "Give leads to others" they own what they create
 const resolveOwner = async (req, requested) => {
-  if (!isManager(req) || !requested) return req.admin.id;
+  if (!may(req, "assign.update") || !requested) return req.admin.id;
   if (!mongoose.isValidObjectId(requested)) return null;
-  // The owner must be able to open the CRM, or the lead would be invisible to them
-  const owner = await Admin.findById(requested).select("role showCrm access").lean();
-  return Admin.canUseCrm(owner) ? requested : null;
+  // The owner must be able to open leads, or this one would be invisible to them
+  const owner = await Admin.findById(requested).select(Admin.CRM_FIELDS).populate(Admin.ROLE_FIELDS).lean();
+  return Admin.canTakeLeads(owner) ? requested : null;
 };
 
-const findLead = (req) => (mongoose.isValidObjectId(req.params.id) ? Lead.findOne({ _id: req.params.id }) : null);
+const findLead = (req) =>
+  mongoose.isValidObjectId(req.params.id) ? Lead.findOne({ _id: req.params.id, ...Lead.visibleTo(req.admin) }) : null;
 
 const endOfToday = () => {
   const d = new Date();
   d.setHours(23, 59, 59, 999);
   return d;
 };
+
+// The lead as the screens get it, with whether its number was verified on the website
+const withVerified = async (leads) => {
+  const ids = leads.map((l) => l.enquiry).filter(Boolean);
+  const verified = new Set(ids.length ? (await Enquiry.distinct("_id", { _id: { $in: ids }, phoneVerified: true })).map(String) : []);
+  return leads.map((l) => ({ ...l.toObject(), phoneVerified: verified.has(String(l.enquiry)) }));
+};
+const sendLead = async (res, lead, status = 200) => {
+  const [shown] = await withVerified([lead]);
+  return res.status(status).json({ success: true, lead: shown });
+};
+// The enquiry of a deleted lead is finished with too, or it would count as new for ever
+const archiveEnquiries = (ids) => Enquiry.updateMany({ _id: { $in: ids.filter(Boolean) } }, { status: "archived" });
 
 const getLeads = async (req, res) => {
   try {
@@ -98,13 +114,18 @@ const getLeads = async (req, res) => {
     if (stage) query.stage = stage;
     if (dealStatus) query.dealStatus = dealStatus;
     if (owner && mongoose.isValidObjectId(owner)) query.owner = owner;
+    Object.assign(query, Lead.visibleTo(req.admin));
     if (followUp === "due") query.nextFollowUpAt = { $ne: null, $lte: endOfToday() };
+    // the top bar's search: the few newest that match
+    const search = String(req.query.search || "").trim().slice(0, 100);
+    if (search) query.$or = ["businessName", "contactPerson", "phone", "leadId"].map((f) => ({ [f]: { $regex: escapeRegex(search), $options: "i" } }));
     // Only the latest activity: the list shows "last thing that happened"
     const leads = await Lead.find(query)
       .slice("activities", -1)
       .populate("owner", "username")
-      .sort({ createdAt: -1 });
-    return res.json({ success: true, leads });
+      .sort({ createdAt: -1 })
+      .limit(search ? 6 : 0);
+    return res.json({ success: true, leads: await withVerified(leads) });
   } catch (error) {
     return fail(res, "Failed to fetch leads", error);
   }
@@ -116,7 +137,7 @@ const getLead = async (req, res) => {
       ?.populate("owner", "username email phone telecaller.callingNumber")
       .populate("activities.callRecord", "recording"); // timeline calls: their recording, to play
     if (!lead) return notFound(res);
-    return res.json({ success: true, lead });
+    return sendLead(res, lead);
   } catch (error) {
     return fail(res, "Failed to fetch lead", error);
   }
@@ -130,7 +151,8 @@ const createLead = async (req, res) => {
     if (!owner) return bad(res, "Choose a sales owner who has CRM access");
 
     let enquiry = null;
-    if (body.enquiry) {
+    // website enquiries are BuzingBee's own
+    if (body.enquiry && !req.admin.crmOnly) {
       if (!mongoose.isValidObjectId(body.enquiry) || !(await Enquiry.exists({ _id: body.enquiry }))) {
         return bad(res, "Enquiry not found");
       }
@@ -145,10 +167,10 @@ const createLead = async (req, res) => {
     const wrong = checkLeadOptions(lead, options);
     if (wrong) return bad(res, wrong);
     await lead.validate(); // reject before using up a lead number
-    lead.leadId = `BB${String(await nextSequence("lead")).padStart(3, "0")}`;
+    lead.leadId = await nextLeadId();
     await lead.save();
     pushAssigned(req, owner, `${lead.businessName} (${lead.leadId})`, lead._id);
-    return res.status(201).json({ success: true, lead });
+    return sendLead(res, lead, 201);
   } catch (error) {
     return fail(res, "Failed to create lead", error);
   }
@@ -164,7 +186,7 @@ const updateLead = async (req, res) => {
       return bad(res, "Enter the business name");
     }
     if (body.owner !== undefined && String(body.owner) !== String(lead.owner)) {
-      if (!isManager(req)) return res.status(403).json({ success: false, message: "Only admins can reassign leads" });
+      if (!may(req, "assign.update")) return denied(res, "Your role can't give leads to others");
       const owner = await resolveOwner(req, body.owner);
       if (!owner) return bad(res, "Choose a sales owner who has CRM access");
       lead.owner = owner;
@@ -178,7 +200,7 @@ const updateLead = async (req, res) => {
     }
     await lead.save();
     pushAssigned(req, reassignedTo, `${lead.businessName} (${lead.leadId})`, lead._id);
-    return res.json({ success: true, lead });
+    return sendLead(res, lead);
   } catch (error) {
     return fail(res, "Failed to update lead", error);
   }
@@ -186,8 +208,9 @@ const updateLead = async (req, res) => {
 
 const deleteLead = async (req, res) => {
   try {
-    const lead = mongoose.isValidObjectId(req.params.id) ? await Lead.findByIdAndDelete(req.params.id) : null;
+    const lead = mongoose.isValidObjectId(req.params.id) ? await Lead.findOneAndDelete({ _id: req.params.id, ...Lead.visibleTo(req.admin) }) : null;
     if (!lead) return notFound(res);
+    if (lead.enquiry) await archiveEnquiries([lead.enquiry]);
     return res.json({ success: true, message: "Lead deleted" });
   } catch (error) {
     return fail(res, "Failed to delete lead", error);
@@ -204,13 +227,15 @@ const bulkUpdate = async (req, res) => {
     if (!list.length) return bad(res, "Select at least one lead");
     if (list.length > BULK_LIMIT) return bad(res, `Select at most ${BULK_LIMIT} leads at a time`);
     if (!["assign", "stage", "delete"].includes(action)) return bad(res, "Unknown action");
-    if (action !== "stage" && !isManager(req)) {
-      return res.status(403).json({ success: false, message: "Only admins can assign or delete leads" });
+    if (!may(req, { assign: "assign.update", stage: "leads.update", delete: "leads.delete" }[action])) {
+      return denied(res, "Your role doesn't allow this");
     }
-    const filter = { _id: { $in: list } };
+    const filter = { _id: { $in: list }, ...Lead.visibleTo(req.admin) };
 
     if (action === "delete") {
+      const enquiries = await Lead.distinct("enquiry", filter);
       const { deletedCount } = await Lead.deleteMany(filter);
+      await archiveEnquiries(enquiries);
       return res.json({ success: true, count: deletedCount });
     }
 
@@ -260,7 +285,7 @@ const addActivity = async (req, res) => {
     lead.logActivity({ type, note, at, by: req.admin.id, byName: req.admin.username });
     await lead.save();
     await lead.populate("owner", "username email phone telecaller.callingNumber");
-    return res.status(201).json({ success: true, lead });
+    return sendLead(res, lead, 201);
   } catch (error) {
     return fail(res, "Failed to log activity", error);
   }
@@ -272,14 +297,14 @@ const deleteActivity = async (req, res) => {
     if (!lead) return notFound(res);
     const activity = lead.activities.id(req.params.activityId);
     if (!activity) return res.status(404).json({ success: false, message: "Activity not found" });
-    // Only the person who logged it (or a manager) can remove it
-    if (!isManager(req) && String(activity.by) !== req.admin.id) {
-      return res.status(403).json({ success: false, message: "You can only remove your own entries" });
+    // Only the person who logged it, or someone who may delete the lead itself
+    if (!may(req, "leads.delete") && String(activity.by) !== req.admin.id) {
+      return denied(res, "You can only remove your own entries");
     }
     activity.deleteOne();
     await lead.save();
     await lead.populate("owner", "username email phone telecaller.callingNumber");
-    return res.json({ success: true, lead });
+    return sendLead(res, lead);
   } catch (error) {
     return fail(res, "Failed to remove activity", error);
   }
@@ -409,9 +434,9 @@ const importLeads = async (req, res) => {
     if (!Array.isArray(rows) || !rows.length) return bad(res, "The file has no rows to import");
     if (rows.length > IMPORT_LIMIT) return bad(res, `Import at most ${IMPORT_LIMIT} leads at a time`);
 
-    const manager = isManager(req);
+    const manager = may(req, "assign.update");
     const owners = manager
-      ? (await Admin.find().select("username role showCrm access").lean()).filter((a) => Admin.canUseCrm(a))
+      ? (await Admin.find().select(`username ${Admin.CRM_FIELDS}`).populate(Admin.ROLE_FIELDS).lean()).filter(Admin.canTakeLeads)
       : [];
     // ponytail: loads every lead's phone/email to spot duplicates; fine at CRM size
     const options = await getLeadOptions();
@@ -442,7 +467,7 @@ const importLeads = async (req, res) => {
           lead.activities.push({ type: "note", note: fields.extra.join("\n"), by: req.admin.id, byName: req.admin.username });
         }
         await lead.validate(); // reject before using up a lead number
-        lead.leadId = `BB${String(await nextSequence("lead")).padStart(3, "0")}`;
+        lead.leadId = await nextLeadId();
         await lead.save();
         created.push(lead.leadId);
         if (phone.length === 10) phones.add(phone);
@@ -527,8 +552,9 @@ const weeklyNumbers = (leads, now = new Date()) => {
 const getWeeklyStats = async (req, res) => {
   try {
     // weekly targets are personal: team members get their own numbers
-    const query = isManager(req) ? {} : { owner: req.admin.id };
-    if (req.query.owner && isManager(req) && mongoose.isValidObjectId(req.query.owner)) query.owner = req.query.owner;
+    const everyone = Admin.seesEveryone(req.admin);
+    const query = everyone ? {} : { owner: req.admin.id };
+    if (req.query.owner && everyone && mongoose.isValidObjectId(req.query.owner)) query.owner = req.query.owner;
     const leads = await Lead.find(query)
       .select("createdAt firstContactAt qualifiedAt meetingBookedAt proposalSentAt nextFollowUpAt stage temperature doNotContact activities.type activities.at")
       .lean();

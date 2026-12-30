@@ -1,5 +1,8 @@
 const jwt = require("jsonwebtoken");
 const Admin = require("../models/Admin");
+const Company = require("../models/Company");
+const { HOME_ID, isHomeId, inCompany, acrossCompanies } = require("../utils/tenant");
+require("../models/Role"); // for populate
 const { getJwtSecret } = require("../config");
 
 // A token proves a past login, not that the account still exists or still has
@@ -13,16 +16,20 @@ const loadAdmin = async (id) => {
   const cached = adminCache.get(id);
   if (cached && cached.until > Date.now()) return cached.admin;
 
-  const doc = await Admin.findById(id).select("role username email showBills showCrm access passwordChangedAt");
+  // The token says who; which company they are in comes from their own record, never the request
+  const doc = await acrossCompanies(() =>
+    Admin.findById(id).select(`username email passwordChangedAt ${Admin.CRM_FIELDS}`).populate(Admin.ROLE_FIELDS),
+  );
   let admin = null;
   if (doc) {
     // Accounts that pre-date the role column (or are already signed in) get
     // the pinned super role here, not only at login
     if (doc.email === Admin.SUPER_EMAIL && doc.role !== "super") {
-      await Admin.updateOne({ _id: doc._id }, { role: "super" });
+      await acrossCompanies(() => Admin.updateOne({ _id: doc._id }, { role: "super" }));
       doc.role = "super";
     }
     const access = Admin.accessFor(doc);
+    const company = await Company.findById(doc.company || HOME_ID).lean();
     admin = {
       id: String(doc._id),
       username: doc.username,
@@ -30,6 +37,15 @@ const loadAdmin = async (id) => {
       access,
       showBills: access.finance,
       canCrm: access.crm,
+      companyId: String(doc.company || HOME_ID),
+      companyName: company?.name || "BuzingBee",
+      companyLogo: company?.logoUrl || "",
+      // A client's company that is gone has no CRM; BuzingBee's own works before it is set up
+      companyEndsAt: company?.endsAt || null,
+      companyState: company ? Company.stateOf(company) : isHomeId(doc.company) ? "active" : "paused",
+      crmOnly: Admin.isCrmOnly(doc),
+      isOwner: doc.isOwner || doc.role === "super",
+      roleName: doc.crmRole?.name || doc.officeRole?.name || "",
       passwordChangedAt: doc.passwordChangedAt ? doc.passwordChangedAt.getTime() : 0,
     };
   }
@@ -54,6 +70,29 @@ const readToken = (req) => {
 const unauthorized = (res, message = "Unauthorized") =>
   res.status(401).json({ success: false, message });
 
+// All a client's CRM user may call. A list of what is allowed, so a new BuzingBee page
+// (finance, website, settings) is closed to them without anyone thinking of it.
+const CRM_PATHS = /^\/api\/(leads|mobile|crm)(\/|$)/;
+const crmUserMayCall = (req, path) =>
+  CRM_PATHS.test(path) ||
+  (path === "/api/admin/profile" && ["GET", "PUT"].includes(req.method)) ||
+  (path === "/api/admin/users" && req.method === "GET");
+
+// Why this company's user is refused, as [status, message], or null
+const companyBlock = (req) => {
+  const { admin } = req;
+  const path = `${req.baseUrl || ""}${req.path || ""}`;
+  if (admin.crmOnly && !crmUserMayCall(req, path)) return [403, "You don't have access to this"];
+  if (!CRM_PATHS.test(path)) return null;
+  if (admin.companyState === "paused") return [403, "Your company's account is paused. Please contact BuzingBee."];
+  // Plan over: everything can be seen, nothing changed. Phones may still report in (a
+  // refusal there would sign the telecaller's phone out).
+  if (admin.companyState === "ended" && req.method !== "GET" && !path.startsWith("/api/mobile/devices/")) {
+    return [402, "Your CRM plan has ended. You can see everything; renew to make changes."];
+  }
+  return null;
+};
+
 const protectAdmin = async (req, res, next) => {
   const token = readToken(req);
   if (!token) return unauthorized(res);
@@ -67,7 +106,9 @@ const protectAdmin = async (req, res, next) => {
     if (!admin) return unauthorized(res, "Invalid or expired token");
 
     req.admin = admin;
-    return next();
+    const blocked = companyBlock(req);
+    if (blocked) return res.status(blocked[0]).json({ success: false, message: blocked[1] });
+    return inCompany(admin.companyId, next);
   } catch (_error) {
     return unauthorized(res, "Invalid or expired token");
   }
@@ -84,7 +125,11 @@ const optionalAdmin = async (req, _res, next) => {
       algorithms: ["HS256"],
     });
     const admin = await adminForToken(decoded);
-    if (admin) req.admin = admin;
+    // these pages are BuzingBee's website: to a client's people they are the public site
+    if (admin && !admin.crmOnly) {
+      req.admin = admin;
+      return inCompany(admin.companyId, next);
+    }
   } catch (_error) {
     // anonymous
   }
@@ -93,6 +138,8 @@ const optionalAdmin = async (req, _res, next) => {
 
 // Call after deleting an admin or changing their role/bill access.
 const forgetAdmin = (id) => adminCache.delete(String(id));
+// Call after changing a company or a role: it concerns everyone in it
+const forgetEveryone = () => adminCache.clear();
 
 const requireRole = (...roles) => (req, res, next) => {
   if (!req.admin || !roles.includes(req.admin.role)) {
@@ -101,12 +148,18 @@ const requireRole = (...roles) => (req, res, next) => {
   return next();
 };
 
-// Feature switch set per user on the Users page (see Admin.FEATURES)
-const requireAccess = (feature) => (req, res, next) => {
-  if (!Admin.can(req.admin, feature)) {
-    return res.status(403).json({ success: false, message: "You don't have access to this feature" });
+// What their role lets them do (utils/permissions.js): any one of these is enough
+const requireAccess = (...permissions) => (req, res, next) => {
+  if (!permissions.some((p) => Admin.can(req.admin, p))) {
+    return res.status(403).json({ success: false, message: "Your role doesn't allow this" });
   }
   return next();
+};
+
+// After optionalAdmin: someone whose role doesn't cover these pages sees what the public sees
+const publicUnless = (permission) => (req, _res, next) => {
+  if (req.admin && !Admin.can(req.admin, permission)) req.admin = undefined;
+  next();
 };
 
 const requireBills = (req, res, next) => {
@@ -127,9 +180,11 @@ module.exports = {
   protectAdmin,
   optionalAdmin,
   forgetAdmin,
+  forgetEveryone,
   requireRole,
   requireSuper: requireRole("super"),
   requireAccess,
+  publicUnless,
   requireBills,
   requireCrm,
 };

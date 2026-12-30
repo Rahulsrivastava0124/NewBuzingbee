@@ -1,13 +1,13 @@
 // Run: node controllers/leadAlert.check.js  (no database or network needed)
 // WhatsApp lead alert: goes to the admins serving the enquiry's service (once per
-// number), verified enquiries become one CRM lead, uses 4 template variables, falls back to the super admin, flattens visitor text, off without a WID.
+// number), every enquiry becomes one CRM lead (asking twice too), uses 4 template variables, falls back to the super admin, flattens visitor text, off without a WID.
 process.env.AUTHKEY_API_KEY = "test-key";
 const assert = require("assert");
 const Admin = require("../models/Admin");
 const mailService = require("../services/mailService");
 const mails = [];
 mailService.sendMail = async (m) => mails.push(m);
-const { sendLeadAlert, templateValues } = require("../services/leadAlert");
+const { buildTeamAlert, sendLeadAlert, templateValues } = require("../services/leadAlert");
 
 const admins = [
   new Admin({ username: "team", email: "team@buzingbee.com", role: "super", phone: "+91 95079 81942", services: [] }),
@@ -92,10 +92,20 @@ const enquiry = {
   const leads = [];
   Counter.findOneAndUpdate = async () => ({ seq: 42 });
   Lead.findOne = async (q) => leads.find((l) => String(l.enquiry) === String(q.enquiry)) || null;
+  Lead.find = (q) => ({ sort: async () => leads.filter((l) => l.dealStatus === q.dealStatus && q.phone.test(l.phone)) });
+  Lead.updateOne = async (q, { $push, $set }) => {
+    const lead = leads.find((l) => String(l._id) === String(q._id));
+    lead.activities.push($push.activities);
+    lead.set($set);
+  };
+  const verifiedIds = new Set(["64b000000000000000000001"]);
+  const archived = [];
+  Enquiry.exists = async (q) => verifiedIds.has(String(q._id));
+  Enquiry.updateOne = async (q, change) => archived.push([String(q._id), change.status]);
   Lead.countDocuments = async (q) => leads.filter((l) => String(l.owner) === String(q.owner)).length;
   Lead.prototype.save = async function () { leads.push(this); return this; };
   Admin.find = (q) => (q && q.services
-    ? { select: async () => admins.filter((a) => a.services.includes(q.services)) }
+    ? { select: () => ({ populate: async () => admins.filter((a) => a.services.includes(q.services)) }) }
     : { select: async () => admins });
   let verified = false;
   Enquiry.findByIdAndUpdate = async () => {
@@ -130,13 +140,46 @@ const enquiry = {
 
   // Owner is whoever serving the service has the fewest open leads; nobody serving: unassigned
   const { createLeadFromEnquiry } = require("../services/enquiryToLead");
-  const second = await createLeadFromEnquiry({ ...enquiry, _id: "64b000000000000000000002" });
+  const second = await createLeadFromEnquiry({ ...enquiry, phone: "+91 99999 00002", _id: "64b000000000000000000002" });
   assert.notStrictEqual(String(second.owner), String(leads[0].owner));
-  const unserved = await createLeadFromEnquiry({ ...enquiry, service: "branding", _id: "64b000000000000000000003" });
+  const unserved = await createLeadFromEnquiry({ ...enquiry, phone: "", service: "branding", _id: "64b000000000000000000003" });
   assert.strictEqual(unserved.owner, null);
-  const other = await createLeadFromEnquiry({ ...enquiry, service: "other", budget: "", _id: "64b000000000000000000004" });
+  const other = await createLeadFromEnquiry({ ...enquiry, phone: "", service: "other", budget: "", _id: "64b000000000000000000004" });
   assert.deepStrictEqual([...other.services], ["other"]);
   assert.strictEqual(other.budget.type, "unknown");
+  assert.strictEqual(leads.length, 4, "no number: each its own lead");
+
+  // Not verified: a lead all the same. The code entered later adds a note, not a lead
+  const last = (l) => l.activities.at(-1).note;
+  assert.ok(last(leads[0]).includes("WhatsApp number verified"));
+  assert.ok(!last(second).includes("verified"));
+  await createLeadFromEnquiry({ ...enquiry, _id: "64b000000000000000000002", phoneVerified: true });
+  assert.strictEqual(last(second), "WhatsApp number verified.");
+
+  // Asking again: the same lead back at the top, linked to the enquiry that can still be verified
+  second.nextFollowUpAt = new Date(Date.now() + 5 * 86400000);
+  const again = await createLeadFromEnquiry({ ...enquiry, phone: "9999900002", _id: "64b000000000000000000005" });
+  assert.strictEqual(again, second);
+  assert.ok(last(second).startsWith("Asked again on the website for Web Development: Need"));
+  assert.ok(second.nextFollowUpAt <= new Date());
+  assert.strictEqual(String(second.enquiry), "64b000000000000000000005");
+  // a verified lead keeps its verified enquiry
+  await createLeadFromEnquiry({ ...enquiry, _id: "64b000000000000000000006" });
+  assert.strictEqual(String(leads[0].enquiry), "64b000000000000000000001");
+  assert.deepStrictEqual(archived, [["64b000000000000000000002", "archived"], ["64b000000000000000000006", "archived"]], "the enquiry left over");
+  assert.strictEqual(leads.length, 4);
+  // someone whose deal is closed starts afresh
+  leads[0].dealStatus = "won";
+  await createLeadFromEnquiry({ ...enquiry, _id: "64b000000000000000000007" });
+  assert.strictEqual(leads.length, 5);
+  // old ones moved in later: an answered one is not a new lead, and both keep their date
+  const old = await createLeadFromEnquiry({ ...enquiry, phone: "", status: "replied", createdAt: new Date("2026-03-01"), _id: "64b000000000000000000008" });
+  assert.deepStrictEqual([old.stage, old.createdAt.getMonth(), leads[4].stage], ["contacted", 2, "new"]);
+
+  // A client asking for support is no lead, and the email says where to answer
+  assert.strictEqual(await createLeadFromEnquiry({ ...enquiry, service: "support", _id: "64b000000000000000000009" }), null);
+  assert.strictEqual(leads.length, 6);
+  assert.ok(/Open Enquiries/.test(buildTeamAlert({ ...enquiry, service: "support" }).text));
 
   console.log("lead alert: all checks passed");
   process.exit(0);

@@ -1,4 +1,6 @@
 const mongoose = require("mongoose");
+const { companyScoped } = require("../utils/tenant");
+const Admin = require("./Admin");
 
 const TEMPERATURES = ["hot", "warm", "cold", "not-qualified"];
 const BUDGET_TYPES = ["disclosed", "estimated", "unknown"];
@@ -26,7 +28,7 @@ const activitySchema = new mongoose.Schema({
 
 const leadSchema = new mongoose.Schema(
   {
-    leadId: { type: String, unique: true },
+    leadId: { type: String },
     businessName: { type: String, required: true, trim: true },
     contactPerson: { type: String, trim: true, default: "" },
     phone: { type: String, trim: true, default: "" },
@@ -141,8 +143,13 @@ leadSchema.methods.logActivity = function ({ type, note, at, by, byName, auto = 
   this.nextFollowUpAt = suggestFollowUp(this, when);
 };
 
+leadSchema.plugin(companyScoped);
+leadSchema.index({ company: 1, leadId: 1 }, { unique: true });
+
 module.exports = mongoose.model("Lead", leadSchema);
 Object.assign(module.exports, {
+  // Which leads a signed-in user may open: their own, or everyone's
+  visibleTo: (admin) => (Admin.can(admin, "everyone.read") ? {} : { owner: admin.id }),
   TEMPERATURES,
   BUDGET_TYPES,
   INTEREST_LEVELS,

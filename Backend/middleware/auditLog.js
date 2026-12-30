@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const AuditLog = require("../models/AuditLog");
+const { HOME_ID } = require("../utils/tenant");
 
 const ACTION_BY_METHOD = {
   POST: "create",
@@ -40,6 +41,7 @@ const auditTrail = (req, res, next) => {
     record({
       admin: req.admin.id,
       username: req.admin.username || "",
+      company: req.admin.companyId || null,
       action: ACTION_BY_METHOD[req.method],
       method: req.method,
       path: String(req.originalUrl).split("?")[0],
@@ -56,10 +58,11 @@ const auditTrail = (req, res, next) => {
 };
 
 // Explicit entries for authentication events (no signed-in admin yet).
-const logAuthEvent = (req, { action, username, admin, success }) =>
+const logAuthEvent = (req, { action, username, admin, company, success }) =>
   record({
     admin: admin || null,
     username: String(username || "").slice(0, 100),
+    company: company || null,
     action,
     method: req.method,
     path: String(req.originalUrl).split("?")[0],
@@ -74,7 +77,7 @@ const listAuditLog = async (req, res) => {
   try {
     const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
     const page = Math.max(Number(req.query.page) || 1, 1);
-    const query = {};
+    const query = { company: { $in: [HOME_ID, null] } }; // BuzingBee's own people
     if (req.query.username) query.username = String(req.query.username);
     if (req.query.action) query.action = String(req.query.action);
     if (req.query.success === "false") query.success = false;

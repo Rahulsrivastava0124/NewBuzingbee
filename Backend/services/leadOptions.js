@@ -1,5 +1,6 @@
 const Settings = require("../models/Settings");
 const Lead = require("../models/Lead");
+const { companyKey } = require("../utils/tenant");
 
 // Admin-managed lists behind the CRM (Settings → CRM): lead sources, industries,
 // stages, lost reasons, call outcomes, products and custom lead fields.
@@ -121,7 +122,7 @@ const slug = (label, sep = "-") =>
 const withExtra = (name, list) => (LISTS[name].extra ? list.map((o) => ({ ...o, ...LISTS[name].extra(o, o) })) : list);
 
 const getLeadOptions = async () => {
-  const doc = await Settings.findOne({ key: "main" }).select("leadOptions").lean();
+  const doc = await Settings.findOne({ key: companyKey("main") }).select("leadOptions").lean();
   const saved = doc?.leadOptions || {};
   const options = {};
   for (const [name, { defaults }] of Object.entries(LISTS)) options[name] = withExtra(name, saved[name] || defaults);
@@ -196,20 +197,22 @@ const saveLeadOptions = async (input = {}) => {
   if (new Set(marked).size !== marked.length) throw new OptionsError("Each weekly target can count only one stage");
   if (!next.callOutcomes.some((o) => !o.archived)) throw new OptionsError("Keep at least one call outcome");
 
-  await Settings.updateOne({ key: "main" }, { $set: { leadOptions: next } }, { upsert: true });
-  stageCache = null;
+  await Settings.updateOne({ key: companyKey("main") }, { $set: { leadOptions: next } }, { upsert: true });
+  stageCache.delete(companyKey("main"));
   return next;
 };
 
 // The stage list for the lead rules (order, milestones), cached briefly because every
 // lead save reads it
-let stageCache = null;
+const stageCache = new Map(); // company key -> { at, stages }
 const STAGE_TTL = 30000;
 const getStages = async () => {
-  if (stageCache && Date.now() - stageCache.at < STAGE_TTL) return stageCache.stages;
-  const doc = await Settings.findOne({ key: "main" }).select("leadOptions.stages").lean();
+  const key = companyKey("main");
+  const cached = stageCache.get(key);
+  if (cached && Date.now() - cached.at < STAGE_TTL) return cached.stages;
+  const doc = await Settings.findOne({ key }).select("leadOptions.stages").lean();
   const stages = withExtra("stages", doc?.leadOptions?.stages || LISTS.stages.defaults);
-  stageCache = { at: Date.now(), stages };
+  stageCache.set(key, { at: Date.now(), stages });
   return stages;
 };
 

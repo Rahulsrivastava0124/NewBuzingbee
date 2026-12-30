@@ -1,5 +1,7 @@
 const { errorDetail } = require("../utils/errors");
 const Enquiry = require("../models/Enquiry");
+const Lead = require("../models/Lead");
+const { createLeadFromEnquiry, leadOf } = require("../services/enquiryToLead");
 const { alertTeam } = require("../services/leadAlert");
 const { escapeRegex, readText, EMAIL_RE } = require("../utils/validate");
 const { verifyTurnstile } = require("../utils/turnstile");
@@ -9,6 +11,14 @@ const {
   normalizeIndianMobile,
   issueEnquiryToken,
 } = require("../utils/whatsappOtp");
+
+// Which form of the website it came from, as the panel's tabs name them
+const FROM = {
+  contact: { service: { $ne: "support" }, source: { $nin: ["audit-popup", "book-call-section"] } },
+  support: { service: "support" },
+  audit: { source: "audit-popup" },
+  call: { source: "book-call-section" },
+};
 
 const getClientIP = (req) => {
   return (
@@ -80,6 +90,8 @@ const submitEnquiry = async (req, res) => {
     });
 
     await enquiry.save();
+    // Every enquiry is a lead in the CRM at once. Not awaited, like the alert below.
+    createLeadFromEnquiry(enquiry).catch((error) => console.error("[enquiry] CRM lead creation failed:", error.message));
     // The team is told about a lead (email + WhatsApp) only once its phone is
     // verified (see otpController.verifyOtp). Sites without phone verification
     // are alerted straight away. Not awaited: an alert problem must not fail the submission.
@@ -110,6 +122,7 @@ const getAllEnquiries = async (req, res) => {
     const query = { $and: [siteFilter(req.query.site)] };
 
     if (typeof status === "string" && status !== "all") query.status = status;
+    if (Object.hasOwn(FROM, String(req.query.from))) query.$and.push(FROM[req.query.from]);
     // ?verified=true|false filters by WhatsApp OTP verification
     if (req.query.verified === "true") query.phoneVerified = true;
     if (req.query.verified === "false") query.phoneVerified = { $ne: true };
@@ -163,7 +176,8 @@ const getEnquiryById = async (req, res) => {
       await enquiry.save();
     }
 
-    return res.status(200).json({ success: true, enquiry });
+    const lead = await leadOf(enquiry);
+    return res.status(200).json({ success: true, enquiry: { ...enquiry.toObject(), lead: lead?._id || null } });
   } catch (error) {
     return res.status(500).json({
       success: false,
@@ -226,21 +240,25 @@ const deleteEnquiry = async (req, res) => {
   }
 };
 
-// ADMIN: Stats (counts per status)
+// ADMIN: Stats (counts per status and per form). new: nobody has read it, nor worked on its lead yet;
+// support: support requests nobody has read, which are not in `new` as they are no leads
 const getEnquiryStats = async (req, res) => {
   try {
-    const scope = siteFilter(req.query.site);
-    const [total, newCount, read, replied, archived] = await Promise.all([
+    const scope = req.query.site === "all" ? {} : siteFilter(req.query.site);
+    const [total, support, from, unread, read, replied, archived] = await Promise.all([
       Enquiry.countDocuments(scope),
-      Enquiry.countDocuments({ ...scope, status: "new" }),
+      Enquiry.countDocuments({ ...scope, ...FROM.support, status: "new" }),
+      Promise.all(Object.entries(FROM).map(async ([key, only]) => [key, await Enquiry.countDocuments({ $and: [scope, only] })])),
+      Enquiry.distinct("_id", { ...scope, status: "new", service: { $ne: "support" } }),
       Enquiry.countDocuments({ ...scope, status: "read" }),
       Enquiry.countDocuments({ ...scope, status: "replied" }),
       Enquiry.countDocuments({ ...scope, status: "archived" }),
     ]);
+    const newCount = unread.length - (await Lead.countDocuments({ enquiry: { $in: unread }, stage: { $ne: "new" } }));
 
     return res
       .status(200)
-      .json({ success: true, total, new: newCount, read, replied, archived });
+      .json({ success: true, total, new: newCount, support, from: Object.fromEntries(from), read, replied, archived });
   } catch (error) {
     return res.status(500).json({
       success: false,

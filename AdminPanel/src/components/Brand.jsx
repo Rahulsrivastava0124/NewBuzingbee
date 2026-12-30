@@ -16,7 +16,8 @@ const loadLogoUrl = () => {
 // Other websites managed here show their own logo instead of the company one
 const SITE_LOGOS = { hustlershive: "/hustlershive-logo.webp" };
 
-export default function BrandMark({ size = 44, site = "buzingbee" }) {
+// `small`: no room for the name, so the bee alone
+export default function BrandMark({ size = 44, site = "buzingbee", small }) {
   const [logoUrl, setLogoUrl] = useState("");
   const siteLogo = SITE_LOGOS[site];
 
@@ -38,6 +39,8 @@ export default function BrandMark({ size = 44, site = "buzingbee" }) {
       />
     );
   }
+
+  if (small) return <Box component="img" src="/android-chrome-192x192.png" alt="BuzingBee" sx={{ height: size, width: size, display: "block" }} />;
 
   if (logoUrl) {
     return (
