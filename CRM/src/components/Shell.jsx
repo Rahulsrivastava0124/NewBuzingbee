@@ -15,7 +15,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { ChartColumn, ChevronDown, CreditCard, FileChartColumn, Headset, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Settings, Smartphone, Target, UserRound, UsersRound } from "lucide-react";
-import { adminAPI, authHelper, hasAccess, PORTAL, portalHost } from "../services/api";
+import { adminAPI, authHelper, hasAccess, isTelecaller } from "../services/api";
 import { STRIPE } from "../theme";
 import { fmtDate } from "../utils/format";
 import { daysLeft } from "../utils/plan";
@@ -52,9 +52,6 @@ const rowSx = {
   "&.Mui-focusVisible": { outline: "2px solid #fff", outlineOffset: -2 },
 };
 
-// Who belongs at which address; the server checks the same at sign-in
-const belongs = (admin) => (PORTAL === "team.crm") === (admin.role === "team");
-
 // A plan that is over, said once at the top of every page
 function PlanNotice({ company, onPlan }) {
   if (!["due", "ended"].includes(company?.state)) return null;
@@ -78,7 +75,7 @@ function PlanNotice({ company, onPlan }) {
   );
 }
 
-// The frame of admin.crm and team.crm: one menu, a header, the page
+// The frame of the CRM: one menu, a header, the page
 export default function Shell() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -93,12 +90,9 @@ export default function Shell() {
     adminAPI
       .getProfile()
       .then(({ admin: me }) => {
-        if (!me.appOnly && belongs(me)) return setAdmin(me);
+        if (!me.appOnly) return setAdmin(me);
         authHelper.removeToken();
-        sessionStorage.setItem(
-          "portalNotice",
-          JSON.stringify({ appOnly: me.appOnly, host: portalHost(me.role === "team" ? "team.crm" : "admin.crm") }),
-        );
+        sessionStorage.setItem("portalNotice", JSON.stringify({ appOnly: true }));
         return navigate("/login", { replace: true });
       })
       .catch((err) => setError(err.message || "Could not load your account"));
@@ -142,7 +136,7 @@ export default function Shell() {
 
   const items = itemsFor(admin);
   const trial = admin.company?.state === "trial" ? daysLeft(admin.company.endsAt) : null;
-  const role = admin.isOwner ? "Owner" : admin.roleName || (admin.role === "team" ? "Team" : "Admin");
+  const role = admin.isOwner ? "Owner" : admin.roleName || (isTelecaller(admin) ? "Telecaller" : admin.role === "team" ? "Team" : "Admin");
   const here = [...items, SETTINGS].find((i) => pathname.startsWith(i.to))?.label || "CRM";
 
   // Closed, a row is its icon; the name comes up beside it

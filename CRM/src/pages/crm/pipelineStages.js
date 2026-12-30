@@ -11,6 +11,22 @@ const FIXED_COLORS = { new: "#5b6477", won: "#16a34a", lost: "#dc2626" };
 const STAGE_COLORS = ["#1d8ae8", "#7c3aed", "#4f46e5", "#ca9a04", "#d9580f", "#0891b2", "#be185d", "#0f766e"];
 export const stageColor = (value, index) => FIXED_COLORS[value] || STAGE_COLORS[Math.max(0, index - 1) % STAGE_COLORS.length];
 
+// A telecaller works with six stages, whatever the company's own list is. Every stage falls in
+// one of them, so their counts add up to all their leads; the lead keeps its real stage, and
+// moving it puts it in the stage named here. Gives { list, shown: { real stage: one of the six } }
+export const callerStages = (stages) => {
+  const meeting = stages.find((s) => s.milestone === "meeting")?.value;
+  const from = stages.findIndex((s) => s.value === meeting || s.milestone === "proposal" || s.value === "negotiation");
+  const fixed = ["new", "contacted", "won", "lost", meeting];
+  const later = from < 0 ? [] : stages.slice(from).filter((s) => !fixed.includes(s.value));
+  const talks = (later.find((s) => s.value === "negotiation") || later.at(-1))?.value;
+  const labels = [["new", "New leads"], ["contacted", "Follow up"], [meeting, "Meeting booked"], [talks, "Negotiation"], ["won", "Converted"], ["lost", "Closed"]];
+  return {
+    list: labels.flatMap(([value, label]) => stages.filter((s) => s.value === value).map((s) => ({ ...s, label }))),
+    shown: Object.fromEntries(stages.map((s) => [s.value, fixed.includes(s.value) ? s.value : later.includes(s) ? talks : "contacted"])),
+  };
+};
+
 // Chevron shapes for a row of stages: the first has a flat left edge, the rest a notch;
 // on the board the last one ends flat, in line with its column
 export const FIRST_ARROW = "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)";

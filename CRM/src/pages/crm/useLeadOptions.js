@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
-import { leadAPI } from "../../services/api";
+import { useOutletContext } from "react-router-dom";
+import { isTelecaller, leadAPI } from "../../services/api";
+import { callerStages, stageColor } from "./pipelineStages";
 
 // The admin-managed CRM lists (Settings → CRM), loaded once per page load and shared;
 // every component using the hook updates when the lists are saved. Returns
 // { value: label } maps for sources, industries, lostReasons, stages and products,
 // plus `lists`: the raw ordered arrays with their extras (stage milestones, call
 // outcome groups and colours, archived flags, custom field types).
+// A telecaller gets six stages of their own (callerStages): compare a lead's stage with the
+// list through `stageOf`. `words`: how closing a deal is said to them.
 
 // Shown until the lists load (and if they cannot load): the built-in options
 const opt = (pairs, extra = {}) => pairs.map(([value, label]) => ({ value, label, ...extra }));
@@ -66,9 +70,24 @@ const MAPPED = ["sources", "industries", "stages", "lostReasons", "products"];
 
 const toMaps = (options) => {
   const lists = Object.fromEntries(Object.keys(DEFAULT_LISTS).map((name) => [name, options?.[name] || DEFAULT_LISTS[name]]));
-  return {
+  lists.stages = lists.stages.map((s, i) => ({ ...s, color: stageColor(s.value, i) }));
+  const maps = {
     ...Object.fromEntries(MAPPED.map((name) => [name, Object.fromEntries(lists[name].map((o) => [o.value, o.label]))])),
     lists,
+    stageOf: (stage) => stage,
+    words: { won: "Closed Won", lose: "Mark lost", why: "Why was it lost?", reason: "Lost reason", done: "Marked as lost" },
+  };
+  const { list, shown } = callerStages(lists.stages);
+  return {
+    ...maps,
+    caller: {
+      ...maps,
+      lists: { ...lists, stages: list },
+      // on one lead: "New lead"
+      stages: { ...Object.fromEntries(Object.entries(shown).map(([stage, as]) => [stage, list.find((s) => s.value === as).label])), new: "New lead" },
+      stageOf: (stage) => shown[stage] || stage,
+      words: { won: "Converted", lose: "Close lead", why: "Why is it closed?", reason: "Reason", done: "Lead closed" },
+    },
   };
 };
 const DEFAULTS = toMaps(DEFAULT_LISTS);
@@ -86,6 +105,7 @@ const publish = (maps) => {
 export const setLeadOptions = (options) => publish(toMaps(options));
 
 export function useLeadOptions() {
+  const { admin } = useOutletContext() || {};
   const [maps, setMaps] = useState(current);
   useEffect(() => {
     listeners.add(setMaps);
@@ -99,5 +119,5 @@ export function useLeadOptions() {
     }
     return () => listeners.delete(setMaps);
   }, []);
-  return maps;
+  return admin && isTelecaller(admin) ? maps.caller : maps;
 }

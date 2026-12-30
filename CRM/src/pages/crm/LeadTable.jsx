@@ -117,7 +117,7 @@ export const COLUMNS = [
     render: (l) => (l.phone ? <Box component="span" sx={{ fontWeight: 500 }}>{prettyPhone(l.phone)}</Box> : muted("No phone")),
   },
   { key: "email", label: "Email", sort: (l) => l.email?.toLowerCase() || "~", render: (l) => l.email || muted("—") },
-  { key: "stage", label: "Stage", sort: (l, o) => o.lists.stages.findIndex((st) => st.value === l.stage), render: (l) => <StagePill stage={l.stage} /> },
+  { key: "stage", label: "Stage", sort: (l, o) => o.lists.stages.findIndex((st) => st.value === o.stageOf(l.stage)), render: (l) => <StagePill stage={l.stage} /> },
   {
     key: "temperature",
     label: "Temperature",

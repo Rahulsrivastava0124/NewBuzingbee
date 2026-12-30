@@ -120,8 +120,17 @@ const adminRegister = async (req, res) => {
   }
 };
 
-const CRM_PORTALS = ["admin.crm", "team.crm"]; // the CRM app
 const APP_ONLY = "Telecallers sign in from the BuzingBee app only, not on the web.";
+
+// Why someone can't sign in at the CRM, or a CRM person at BuzingBee's panel: where they do
+const signsInElsewhere = (admin) => {
+  const portal = ["crm", ...Admin.ROLES].find((p) => Admin.canSignInAt(admin, p));
+  return {
+    success: false,
+    portal,
+    message: portal ? `This account signs in at ${portalUrl(portal)}` : "This account has no sign-in. Ask your admin for access.",
+  };
+};
 
 // Last step of every sign-in (WhatsApp or email code): keeps the super role
 // pinned, enforces the role's portal, logs the event and issues the token
@@ -144,18 +153,14 @@ const finishLogin = async (req, res, admin) => {
       .json({ success: false, message: "Your company's account is paused. Please contact BuzingBee." });
   }
   if (portal) {
-    if (![...Admin.ROLES, "app", ...CRM_PORTALS].includes(portal)) {
+    if (![...Admin.ROLES, "app", "crm"].includes(portal)) {
       return res.status(400).json({ success: false, message: "Unknown sign-in portal" });
     }
     const role = admin.role || "admin";
-    // A CRM person at BuzingBee's own panel or at the wrong CRM address, or BuzingBee's at the CRM
-    if ((CRM_PORTALS.includes(portal) || (Admin.isCrmOnly(admin) && portal !== "app")) && !Admin.isAppOnly(admin) && !Admin.canSignInAt(admin, portal)) {
+    // A CRM person at BuzingBee's own panel, or BuzingBee's at the CRM
+    if ((portal === "crm" || (Admin.isCrmOnly(admin) && portal !== "app")) && !Admin.isAppOnly(admin) && !Admin.canSignInAt(admin, portal)) {
       logAuthEvent(req, { action: "login_failed", username: admin.username, admin: admin._id, company: admin.company, success: false });
-      const home = [...CRM_PORTALS, ...Admin.ROLES].find((p) => Admin.canSignInAt(admin, p));
-      return res.status(403).json({
-        success: false,
-        message: home ? `This account signs in at ${portalUrl(home)}` : "This account has no sign-in. Ask your admin for access.",
-      });
+      return res.status(403).json(signsInElsewhere(admin));
     }
     if (portal !== "app" && Admin.isAppOnly(admin)) {
       logAuthEvent(req, { action: "login_failed", username: admin.username, admin: admin._id, success: false });
@@ -515,5 +520,5 @@ module.exports = {
   finishLogin,
   portalUrl,
   APP_ONLY,
-  CRM_PORTALS,
+  signsInElsewhere,
 };

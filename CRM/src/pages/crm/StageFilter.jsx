@@ -1,16 +1,16 @@
 import { useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
-import { FIRST_ARROW, LAST_ARROW, NEXT_ARROW, stageColor } from "./pipelineStages";
+import { FIRST_ARROW, LAST_ARROW, NEXT_ARROW } from "./pipelineStages";
 import { useLeadOptions } from "./useLeadOptions";
 
 // Which leads the list shows, as the same arrows a lead's own stages have: "All leads", then
 // every stage with how many are in it. The chosen one is filled with the stage's colour.
 export default function StageFilter({ value, onChange, leads }) {
-  const { lists } = useLeadOptions();
+  const { lists, stageOf } = useLeadOptions();
   const items = [
     { value: "", label: "All leads", color: "text.primary", n: leads.length },
-    ...lists.stages.map((s, i) => ({ ...s, color: stageColor(s.value, i), n: leads.filter((l) => l.stage === s.value).length })),
+    ...lists.stages.map((s) => ({ ...s, n: leads.filter((l) => stageOf(l.stage) === s.value).length })),
   ];
   // where the row is wider than the screen it scrolls: keep the chosen one in view
   const row = useRef(null);

@@ -44,7 +44,7 @@ const user = (role, extra = {}) =>
   assert.strictEqual(await login(user("team"), "team"), 200);
   assert.strictEqual(await login(user("team"), "nope"), 400);
 
-  // The CRM: each at their own address, and never at BuzingBee's
+  // The CRM: one address for everyone a client has, and never BuzingBee's
   company = { paused: false };
   const at = { company: "64b0000000000000000000aa" };
   const people = {
@@ -53,20 +53,19 @@ const user = (role, extra = {}) =>
     telecaller: user("team", { ...at, telecaller: { enabled: true } }),
     formerTelecaller: user("team", { ...at, showCrm: true }),
   };
-  const DOORS = { owner: ["admin.crm"], office: ["team.crm"], telecaller: ["app"], formerTelecaller: [] };
+  const DOORS = { owner: ["crm"], office: ["crm"], telecaller: ["crm", "app"], formerTelecaller: [] };
   for (const [who, doors] of Object.entries(DOORS)) {
-    for (const portal of ["super", "admin", "team", "admin.crm", "team.crm", "app"]) {
+    for (const portal of ["super", "admin", "team", "crm", "app"]) {
       assert.strictEqual(await login(people[who], portal), doors.includes(portal) ? 200 : 403, `${who} at ${portal}`);
     }
   }
   // BuzingBee's own people are no client: their panel, never the CRM app, whatever they may do
   for (const mine of [user("super"), user("admin"), user("team", { showCrm: true })]) {
-    for (const portal of ["admin.crm", "team.crm"]) assert.strictEqual(await login(mine, portal), 403, `our ${mine.role} at ${portal}`);
-    assert.strictEqual(await login(mine, "crm"), 400, "the panel's own leads are gone, and their address with them");
+    assert.strictEqual(await login(mine, "crm"), 403, `our ${mine.role} at the CRM`);
   }
   assert.strictEqual(await login(user("super"), "super.crm"), 400, "no such address");
   company = { paused: true };
-  assert.strictEqual(await login(people.owner, "admin.crm"), 403, "a paused company can't sign in");
+  assert.strictEqual(await login(people.owner, "crm"), 403, "a paused company can't sign in");
   company = null;
 
   // Every /api/leads route checks CRM access after sign-in

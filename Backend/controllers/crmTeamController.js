@@ -1,4 +1,4 @@
-// admin.crm: a company's own office people and roles, and its plan. Everything here is
+// The CRM: a company's own office people and roles, and its plan. Everything here is
 // about the signed-in user's company only (utils/tenant.js).
 const mongoose = require("mongoose");
 const Admin = require("../models/Admin");
@@ -22,7 +22,6 @@ const TOO_MUCH = "You can't give or change more access than you have yourself";
 const roleView = (r, people = []) => ({
   id: String(r._id),
   name: r.name,
-  portal: r.portal,
   permissions: Role.permissionsOf(r),
   people: people.filter((p) => String(p.crmRole?._id || p.crmRole) === String(r._id)).length,
 });
@@ -166,10 +165,10 @@ const removePerson = async (req, res) => {
 
 const readRole = (req) => {
   const b = req.body || {};
-  return { name: text(b.name).slice(0, 40), portal: b.portal === "admin" ? "admin" : "team", permissions: clean(b.permissions, "client") };
+  return { name: text(b.name).slice(0, 40), permissions: clean(b.permissions, "client") };
 };
 
-// POST /crm/roles, PUT /crm/roles/:id { name, portal, permissions: ["leads.read", ...] }
+// POST /crm/roles, PUT /crm/roles/:id { name, permissions: ["leads.read", ...] }
 const saveRole = async (req, res) => {
   try {
     const next = readRole(req);
@@ -189,8 +188,6 @@ const saveRole = async (req, res) => {
       return bad(res, "A role with this name already exists", { name: "Already used" });
     }
     await role.save();
-    // where they sign in follows the role
-    if (req.params.id) await Admin.updateMany({ crmRole: role._id }, { $set: { role: role.portal } });
     forgetEveryone();
     return (req.params.id ? ok : created)(res, { id: String(role._id) });
   } catch (error) {

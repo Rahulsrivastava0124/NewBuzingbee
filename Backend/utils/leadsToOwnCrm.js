@@ -44,7 +44,7 @@ const run = async ({ apply }) => {
   const company = await leadsCompany();
   if (isHomeId(company)) throw new Error("BuzingBee is not onboarded as a CRM client yet");
   const people = await Admin.collection.find(HOME).project({ username: 1, role: 1, telecaller: 1 }).toArray();
-  const callers = people.filter(Admin.isAppOnly);
+  const callers = people.filter(Admin.isTelecaller);
   const isCaller = new Set(callers.map((p) => String(p._id)));
   const nameOf = new Map(people.map((p) => [String(p._id), p.username]));
   const leads = await Lead.collection.find(HOME).project({ owner: 1 }).toArray();

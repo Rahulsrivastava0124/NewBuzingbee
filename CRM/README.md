@@ -4,15 +4,12 @@ The CRM companies get from BuzingBee on a subscription. React 19 + Vite +
 Material UI. It is an app of its own: it shares no files with `../AdminPanel`, only the API
 in `../Backend`.
 
-One build serves two addresses, told apart by the host name (`src/services/api.js`):
+It has one address for everyone a company has, `crm.buzingbee.com`: owner, office team and
+telecallers. What each of them sees comes from their role. `admin.crm.` and `team.crm.` open the
+same thing.
 
-| Address | For |
-| --- | --- |
-| `admin.crm.buzingbee.com` | A company's owner and admins |
-| `team.crm.buzingbee.com` | The rest of a company's office |
-
-Telecallers use the phone app (`../BuzingBeeApp`), not this. BuzingBee onboards companies and
-keeps their plans and bills in its own panel: `super.buzingbee.com`, "CRM" in the menu
+Telecallers use the phone app (`../BuzingBeeApp`) and this website, where they have their own
+leads only. BuzingBee onboards companies and keeps their plans and bills in its own panel: `super.buzingbee.com`, "CRM" in the menu
 (`../AdminPanel/src/pages/companies/`). BuzingBee's own office cannot sign in here. To use the CRM
 itself, BuzingBee is onboarded as a client ("This is our own company"), with a login of its own and
 the normal bill, marked as paid in cash.
@@ -28,7 +25,7 @@ npm run dev        # port 5174, with the API on http://localhost:3001
 npm run lint
 ```
 
-Then open `http://admin.crm.localhost:5174` or `http://team.crm.localhost:5174`: `http`, not
+Then open `http://crm.localhost:5174`: `http`, not
 `https` (the dev server has no certificate, so `https` can't connect).
 
 ## Build and deploy

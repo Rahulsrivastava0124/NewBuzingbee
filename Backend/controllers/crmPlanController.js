@@ -1,4 +1,4 @@
-// admin.crm, the owner's Plan & billing page: their plan, its prices, and their own invoices.
+// The CRM, the owner's Plan & billing page: their plan, its prices, and their own invoices.
 // The signed-in company's only: CompanyBill is not separated by utils/tenant.js, so every
 // query here names the company itself.
 const Admin = require("../models/Admin");

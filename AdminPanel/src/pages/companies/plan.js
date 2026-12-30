@@ -104,9 +104,9 @@ export function useQuote(order, companyId) {
   return key ? state : { quote: null, error: "" };
 }
 
-// Where owners sign in. The server gives the live address; while developing, the CRM runs
+// Where clients sign in. The server gives the live address; while developing, the CRM runs
 // on this computer (the port is in CRM/vite.config.js).
-export const crmUrl = (live) => (import.meta.env.DEV ? "http://admin.crm.localhost:5174" : live);
+export const crmUrl = (live) => (import.meta.env.DEV ? "http://crm.localhost:5174" : live);
 // What the owner gets when their company is ready
 export const welcome = (company, signInUrl) =>
   [

@@ -39,7 +39,7 @@ const sumBy = (Model, field, match = {}) =>
   Model.aggregate([{ $match: match }, { $group: { _id: `$${field}`, amount: { $sum: "$amount" } } }]);
 
 // A telecaller has no expense wallet, unless there is money in it from before they became one
-const hasWallet = (admin, ...amounts) => !Admin.isAppOnly(admin) || amounts.some(Boolean);
+const hasWallet = (admin, ...amounts) => !Admin.isTelecaller(admin) || amounts.some(Boolean);
 
 // GET /finance/expense-wallets (super) — every other office user's wallet
 const getExpenseWallets = async (_req, res) => {

@@ -325,6 +325,24 @@ const main = async () => {
   good(await call(b.owner, "PUT", `/api/leads/${b.lead._id}`, { stage: "contacted" }), "B's own stages");
   good(await call(a.owner, "PUT", `/api/leads/${a.lead._id}`, { stage: "demo-done" }), "A still has it");
 
+  // A telecaller on the website (the CRM): their own leads and nothing else
+  const teleWeb = (method, url, body) => call({ token: tokenFor(a.tele) }, method, url, body, { "X-App": "crm" });
+  const teleLead = good(await teleWeb("POST", "/api/leads", { businessName: "Tele's own" }), "a telecaller adds a lead").lead;
+  const teleSees = good(await teleWeb("GET", `/api/leads?owner=${a.ownerId}`), "their leads").leads;
+  assert.ok(teleSees.some((l) => l._id === teleLead._id) && teleSees.every((l) => String(l.owner._id) === String(a.tele)), "nobody else's, whatever is asked");
+  const notTheirs = (await inCompany(ids.AAA, () => Lead.findOne({ owner: { $ne: a.tele } }).lean()))._id;
+  for (const [method, url, body, status] of [
+    ["GET", `/api/leads/${notTheirs}`, undefined, 404],
+    ["PUT", `/api/leads/${notTheirs}`, { stage: "contacted" }, 404],
+    ["PUT", `/api/leads/${teleLead._id}`, { stage: "contacted" }, 200],
+    ["PUT", `/api/leads/${teleLead._id}`, { owner: a.ownerId }, 403],
+    ["DELETE", `/api/leads/${teleLead._id}`, undefined, 403],
+    ["POST", "/api/leads/import", { rows: [] }, 403],
+    ["PUT", "/api/leads/options", {}, 403],
+    ...["/api/crm/reports", "/api/crm/analytics", "/api/crm/team", "/api/crm/company", "/api/mobile/admin/telecallers", "/api/mobile/admin/devices"].map((url) => ["GET", url, undefined, 403]),
+  ]) assert.strictEqual((await teleWeb(method, url, body)).status, status, `${method} ${url} by a telecaller`);
+  await inCompany(ids.AAA, () => Lead.deleteOne({ _id: teleLead._id }));
+
   // A telecaller's papers: for people with HR access, on that person's own page only
   const papers = `/api/mobile/admin/telecallers/${a.tele}/documents`;
   assert.strictEqual((await call(a.owner, "GET", `${papers}/${a.doc}`)).text, PDF, "the file comes back as it was");
@@ -587,7 +605,7 @@ const main = async () => {
   assert.strictEqual((await call(ownOwner, "GET", "/api/companies")).status, 403, "nor the client list");
 
   // From the CRM app, a login of the back office gets nothing: not one it already had, nor on any page
-  const CRM_APP = [{ "X-App": "crm" }, { Origin: "https://admin.crm.buzingbee.com" }, { Referer: "http://team.crm.localhost:5174/dashboard/crm/leads" }];
+  const CRM_APP = [{ "X-App": "crm" }, { Origin: "https://crm.buzingbee.com" }, { Referer: "http://team.crm.localhost:5174/dashboard/crm/leads" }];
   for (const from of CRM_APP) {
     for (const url of ["/api/leads", "/api/leads/options", "/api/admin/profile", "/api/admin/users", "/api/crm/reports", "/api/mobile/admin/telecallers"]) {
       const r = await call(boss, "GET", url, undefined, from);
@@ -595,7 +613,7 @@ const main = async () => {
     }
     good(await call(b.owner, "GET", "/api/leads", undefined, from), "a client is let in");
   }
-  for (const from of [{ Origin: "https://crm.buzingbee.com" }, { Referer: "http://super.localhost:5173/dashboard" }, { Referer: "nonsense" }]) {
+  for (const from of [{ Origin: "https://admin.buzingbee.com" }, { Referer: "http://super.localhost:5173/dashboard" }, { Referer: "nonsense" }]) {
     good(await call(boss, "GET", "/api/enquiries/stats", undefined, from), "BuzingBee's own panel goes on");
   }
 

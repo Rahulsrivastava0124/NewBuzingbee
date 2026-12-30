@@ -45,7 +45,7 @@ import { dueLabel, fmtDate } from "../../utils/format";
 import LeadForm from "./LeadForm";
 import LeadPanel from "./LeadPanel";
 import PipelineBoard from "./PipelineBoard";
-import { dealValue, stageColor } from "./pipelineStages";
+import { dealValue } from "./pipelineStages";
 import QuickLead from "./QuickLead";
 import LeadTable, { DEFAULT_COLUMNS, NAME_SORT, columnsFor } from "./LeadTable";
 import { byKind } from "./people";
@@ -300,10 +300,12 @@ export default function Leads() {
   // search. The board has a column for every stage, so the stage filter is the table's only
   const board = params.get("layout") === "board";
   const setBoard = (on) => setParam("layout", on && "board");
-  const stage = !board && leadOptions.stages[params.get("stage")] ? params.get("stage") : "";
+  const { stageOf, words } = leadOptions;
+  const stage = !board && leadOptions.stages[params.get("stage")] ? stageOf(params.get("stage")) : "";
   const may = useMay();
   const canAssign = may("assign.update");
   const canUpdate = may("leads.update");
+  const everyone = may("everyone.read"); // else the list is their own leads: nobody to filter by
 
   useEffect(() => {
     adminAPI
@@ -352,7 +354,7 @@ export default function Leads() {
     );
   }, [leads, search, temperature, ownerId, view]);
 
-  const rows = useMemo(() => filtered.filter((l) => !stage || l.stage === stage).sort(inOrder), [filtered, stage]);
+  const rows = useMemo(() => filtered.filter((l) => !stage || stageOf(l.stage) === stage).sort(inOrder), [filtered, stage, stageOf]);
   const narrowed = Boolean(search || view || stage || temperature || ownerId);
   // A clicked column header beats the list's own order, but new leads stay on top
   const sorted = useMemo(() => {
@@ -374,15 +376,16 @@ export default function Leads() {
   const boardColumns = useMemo(
     () =>
       leadOptions.lists.stages
-        .map((s, i) => {
-          const inStage = sorted.filter((l) => l.stage === s.value);
-          return { value: s.value, label: s.label, color: stageColor(s.value, i), leads: inStage, total: inStage.reduce((t, l) => t + dealValue(l), 0) };
+        .map((s) => {
+          const inStage = sorted.filter((l) => stageOf(l.stage) === s.value);
+          return { value: s.value, label: s.label, color: s.color, leads: inStage, total: inStage.reduce((t, l) => t + dealValue(l), 0) };
         })
         .filter((s) => s.value !== "lost"), // marking a lead lost (with its reason) is done in the lead panel
-    [sorted, leadOptions.lists.stages],
+    [sorted, leadOptions.lists.stages, stageOf],
   );
   // Optimistic: the card moves at once and goes back if the server refuses
   const moveLead = async (lead, stage) => {
+    if (stage === stageOf(lead.stage)) return; // dropped back in its own column
     const put = (fn) => setLeads((all) => all.map((l) => (l._id === lead._id ? fn(l) : l)));
     put((l) => ({ ...l, stage }));
     try {
@@ -516,7 +519,13 @@ export default function Leads() {
           border: 0,
           borderRadius: 0,
           minHeight: "100%",
-          ...(!board && { "@media screen": { display: { lg: "flex" }, flexDirection: "column", height: { lg: "max(480px, 100%)" }, "& > *": { flexShrink: 0 } } }),
+          // the board fills the screen at every width, the table on wide ones
+          "@media screen": {
+            display: board ? "flex" : { lg: "flex" },
+            flexDirection: "column",
+            height: board ? "max(560px, 100%)" : { lg: "max(480px, 100%)" },
+            "& > *": { flexShrink: 0 },
+          },
         }}
       >
         {/* The stages as arrows, then new lead (above them on small screens). Not on the board:
@@ -546,10 +555,10 @@ export default function Leads() {
         {/* Find and narrow down, then choose how the list looks */}
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: { xs: 1.5, lg: 1 }, alignItems: "center", p: 1.5, borderBottom: 1, borderColor: "divider" }}>
           {filterSelect("Temperature", temperature, (v) => (setTemperature(v), setPage(0)), TEMPERATURES, 140)}
-          {filterSelect("Follow-up", view, (v) => setParam("view", v), Object.fromEntries(Object.entries(FOLLOW_UPS).map(([k, f]) => [k, f.label])))}
+          {filterSelect("Follow-up", view, (v) => setParam("view", v), Object.fromEntries(Object.entries(FOLLOW_UPS).filter(([k]) => k !== "closed" || !(me && isTelecaller(me))).map(([k, f]) => [k, f.label])))}
           {/* one lead has one person: picking a telecaller clears the owner, and the other way round */}
-          {filterSelect("Owner", ownerId, (v) => setParam("owner", v), names(owners.filter((u) => !isTelecaller(u))))}
-          {owners.some(isTelecaller) && filterSelect("Telecaller", ownerId, (v) => setParam("owner", v), names(owners.filter(isTelecaller)))}
+          {everyone && filterSelect("Owner", ownerId, (v) => setParam("owner", v), names(owners.filter((u) => !isTelecaller(u))))}
+          {everyone && owners.some(isTelecaller) && filterSelect("Telecaller", ownerId, (v) => setParam("owner", v), names(owners.filter(isTelecaller)))}
           <SearchField
             value={search}
             onChange={(v) => {
@@ -651,17 +660,20 @@ export default function Leads() {
                 );
               })}
             </Box>
-            <Button
-              variant="outlined"
-              aria-label={may("import.create") ? "Import / Export" : "Export"}
-              title={may("import.create") ? "Import / Export" : "Export"}
-              onClick={(e) => setCsvMenu(e.currentTarget)}
-              aria-haspopup="menu"
-              aria-expanded={Boolean(csvMenu)}
-              sx={ICON_BUTTON}
-            >
-              <FileSpreadsheet size={18} />
-            </Button>
+            {/* a telecaller works on their leads here, but takes no copy of them along */}
+            {me && !isTelecaller(me) && (
+              <Button
+                variant="outlined"
+                aria-label={may("import.create") ? "Import / Export" : "Export"}
+                title={may("import.create") ? "Import / Export" : "Export"}
+                onClick={(e) => setCsvMenu(e.currentTarget)}
+                aria-haspopup="menu"
+                aria-expanded={Boolean(csvMenu)}
+                sx={ICON_BUTTON}
+              >
+                <FileSpreadsheet size={18} />
+              </Button>
+            )}
             <Menu
               anchorEl={csvMenu}
               open={Boolean(csvMenu)}
@@ -745,7 +757,7 @@ export default function Leads() {
             </Button>
             <Menu anchorEl={bulkMenu?.anchor} open={Boolean(bulkMenu)} onClose={() => setBulkMenu(null)}>
               {bulkMenu?.kind === "stage"
-                ? Object.keys(leadOptions.stages).map((st) => (
+                ? leadOptions.lists.stages.map(({ value: st }) => (
                     <MenuItem key={st} onClick={() => bulkStage(st)}>
                       <StagePill stage={st} />
                     </MenuItem>
@@ -768,11 +780,13 @@ export default function Leads() {
           <Stack spacing={1.5} sx={{ alignItems: "center", textAlign: "center", py: 8, px: 2 }}>
             <Target size={28} color="#9ca3af" />
             <Typography sx={{ fontWeight: 600 }}>
-              {!leads.length ? "Add your first lead" : view === "today" && !stage ? "No calls due today" : narrowed ? "Nothing matches" : "No leads here"}
+              {!leads.length ? (everyone ? "Add your first lead" : "No leads given to you yet") : view === "today" && !stage ? "No calls due today" : narrowed ? "Nothing matches" : "No leads here"}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 360 }}>
               {!leads.length
-                ? "Use New lead to add one, or Import to bring your list in from a CSV file."
+                ? everyone
+                  ? `Use New lead to add one${may("import.create") ? ", or Import to bring your list in from a CSV file" : ""}.`
+                  : "They show here once your admin gives you some. Use New lead to add your own."
                 : view === "today" && !stage
                   ? "Every follow-up is done. Add a new lead, or choose Upcoming to get ahead."
                   : narrowed
@@ -781,7 +795,7 @@ export default function Leads() {
             </Typography>
           </Stack>
         ) : board ? (
-          <Box key={view} className="rise" sx={{ p: 1.5 }}>
+          <Box key={view} className="rise" sx={{ flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column", p: 1.5 }}>
             <PipelineBoard columns={boardColumns} onMove={canUpdate ? moveLead : undefined} onOpen={open} />
           </Box>
         ) : (
@@ -895,9 +909,9 @@ export default function Leads() {
 
       {/* Moving several leads to Lost needs one reason for all of them */}
       <Dialog open={bulkLost !== null} onClose={() => setBulkLost(null)} maxWidth="xs" fullWidth>
-        <DialogTitle>Why were these deals lost?</DialogTitle>
+        <DialogTitle>{words.why}</DialogTitle>
         <DialogContent sx={{ pt: "8px !important" }}>
-          <TextField select fullWidth label="Lost reason" value={bulkLost || ""} onChange={(e) => setBulkLost(e.target.value)}>
+          <TextField select fullWidth label={words.reason} value={bulkLost || ""} onChange={(e) => setBulkLost(e.target.value)}>
             {Object.entries(leadOptions.lostReasons).map(([v, l]) => (
               <MenuItem key={v} value={v}>
                 {l}
@@ -911,9 +925,9 @@ export default function Leads() {
             variant="contained"
             color="error"
             disabled={bulkBusy || !bulkLost}
-            onClick={() => runBulk({ action: "stage", stage: "lost", lostReason: bulkLost }, (n) => `${plural(n)} marked as lost`)}
+            onClick={() => runBulk({ action: "stage", stage: "lost", lostReason: bulkLost }, (n) => `${words.done}: ${plural(n)}`)}
           >
-            Mark {plural(chosen.length)} lost
+            {words.lose} ({chosen.length})
           </Button>
         </DialogActions>
       </Dialog>

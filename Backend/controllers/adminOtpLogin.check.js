@@ -141,19 +141,23 @@ global.fetch = async (url) => {
   res = await signIn([boss, caller], "super");
   assert.strictEqual(res.statusCode, 403);
   assert.ok(!res.body.token);
-  // The CRM's addresses take clients' people only. One person may have a login at BuzingBee and one
+  // The CRM takes clients' people only. One person may have a login at BuzingBee and one
   // in a client company: the CRM never offers BuzingBee's, by WhatsApp or by email, and never asks
   // to choose between accounts it would refuse
   const inCrm = (username, role, more) => new Admin({ username, email: `${username}@x.com`, role, phone: "9000000001", company: "6b354f36187e626ffd77868c", ...more });
   const owner = inCrm("owner", "admin", { isOwner: true });
   const crmCaller = inCrm("crmcaller", "team", { telecaller: { enabled: true } });
   Company.findById = () => ({ lean: async () => ({ name: "Client" }) });
-  assert.strictEqual((await signIn([boss, owner], "admin.crm")).body.data?.username, "owner");
+  assert.strictEqual((await signIn([boss, owner], "crm")).body.data?.username, "owner");
+  // a client's telecaller has the website as well as the app
+  for (const portal of ["crm", "app"]) assert.strictEqual((await signIn([boss, crmCaller], portal)).body.data?.username, "crmcaller");
+  // the same person as both, in one company: the bigger login on the website, the calls in the app
+  assert.strictEqual((await signIn([crmCaller, owner], "crm")).body.data?.username, "owner");
+  assert.strictEqual((await signIn([crmCaller, owner], "app")).body.data?.username, "crmcaller");
   for (const [accounts, portal, status, says] of [
-    [[boss, crmCaller], "admin.crm", 403, /BuzingBee app only/],
-    [[boss, crmCaller], "team.crm", 403, /BuzingBee app only/],
-    [[boss], "admin.crm", 404, /No CRM account uses/],
-    [[boss, owner], "team.crm", 403, /admin\.crm/],
+    [[caller], "crm", 404, /No CRM account uses/],
+    [[crmCaller], "team", 403, /\/\/crm\./],
+    [[boss], "crm", 404, /No CRM account uses/],
     [[boss, crmCaller], "super", 403, /admin/],
   ]) {
     res = await signIn(accounts, portal);
@@ -163,10 +167,10 @@ global.fetch = async (url) => {
   Admin.findOne = async () => boss;
   codes = [];
   res = fakeRes();
-  await sendEmailLoginOtp(fakeReq({ email: "boss@x.com", portal: "admin.crm" }), res);
+  await sendEmailLoginOtp(fakeReq({ email: "boss@x.com", portal: "crm" }), res);
   assert.deepStrictEqual([res.statusCode, mails.length], [404, 0]);
 
-  // Telecallers use the app only: refused on every web portal before a code goes out, by
+  // BuzingBee's own telecallers use the app only: refused on every web portal before a code goes out, by
   // WhatsApp and by email, and again at the last step
   for (const portal of ["team", "admin"]) {
     const before = sent.length;

@@ -3,13 +3,13 @@ const { companyScoped } = require("../utils/tenant");
 const { CLIENT, clean, fromSwitches } = require("../utils/permissions");
 
 // What a company's office people may do. Each company has its own roles and can make
-// more; the owner needs none (everything), telecallers have none (field app only).
+// more; the owner needs none (everything), telecallers have none (permissions.js TELECALLER).
 const SWITCHES = ["allLeads", "hr", "devices", "crmSettings", "users"]; // of a role not saved since permissions
 
 const roleSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 40 },
-    portal: { type: String, enum: ["admin", "team"], default: "team" }, // where they sign in: admin.crm / team.crm
+    portal: { type: String, enum: ["admin", "team"], default: "team" }, // the role its people get; BuzingBee's own sign in at admin. or team. by it, the CRM has one address
     permissions: { type: [String], default: undefined }, // utils/permissions.js
     access: Object.fromEntries(SWITCHES.map((f) => [f, { type: Boolean, default: false }])),
   },

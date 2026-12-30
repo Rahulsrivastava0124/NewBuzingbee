@@ -20,7 +20,7 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { CalendarClock, CalendarOff, CircleX, Clock, Download, FileText, IndianRupee, Pencil, PhoneCall, PhoneOutgoing, Trash2, Trophy, UserMinus, UsersRound } from "lucide-react";
-import { mobileAPI, settingsAPI } from "../../services/api";
+import { CRM_HOST, mobileAPI, settingsAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import useMay from "../../utils/useMay";
 import { LoadingState, PageHeader, SummaryCard, SummaryRow } from "../../components/common";
@@ -375,7 +375,7 @@ export default function TelecallerDetail() {
 
       {!viewing && (
         <>
-      <Section id="details" title="User details" subtitle="They sign in to the field app with a code sent to this email or WhatsApp">
+      <Section id="details" title="User details" subtitle={`They sign in to the app, and on the web at ${CRM_HOST}, with a code sent to this email or WhatsApp`}>
         <Box sx={GRID}>
           <TextField
             label="Name"

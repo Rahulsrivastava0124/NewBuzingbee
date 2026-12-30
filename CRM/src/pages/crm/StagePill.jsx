@@ -4,8 +4,8 @@ import { useLeadOptions } from "./useLeadOptions";
 
 // Coloured stage label with a dot, as in the lead list and the side panel
 export default function StagePill({ stage, sx }) {
-  const { stages, lists } = useLeadOptions();
-  const color = stageColor(stage, lists.stages.findIndex((s) => s.value === stage));
+  const { stages, lists, stageOf } = useLeadOptions();
+  const color = lists.stages.find((s) => s.value === stageOf(stage))?.color || stageColor(stage, 0);
   return (
     <Box
       component="span"

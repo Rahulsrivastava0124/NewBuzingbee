@@ -1,17 +1,12 @@
-// The CRM has two addresses: admin.crm. (a company's owner and admins) and team.crm. (the
-// rest of its office); on buzingbee.com in production, on *.localhost in development. Plain
-// localhost counts as admin.crm. BuzingBee onboards companies in its own panel (../AdminPanel).
-const PORTALS = ["admin.crm", "team.crm"];
+// The CRM has one address for everyone a company has, crm.buzingbee.com (crm.localhost in
+// development); what each person sees comes from their role. admin.crm. and team.crm. open the
+// same thing. BuzingBee onboards companies in its own panel (../AdminPanel).
 const { hostname: HOST, port: PORT } = window.location;
-export const PORTAL = PORTALS.find((p) => HOST.startsWith(`${p}.`)) || "admin.crm";
-
-// The other one on the same domain: "team.crm" -> team.crm.buzingbee.com
-export const portalHost = (portal) =>
-  `${portal}.${HOST.startsWith(`${PORTAL}.`) ? HOST.slice(PORTAL.length + 1) : HOST}${PORT ? `:${PORT}` : ""}`;
+export const CRM_HOST = `crm.${HOST.replace(/^((admin|team)\.)?crm\./, "")}${PORT ? `:${PORT}` : ""}`;
 
 // What each person may do: worked out by the server, which enforces it
 export const hasAccess = (admin, feature) => admin?.access?.[feature] === true;
-// A telecaller: works in the phone app only. An admin who also takes calls counts as office
+// A telecaller: works in the phone app and here, on their own leads. An admin who also takes calls counts as office
 export const isTelecaller = (user) => user.role === "team" && Boolean(user.telecaller?.enabled);
 
 // Set at build time, else the live API on the live domain, else the dev server's proxy (vite.config.js)
@@ -120,7 +115,7 @@ const signIn = async (path, body) =>
     await fetch(`${API_BASE_URL}/admin/login${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...body, portal: PORTAL }),
+      body: JSON.stringify({ ...body, portal: "crm" }),
     }),
   );
 export const adminAPI = {
@@ -206,7 +201,7 @@ export const mobileAPI = {
   removeTelecaller: (id) => request(`/admin/telecallers/${id}`, { method: "DELETE", base: "/mobile" }),
 };
 
-// admin.crm / team.crm: the signed-in user's own company
+// The signed-in user's own company
 const crmRequest = (path, opts) => request(path, { ...opts, base: "/crm" });
 export const crmAPI = {
   company: () => crmRequest("/company"),

@@ -107,7 +107,7 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const { sources, industries, lostReasons, stages, products, lists } = useLeadOptions();
+  const { sources, industries, lostReasons, products, lists, stageOf, words } = useLeadOptions();
   // retired products can't be picked, but stay on the leads that have them
   const productOptions = lists.products.filter((p) => !p.archived || form.services.includes(p.value));
   const fields = lists.fields.filter((f) => !f.archived || form.custom[f.value] !== undefined);
@@ -128,7 +128,7 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
       return;
     }
     if (form.stage === "lost" && !form.lostReason) {
-      setError("Choose why the deal was lost");
+      setError(`${words.why} Choose a reason`);
       return;
     }
     const { budgetType, budgetAmount, owner, custom, ...rest } = form;
@@ -211,14 +211,14 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
           <TextField select label="Lead temperature" value={form.temperature} onChange={set("temperature")}>
             {options(TEMPERATURES)}
           </TextField>
-          <TextField select label="Lead stage" value={form.stage} onChange={set("stage")}>
-            {options(stages)}
+          <TextField select label="Lead stage" value={stageOf(form.stage)} onChange={set("stage")}>
+            {options(Object.fromEntries(lists.stages.map((s) => [s.value, s.label])))}
           </TextField>
           {form.temperature === "not-qualified" && (
             <TextField label="Why not qualified?" required value={form.disqualifyReason} onChange={set("disqualifyReason")} sx={FULL} />
           )}
           {form.stage === "lost" && (
-            <TextField select label="Lost reason" required value={form.lostReason} onChange={set("lostReason")} sx={FULL}>
+            <TextField select label={words.reason} required value={form.lostReason} onChange={set("lostReason")} sx={FULL}>
               {options(lostReasons)}
             </TextField>
           )}

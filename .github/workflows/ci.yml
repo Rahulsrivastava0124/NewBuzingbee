@@ -41,6 +41,7 @@ jobs:
         with: { node-version: 20, cache: npm, cache-dependency-path: CRM/package-lock.json }
       - run: npm ci
       - run: npm run lint
+      - run: node src/pages/crm/callerStages.check.js
       - run: npm run build
 
   site:

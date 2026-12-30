@@ -81,7 +81,7 @@ const crmUserMayCall = (req, path) =>
 
 // Sent by the CRM app (CRM/): it says so itself, and the browser says the address
 const fromCrmApp = ({ headers }) =>
-  headers["x-app"] === "crm" || /^https?:\/\/(admin|team)\.crm\./i.test(headers.origin || headers.referer || "");
+  headers["x-app"] === "crm" || /^https?:\/\/((admin|team)\.)?crm\./i.test(headers.origin || headers.referer || "");
 
 // Why this company's user is refused, as [status, message], or null
 const companyBlock = (req) => {

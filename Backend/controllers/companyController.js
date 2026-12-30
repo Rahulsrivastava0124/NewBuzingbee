@@ -96,7 +96,7 @@ const billView = (b) => ({
   byName: b.byName,
   createdAt: b.createdAt,
 });
-const signInUrl = () => portalUrl("admin.crm");
+const signInUrl = () => portalUrl("crm");
 
 // GET /companies — everything the list and the home page show, and the price list
 const listCompanies = async (_req, res) => {

@@ -92,7 +92,7 @@ const inScope = (scope) => ALL.filter((p) => p.scopes.includes(scope));
 const EVERYTHING = ALL.map((p) => p.key);
 const OFFICE = inScope("office").map((p) => p.key);
 const CLIENT = inScope("client").map((p) => p.key);
-// The phone app: their own leads, calls and leaves. Never the web.
+// The phone app and the CRM's website: their own leads, calls and leaves
 const TELECALLER = ["leads.create", "leads.read", "leads.update"];
 
 const groupOf = Object.fromEntries(ALL.map((p) => [p.key, p.group]));

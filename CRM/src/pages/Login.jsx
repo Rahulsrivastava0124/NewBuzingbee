@@ -10,12 +10,13 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
 import Typography from "@mui/material/Typography";
-import { adminAPI, authHelper, PORTAL } from "../services/api";
+import LoginSlides from "./LoginSlides";
+import { adminAPI, authHelper } from "../services/api";
 import { STRIPE } from "../theme";
 import { FrameLogo } from "../components/Brand";
 import OtpInput from "../components/OtpInput";
 
-// Set by the dashboard when an account was signed out for using the wrong portal
+// Set by the dashboard when an account was signed out for not belonging here
 const readPortalNotice = () => {
   try {
     const notice = JSON.parse(sessionStorage.getItem("portalNotice") || "null");
@@ -62,13 +63,7 @@ const CHANNELS = {
   },
 };
 
-// Who each address is for
-const FOR = {
-  "admin.crm": "For owners and admins",
-  "team.crm": "For your office team",
-};
-
-// The bee and one line about the product on one side, the form on the other
+// The logo and what the product does on one side, the form on the other
 function Frame({ children }) {
   return (
     <Box sx={{ minHeight: "100dvh", display: "grid", gridTemplateColumns: { md: "minmax(0, 5fr) minmax(0, 6fr)" }, gridTemplateRows: { xs: "auto 1fr", md: "1fr" } }}>
@@ -83,11 +78,7 @@ function Frame({ children }) {
         }}
       >
         <FrameLogo sub="CRM" height={48} />
-        <Typography
-          sx={{ display: { xs: "none", md: "block" }, fontSize: "clamp(34px, 3.6vw, 54px)", fontWeight: 600, lineHeight: 1.12, letterSpacing: "-0.03em", maxWidth: "11ch" }}
-        >
-          Leads, calls and follow-ups in one place.
-        </Typography>
+        <LoginSlides />
       </Box>
       <Box sx={{ display: "grid", placeItems: { xs: "start center", md: "center" }, px: 2.5, py: { xs: 5, md: 6 }, bgcolor: "#fff" }}>
         <Box sx={{ width: "100%", maxWidth: 400 }}>{children}</Box>
@@ -146,6 +137,8 @@ export default function Login() {
   // A different number/email has its own cooldown on the server, so the timer restarts
   const changeId = () => update(channel, { codeSent: false, code: "", resendIn: 0 });
 
+  const failed = (err, fallback) => notify(err.message || fallback, "error");
+
   const handleSend = async (e) => {
     e?.preventDefault();
     if (resendIn > 0) return;
@@ -163,7 +156,7 @@ export default function Login() {
         notify(`A code was sent less than a minute ago. Use that code, or ask for a new one in ${err.data.retryAfter}s.`, "info");
       } else {
         // e.g. "No account uses +91 ••••••3210…" or authkey.io's refusal
-        notify(err.message || "Could not send the code.", "error");
+        failed(err, "Could not send the code.");
       }
     } finally {
       setLoading(false);
@@ -203,7 +196,7 @@ export default function Login() {
     } catch (err) {
       // wrong or expired: clear the boxes so the next try starts from the first one
       update(key, { code: "" });
-      notify(err.message || "Could not verify the code.", "error");
+      failed(err, "Could not verify the code.");
     } finally {
       setLoading(false);
     }
@@ -219,15 +212,6 @@ export default function Login() {
         {portalNotice?.office && !portalNotice.appOnly && (
           <Alert severity="warning" sx={{ mb: 3 }}>
             That account is for BuzingBee&apos;s admin panel. The CRM has a login of its own.
-          </Alert>
-        )}
-        {portalNotice && !portalNotice.appOnly && !portalNotice.office && (
-          <Alert severity="warning" sx={{ mb: 3 }}>
-            This account signs in at{" "}
-            <Link href={`${window.location.protocol}//${portalNotice.host}/login`} sx={{ fontWeight: 600 }}>
-              {portalNotice.host}
-            </Link>
-            .
           </Alert>
         )}
 
@@ -342,7 +326,7 @@ export default function Login() {
         Sign in
       </Typography>
       <Typography color="text.secondary" sx={{ mt: 0.5, mb: 4 }}>
-        {FOR[PORTAL]}
+        For owners, your team and telecallers
       </Typography>
       {content}
     </Frame>

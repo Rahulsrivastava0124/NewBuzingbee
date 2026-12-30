@@ -16,7 +16,8 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import App from "./App.jsx";
 import { crmUrl } from "./pages/companies/plan";
 
-// crm. used to be this panel's own leads; it is the CRM app now
+// crm. used to be this panel's own leads; it is the CRM app now, and
+// admin.crm. opens the same app while crm. still points at this panel
 if (window.location.hostname.startsWith("crm.")) window.location.replace(crmUrl("https://admin.crm.buzingbee.com"));
 else createRoot(document.getElementById("root")).render(
   <StrictMode>

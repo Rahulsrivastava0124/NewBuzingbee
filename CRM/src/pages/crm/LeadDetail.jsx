@@ -252,6 +252,7 @@ export default function LeadDetail() {
   const OUTCOMES = useMemo(() => buildOutcomes(leadOptions.lists.callOutcomes), [leadOptions]);
   // the pipeline bar: new, the active stages, won (lost is shown apart)
   const PIPELINE = leadOptions.lists.stages.map((st) => st.value).filter((v) => v !== "lost");
+  const at = leadOptions.stageOf; // a lead's stage as this person's list has it
   const meetingStage = leadOptions.lists.stages.find((st) => st.milestone === "meeting")?.value;
   const [handover, setHandover] = useState(false);
   const [log, setLog] = useState(emptyLog);
@@ -321,7 +322,7 @@ export default function LeadDetail() {
   };
 
   const moveStage = (stage) => {
-    if (stage === lead.stage) return;
+    if (stage === at(lead.stage)) return;
     if (stage === "lost") setAsking({ field: "stage", value: "lost", reason: "" });
     else update({ stage }, `Moved to ${leadOptions.stages[stage] || stage}`);
   };
@@ -338,7 +339,7 @@ export default function LeadDetail() {
       asking.field === "stage"
         ? { stage: "lost", lostReason: asking.reason }
         : { temperature: "not-qualified", disqualifyReason: asking.reason };
-    if (await update(changes, asking.field === "stage" ? "Marked as lost" : "Marked not qualified")) setAsking(null);
+    if (await update(changes, asking.field === "stage" ? leadOptions.words.done : "Marked not qualified")) setAsking(null);
   };
 
   const outcome = OUTCOMES.find((o) => o.key === log.outcome);
@@ -367,7 +368,7 @@ export default function LeadDetail() {
       if (log.followUp) changes.nextFollowUpAt = dateToApi(log.followUp);
       if (outcome.needsMeeting) {
         changes.meetingAt = new Date(log.meetingAt).toISOString();
-        if (meetingStage && PIPELINE.indexOf(lead.stage) < PIPELINE.indexOf(meetingStage)) changes.stage = meetingStage;
+        if (meetingStage && PIPELINE.indexOf(at(lead.stage)) < PIPELINE.indexOf(meetingStage)) changes.stage = meetingStage;
       }
       if (Object.keys(changes).length) res = await leadAPI.update(id, changes);
       setLead((cur) => ({ ...res.lead, owner: res.lead.owner?.username ? res.lead.owner : cur.owner }));
@@ -424,7 +425,7 @@ export default function LeadDetail() {
   const due = lead.nextFollowUpAt ? dueLabel(lead.nextFollowUpAt) : "";
   const late = /overdue|today/i.test(due);
   const activities = [...(lead.activities || [])].sort((a, b) => new Date(b.at) - new Date(a.at));
-  const stageIndex = PIPELINE.indexOf(lead.stage);
+  const stageIndex = PIPELINE.indexOf(at(lead.stage));
   const canRemove = (a) => canUpdate && (may("leads.delete") || String(a.by) === String(me?._id || me?.id));
 
   return (
@@ -618,7 +619,7 @@ export default function LeadDetail() {
         }}
       >
         {[...PIPELINE, "lost"].map((stage, i) => {
-          const current = lead.stage === stage;
+          const current = at(lead.stage) === stage;
           const passed = lead.stage !== "lost" && stageIndex > i && stage !== "lost";
           const isLost = stage === "lost";
           return (
@@ -871,7 +872,7 @@ export default function LeadDetail() {
             )}
             {lead.stage === "lost" && (
               <Alert severity="error" sx={{ mb: 1.5 }}>
-                Lost: {leadOptions.lostReasons[lead.lostReason] || lead.lostReason}
+                {leadOptions.stages.lost}: {leadOptions.lostReasons[lead.lostReason] || lead.lostReason}
               </Alert>
             )}
             <Box sx={{ "& > div + div": { borderTop: 1, borderColor: "divider" } }}>
@@ -952,7 +953,7 @@ export default function LeadDetail() {
 
       {asking && (
         <Modal
-          title={asking.field === "stage" ? "Why was it lost?" : "Why isn't this lead qualified?"}
+          title={asking.field === "stage" ? leadOptions.words.why : "Why isn't this lead qualified?"}
           onClose={() => setAsking(null)}
         >
           <Box component="form" onSubmit={confirmReason} sx={{ pt: 1, minWidth: { sm: 400 } }}>
@@ -985,7 +986,7 @@ export default function LeadDetail() {
                 Cancel
               </Button>
               <Button type="submit" variant="contained" disabled={!asking.reason.trim()}>
-                {asking.field === "stage" ? "Mark as lost" : "Mark not qualified"}
+                {asking.field === "stage" ? leadOptions.words.lose : "Mark not qualified"}
               </Button>
             </DialogActions>
           </Box>

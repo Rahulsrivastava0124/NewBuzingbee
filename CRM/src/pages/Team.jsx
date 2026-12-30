@@ -15,7 +15,7 @@ import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { CalendarClock, Pencil, Plus, ShieldCheck, Target, Trash2, UsersRound } from "lucide-react";
-import { crmAPI, hasAccess, portalHost } from "../services/api";
+import { crmAPI, CRM_HOST, hasAccess } from "../services/api";
 import { useFeedback } from "../components/Feedback";
 import { LoadingState, SummaryCard, SummaryRow, WhatsAppIcon } from "../components/common";
 import DataTable from "../components/DataTable";
@@ -25,13 +25,12 @@ import { allKeys, covered } from "../utils/permissions";
 import { count, waLink } from "../utils/plan";
 import { prettyPhone } from "./crm/labels";
 
-const where = (portal) => portalHost(portal === "admin" ? "admin.crm" : "team.crm");
 const plain = (n) => n.toLocaleString("en-IN");
-const invite = (person, portal, company) =>
+const invite = (person, company) =>
   [
     `Hi ${person.name}, your CRM login for ${company} is ready.`,
     "",
-    `Sign in: ${window.location.protocol}//${where(portal)}`,
+    `Sign in: ${window.location.protocol}//${CRM_HOST}`,
     "Enter this mobile number and you will get a code on WhatsApp. There is no password to remember.",
   ].join("\n");
 
@@ -90,7 +89,7 @@ function Person({ person, roles, menu, onClose, onDone }) {
         <Stack spacing={1} sx={{ p: 2, borderRadius: 1.5, bgcolor: "action.hover", alignItems: "flex-start" }}>
           <Covers menu={menu} permissions={role.permissions} />
           <Typography color="text.secondary" sx={{ fontSize: 14 }}>
-            Signs in at {where(role.portal)} with a code on WhatsApp or email.
+            Signs in at {CRM_HOST} with a code on WhatsApp or email.
           </Typography>
         </Stack>
       )}
@@ -104,7 +103,7 @@ function Role({ role, menu, me, onClose, onDone }) {
       title={role.id ? "Edit role" : "New role"}
       text="A role decides what someone sees in the CRM and what they can do there. You can change it at any time."
       role={role}
-      portals={["team", "admin"].map((p) => [p, where(p)])}
+      named
       menu={menu}
       may={(permission) => hasAccess(me, permission)}
       save={role.id ? "Save role" : "Create role"}
@@ -136,7 +135,7 @@ export default function Team() {
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!data) return <LoadingState text="Loading your team..." />;
   const { roles, office, menu } = data;
-  const people = data.people.map((p) => ({ ...p, portal: roles.find((r) => r.id === p.roleId)?.portal }));
+  const { people } = data;
   const having = (r) => people.filter((p) => p.roleId === r.id);
   const may = (permission) => hasAccess(me, permission);
   const left = office.max == null ? null : Math.max(0, office.max - office.used);
@@ -228,7 +227,6 @@ export default function Team() {
   const roleColumns = [
     { key: "name", label: "Role", mobile: "title", value: (r) => r.name, render: (r) => <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{r.name}</Typography> },
     { key: "permissions", label: "Can use", value: (r) => r.permissions.length, render: (r) => <Covers menu={menu} permissions={r.permissions} /> },
-    { key: "portal", label: "Signs in at", value: (r) => where(r.portal) },
     {
       key: "people",
       label: "People",
@@ -294,11 +292,11 @@ export default function Team() {
           actions={(p) =>
             p.canEdit && (
               <>
-                {p.portal && p.phone && (
+                {p.roleId && p.phone && (
                   <RowButton
                     label={`Send ${p.name} the sign-in link on WhatsApp`}
                     component="a"
-                    href={waLink(p.phone, invite(p, p.portal, me.company?.name))}
+                    href={waLink(p.phone, invite(p, me.company?.name))}
                     target="_blank"
                     rel="noopener noreferrer"
                     sx={{ color: "#059669" }}

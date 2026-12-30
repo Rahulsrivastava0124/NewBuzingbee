@@ -121,12 +121,13 @@ Ye daam un companies ki website aur doosri sites se hain, GST alag ho sakta hai.
 | Kaun | Kahan | Kya dekhega |
 |---|---|---|
 | **BuzingBee (aap)** | super.buzingbee.com, menu mein "CRM" | Sab clients ki list, plan, payment, kaun chal raha hai. **Client ki leads nahi** |
-| **Client ka owner aur admin** | admin.crm.buzingbee.com | Apni company ka sab kuch |
-| **Client ki team** | team.crm.buzingbee.com | Jitna unke role mein diya gaya |
-| **Telecaller** | Mobile app | Apni leads, call, leave, salary |
-| BuzingBee ki apni team | admin. aur team.buzingbee.com | Website, enquiry, finance. **Leads nahi.** CRM app (admin.crm, team.crm) mein ye log nahi aate |
-| BuzingBee khud, client ki tarah | admin.crm.buzingbee.com | Apni leads, telecaller, phone. Owner ka alag login |
+| **Client ka owner aur admin** | crm.buzingbee.com | Apni company ka sab kuch |
+| **Client ki team** | crm.buzingbee.com | Jitna unke role mein diya gaya |
+| **Telecaller** | Mobile app, aur crm.buzingbee.com | App: apni leads, call, leave, salary. Website: sirf apni leads |
+| BuzingBee ki apni team | admin. aur team.buzingbee.com | Website, enquiry, finance. **Leads nahi.** CRM app mein ye log nahi aate |
+| BuzingBee khud, client ki tarah | crm.buzingbee.com | Apni leads, telecaller, phone. Owner ka alag login |
 
+- **CRM ka ek hi address hai** (31 December ko aapne bola): owner, office team aur telecaller sab crm.buzingbee.com par login karte hain. Kya dikhega, ye role se tay hota hai. `admin.crm` aur `team.crm` bhi yahi cheez kholte hain.
 - super., admin. aur team.buzingbee.com jaise hain waise hi rahenge (website aur finance ke liye). CRM ke liye **alag super address nahi hai**: companies ki onboarding super.buzingbee.com mein hi hai.
 - Sab clients ka address ek hi hai. Kiski company khulegi, ye **login se** tay hoga, address se nahi. Isse koi address badal kar doosre client ka data nahi khol sakta.
 - Login aaj jaisa hi: WhatsApp ya email par code. Password nahi.
@@ -141,7 +142,7 @@ Ye daam un companies ki website aur doosri sites se hain, GST alag ho sakta hai.
 "Super admin" ka matlab hai poore system ka maalik. Client ko ye role **kabhi nahi** milega. Isliye do hisse hain:
 
 1. **BuzingBee ka role** (super.buzingbee.com): companies aur paisa sambhalta hai
-2. **Company ka role** (admin.crm, team.crm, app): sirf apni company ke andar chalta hai
+2. **Company ka role** (CRM ki website, app): sirf apni company ke andar chalta hai
 
 ### Kaise bana hai (30 December)
 
@@ -186,7 +187,7 @@ Role mein nahi milta, **sirf super admin**: kharcha manzoor karna, loans, compan
 
 ### CRM (client) ke roles
 
-Owner ke paas sab kuch, use role nahi chahiye. Telecaller sirf app chalata hai.
+Owner ke paas sab kuch, use role nahi chahiye. Telecaller app chalata hai, aur website par sirf apni leads dekhta aur badalta hai: export, reports, team aur doosron ki leads nahi.
 
 | Hissa | Page | Admin | Manager | HR | Sales |
 |---|---|---|---|---|---|
@@ -246,11 +247,11 @@ Chhoti company mein ek hi insaan HR aur leads dono dekhta hai. Uske liye naya ro
 
 **Client ka data dekhna:** aap seedha nahi dekh paoge. Owner "BuzingBee ko 24 ghante ke liye andar aane do" dabayega, tabhi khulega, aur har kaam log mein likha jayega. Client yahi sawaal sabse pehle puchega: "aap hamari leads dekh sakte ho?" Iska saaf jawab hona chahiye.
 
-### admin.crm (client ka owner/admin)
+### CRM ki website: client ka owner/admin
 
 Home, Leads (list aur board), Calls, Telecallers, HR, WhatsApp (chat, automation, campaign, template), Lead sources (Meta, Google), Reports, Users aur Roles, Settings, Plan.
 
-### team.crm (client ki team)
+### CRM ki website: client ki team
 
 Wahi pages, par sirf wo jo role mein on hain. Alag panel nahi banega, code ek hi rahega.
 
@@ -346,7 +347,7 @@ Owner leads, calls aur payslip download karta hai → Meta, Google, WhatsApp ka 
 
 ### Owner panel se jodna (client kya karega)
 
-1. admin.crm mein **"WhatsApp jodo"** dabayega
+1. CRM mein **"WhatsApp jodo"** dabayega
 2. Meta ki window khulegi, apne Facebook se login karega
 3. Apna business chunega ya naya banayega
 4. Apna number daal kar OTP bharega
@@ -500,11 +501,11 @@ Code likha ja chuka hai aur nakli data par poora chala kar dekha hai. **Live par
 | **3** | Bana. Trial, Start plan, bill, paid likhna, rokna |
 | **4 se 9** | Baaki. Tab tak telecaller ko BuzingBee naam wali app hi milegi |
 
-CRM ka code apne alag folder mein hai: `CRM/`. Ye `AdminPanel/` se koi file nahi leta, sirf API (`Backend/`) dono ki ek hai. Ek hi build dono address (`admin.crm`, `team.crm`) chalata hai. Companies ki onboarding, bills aur unka analytics `AdminPanel/src/pages/companies/` mein hai, sirf Super admin ke liye.
+CRM ka code apne alag folder mein hai: `CRM/`. Ye `AdminPanel/` se koi file nahi leta, sirf API (`Backend/`) dono ki ek hai. Address ek hi hai: `crm.buzingbee.com`. Companies ki onboarding, bills aur unka analytics `AdminPanel/src/pages/companies/` mein hai, sirf Super admin ke liye.
 
 **Analytics bhi ban gaya:**
 
-- **admin.crm aur team.crm:** nayi leads, calls, kitni uthi, deals; leads kahan se aayi aur kahan tak pahunchi; call karne ka sahi samay; kisne kya kiya. "All leads" wale poori company dekhte hain, baaki sirf apna.
+- **CRM:** nayi leads, calls, kitni uthi, deals; leads kahan se aayi aur kahan tak pahunchi; call karne ka sahi samay; kisne kya kiya. "All leads" wale poori company dekhte hain, baaki sirf apna.
 - **super.buzingbee.com, "CRM":** har mahine ki plan income, paisa kab aaya, nayi companies, kaun kitna use karta hai aur kaun 7 din se chup hai.
 - **BuzingBee ka admin panel:** website ke visitors, enquiries aur kitne client bane.
 
@@ -520,7 +521,7 @@ Jo plan se alag bana:
 - Super admin mein CRM ka Home aur Companies ek hi page hai.
 - WhatsApp setup ka bill ban sakta hai, par WhatsApp Kadam 7 mein aayega. Tab tak ye mat bechna.
 
-Live karne se pehle: `CRM/` ka apna container (uska `Dockerfile`), `admin.crm` aur `team.crm` ka DNS aur SSL usi container par, aur `CORS_ORIGINS` mein dono address. `super.buzingbee.com` pehle se hai, uske liye bas AdminPanel ka naya build.
+Live karne se pehle: `CRM/` ka apna container (uska `Dockerfile`), `crm.buzingbee.com` ka DNS aur SSL usi container par (abhi wo AdminPanel par jaata hai, wahan se hatana hai), aur `CORS_ORIGINS` mein ye address. `admin.crm` aur `team.crm` chahiye to wo bhi isi container par. `super.buzingbee.com` pehle se hai, uske liye bas AdminPanel ka naya build.
 
 BuzingBee ke AdminPanel se Sales (Leads, Reports, Telecallers, Phones) har role ke liye hata diya gaya hai, server se bhi. Purani leads BuzingBee ke apne CRM account mein `Backend/utils/leadsToOwnCrm.js` se jaati hain (pehle bina `--apply` ke ginti). Website ki nayi enquiry seedhe wahi lead banti hai. Isliye **Backend, AdminPanel aur CRM ek saath live karein**, aur live karne ke baad script ek baar phir chalayein: beech mein aayi leads bhi chali jayengi.
 
@@ -600,7 +601,7 @@ Shuru mein aap UPI ya bank se lenge aur super.buzingbee.com ke Bills mein likhen
 - `Integration`: company, type, token (aaj wale `SETTINGS_ENCRYPTION_KEY` se lock), haalat, aakhri lead, aakhri error.
 - `POST /api/hooks/google/:id`: `google_key` jaanchna, `lead_id` se do baar rokna, `is_test` alag, theek hone par 200 aur `{}`.
 - `POST /api/hooks/meta`: Meta ka signature jaanchna, `page_id` se company dhoondhna, pehle save phir jawab, lead baad mein uthana.
-- WhatsApp: Embedded Signup v4 (v2 aur v3 15 October 2026 ko band ho gaye). Facebook Login for Business ki configuration, sirf HTTPS domain `admin.crm.buzingbee.com`. Browser se `code` milta hai jo 5 minute chalta hai. Server: code se business token, phir `POST /<WABA_ID>/subscribed_apps`, phir `POST /<PHONE_NUMBER_ID>/register` (6 ank ka PIN). Token lock karke rakhna, uski expiry par nazar aur owner ko dobara jodne ki khabar.
+- WhatsApp: Embedded Signup v4 (v2 aur v3 15 October 2026 ko band ho gaye). Facebook Login for Business ki configuration, sirf HTTPS domain `crm.buzingbee.com`. Browser se `code` milta hai jo 5 minute chalta hai. Server: code se business token, phir `POST /<WABA_ID>/subscribed_apps`, phir `POST /<PHONE_NUMBER_ID>/register` (6 ank ka PIN). Token lock karke rakhna, uski expiry par nazar aur owner ko dobara jodne ki khabar.
 - Business app wala number: `whatsapp_business_app_onboarding`. Purani chat aur contacts 24 ghante ke andar aur ek hi baar aate hain.
 - `WaTemplate`, `WaRule`, `WaMessage`, `WaCampaign`. Bhejne ki line database mein, aaj ka har minute wala scheduler chalayega. Do server hue to ek message do baar na jaye, isliye pehle claim phir bhejna.
 - Lead baantna: aaj ka `pickOwner` (sabse kam khuli leads), usme leave ki jaanch jodna.

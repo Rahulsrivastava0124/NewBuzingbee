@@ -1,6 +1,6 @@
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
-import { FIRST_ARROW, NEXT_ARROW, stageColor } from "./pipelineStages";
+import { FIRST_ARROW, NEXT_ARROW } from "./pipelineStages";
 import { useLeadOptions } from "./useLeadOptions";
 
 const LATER = { bg: "#e5e7eb", fg: "#6b7280" };
@@ -9,9 +9,9 @@ const LATER = { bg: "#e5e7eb", fg: "#6b7280" };
 // coloured, the current one is bold and the rest are grey (a lost lead is all grey).
 // Each chevron is a button that moves the lead to that stage.
 export default function StageFlow({ current, onPick, disabled, height, fontSize }) {
-  const { lists } = useLeadOptions();
-  const stages = lists.stages.map((s, i) => ({ ...s, color: stageColor(s.value, i) })).filter((s) => s.value !== "lost");
-  const at = stages.findIndex((s) => s.value === current);
+  const { lists, stageOf } = useLeadOptions();
+  const stages = lists.stages.filter((s) => s.value !== "lost");
+  const at = stages.findIndex((s) => s.value === stageOf(current));
   return (
     <Box component="ol" aria-label="Pipeline stages" sx={{ display: "flex", m: 0, p: 0, listStyle: "none" }}>
       {stages.map((s, i) => {

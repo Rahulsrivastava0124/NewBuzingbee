@@ -196,7 +196,7 @@ const tabulate = ({ by, range, leads, calls, people = [], sources = [] }) => {
         .map((r) => {
           const p = known.get(r.key);
           // calls come from the phone app only, so an account that made some was a telecaller's
-          return { ...r, name: p?.username || (r.key ? "Removed user" : "Not assigned"), caller: p ? Admin.isAppOnly(p) : r.calls > 0 };
+          return { ...r, name: p?.username || (r.key ? "Removed user" : "Not assigned"), caller: p ? Admin.isTelecaller(p) : r.calls > 0 };
         })
         // a telecaller with nothing is worth seeing; an office login with nothing is not
         .filter((r) => r.caller || !isEmpty(r))

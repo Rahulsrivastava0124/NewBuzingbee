@@ -105,6 +105,14 @@ const pillSelect = (tone) => ({
   "& .MuiSelect-select": { py: 0.75, pl: 1.5 },
 });
 
+// Whose lead it is
+const Person = ({ name }) => (
+  <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
+    <Avatar sx={{ width: 24, height: 24, fontSize: 12, fontWeight: 700, bgcolor: "primary.main", color: "text.primary" }}>{(name || "?")[0].toUpperCase()}</Avatar>
+    <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name || "Unassigned"}</Box>
+  </Stack>
+);
+
 // Side panel for one lead: opens over the list, Prev/Next walks the list. The full
 // page (call desk, editing every field, handover) stays one click away.
 // `showCalls`: opened from a phone's calls, so its call timeline comes first.
@@ -328,14 +336,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                       select: {
                         displayEmpty: true,
                         IconComponent: (p) => <ChevronDown size={16} {...p} />,
-                        renderValue: () => (
-                          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                            <Avatar sx={{ width: 22, height: 22, fontSize: 11, bgcolor: "primary.main" }}>
-                              {(lead.owner?.username || "?")[0].toUpperCase()}
-                            </Avatar>
-                            <span>{lead.owner?.username || "Unassigned"}</span>
-                          </Stack>
-                        ),
+                        renderValue: () => <Person name={lead.owner?.username} />,
                       },
                     }}
                     sx={{ ...pillSelect(), minWidth: 160 }}
@@ -347,12 +348,10 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                     ))}
                   </TextField>
                 ) : (
-                  <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 1.5, border: 1, borderColor: "divider", borderRadius: 1 }}>
-                    <Avatar sx={{ width: 22, height: 22, fontSize: 11, bgcolor: "primary.main" }}>
-                      {(lead.owner?.username || me?.username || "?")[0].toUpperCase()}
-                    </Avatar>
-                    <Typography variant="body2">{lead.owner?.username || me?.username}</Typography>
-                  </Stack>
+                  // the same box as the select above, only not for changing
+                  <Box sx={{ display: "flex", alignItems: "center", height: 36, pl: 1, pr: 1.5, border: 1, borderColor: "divider", borderRadius: 1, fontSize: 14, fontWeight: 600 }}>
+                    <Person name={lead.owner?.username || me?.username} />
+                  </Box>
                 )}
               </Stack>
             </Stack>
@@ -365,7 +364,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
               {/* Lost isn't a step in the strip: it asks for the reason */}
               {canUpdate && lead.stage !== "lost" && (
                 <Button size="small" color="error" variant="outlined" disabled={busy} onClick={() => setStage("lost")} sx={{ flex: "none", whiteSpace: "nowrap" }}>
-                  Mark lost
+                  {options.words.lose}
                 </Button>
               )}
             </Stack>
@@ -649,9 +648,9 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
 
       {/* Lost needs a reason */}
       <Dialog open={lost !== null} onClose={() => setLost(null)} maxWidth="xs" fullWidth>
-        <DialogTitle>Why was this deal lost?</DialogTitle>
+        <DialogTitle>{options.words.why}</DialogTitle>
         <DialogContent sx={{ pt: "8px !important" }}>
-          <TextField select fullWidth label="Lost reason" value={lost || ""} onChange={(e) => setLost(e.target.value)}>
+          <TextField select fullWidth label={options.words.reason} value={lost || ""} onChange={(e) => setLost(e.target.value)}>
             {Object.entries(options.lostReasons).map(([v, l]) => (
               <MenuItem key={v} value={v}>
                 {l}
@@ -665,9 +664,9 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
             variant="contained"
             color="error"
             disabled={busy || !lost}
-            onClick={async () => (await update({ stage: "lost", lostReason: lost }, "Marked as lost")) && setLost(null)}
+            onClick={async () => (await update({ stage: "lost", lostReason: lost }, options.words.done)) && setLost(null)}
           >
-            Mark lost
+            {options.words.lose}
           </Button>
         </DialogActions>
       </Dialog>

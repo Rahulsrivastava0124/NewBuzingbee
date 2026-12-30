@@ -1,6 +1,6 @@
 # Design: Admin aur CRM ka ek jaisa look
 
-Yeh file `AdminPanel/` (super, admin, team, crm.) aur `CRM/` (admin.crm, team.crm) dono ke liye
+Yeh file `AdminPanel/` (super, admin, team) aur `CRM/` (crm.) dono ke liye
 hai. **Koi bhi screen badalne ya nayi banane se pehle isko padho.** Kuch naya tay ho to yahin
 likho, taaki dono apps saath badlein.
 
@@ -106,6 +106,12 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
 - **Team page** (`CRM/src/pages/Team.jsx`): do tab, **People** aur **Roles**, dono table. Har insaan ke saath uski khuli leads aur late
   follow-up; ginti dabane par wahi leads khulti hain (`/dashboard/crm/leads?view=open&owner=`). Hatana line ke laal icon se, hamesha poochkar.
   Role ki permission chhote badge mein: "Leads 7/10".
+- **Board poori screen bharta hai:** leads kam hon tab bhi har column neeche tak. Zyada hon to column ke andar scroll, page nahi.
+- **Telecaller ke 6 stage** (`callerStages()`, `pages/crm/pipelineStages.js`): New leads, Follow up, Meeting booked, Negotiation, Converted,
+  Closed. Lead ka asli stage wahi rehta hai jo owner ko dikhta hai, sirf naam aur ginti alag. Lead ka stage list se milana ho to hamesha
+  `stageOf()` se, aur rang `lists.stages` ke `color` se.
+- **CRM ka login page** (`CRM/src/pages/LoginSlides.jsx`): baayein features ka slider. Naya feature = `SLIDES` mein ek line aur
+  `CRM/public/login/` mein ek image (4:3, webp, background `#2B1B17`).
 - **Plan & billing** (`CRM/src/pages/Plan.jsx`, sirf owner): do tab, **Subscription** (plan, kitne din bache, renew ka daam) aur **Billing**
   (card, invoice ki table, billing details, How to pay). Invoice `PlanInvoice.jsx` mein: kaagaz jaisa, PDF usi se banta hai.
 - Plan ki limit poori ho to button band mat karo: dabane par batao ki kyu, aur plan ka raasta do.

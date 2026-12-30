@@ -6,7 +6,7 @@ const Admin = require("../models/Admin");
 const OtpCode = require("../models/OtpCode");
 const { errorDetail } = require("../utils/errors");
 const { logAuthEvent } = require("../middleware/auditLog");
-const { finishLogin, APP_ONLY, CRM_PORTALS } = require("./adminController");
+const { finishLogin, APP_ONLY, signsInElsewhere } = require("./adminController");
 const { sendMail } = require("../services/mailService");
 const jwt = require("jsonwebtoken");
 const { getJwtSecret } = require("../config");
@@ -46,14 +46,13 @@ const accountsInCompany = (admins, portal) => {
 
 const companyOf = (admin) => String(admin.company || HOME_ID);
 // The same person may work in two companies: one account from each (they pick after the
-// code). Only the ones that can sign in there count, and at the CRM's addresses an account
+// code). Only the ones that can sign in there count, and at the CRM an account
 // of BuzingBee's own office is as good as none. When nobody can sign in there, one stays in,
 // so finishLogin can say where that one does: never a choice where every answer is refused.
-const atCrm = (portal) => CRM_PORTALS.includes(portal);
 const accountsFor = (all, portal) => {
-  const admins = atCrm(portal) ? all.filter((a) => !isHomeId(a.company)) : all;
+  const admins = portal === "crm" ? all.filter((a) => !isHomeId(a.company)) : all;
   const pool = portal ? admins.filter((a) => Admin.canSignInAt(a, portal)) : admins;
-  if (!pool.length && portal !== "app") return [admins.find((a) => !Admin.isAppOnly(a)) || admins[0]].filter(Boolean);
+  if (!pool.length && portal !== "app") return [admins.find((a) => !Admin.isTelecaller(a)) || admins[0]].filter(Boolean);
   if (!pool.length) return admins;
   return [...new Set(pool.map(companyOf))].flatMap((id) => accountsInCompany(pool.filter((a) => companyOf(a) === id), portal));
 };
@@ -71,7 +70,7 @@ const findAccounts = async (phone, portal) => {
   const admins = await Admin.find({ $or: [{ phone: filled }, { "telecaller.callingNumber": filled }] });
   const own = admins.filter((a) => normalizeIndianMobile(a.phone) === phone);
   if (portal === "app" && !own.some((a) => Admin.canSignInAt(a, portal))) {
-    const bySim = admins.filter((a) => Admin.isAppOnly(a) && normalizeIndianMobile(a.telecaller.callingNumber) === phone);
+    const bySim = admins.filter((a) => Admin.isTelecaller(a) && normalizeIndianMobile(a.telecaller.callingNumber) === phone);
     if (bySim.length) return bySim;
   }
   return accountsFor(own, portal);
@@ -89,8 +88,11 @@ const sharedNumber = (res, portal) =>
 // "9507981942" -> "••••••1942"
 const maskPhone = (phone) => `••••••${phone.slice(-4)}`;
 
-// Told before a code goes out; finishLogin refuses it again
-const isAppOnlyOnWeb = (admin, portal) => Boolean(portal) && portal !== "app" && Admin.isAppOnly(admin);
+// Why this account can't sign in there, told before a code goes out; finishLogin refuses it again
+const refusal = (admin, portal) => {
+  if (portal && portal !== "app" && Admin.isAppOnly(admin)) return { success: false, message: APP_ONLY };
+  return portal === "crm" && !Admin.canSignInAt(admin, portal) ? signsInElsewhere(admin) : null;
+};
 
 const readPhone = (req) => normalizeIndianMobile(req.body?.phone);
 
@@ -132,7 +134,7 @@ const sendLoginOtp = async (req, res) => {
         message:
           portal === "app"
             ? `No telecaller uses +91 ${maskPhone(phone)}. Ask your admin to add this number on the Telecallers page.`
-            : atCrm(portal)
+            : portal === "crm"
               ? `No CRM account uses +91 ${maskPhone(phone)}. Ask your company's owner to add this number, or sign in with email.`
             : `No account uses +91 ${maskPhone(phone)}. Ask the super admin to save this number on your profile, or sign in with email.`,
       });
@@ -142,9 +144,8 @@ const sendLoginOtp = async (req, res) => {
       console.warn(`[admin-otp] no code sent: ${admins.length} admin accounts share phone ending ${phone.slice(-4)}`);
       return sharedNumber(res, portal);
     }
-    if (isAppOnlyOnWeb(admins[0], portal)) {
-      return res.status(403).json({ success: false, message: APP_ONLY });
-    }
+    const refused = refusal(admins[0], portal);
+    if (refused) return res.status(403).json(refused);
 
     const code = generateCode();
     let sent;
@@ -329,18 +330,17 @@ const sendEmailLoginOtp = async (req, res) => {
     };
 
     const admin = await Admin.findOne({ email });
-    if (!admin || (atCrm(req.body.portal) && isHomeId(admin.company))) {
+    if (!admin || (req.body.portal === "crm" && isHomeId(admin.company))) {
       console.warn(`[admin-otp] email sign-in: no account uses ${maskEmail(email)}, so no code was sent`);
       logAuthEvent(req, { action: "login_failed", username: email, success: false });
       return res.status(404).json({
         success: false,
-        message: `No ${atCrm(req.body.portal) ? "CRM " : ""}account uses ${email}. Check the address, or sign in with WhatsApp.`,
+        message: `No ${req.body.portal === "crm" ? "CRM " : ""}account uses ${email}. Check the address, or sign in with WhatsApp.`,
       });
     }
 
-    if (isAppOnlyOnWeb(admin, req.body.portal)) {
-      return res.status(403).json({ success: false, message: APP_ONLY });
-    }
+    const refused = refusal(admin, req.body.portal);
+    if (refused) return res.status(403).json(refused);
 
     const code = generateCode();
     await sendMail({ to: admin.email, ...buildCodeEmail(admin, code) });

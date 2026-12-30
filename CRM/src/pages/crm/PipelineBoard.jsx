@@ -23,6 +23,7 @@ import { TEMPERATURES } from "./labels";
 import useDialOnPhone from "./useDialOnPhone";
 import { FIRST_ARROW, LAST_ARROW, NEXT_ARROW, inr } from "./pipelineStages";
 import LeadMarks from "./LeadMarks";
+import { useLeadOptions } from "./useLeadOptions";
 
 const TEMP_TONES = {
   hot: { fg: "#dc2626", bg: "#fee2e2" },
@@ -53,6 +54,7 @@ const keepFromDrag = {
 };
 
 function LeadCard({ lead, overlay }) {
+  const { words } = useLeadOptions();
   const dial = useDialOnPhone();
   const temp = TEMP_TONES[lead.temperature];
   const late = lead.nextFollowUpAt && new Date(lead.nextFollowUpAt) < new Date();
@@ -113,7 +115,7 @@ function LeadCard({ lead, overlay }) {
           {lead.stage === "won" ? (
             <Box sx={{ ...meta, color: "#15803d", fontWeight: 600 }}>
               <CircleCheck size={13} />
-              Closed Won
+              {words.won}
             </Box>
           ) : (
             lead.nextFollowUpAt && (
@@ -210,9 +212,8 @@ function Column({ column, first, last, children }) {
           gridTemplateColumns: "minmax(0, 1fr)",
           alignContent: "start",
           gap: 1,
-          minHeight: 140,
           // the cards scroll inside the column; the header stays put
-          maxHeight: { xs: "60vh", md: "max(320px, calc(100vh - 270px))" },
+          minHeight: 0,
           overflowY: "auto",
           // only up/down stays in the column: a sideways swipe over the cards slides the board
           overscrollBehaviorY: "contain",
@@ -316,8 +317,9 @@ export default function PipelineBoard({ columns, onMove, onOpen }) {
     >
       <Box
         onPointerDown={slideBoard}
-        // contain: sliding past the end doesn't send the browser back a page
-        sx={{ display: "flex", gap: 1.5, overflowX: "auto", overscrollBehaviorX: "contain", pb: 1, alignItems: "stretch", cursor: "grab", userSelect: "none" }}
+        // As tall as the page leaves it, however few the leads. contain: sliding past the end
+        // doesn't send the browser back a page
+        sx={{ flex: "1 1 0", minHeight: 0, display: "flex", gap: 1.5, overflowX: "auto", overscrollBehaviorX: "contain", alignItems: "stretch", cursor: "grab", userSelect: "none" }}
       >
         {columns.map((column, i) => (
           <Column key={column.value} column={column} first={i === 0} last={i === columns.length - 1}>

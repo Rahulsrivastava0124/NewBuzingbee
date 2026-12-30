@@ -115,12 +115,12 @@ function Table({ menu, value, may, onToggle }) {
   );
 }
 
-// What a role, or one person, may do. `role`: { name, portal, permissions }; without a
-// `portals` list only the permissions are asked (for one person). `may`: what the person
+// What a role, or one person, may do. `role`: { name, permissions }; without
+// `named` only the permissions are asked (for one person). `may`: what the person
 // using it can give, when that isn't everything.
-export default function PermissionDialog({ title, text, role, portals, menu, may = everything, save, extra, onSave, onClose }) {
+export default function PermissionDialog({ title, text, role, named, menu, may = everything, save, extra, onSave, onClose }) {
   const { notify } = useFeedback();
-  const [form, setForm] = useState({ name: role.name || "", portal: role.portal || "team" });
+  const [name, setName] = useState(role.name || "");
   const [value, setValue] = useState(() => new Set(role.permissions));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -129,10 +129,10 @@ export default function PermissionDialog({ title, text, role, portals, menu, may
 
   const submit = async (e) => {
     e.preventDefault();
-    if (portals && !form.name.trim()) return setError("Name the role");
+    if (named && !name.trim()) return setError("Name the role");
     setBusy(true);
     try {
-      await onSave({ ...form, permissions: [...value] });
+      await onSave({ name, permissions: [...value] });
       return onClose();
     } catch (err) {
       if (err.data?.fields?.name) setError(err.data.fields.name);
@@ -158,29 +158,22 @@ export default function PermissionDialog({ title, text, role, portals, menu, may
         <Typography color="text.secondary" sx={{ pt: 2.5, mb: 2.5 }}>
           {text}
         </Typography>
-        {portals && (
-          <Box sx={{ display: "grid", gridTemplateColumns: { sm: "1fr 1fr" }, gap: 2, mb: 2.5 }}>
-            <TextField
-              label="Role name"
-              required
-              autoFocus={!role.name}
-              value={form.name}
-              onChange={(e) => {
-                setForm({ ...form, name: e.target.value });
-                setError("");
-              }}
-              error={Boolean(error)}
-              helperText={error}
-              slotProps={{ htmlInput: { maxLength: 40 } }}
-            />
-            <TextField select label="Signs in at" value={form.portal} onChange={(e) => setForm({ ...form, portal: e.target.value })}>
-              {portals.map(([key, host]) => (
-                <MenuItem key={key} value={key}>
-                  {host}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Box>
+        {named && (
+          <TextField
+            label="Role name"
+            required
+            fullWidth
+            autoFocus={!role.name}
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setError("");
+            }}
+            error={Boolean(error)}
+            helperText={error}
+            slotProps={{ htmlInput: { maxLength: 40 } }}
+            sx={{ mb: 2.5 }}
+          />
         )}
         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 1 }}>
           <Typography component="h2" sx={{ fontSize: 16, fontWeight: 600 }}>

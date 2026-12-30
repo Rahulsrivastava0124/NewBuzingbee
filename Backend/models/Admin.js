@@ -139,21 +139,22 @@ const canUseCrm = (admin) => {
   return Boolean(admin.telecaller?.enabled) && (admin.access?.crm ?? (admin.role !== "team" || admin.showCrm === true));
 };
 module.exports.canUseCrm = canUseCrm;
-// Telecallers work in the field app only, never the web panel. An admin who also takes
-// calls keeps the panel.
-const isAppOnly = (admin) => Boolean(admin?.telecaller?.enabled) && admin.role === "team";
+// A telecaller, not an admin who also takes calls: that one counts as office
+const isTelecaller = (admin) => Boolean(admin?.telecaller?.enabled) && admin.role === "team";
+module.exports.isTelecaller = isTelecaller;
+// A client's telecallers have the phone app and the CRM's website. One of BuzingBee's own has the app
+// only, never its back office.
+const isAppOnly = (admin) => isTelecaller(admin) && isHomeId(admin.company);
 module.exports.isAppOnly = isAppOnly;
-// May this account sign in there? "app" is the field app (telecallers only). The CRM app:
-// admin.crm is a client's owner and admins, team.crm the rest of its office; BuzingBee's own
-// people never. They have super / admin / team by role.
+// May this account sign in there? "app" is the field app (telecallers only). "crm" is
+// the CRM app, one address for everyone a client has: owner, office and telecallers;
+// BuzingBee's own people never. They have super / admin / team by role.
 module.exports.canSignInAt = (admin, portal) => {
   if (portal === "app") return Boolean(admin.telecaller?.enabled) && canUseCrm(admin);
   if (isAppOnly(admin)) return false;
   const role = admin.role || "admin";
   // canUseCrm: not a client's former telecaller, who has no office login
-  if (["admin.crm", "team.crm"].includes(portal)) {
-    return !isHomeId(admin.company) && (role === "team") === (portal === "team.crm") && canUseCrm(admin);
-  }
+  if (portal === "crm") return !isHomeId(admin.company) && canUseCrm(admin);
   if (isCrmOnly(admin)) return false;
   return role === portal;
 };
