@@ -1,12 +1,14 @@
-// The CRM, WhatsApp: a client joins their own number through Meta's window (Embedded Signup v4),
+// The CRM, WhatsApp: a client joins their own numbers through Meta's window (Embedded Signup v4),
 // makes templates, sends them, and sees what came back. Meta charges the client, not BuzingBee.
 const crypto = require("crypto");
+const mongoose = require("mongoose");
 const Lead = require("../models/Lead");
 const WhatsAppAccount = require("../models/WhatsAppAccount");
 const WhatsAppMessage = require("../models/WhatsAppMessage");
 const { setup, isReady, graph, graphAll, tokenFor, isFromMeta } = require("../services/whatsappCloud");
-const { KEY_IS_DEAD, isId, tokenOf, templatesOf, findTemplate, toWhatsApp, sendTemplate, sendText, openUntil, welcomeSources, readWelcome } = require("../services/whatsappSend");
+const { KEY_IS_DEAD, isId, tokenOf, templatesOf, findTemplate, toWhatsApp, sendTemplate, sendText, talkWith, welcomeSources, readWelcome } = require("../services/whatsappSend");
 const { CATEGORIES, LANGUAGES, readTemplate, view } = require("../services/whatsappTemplates");
+const { VERTICALS, profileOf, readProfile, saveProfile, healthOf } = require("../services/whatsappProfile");
 const { wordOf, answered } = require("../services/whatsappOffers");
 const { encrypt, decrypt } = require("../utils/secretBox");
 const { currentCompany, inCompany, acrossCompanies } = require("../utils/tenant");
@@ -16,23 +18,39 @@ const { included } = require("./crmCampaignController");
 const WRONG_PIN = 133005;
 const MAX_TEXT = 4096; // Meta's
 // Meta's own words reach the person; anything else is a fault of ours
-const failed = async (res, message, error) => {
+const failed = async (res, message, error, account) => {
   if (error.code === KEY_IS_DEAD) {
-    await WhatsAppAccount.updateOne({}, { $set: { lost: true } }).catch(() => {});
+    await WhatsAppAccount.updateMany({ wabaId: account?.wabaId }, { $set: { lost: true } }).catch(() => {});
     return bad(res, "WhatsApp is no longer connected. Connect it again.");
   }
   return error.meta ? bad(res, error.message) : fail(res, message, error);
 };
 
-// Runs with the company's working number, or says why there is none
-const withAccount = (message, run) => async (req, res) => {
+const byId = (id) => (mongoose.isValidObjectId(id) ? WhatsAppAccount.findById(id) : null);
+
+// Runs with the number in the address, once it works
+const withNumber = (message, run) => async (req, res) => {
+  let account;
   try {
-    const account = await WhatsAppAccount.findOne();
+    account = await byId(req.params.id);
+    if (!account) return notFound(res, "WhatsApp number");
+    if (!account.ready || account.lost) return bad(res, "Finish connecting this number first");
+    return await run(req, res, account);
+  } catch (error) {
+    return failed(res, message, error, account);
+  }
+};
+
+// Runs with the company's main number, or says why there is none
+const withAccount = (message, run) => async (req, res) => {
+  let account;
+  try {
+    account = await WhatsAppAccount.mainAccount();
     if (!account) return bad(res, "Connect your WhatsApp number first");
     if (account.lost) return bad(res, "WhatsApp is no longer connected. Connect it again.");
     return await run(req, res, account);
   } catch (error) {
-    return failed(res, message, error);
+    return failed(res, message, error, account);
   }
 };
 
@@ -58,45 +76,54 @@ const finish = async (account, pin) => {
   await account.save();
 };
 
-// GET /crm/whatsapp — what Meta's window needs, and the number with how it is doing
+// One number, with how it is doing at Meta
+const details = async (account) => {
+  let live = {};
+  let unread = "";
+  if (account.ready) {
+    try {
+      live = await graph(account.phoneNumberId, {
+        token: tokenOf(account),
+        params: { fields: "display_phone_number,verified_name,quality_rating,status,name_status,whatsapp_business_manager_messaging_limit" },
+      });
+      if (account.lost) await account.set({ lost: false }).save();
+    } catch (error) {
+      if (!error.meta) throw error;
+      if (error.code === KEY_IS_DEAD) await account.set({ lost: true }).save();
+      else unread = error.message;
+    }
+  }
+  return {
+    id: String(account._id),
+    wabaId: account.wabaId,
+    phone: live.display_phone_number || account.phone,
+    name: live.verified_name || "",
+    quality: live.quality_rating || "",
+    status: live.status || "",
+    limit: live.whatsapp_business_manager_messaging_limit || "",
+    nameStatus: live.name_status || "",
+    ready: account.ready,
+    lost: account.lost,
+    problem: account.problem || unread,
+    needsPin: account.needsPin,
+    endsAt: account.tokenEndsAt,
+    connectedAt: account.createdAt,
+    connectedBy: account.connectedBy,
+    welcome: account.welcome,
+    manager: `https://business.facebook.com/latest/whatsapp_manager/overview?asset_id=${account.wabaId}`,
+  };
+};
+
+// GET /crm/whatsapp — what Meta's window needs, all the numbers, and the main one as `account`
 const getWhatsApp = async (req, res) => {
   try {
     const { appId, configId, version } = setup();
-    const out = { available: isReady(), signup: isReady() ? { appId, configId, version } : null, account: null, categories: CATEGORIES, languages: LANGUAGES };
-    const account = await WhatsAppAccount.findOne();
-    if (!account) return ok(res, out);
-    let live = {};
-    let unread = "";
-    if (account.ready) {
-      try {
-        live = await graph(account.phoneNumberId, {
-          token: tokenOf(account),
-          params: { fields: "display_phone_number,verified_name,quality_rating,status,name_status,whatsapp_business_manager_messaging_limit" },
-        });
-        if (account.lost) await account.set({ lost: false }).save();
-      } catch (error) {
-        if (!error.meta) throw error;
-        if (error.code === KEY_IS_DEAD) await account.set({ lost: true }).save();
-        else unread = error.message;
-      }
-    }
-    out.account = {
-      phone: live.display_phone_number || account.phone,
-      name: live.verified_name || "",
-      quality: live.quality_rating || "",
-      status: live.status || "",
-      limit: live.whatsapp_business_manager_messaging_limit || "",
-      nameStatus: live.name_status || "",
-      ready: account.ready,
-      lost: account.lost,
-      problem: account.problem || unread,
-      needsPin: account.needsPin,
-      endsAt: account.tokenEndsAt,
-      connectedAt: account.createdAt,
-      connectedBy: account.connectedBy,
-      welcome: account.welcome,
-      manager: `https://business.facebook.com/latest/whatsapp_manager/overview?asset_id=${account.wabaId}`,
-    };
+    const out = { available: isReady(), signup: isReady() ? { appId, configId, version } : null, account: null, accounts: [], categories: CATEGORIES, languages: LANGUAGES };
+    const main = await WhatsAppAccount.mainAccount();
+    if (!main) return ok(res, out);
+    const others = await WhatsAppAccount.find({ _id: { $ne: main._id } }).sort({ createdAt: 1 });
+    out.accounts = await Promise.all([main, ...others].map(details));
+    [out.account] = out.accounts;
     out.sources = await welcomeSources();
     out.automation = await included(req, "Automation");
     return ok(res, out);
@@ -104,6 +131,35 @@ const getWhatsApp = async (req, res) => {
     return fail(res, "Failed to load WhatsApp", error);
   }
 };
+
+// Everything goes from this one now. The automatic message goes along if its template is there too
+const makeMain = async (account, before) => {
+  if (before && before.wabaId === account.wabaId) account.welcome = before.welcome;
+  await WhatsAppAccount.updateMany({ _id: { $ne: account._id } }, { $set: { main: false } });
+  await account.set({ main: true }).save();
+};
+
+// PUT /crm/whatsapp/numbers/:id/main
+const chooseMain = withNumber("Could not change the main number", async (_req, res, account) => {
+  const before = await WhatsAppAccount.mainAccount();
+  if (!before._id.equals(account._id)) await makeMain(account, before);
+  return ok(res);
+});
+
+// GET /crm/whatsapp/numbers/:id/health — can it send, and what Meta wants done if not
+const getHealth = withNumber("Could not check the number", async (_req, res, account) => ok(res, await healthOf(account)));
+
+// GET /crm/whatsapp/numbers/:id/profile — what customers see on it
+const getProfile = withNumber("Failed to load the profile", async (_req, res, account) => ok(res, { profile: await profileOf(account), verticals: VERTICALS }));
+
+// PUT /crm/whatsapp/numbers/:id/profile — a form: about, address, description, email, website, website2, vertical, photo
+const setProfile = withNumber("Could not save the profile", async (req, res, account) => {
+  if (req.file && !["image/jpeg", "image/png"].includes(req.file.mimetype)) return bad(res, "The photo must be a JPG or PNG");
+  const { change, fields } = readProfile(req.body, await profileOf(account));
+  if (fields) return bad(res, Object.values(fields)[0], fields);
+  await saveProfile(account, change, req.file);
+  return ok(res);
+});
 
 // POST /crm/whatsapp/connect { code, wabaId, phoneNumberId } — what Meta's window gave the browser.
 // The ids are only a hint: the key made from the code opens nothing but that client's own account.
@@ -124,23 +180,13 @@ const connect = async (req, res) => {
     const taken = await acrossCompanies(() => WhatsAppAccount.findOne({ wabaId, company: { $ne: company } }).select("_id").lean());
     if (taken) return bad(res, "This WhatsApp account is already connected to another CRM. Disconnect it there first.");
 
-    const account = (await WhatsAppAccount.findOne()) || new WhatsAppAccount();
-    if (account.wabaId && account.wabaId !== wabaId) {
-      await leave(account);
-      account.welcome = undefined; // its template was on the other account
-    }
-    if (account.phoneNumberId !== number.id) account.pinEncrypted = "";
-    Object.assign(account, {
-      wabaId,
-      phoneNumberId: number.id,
-      phone: number.display_phone_number || "",
-      tokenEncrypted: encrypt(token),
-      tokenEndsAt: endsAt,
-      connectedBy: req.admin.username,
-      ready: false,
-      lost: false,
-    });
+    const account = (await WhatsAppAccount.findOne({ phoneNumberId: number.id })) || new WhatsAppAccount();
+    const key = { tokenEncrypted: encrypt(token), tokenEndsAt: endsAt, lost: false };
+    Object.assign(account, key, { wabaId, phoneNumberId: number.id, phone: number.display_phone_number || "", connectedBy: req.admin.username, ready: false });
     await account.save(); // the code works once: what follows can be tried again without it
+    await WhatsAppAccount.updateMany({ wabaId }, { $set: key }); // it opens the other numbers there too
+    const main = await WhatsAppAccount.mainAccount();
+    if (main.lost) await makeMain(account, main); // one that works, instead of one that doesn't
     await finish(account);
     return ok(res, { ready: account.ready, problem: account.problem });
   } catch (error) {
@@ -150,13 +196,20 @@ const connect = async (req, res) => {
   }
 };
 
-// POST /crm/whatsapp/finish { pin } — again, what didn't work while connecting
-const tryAgain = withAccount("Could not finish connecting WhatsApp", async (req, res, account) => {
-  const pin = String(req.body?.pin || "").trim();
-  if (pin && !/^\d{6}$/.test(pin)) return bad(res, "The PIN is 6 numbers", { pin: "The PIN is 6 numbers" });
-  await finish(account, pin);
-  return account.ready ? ok(res, { ready: true }) : bad(res, account.problem);
-});
+// POST /crm/whatsapp/finish { id, pin } — again, what didn't work while connecting
+const tryAgain = async (req, res) => {
+  let account;
+  try {
+    account = await byId(req.body?.id);
+    if (!account) return notFound(res, "WhatsApp number");
+    const pin = String(req.body.pin || "").trim();
+    if (pin && !/^\d{6}$/.test(pin)) return bad(res, "The PIN is 6 numbers", { pin: "The PIN is 6 numbers" });
+    await finish(account, pin);
+    return account.ready ? ok(res, { ready: true }) : bad(res, account.problem);
+  } catch (error) {
+    return failed(res, "Could not finish connecting WhatsApp", error, account);
+  }
+};
 
 // Stop hearing from it. The number, its templates and its Meta account stay the client's
 const leave = (account) =>
@@ -164,13 +217,17 @@ const leave = (account) =>
     console.warn("[whatsapp] could not unsubscribe a client's account:", error.message);
   });
 
-// DELETE /crm/whatsapp
-const disconnect = async (_req, res) => {
+// DELETE /crm/whatsapp/numbers/:id
+const disconnect = async (req, res) => {
   try {
-    const account = await WhatsAppAccount.findOne();
+    const account = await byId(req.params.id);
     if (!account) return notFound(res, "WhatsApp number");
-    await leave(account);
+    const main = await WhatsAppAccount.mainAccount();
+    // Meta tells us of all the numbers of an account together
+    if (!(await WhatsAppAccount.exists({ wabaId: account.wabaId, _id: { $ne: account._id } }))) await leave(account);
     await WhatsAppAccount.deleteOne({ _id: account._id });
+    const next = main._id.equals(account._id) && (await WhatsAppAccount.findOne().sort({ lost: 1, ready: -1, createdAt: 1 }));
+    if (next) await makeMain(next, account);
     return ok(res);
   } catch (error) {
     return fail(res, "Could not disconnect WhatsApp", error);
@@ -225,12 +282,15 @@ const sendMessage = withAccount("Could not send the message", async (req, res, a
     const text = typeof req.body.text === "string" ? req.body.text.trim() : "";
     if (!text) return bad(res, "Write a message");
     if (text.length > MAX_TEXT) return bad(res, `${MAX_TEXT} letters at most`);
-    const { id, error } = await sendText(account, { phone, text, byName: req.admin.username });
+    const { id, error } = await sendText(await talkWith(phone), { phone, text, byName: req.admin.username });
     return error ? bad(res, error) : created(res, { id });
   }
   const template = await findTemplate(account, String(req.body?.templateId || ""));
   if (!template) return notFound(res, "Template");
-  const { id, error } = await sendTemplate(account, { template, phone, values: req.body, byName: req.admin.username });
+  // in the chat they already have with us, when the template is there too
+  const talk = await talkWith(phone);
+  const from = talk.until && talk.account.wabaId === account.wabaId ? talk.account : account;
+  const { id, error } = await sendTemplate(from, { template, phone, values: req.body, byName: req.admin.username });
   if (error) return bad(res, error);
   return created(res, { id });
 });
@@ -283,16 +343,18 @@ const listChats = async (_req, res) => {
 const getChat = async (req, res) => {
   try {
     const { phone } = req.params;
-    const [messages, until, leads] = await Promise.all([
+    const [messages, talk, leads, numbers] = await Promise.all([
       WhatsAppMessage.find({ phone }).sort({ at: -1, _id: -1 }).limit(300).select("direction name text template status error byName at").lean(),
-      openUntil(phone),
+      talkWith(phone),
       leadsOf([phone]),
+      WhatsAppAccount.countDocuments(),
     ]);
     if (!messages.length) return notFound(res, "Chat");
     return ok(res, {
       name: leads[last10(phone)]?.name || messages.find((m) => m.name)?.name || "",
       lead: leads[last10(phone)]?.id || null,
-      openUntil: until,
+      openUntil: talk.until,
+      number: numbers > 1 && talk.until ? talk.account.phone : "", // which of theirs an answer goes from
       messages: messages.reverse().map(({ _id, name: _name, ...m }) => ({ id: String(_id), ...m })),
     });
   } catch (error) {
@@ -319,24 +381,24 @@ const wordsOf = (m) =>
   [`[${m.type || "message"}]`, m[m.type]?.caption].filter(Boolean).join(" ");
 const when = (seconds) => (Number(seconds) ? new Date(Number(seconds) * 1000) : new Date());
 
-const saveIncoming = async (m, contact) => {
+const saveIncoming = async (m, contact, number) => {
   const phone = String(m.from || m.from_user_id || "");
   const text = String(wordsOf(m)).slice(0, 5000);
   const word = wordOf(text);
   await WhatsAppMessage.updateOne(
     { wamid: m.id },
-    { $setOnInsert: { direction: "in", phone, name: String(contact?.profile?.name || "").slice(0, 100), text, word, at: when(m.timestamp) } },
+    { $setOnInsert: { direction: "in", phone, number, name: String(contact?.profile?.name || "").slice(0, 100), text, word, at: when(m.timestamp) } },
     { upsert: true },
   );
   await answered(phone, word);
 };
 
 // One they wrote on the phone, in the WhatsApp Business app. Its status can be here first
-const saveEcho = (m) =>
+const saveEcho = (m, number) =>
   WhatsAppMessage.updateOne(
     { wamid: m.id },
     {
-      $set: { phone: String(m.to || m.to_user_id || ""), text: String(wordsOf(m)).slice(0, 5000), byName: "WhatsApp app" },
+      $set: { phone: String(m.to || m.to_user_id || ""), number, text: String(wordsOf(m)).slice(0, 5000), byName: "WhatsApp app" },
       $setOnInsert: { direction: "out", status: "sent", at: when(m.timestamp) },
     },
     { upsert: true },
@@ -362,11 +424,12 @@ const takeChange = async (wabaId, { field, value = {} }) => {
   const id = String((field === "account_update" && value.waba_info?.waba_id) || wabaId);
   const account = await acrossCompanies(() => WhatsAppAccount.findOne({ wabaId: id }).select("company").lean());
   if (!account) return; // one that has left us
+  const number = String(value.metadata?.phone_number_id || "");
   await inCompany(account.company, async () => {
-    if (field === "account_update" && GONE.includes(value.event)) await WhatsAppAccount.updateOne({ wabaId: id }, { $set: { lost: true } });
-    if (field === "smb_message_echoes") for (const m of value.message_echoes || []) if (m.id) await saveEcho(m);
+    if (field === "account_update" && GONE.includes(value.event)) await WhatsAppAccount.updateMany({ wabaId: id }, { $set: { lost: true } });
+    if (field === "smb_message_echoes") for (const m of value.message_echoes || []) if (m.id) await saveEcho(m, number);
     if (field !== "messages") return;
-    for (const [i, m] of (value.messages || []).entries()) if (m.id) await saveIncoming(m, value.contacts?.[i] || value.contacts?.[0]);
+    for (const [i, m] of (value.messages || []).entries()) if (m.id) await saveIncoming(m, value.contacts?.[i] || value.contacts?.[0], number);
     for (const s of value.statuses || []) if (s.id) await saveStatus(s);
   });
 };
@@ -384,7 +447,7 @@ const takeHook = async (req, res) => {
 };
 
 module.exports = {
-  getWhatsApp, connect, tryAgain, disconnect,
+  getWhatsApp, connect, tryAgain, chooseMain, disconnect, getHealth, getProfile, setProfile,
   listTemplates, createTemplate, deleteTemplate,
   saveWelcome, listChats, getChat, sendMessage,
   verifyHook, takeHook,

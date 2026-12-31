@@ -79,14 +79,14 @@ const readyToSend = async (campaign) => {
   const company = await Company.findById(campaign.company).lean();
   if (!company || ["paused", "ended"].includes(Company.stateOf(company))) return { problem: "The CRM plan has ended" };
   if (!hasFeature(company.plan, "Campaigns")) return { problem: "Campaigns are not in this plan" };
-  const account = await WhatsAppAccount.findOne();
+  const account = await WhatsAppAccount.mainAccount();
   if (!account?.ready || account.lost) return { problem: LOST };
   let template;
   try {
     template = await findTemplate(account, campaign.template.id);
   } catch (error) {
     if (error.code !== KEY_IS_DEAD) throw error; // tried again in a minute
-    await WhatsAppAccount.updateOne({}, { $set: { lost: true } });
+    await WhatsAppAccount.updateMany({ wabaId: account.wabaId }, { $set: { lost: true } });
     return { problem: LOST };
   }
   const problem = template ? view(template).cannotSend : "Its template is no longer there";
@@ -145,7 +145,7 @@ const work = async (campaign, until, ahead) => {
     if (!person) break;
     const answer = await sendTo(person, campaign, tools);
     if (answer === "dead") {
-      await WhatsAppAccount.updateOne({}, { $set: { lost: true } });
+      await WhatsAppAccount.updateMany({ wabaId: tools.account.wabaId }, { $set: { lost: true } });
       return stop(campaign, LOST);
     }
     if (answer === "slow") return undefined;

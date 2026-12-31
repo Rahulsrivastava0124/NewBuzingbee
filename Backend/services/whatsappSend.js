@@ -38,15 +38,16 @@ const sendTemplate = async (account, { template, phone, values, byName, auto = f
 };
 
 const DAY = 86400000;
-// Meta lets a business write in its own words only for 24 hours after the customer last wrote.
-// Gives when that ends, or null
-const openUntil = async (phone) => {
-  const last = await WhatsAppMessage.findOne({ phone, direction: "in" }).sort({ at: -1 }).select("at").lean();
+// Meta lets a business write in its own words only for 24 hours after the customer last wrote, and
+// only from the number they wrote to. Gives that number, and when it ends (null: not now)
+const talkWith = async (phone) => {
+  const last = await WhatsAppMessage.findOne({ phone, direction: "in" }).sort({ at: -1 }).select("at number").lean();
+  const account = last?.number ? await WhatsAppAccount.findOne({ phoneNumberId: last.number }) : await WhatsAppAccount.mainAccount();
   const until = last && new Date(last.at.getTime() + DAY);
-  return until > new Date() ? until : null;
+  return { account, until: account?.ready && !account.lost && until > new Date() ? until : null };
 };
-const sendText = async (account, { phone, text, byName }) => {
-  if (!(await openUntil(phone))) return { error: "It is over 24 hours since they last wrote. Send a template instead." };
+const sendText = async ({ account, until }, { phone, text, byName }) => {
+  if (!until) return { error: account?.ready && !account.lost ? "It is over 24 hours since they last wrote. Send a template instead." : "They wrote to a number that is no longer connected. Send a template instead." };
   return { id: await send(account, phone, { type: "text", text: { body: text } }, { text, byName }) };
 };
 
@@ -62,7 +63,7 @@ const send = async (account, phone, message, saved) => {
   if (id) {
     await WhatsAppMessage.updateOne(
       { wamid: id },
-      { $set: { phone, ...saved }, $setOnInsert: { direction: "out", status: "sent", at: new Date() } },
+      { $set: { phone, number: account.phoneNumberId, ...saved }, $setOnInsert: { direction: "out", status: "sent", at: new Date() } },
       { upsert: true },
     ).catch((e) => console.error("[whatsapp] sent, but not saved to the list:", e.message)); // it went: don't invite a second one
   }
@@ -124,8 +125,8 @@ const HOUR = 3600000;
 const noteOn = (lead, note) => Lead.updateOne({ _id: lead._id }, { $push: { activities: { type: "note", note, at: new Date(), byName: "WhatsApp" } } });
 
 const welcome = async (lead) => {
-  const account = await WhatsAppAccount.findOne({ "welcome.on": true, ready: true, lost: false });
-  if (!account || !account.welcome.sources.includes(sourceOf(lead))) return;
+  const account = await WhatsAppAccount.mainAccount();
+  if (!account?.welcome.on || !account.ready || account.lost || !account.welcome.sources.includes(sourceOf(lead))) return;
   if (!hasFeature((await Company.findById(lead.company).select("plan").lean())?.plan, "Automation")) return;
   // only someone who is new now: not one brought in from before, closed, or asked to be left alone
   if (Lead.isClosed(lead) || Date.now() - new Date(lead.createdAt) > HOUR) return;
@@ -147,7 +148,7 @@ const welcome = async (lead) => {
   } catch (error) {
     if (!error.meta) throw error;
     problem = error.message;
-    if (error.code === KEY_IS_DEAD) await WhatsAppAccount.updateOne({ _id: account._id }, { $set: { lost: true } });
+    if (error.code === KEY_IS_DEAD) await WhatsAppAccount.updateMany({ wabaId: account.wabaId }, { $set: { lost: true } });
   }
   // ponytail: tried once. A second try after a slow answer could send it twice; the note asks a person instead
   if (problem) await noteOn(lead, `The automatic WhatsApp message was not sent: ${problem}`);
@@ -164,4 +165,4 @@ const welcomeLead = async (lead) => {
   }
 };
 
-module.exports = { KEY_IS_DEAD, isId, tokenOf, templatesOf, findTemplate, toWhatsApp, sendTemplate, sendText, openUntil, welcomeSources, readFills, valuesFor, readWelcome, welcomeLead };
+module.exports = { KEY_IS_DEAD, isId, tokenOf, templatesOf, findTemplate, toWhatsApp, sendTemplate, sendText, talkWith, welcomeSources, readFills, valuesFor, readWelcome, welcomeLead };

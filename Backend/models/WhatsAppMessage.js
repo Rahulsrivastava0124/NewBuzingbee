@@ -11,6 +11,7 @@ const whatsAppMessageSchema = new mongoose.Schema(
     direction: { type: String, enum: ["in", "out"], required: true },
     phone: { type: String, default: "" }, // the customer's, with 91; Meta's id for someone who hides it
     name: { type: String, default: "" }, // the customer's WhatsApp name
+    number: { type: String, default: "" }, // which of the client's numbers (WhatsAppAccount.phoneNumberId)
     text: { type: String, default: "" },
     template: { type: String, default: "" },
     status: { type: String, enum: ["", ...STATUSES], default: "" }, // of one we sent

@@ -22,6 +22,7 @@ const Lead = require("../models/Lead");
 const Account = require("../models/WhatsAppAccount");
 const Message = require("../models/WhatsAppMessage");
 const { inCompany, acrossCompanies } = require("../utils/tenant");
+const { allowMoreNumbers } = require("../utils/setUpHome");
 const { welcomeLead } = require("../services/whatsappSend");
 const { readTemplate, fillTemplate, view } = require("../services/whatsappTemplates");
 
@@ -50,23 +51,30 @@ assert.deepStrictEqual(fillTemplate(named, { body: { first_name: "Asha" } }).tem
 
 // ---- Meta's stand-in: each client's key opens only that client's account
 const WABA = { AAA: "11111", BBB: "22222" };
-const meta = { calls: [], pin: null, dead: false, onApp: false, refuse: "" };
+const meta = { profile: { about: "Old", websites: ["https://old.test/"], vertical: "RETAIL" }, calls: [], second: false, pin: null, dead: false, onApp: false, refuse: "" };
 const realFetch = global.fetch;
 global.fetch = async (url, options = {}) => {
   if (!String(url).startsWith("https://graph.facebook.com/")) return realFetch(url, options);
   const u = new URL(url);
   const at = u.pathname.replace("/v27.0/", "");
   const method = options.method || "GET";
-  const body = options.body ? JSON.parse(options.body) : undefined;
+  const body = Buffer.isBuffer(options.body) ? options.body : options.body ? JSON.parse(options.body) : undefined;
   const no = (code, message) => Response.json({ error: { code, message } }, { status: 400 });
   meta.calls.push({ at, method, body, params: Object.fromEntries(u.searchParams) });
   if (at === "oauth/access_token") return u.searchParams.get("client_secret") === "app-secret" && WABA[u.searchParams.get("code")] ? Response.json({ access_token: `key-${u.searchParams.get("code")}` }) : no(100, "bad code");
   if (meta.dead) return no(190, "Key ended");
+  if (at === "1/uploads") return Response.json({ id: "upload:9" });
+  if (at === "upload:9") return options.headers.file_offset === "0" ? Response.json({ h: "4::photo" }) : no(100, "no offset");
   const tag = String(options.headers?.Authorization || "").replace("Bearer key-", "");
-  if (![WABA[tag], `${WABA[tag]}9`].includes(at.split("/")[0])) return no(200, "Not your account");
+  if (![WABA[tag], `${WABA[tag]}9`, `${WABA[tag]}8`].includes(at.split("/")[0])) return no(200, "Not your account");
   // the latest first by itself; the real one refuses the sort its own docs give
   if (at.endsWith("/phone_numbers") && u.searchParams.has("sort")) return no(100, "(#100) Cannot sort");
-  if (at.endsWith("/phone_numbers")) return Response.json({ data: [{ id: `${WABA[tag]}9`, display_phone_number: `+91 ${tag}` }] });
+  if (at.endsWith("/phone_numbers")) return Response.json({ data: [...(meta.second ? [{ id: `${WABA[tag]}8`, display_phone_number: `+91 ${tag} 2` }] : []), { id: `${WABA[tag]}9`, display_phone_number: `+91 ${tag}` }] });
+  if (at.endsWith("/whatsapp_business_profile")) return Response.json(method === "GET" ? { data: [meta.profile] } : { success: true });
+  if (u.searchParams.get("fields") === "health_status") {
+    const [calls, papers] = [{ error_code: 138024, error_description: "SIP is not enabled" }, { error_code: 141010, error_description: "Not verified", possible_solution: "Verify it" }];
+    return Response.json({ health_status: { can_send_message: "LIMITED", entities: [{ entity_type: "PHONE_NUMBER", errors: [calls], additional_info: ["Name not approved"] }, { entity_type: "WABA" }, { entity_type: "BUSINESS", errors: [papers] }] } });
+  }
   if (at.endsWith("/register")) return meta.pin && body.pin !== meta.pin ? no(133005, "PIN mismatch") : Response.json({ success: true });
   if (at.endsWith("/message_templates")) return Response.json(method === "GET" ? { data: [{ ...approved, name: `${tag}_SECRET` }] } : { id: "70002", status: "PENDING", success: true });
   if (at.endsWith("/messages") && meta.refuse) return no(131000, meta.refuse);
@@ -139,10 +147,12 @@ const main = async () => {
   const half = (await call(a, "GET", "")).json.account;
   assert.deepStrictEqual([half.ready, half.needsPin, half.problem], [false, true, "PIN mismatch"]);
   assert.strictEqual((await call(a, "POST", "/messages", { templateId: "70001", phone: "9876543210", body: { 1: "a", 2: "b" } })).status, 400, "not before it is ready");
-  assert.strictEqual((await call(a, "POST", "/finish", { pin: "12" })).status, 400);
-  assert.strictEqual((await call(a, "POST", "/finish", { pin: "123456" })).json.ready, true);
+  assert.strictEqual((await call(a, "POST", "/finish", { id: half.id, pin: "12" })).status, 400);
+  for (const id of [undefined, "x", { $ne: 1 }]) assert.strictEqual((await call(a, "POST", "/finish", { id, pin: "123456" })).status, 404);
+  assert.strictEqual((await call(a, "POST", "/finish", { id: half.id, pin: "123456" })).json.ready, true);
   meta.pin = null;
   const joined = await call(a, "GET", "");
+  const mine = joined.json.account.id;
   assert.deepStrictEqual([joined.json.account.ready, joined.json.account.name, joined.json.account.quality], [true, "AAA Traders", "GREEN"]);
   const saved = await acrossCompanies(() => Account.findOne({ wabaId: WABA.AAA }).lean());
   assert.ok(!JSON.stringify(saved).includes("key-AAA") && !joined.text.includes(saved.tokenEncrypted), "the key is locked, and never leaves");
@@ -282,6 +292,69 @@ const main = async () => {
   await add({ phone: "9000000010" });
   assert.deepStrictEqual([(await autos()).length, (await call(a, "GET", "")).json.account.welcome.fills.length], [4, 2], "off, and the rest is kept");
 
+  // ---- what customers see on it, and whether it can send
+  assert.deepStrictEqual((await call(a, "GET", `/numbers/${mine}/health`)).json, { success: true, state: "LIMITED", problems: [{ of: "PHONE_NUMBER", text: "Name not approved", fix: "" }, { of: "BUSINESS", text: "Not verified", fix: "Verify it" }] });
+  const profile = (await call(a, "GET", `/numbers/${mine}/profile`)).json.profile;
+  assert.deepStrictEqual([profile.about, profile.website, profile.website2, profile.email], ["Old", "https://old.test/", "", ""]);
+  for (const end of ["health", "profile"]) assert.strictEqual((await call(b, "GET", `/numbers/${mine}/${end}`)).status, 404, "only their own");
+  const put = async (fields, file, type = "image/png") => {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(fields)) form.append(k, v);
+    if (file) form.append("photo", new Blob([file], { type }), "x.png");
+    const res = await fetch(`${base}/crm/whatsapp/numbers/${mine}/profile`, { method: "PUT", headers: { Authorization: `Bearer ${a}` }, body: form });
+    return { status: res.status, json: await res.json() };
+  };
+  const saves = () => did("/whatsapp_business_profile", "POST");
+  for (const [change, field] of [[{ about: "" }, "about"], [{ about: "x".repeat(140) }, "about"], [{ email: "me" }, "email"], [{ website: "javascript:alert(1)" }, "website"], [{ website2: "shop" }, "website2"], [{ vertical: "NOPE" }, "vertical"]])
+    assert.ok((await put({ ...profile, ...change })).json.fields?.[field], JSON.stringify(change));
+  assert.strictEqual((await put({}, "<svg/>")).status, 400, "a real picture only");
+  assert.strictEqual((await put(profile)).status, 200);
+  assert.strictEqual(saves(), 0, "nothing changed, nothing sent");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  assert.strictEqual((await put({ ...profile, email: "hi@a.test", website2: "a.test" }, png)).status, 200);
+  assert.deepStrictEqual(meta.calls.at(-1).body, { messaging_product: "whatsapp", email: "hi@a.test", websites: ["https://old.test/", "https://a.test/"], profile_picture_handle: "4::photo" }, "only what is different");
+  assert.ok(meta.calls.at(-2).body.equals(png));
+
+  // ---- a second number, on the same account
+  assert.strictEqual((await call(a, "PUT", "/welcome", setting)).status, 200);
+  meta.second = true;
+  assert.strictEqual((await call(a, "POST", "/connect", { code: "AAA", wabaId: WABA.AAA, phoneNumberId: "111118" })).json.ready, true);
+  assert.strictEqual((await call(a, "POST", "/connect", { code: "AAA", wabaId: WABA.AAA, phoneNumberId: "111118" })).json.ready, true, "again is the same one");
+  const both = (await call(a, "GET", "")).json;
+  assert.deepStrictEqual([both.accounts.length, both.account.id], [2, mine], "the first stays the main one");
+  const other = both.accounts[1].id;
+  const sentFrom = () => meta.calls.at(-1).at;
+  // an answer goes from the number they wrote to
+  const wroteTo = (number, id) => hook(news(WABA.AAA, "messages", { metadata: { phone_number_id: number }, messages: [{ id, from: "919111111111", timestamp: String(Math.floor(Date.now() / 1000)), type: "text", text: { body: "Hello" } }] }));
+  await wroteTo("111118", "wamid.second");
+  assert.strictEqual((await say("919111111111", "Hi")).status, 201);
+  assert.strictEqual(sentFrom(), "111118/messages");
+  await call(a, "POST", "/messages", { ...send, phone: "919111111111" });
+  assert.strictEqual(sentFrom(), "111118/messages", "a template too, in that chat");
+  await call(a, "POST", "/messages", send);
+  assert.strictEqual(sentFrom(), "111119/messages", "a new one from the main number");
+  assert.ok((await chat("919111111111")).number);
+  // another main one: the automatic message goes along
+  for (const [who, id, status] of [[b, other, 404], [a, "x", 404], [a, other, 200]]) assert.strictEqual((await call(who, "PUT", `/numbers/${id}/main`)).status, status);
+  const now = (await call(a, "GET", "")).json;
+  assert.deepStrictEqual([now.account.id, now.account.welcome.on], [other, true]);
+  await add({ phone: "9000000011" });
+  assert.ok(meta.calls.some((c) => c.at === "111118/messages" && c.body.to === "919000000011"));
+  // it leaves: the first is the main one again, still heard from, and its chat waits for a template
+  assert.strictEqual((await call(b, "DELETE", `/numbers/${other}`)).status, 404);
+  assert.strictEqual((await call(a, "DELETE", `/numbers/${other}`)).status, 200);
+  assert.strictEqual(did("/subscribed_apps", "DELETE"), 0);
+  const left = (await call(a, "GET", "")).json;
+  assert.deepStrictEqual([left.accounts.map((x) => x.id), left.account.welcome.on], [[mine], true]);
+  assert.match((await say("919111111111", "Hi")).json.message, /no longer connected/);
+  assert.strictEqual((await chat("919111111111")).openUntil, null);
+  await inCompany(ids.AAA, () => Message.deleteMany({ phone: { $in: ["919111111111", "919000000011"] } }));
+  // from when there could be one only
+  await Account.collection.createIndex({ company: 1 }, { unique: true, name: "one_per_company" });
+  await allowMoreNumbers();
+  await allowMoreNumbers();
+  assert.ok(!(await Account.collection.indexes()).some((i) => i.name === "one_per_company"));
+
   // ---- leaving
   await hook(news("77777", "account_update", { event: "PARTNER_REMOVED", waba_info: { waba_id: WABA.BBB } }));
   assert.strictEqual((await call(b, "GET", "/templates")).status, 400, "removed on Meta's side");
@@ -290,7 +363,7 @@ const main = async () => {
   assert.strictEqual((await call(a, "GET", "")).json.account.lost, true);
   meta.dead = false;
   assert.strictEqual((await call(a, "GET", "")).json.account.lost, false, "back when Meta lets us in");
-  assert.strictEqual((await call(a, "DELETE", "")).status, 200);
+  assert.strictEqual((await call(a, "DELETE", `/numbers/${mine}`)).status, 200);
   assert.strictEqual(did("/subscribed_apps", "DELETE"), 1);
   assert.strictEqual((await call(a, "GET", "")).json.account, null);
   assert.strictEqual(await acrossCompanies(() => Account.countDocuments()), 1, "the other client's stays");

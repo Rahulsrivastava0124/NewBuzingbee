@@ -151,7 +151,11 @@ function Conversation({ phone, canSend, canOpenLead, onBack, onSent }) {
         </IconButton>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="h2" noWrap sx={{ fontSize: 16, fontWeight: 600 }}>{name}</Typography>
-          {chat?.name && <Typography color="textSecondary" sx={{ fontSize: 13 }}>{numberOf(phone)}</Typography>}
+          {(chat?.name || chat?.number) && (
+            <Typography noWrap color="textSecondary" sx={{ fontSize: 13 }}>
+              {[chat.name && numberOf(phone), chat.number && `Wrote to ${prettyPhone(chat.number)}`].filter(Boolean).join(", ")}
+            </Typography>
+          )}
         </Box>
         {chat?.lead && canOpenLead && (
           <Button component={Link} to={`/dashboard/crm/leads/${chat.lead}`} variant="outlined" startIcon={<UserRound />}>

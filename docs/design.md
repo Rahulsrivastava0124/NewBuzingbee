@@ -157,7 +157,7 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
   banta hai (`utils/sheetPdf.js`: hamesha ek A4 page, text copy aur search hota hai). "Tax invoice", CGST/SGST/IGST aur Reverse charge tabhi
   aate hain jab BuzingBee ka GSTIN bhara ho.
 - **WhatsApp page** (`CRM/src/pages/WhatsApp.jsx`): number juda na ho to sirf ek card aur ek button (`Connect`). Juda ho to chaar hisse, har ek ki menu mein (Communications) apni row: **Templates**,
-  **Automation** (nayi lead ko apne aap jaane wala, ek form aur saath mein preview), **Messages** (chat), **Channels** (number). Template banate aur bhejte waqt message waisa hi dikhta hai jaisa customer ke phone par (`Bubble`). Meta ke shabd
+  **Automation** (nayi lead ko apne aap jaane wala, ek form aur saath mein preview), **Messages** (chat), **Channels** (saare number ek table mein: upar "Connect a number", har line mein Check status (Meta se poochta hai, wajah ek popup mein), Edit (photo aur details, saath mein customer wala preview), Make main, aur icon se card jodna aur Disconnect; number, quality, limit ke card yahan nahi). Template banate aur bhejte waqt message waisa hi dikhta hai jaisa customer ke phone par (`Bubble`). Meta ke shabd
   (APPROVED, UTILITY) seedhe mat dikhao, `whatsapp/words.js` se lo.
 - **Chat** (`CRM/src/pages/whatsapp/Chats.jsx`): WhatsApp Web jaisa, poori jagah mein (`flush`): baayein log, daayein baatcheet; phone par ek waqt mein ek. Hara dot = customer ne aakhri baar likha, jawab baaki.
   24 ghante nikal jaayein to likhne ke box ki jagah wajah aur "Send a template".

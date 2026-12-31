@@ -217,11 +217,19 @@ export const crmAPI = {
   removePerson: (id) => crmRequest(`/team/${id}`, { method: "DELETE" }),
   saveRole: (id, body) => crmRequest(id ? `/roles/${id}` : "/roles", { method: id ? "PUT" : "POST", body }),
   removeRole: (id) => crmRequest(`/roles/${id}`, { method: "DELETE" }),
-  // their own WhatsApp number, joined through Meta
+  // their own WhatsApp numbers, joined through Meta
   whatsapp: () => crmRequest("/whatsapp"),
   connectWhatsApp: (body) => crmRequest("/whatsapp/connect", { method: "POST", body }),
   finishWhatsApp: (body) => crmRequest("/whatsapp/finish", { method: "POST", body }),
-  disconnectWhatsApp: () => crmRequest("/whatsapp", { method: "DELETE" }),
+  mainWhatsApp: (id) => crmRequest(`/whatsapp/numbers/${id}/main`, { method: "PUT" }),
+  whatsappHealth: (id) => crmRequest(`/whatsapp/numbers/${id}/health`),
+  whatsappProfile: (id) => crmRequest(`/whatsapp/numbers/${id}/profile`),
+  saveWhatsappProfile: (id, fields) => {
+    const body = new FormData();
+    for (const [key, value] of Object.entries(fields)) body.append(key, value);
+    return crmRequest(`/whatsapp/numbers/${id}/profile`, { method: "PUT", body });
+  },
+  disconnectWhatsApp: (id) => crmRequest(`/whatsapp/numbers/${id}`, { method: "DELETE" }),
   templates: () => crmRequest("/whatsapp/templates"),
   createTemplate: (body) => crmRequest("/whatsapp/templates", { method: "POST", body }),
   deleteTemplate: (id) => crmRequest(`/whatsapp/templates/${id}`, { method: "DELETE" }),

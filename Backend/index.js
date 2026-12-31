@@ -32,6 +32,7 @@ const { loadSmtpIntoMailer, loadWhatsAppSettings } = require("./controllers/sett
 const { autoPublishScheduledBlogs } = require("./controllers/blogController");
 const { checkR2Connection } = require("./services/storageService");
 const { HOME_ID, inCompany } = require("./utils/tenant");
+const { allowMoreNumbers } = require("./utils/setUpHome");
 const {
   checkSmtpConnection,
   logSmtpStatus,
@@ -230,6 +231,9 @@ connectionPromise
     autoPublishScheduledBlogs().catch((error) => {
       console.error("Error auto-publishing scheduled blogs on startup:", error);
     });
+
+    // A client can have more than one WhatsApp number now. Live only: a computer at work can be on the live database too
+    if (isProduction) allowMoreNumbers().catch((error) => console.error("[whatsapp] old indexes are still there:", error.message));
 
     // Bills created before invoices had an owner belong to the super admin
     inCompany(HOME_ID, assignUnownedInvoices).catch((error) => {

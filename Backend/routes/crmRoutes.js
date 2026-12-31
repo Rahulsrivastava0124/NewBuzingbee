@@ -1,5 +1,6 @@
 const express = require("express");
 const { protectAdmin, requireCrm, requireAccess } = require("../middleware/authMiddleware");
+const { uploadBlogImage } = require("../middleware/uploadMiddleware");
 const t = require("../controllers/crmTeamController");
 const { getMyCompany, saveBilling } = require("../controllers/crmPlanController");
 const w = require("../controllers/crmWhatsappController");
@@ -32,11 +33,15 @@ router.post("/roles", requireAccess("roles.create"), t.saveRole);
 router.put("/roles/:id", requireAccess("roles.update"), t.saveRole);
 router.delete("/roles/:id", requireAccess("roles.delete"), t.removeRole);
 
-// Their own WhatsApp number, joined through Meta
+// Their own WhatsApp numbers, joined through Meta
 router.get("/whatsapp", requireAccess("whatsapp.read"), w.getWhatsApp);
 router.post("/whatsapp/connect", requireAccess("whatsapp.update"), w.connect);
 router.post("/whatsapp/finish", requireAccess("whatsapp.update"), w.tryAgain);
-router.delete("/whatsapp", requireAccess("whatsapp.update"), w.disconnect);
+router.put("/whatsapp/numbers/:id/main", requireAccess("whatsapp.update"), w.chooseMain);
+router.get("/whatsapp/numbers/:id/health", requireAccess("whatsapp.read"), w.getHealth);
+router.get("/whatsapp/numbers/:id/profile", requireAccess("whatsapp.read"), w.getProfile);
+router.put("/whatsapp/numbers/:id/profile", requireAccess("whatsapp.update"), uploadBlogImage.single("photo"), w.setProfile);
+router.delete("/whatsapp/numbers/:id", requireAccess("whatsapp.update"), w.disconnect);
 router.put("/whatsapp/welcome", requireAccess("whatsapp.update"), c.needsPlan("Automation"), w.saveWelcome);
 router.get("/whatsapp/templates", requireAccess("templates.read"), w.listTemplates);
 router.post("/whatsapp/templates", requireAccess("templates.create"), w.createTemplate);

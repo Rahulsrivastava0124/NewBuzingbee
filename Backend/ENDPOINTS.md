@@ -209,14 +209,18 @@ Who gets a new lead: the person chosen for it; else, in turn, the people of its 
 
 ## 6c) A client's own WhatsApp (`/api/crm/whatsapp`)
 
-Each client joins their own number through Meta's window (Embedded Signup) and makes their own templates. Meta's
+Each client joins their own numbers, one or more, through Meta's window (Embedded Signup) and makes their own templates. Meta's
 token is kept encrypted and never returned. Needs the `META_*` settings of `.env.example`; without them `GET /` says `available: false`.
 
 | Method | Path | Permission | Purpose |
 | --- | --- | --- | --- |
-| GET / DELETE | `/` | `whatsapp.read` / `.update` | The number, its quality and limit / disconnect |
+| GET | `/` | `whatsapp.read` | `accounts`: every number, its quality and limit, the main one first. `account` is the main one: templates, new chats, campaigns and the automatic message are its. An answer goes from the number the customer wrote to |
+| PUT | `/numbers/:id/main` | `whatsapp.update` | Make it the main one |
+| GET | `/numbers/:id/health` | `whatsapp.read` | Whether Meta lets it send: `state` (`AVAILABLE`, `LIMITED`, `BLOCKED`) and `problems` with how to fix them |
+| GET / PUT | `/numbers/:id/profile` | `whatsapp.read` / `.update` | What customers see: about, address, description, email, two websites, industry. PUT is a form, with `photo` (JPG or PNG, 5 MB) |
+| DELETE | `/numbers/:id` | `whatsapp.update` | Disconnect it |
 | POST | `/connect` | `whatsapp.update` | `{ code, wabaId, phoneNumberId }` from Meta's window |
-| POST | `/finish` | `whatsapp.update` | Registers the number again; `{ pin }` when it already has a two-step PIN |
+| POST | `/finish` | `whatsapp.update` | `{ id, pin }`: registers the number again; `pin` when it already has a two-step PIN |
 | GET / POST | `/templates` | `templates.read` / `.create` | List / send a new one to Meta for approval |
 | DELETE | `/templates/:id` | `templates.delete` | Deletes it at Meta too |
 | PUT | `/welcome` | `whatsapp.update` | The message a new lead gets by itself: `{ on, templateId, sources, fills: [{ part, name, from, text }] }`, `from` is `name`, `product`, `person` or `text` |

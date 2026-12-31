@@ -37,6 +37,20 @@ export const QUALITY = {
   YELLOW: { label: "Medium", color: "amber" },
   RED: { label: "Low", color: "red" },
 };
+// Can the number send: what Meta answers, and which part of it a problem is about
+export const HEALTH = {
+  AVAILABLE: { color: "success", text: "All good. This number can send messages." },
+  LIMITED: { color: "warning", text: "This number can send, but with limits. Meta says why:" },
+  BLOCKED: { color: "error", text: "This number can't send right now. Meta says why:" },
+  unknown: { color: "info", text: "Meta did not say how this number is doing. Try again later." },
+};
+export const HEALTH_OF = { PHONE_NUMBER: "The number", WABA: "WhatsApp account", BUSINESS: "Your business at Meta", APP: "The CRM's app" };
+export const VERTICAL = {
+  PROF_SERVICES: "Professional services", RETAIL: "Shopping and retail", APPAREL: "Clothing", AUTO: "Vehicles", BEAUTY: "Beauty, spa and salon",
+  EDU: "Education", ENTERTAIN: "Entertainment", EVENT_PLAN: "Events", FINANCE: "Finance and banking", GROCERY: "Food and grocery", GOVT: "Public service",
+  HEALTH: "Medical and health", HOTEL: "Hotel and stay", NONPROFIT: "Non-profit", RESTAURANT: "Restaurant", TRAVEL: "Travel and transport",
+  ALCOHOL: "Alcoholic drinks", ONLINE_GAMBLING: "Online gaming", PHYSICAL_GAMBLING: "Gaming", OTC_DRUGS: "Medicines", OTHER: "Other",
+};
 // "TIER_1K" -> "1,000 people"
 export const limitText = (tier) => {
   if (!tier) return "";

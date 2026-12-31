@@ -4,6 +4,7 @@
 const { HOME_ID } = require("./tenant");
 const Admin = require("../models/Admin");
 const Lead = require("../models/Lead");
+const WhatsAppAccount = require("../models/WhatsAppAccount");
 
 const MODELS = [Admin, Lead, ...["CallRecord", "CallTask", "Recording", "Device", "Leave", "Payslip"].map((m) => require(`../models/${m}`))];
 
@@ -22,4 +23,10 @@ const setUpHome = async () => {
   await dropIndex(Lead, "leadId_1");
 };
 
-module.exports = { setUpHome };
+// From when a client could have only one WhatsApp number. Run at each start (index.js)
+const allowMoreNumbers = async () => {
+  await dropIndex(WhatsAppAccount, "one_per_company");
+  await dropIndex(WhatsAppAccount, "wabaId_1");
+};
+
+module.exports = { setUpHome, allowMoreNumbers };

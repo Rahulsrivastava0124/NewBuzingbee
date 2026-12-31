@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
@@ -9,7 +9,8 @@ import { Check } from "lucide-react";
 import { useFeedback } from "../../components/Feedback";
 import { IconTile, WhatsAppIcon } from "../../components/common";
 import { crmAPI } from "../../services/api";
-import { loadMeta, openMeta } from "../../utils/metaSignup";
+import { prettyPhone } from "../crm/labels";
+import { useConnect } from "./useConnect";
 
 const NEEDS = [
   "A Facebook account, and your business name and address",
@@ -17,32 +18,9 @@ const NEEDS = [
   "A card to add in Meta: it charges you for messages, not BuzingBee",
 ];
 
-// The number isn't joined, or has to be again: Meta's window, opened from here
+// No number is joined, or it has to be again
 export default function Connect({ signup, may, lost, onDone }) {
-  const { notify } = useFeedback();
-  const [ready, setReady] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    if (signup && may) loadMeta(signup).then(() => setReady(true), (e) => setError(e.message));
-  }, [signup, may]);
-
-  const connect = async () => {
-    setError("");
-    setBusy(true);
-    try {
-      const got = await openMeta(signup);
-      if (got) {
-        const { ready: works } = await crmAPI.connectWhatsApp(got);
-        if (works) notify("WhatsApp is connected", "success");
-        await onDone();
-      }
-    } catch (e) {
-      setError(e.message);
-    }
-    setBusy(false);
-  };
-
+  const { connect, off, busy, error } = useConnect({ signup, may, onDone });
   return (
     <Paper sx={{ p: { xs: 3, sm: 5 } }}>
       <Stack spacing={2.5} sx={{ maxWidth: 480, mx: "auto", alignItems: "center", textAlign: "center" }}>
@@ -75,7 +53,7 @@ export default function Connect({ signup, may, lost, onDone }) {
         {!signup ? (
           <Alert severity="info">WhatsApp is not switched on yet. BuzingBee will tell you when it is.</Alert>
         ) : may ? (
-          <Button variant="contained" size="large" startIcon={<WhatsAppIcon />} onClick={connect} disabled={!ready || busy}>
+          <Button variant="contained" size="large" startIcon={<WhatsAppIcon />} onClick={connect} disabled={off}>
             {busy ? "Finish in Meta's window..." : "Connect WhatsApp"}
           </Button>
         ) : (
@@ -95,7 +73,7 @@ export function Finish({ account, may, onDone }) {
     e.preventDefault();
     setBusy(true);
     try {
-      await crmAPI.finishWhatsApp({ pin });
+      await crmAPI.finishWhatsApp({ id: account.id, pin });
       notify("WhatsApp is connected", "success");
     } catch (err) {
       notify(err.message, "error");
@@ -107,7 +85,7 @@ export function Finish({ account, may, onDone }) {
     <Alert severity="warning" sx={{ mb: 1.5, "& .MuiAlert-message": { flex: 1 } }}>
       <Stack component="form" onSubmit={submit} direction={{ xs: "column", sm: "row" }} sx={{ gap: 1.5, alignItems: { sm: "center" }, justifyContent: "space-between" }}>
         <span>
-          {account.needsPin ? "This number has a two-step PIN. Enter it to finish. You can change it in Meta's WhatsApp Manager." : `Your number can't send yet. Meta says: ${account.problem || "it is not registered"}`}
+          {account.needsPin ? `${prettyPhone(account.phone)} has a two-step PIN. Enter it to finish. You can change it in Meta's WhatsApp Manager.` : `${prettyPhone(account.phone)} can't send yet. Meta says: ${account.problem || "it is not registered"}`}
         </span>
         {may && (
           <Stack direction="row" sx={{ gap: 1, flexShrink: 0 }}>

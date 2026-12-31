@@ -13,15 +13,15 @@ const isReady = () => {
   return Boolean(s.appId && s.secret && s.configId);
 };
 
-// Meta's answer, or an error with its own words (`meta: true`) and code
-const graph = async (path, { method = "GET", token, params, body } = {}) => {
+// Meta's answer, or an error with its own words (`meta: true`) and code. `file`: bytes in place of a body
+const graph = async (path, { method = "GET", token, params, body, file } = {}) => {
   const query = params ? `?${new URLSearchParams(params)}` : "";
   let res;
   try {
     res = await fetch(`https://graph.facebook.com/${setup().version}/${path}${query}`, {
       method,
-      headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(body && { "Content-Type": "application/json" }) },
-      body: body && JSON.stringify(body),
+      headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(body && { "Content-Type": "application/json" }), ...(file && { file_offset: "0" }) },
+      body: file || (body && JSON.stringify(body)),
       signal: AbortSignal.timeout(20000),
     });
   } catch {

@@ -60,7 +60,7 @@ const shown = ({ _id, name, template, audience, fills, status, sendAt, doneAt, p
 // ponytail: the newest 500; pages when a client has made more
 const listCampaigns = async (req, res) => {
   try {
-    const [campaigns, open, account] = await Promise.all([Campaign.find().sort({ createdAt: -1 }).limit(500).lean(), included(req), WhatsAppAccount.findOne().select("ready lost").lean()]);
+    const [campaigns, open, account] = await Promise.all([Campaign.find().sort({ createdAt: -1 }).limit(500).lean(), included(req), WhatsAppAccount.mainAccount().select("ready lost").lean()]);
     const counts = await countsOf(campaigns.map((c) => c._id));
     // one that hasn't started: how many it would reach today
     const audience = campaigns.some((c) => ["draft", "scheduled"].includes(c.status)) && (await reach());
@@ -121,6 +121,7 @@ const FAR = 90 * 86400000;
 // POST /crm/campaigns, PUT /crm/campaigns/:id
 // { name, templateId, audience, fills, when: "draft" | "now" | "later", sendAt }
 const saveCampaign = async (req, res) => {
+  let account;
   try {
     const body = req.body || {};
     const campaign = req.params.id ? await find(req) : new Campaign({ byName: req.admin.username });
@@ -134,7 +135,7 @@ const saveCampaign = async (req, res) => {
     const values = { name, audience: await readAudience(body.audience), sendAt: null };
     const draft = body.when === "draft";
     if (body.templateId) {
-      const account = await WhatsAppAccount.findOne();
+      account = await WhatsAppAccount.mainAccount();
       if (!account?.ready || account.lost) return bad(res, "Connect your WhatsApp number first");
       const template = await findTemplate(account, body.templateId);
       if (!template) return bad(res, "Choose a template", { templateId: "This template is no longer there" });
@@ -163,7 +164,7 @@ const saveCampaign = async (req, res) => {
     else if (!(await Campaign.updateOne({ _id: campaign._id, status: { $in: ["draft", "scheduled"] } }, { $set: values })).matchedCount) return bad(res, "This one has already started");
     return (req.params.id ? ok : created)(res, { id: String(campaign._id), waits: body.when === "now" && !isOpen(new Date()) });
   } catch (error) {
-    if (error.code === KEY_IS_DEAD) await WhatsAppAccount.updateOne({}, { $set: { lost: true } }).catch(() => {});
+    if (error.code === KEY_IS_DEAD) await WhatsAppAccount.updateMany({ wabaId: account?.wabaId }, { $set: { lost: true } }).catch(() => {});
     return error.meta ? bad(res, error.message) : fail(res, "Could not save the campaign", error);
   }
 };

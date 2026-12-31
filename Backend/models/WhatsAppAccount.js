@@ -2,11 +2,12 @@ const mongoose = require("mongoose");
 const { companyScoped, crmModel } = require("../utils/tenant");
 
 // A client's own WhatsApp number, joined through Meta's window (controllers/crmWhatsappController.js).
-// ponytail: one number for each company; drop the unique index on company when one needs two
+// A client can have more than one. New chats, campaigns and the automatic message go from the main one.
 const whatsAppAccountSchema = new mongoose.Schema(
   {
-    wabaId: { type: String, required: true, unique: true }, // Meta's account; a webhook finds the company by it
+    wabaId: { type: String, required: true }, // Meta's account; a webhook finds the company by it. Can hold several numbers
     phoneNumberId: { type: String, required: true }, // the number messages go from
+    main: { type: Boolean, default: false }, // chosen by them; until then it is the first one joined (mainAccount)
     phone: { type: String, default: "" }, // as Meta writes it: "+91 98765 43210"
     tokenEncrypted: { type: String, required: true }, // utils/secretBox.js
     tokenEndsAt: { type: Date, default: null }, // null = doesn't end
@@ -29,6 +30,9 @@ const whatsAppAccountSchema = new mongoose.Schema(
   { timestamps: true },
 );
 whatsAppAccountSchema.plugin(companyScoped);
-whatsAppAccountSchema.index({ company: 1 }, { unique: true, name: "one_per_company" });
+whatsAppAccountSchema.index({ wabaId: 1, phoneNumberId: 1 }, { unique: true });
+whatsAppAccountSchema.statics.mainAccount = function mainAccount() {
+  return this.findOne().sort({ main: -1, createdAt: 1 });
+};
 
 module.exports = crmModel("WhatsAppAccount", whatsAppAccountSchema);
