@@ -299,7 +299,7 @@ the server refuses to start without `MONGO_URI` and a `JWT_SECRET` of at least
 
 **Two databases.** `MONGO_URI` is BuzingBee's own (website, finance, office people). `CRM_MONGO_URI`
 is the CRM's: every client's people, leads, calls, phones, settings and bills. Without it both are
-in the first one. `utils/databases.js` opens them and `utils/tenant.js` picks one per request
+in the first one; an address without a database's name opens `buzingbee_crm`. `utils/databases.js` opens them and `utils/tenant.js` picks one per request
 (`crmModel`, `sharedModel`). `node utils/moveCrm.js` counts what is not in the CRM's yet, `--apply`
 copies it; it deletes nothing and can run again.
 

@@ -5,6 +5,7 @@
 //   node utils/moveCrm.js           counts only, changes nothing
 //   node utils/moveCrm.js --apply
 const { HOME_ID } = require("./tenant");
+const { crmName } = require("./databases");
 
 const OURS = { company: { $nin: [HOME_ID, null] } }; // a client's record, not BuzingBee's back office's
 const WHAT = {
@@ -61,7 +62,7 @@ if (require.main === module) {
     const [from, to] = [process.env.MONGO_URI, process.env.CRM_MONGO_URI].map((uri) => new MongoClient(uri, { serverSelectionTimeoutMS: 15000 }));
     await Promise.all([from.connect(), to.connect()]);
     console.log(apply ? "Copied:" : "Would copy (run with --apply):");
-    console.table(await copy(from.db(), to.db(), { apply }));
+    console.table(await copy(from.db(), to.db(crmName(process.env.CRM_MONGO_URI).dbName), { apply }));
     await Promise.all([from.close(), to.close()]);
   })().catch((err) => {
     console.error(err.message);

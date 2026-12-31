@@ -215,7 +215,7 @@ const main = async () => {
 (async () => {
   const mongo = await startMongo();
   try {
-    await mongoose.connect(mongo.uri);
+    await mongoose.connect(mongo.uri, { dbName: "check_facebook" }); // its own: on GitHub all the checks share one mongod
     await main();
     console.log("Facebook leads: all checks passed");
   } catch (error) {

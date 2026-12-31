@@ -33,7 +33,7 @@ const Recording = require("../models/Recording");
 const Role = require("../models/Role");
 const TelecallerDocument = require("../models/TelecallerDocument");
 const { HOME_ID, inCompany, acrossCompanies } = require("../utils/tenant");
-const { crmDb, connect } = require("../utils/databases");
+const { crmDb, crmName, connect } = require("../utils/databases");
 const { forgetEveryone } = require("../middleware/authMiddleware");
 const HR = ["telecallers.update", "leaves.update", "salary.update", "papers.read"];
 const TEAM = ["team.create", "team.update", "team.delete", "roles.create", "roles.update", "roles.delete"];
@@ -788,6 +788,9 @@ const main = async () => {
 
   // The move from one database to two: all of the clients', nothing of BuzingBee's, and again later
   const { copy } = require("../utils/moveCrm");
+  // an address without a database's name must not open Mongo's empty "test"
+  for (const bare of ["mongodb://u:p@h:1", "mongodb://u:p@h:1/", "mongodb://u:p@h:1/?authSource=admin", "mongodb+srv://u:p@h/?a=b"]) assert.deepStrictEqual(crmName(bare), { dbName: "buzingbee_crm" }, bare);
+  for (const named of ["mongodb://u:p@h:1/mine?authSource=admin", "mongodb+srv://u:p@h/mine"]) assert.deepStrictEqual(crmName(named), {}, named);
   const target = mongoose.connection.useDb(`${mongoose.connection.name}_moved`);
   await target.dropDatabase();
   const planned = await copy(mongoose.connection, target, { apply: false });

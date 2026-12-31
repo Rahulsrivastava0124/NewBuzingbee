@@ -251,7 +251,7 @@ const main = async () => {
   const mongo = await startMongo();
   let code = 0;
   try {
-    await mongoose.connect(mongo.uri, { serverSelectionTimeoutMS: 20000 });
+    await mongoose.connect(mongo.uri, { serverSelectionTimeoutMS: 20000, dbName: "check_campaign" }); // its own: on GitHub all the checks share one mongod
     await main();
   } catch (err) {
     console.error(err);
