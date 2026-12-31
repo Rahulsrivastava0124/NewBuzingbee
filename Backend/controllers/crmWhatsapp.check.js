@@ -64,6 +64,8 @@ global.fetch = async (url, options = {}) => {
   if (meta.dead) return no(190, "Key ended");
   const tag = String(options.headers?.Authorization || "").replace("Bearer key-", "");
   if (![WABA[tag], `${WABA[tag]}9`].includes(at.split("/")[0])) return no(200, "Not your account");
+  // the latest first by itself; the real one refuses the sort its own docs give
+  if (at.endsWith("/phone_numbers") && u.searchParams.has("sort")) return no(100, "(#100) Cannot sort");
   if (at.endsWith("/phone_numbers")) return Response.json({ data: [{ id: `${WABA[tag]}9`, display_phone_number: `+91 ${tag}` }] });
   if (at.endsWith("/register")) return meta.pin && body.pin !== meta.pin ? no(133005, "PIN mismatch") : Response.json({ success: true });
   if (at.endsWith("/message_templates")) return Response.json(method === "GET" ? { data: [{ ...approved, name: `${tag}_SECRET` }] } : { id: "70002", status: "PENDING", success: true });

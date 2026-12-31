@@ -115,8 +115,8 @@ const connect = async (req, res) => {
     if (!isId(wabaId) || (phoneNumberId && !isId(phoneNumberId))) return bad(res, "Meta did not say which number was chosen. Please try again.");
 
     const { token, endsAt } = await tokenFor(code);
-    const numbers = await graphAll(`${wabaId}/phone_numbers`, { token, params: { fields: "id,display_phone_number", sort: "last_onboarded_time.desc" } });
-    // one from the WhatsApp Business app comes without its id: then the one joined last
+    const numbers = await graphAll(`${wabaId}/phone_numbers`, { token, params: { fields: "id,display_phone_number" } });
+    // one from the WhatsApp Business app comes without its id: then the one joined last, which Meta lists first
     const number = phoneNumberId ? numbers.find((n) => n.id === phoneNumberId) : numbers[0];
     if (!number) return bad(res, "No phone number was added. Open Meta's window again and add one.");
 
