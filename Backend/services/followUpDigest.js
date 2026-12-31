@@ -42,7 +42,7 @@ const runFollowUpDigest = async (now = new Date()) => {
   const admins = [...new Set(pending.map((d) => String(d.admin)))];
   for (const adminId of admins) {
     const count = await Lead.countDocuments({
-      owner: adminId,
+      ...Lead.workedBy(adminId),
       nextFollowUpAt: { $ne: null, $lte: clock.endOfDay },
     });
     if (count > 0) await notifyAdmin(adminId, digestMessage(count));

@@ -197,9 +197,10 @@ The people of a CRM client, each by their role's permissions (`leads.*`). Buzing
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET / POST | `/` | List (`temperature`, `stage`, `owner`, `dealStatus`, `followUp=due`) / create |
+| GET / POST | `/` | List (`temperature`, `stage`, `owner` (as the owner or the second person), `dealStatus`, `followUp=due`) / create |
 | GET | `/stats/weekly` | This week's numbers against the sales targets (`owner`) |
-| GET / PUT | `/:id` | Detail with activity log / edit (only admins reassign) |
+| PUT | `/view` | The signed-in person's own stage arrows: `{ order, hidden, board, own }` (read back in `/api/admin/profile` as `leadView`) |
+| GET / PUT | `/:id` | Detail with activity log / edit. `owner` and `partner` (a second person, `""` takes them off) need `assign.update`; both see the lead, reports count it for the owner |
 | DELETE | `/:id` | Delete (super admin and admins) |
 | POST | `/:id/activities` | Log a call/message/email/conversation/meeting/note; moves the follow-up along the cadence |
 | DELETE | `/:id/activities/:activityId` | Remove an entry (its author or an admin) |

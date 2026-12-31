@@ -1,5 +1,8 @@
 import { createTheme } from "@mui/material/styles";
 
+// The open page in the menu: yellow as a wash, and as text that can be read on it
+export const CHOSEN = { bg: "#fef2ca", text: "#854d0e" };
+
 // Corners, the same in ../../CRM (docs/design.md): a control 8, a card 12, a badge 6.
 // In sx they are borderRadius 1, 1.5 and 0.75; eslint stops any other.
 const RADIUS = 8;
@@ -70,7 +73,7 @@ const theme = createTheme({
       styleOverrides: {
         root: ({ ownerState }) => ({
           borderRadius: RADIUS,
-          minHeight: 38,
+          minHeight: 40, // as tall as a filter, a search box or an icon button beside it
           paddingInline: 18,
           // yellow words can't be read on white: links are violet, bordered buttons dark
           ...(ownerState.color === "primary" && { "--variant-textColor": violet, "--variant-outlinedColor": ink }),

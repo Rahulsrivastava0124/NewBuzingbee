@@ -15,6 +15,7 @@ const COLUMNS = [
   // product names (matched back by name on import)
   ["Services", (l, o) => (l.services || []).map((v) => o.products[v] || v).join("; ")],
   ["Owner", (l) => l.owner?.username || ""],
+  ["Second person", (l) => l.partner?.username || ""],
   ["Temperature", (l) => TEMPERATURES[l.temperature] || l.temperature],
   ["Disqualify reason", (l) => l.disqualifyReason],
   ["Stage", (l, o) => o.stages[l.stage] || l.stage],

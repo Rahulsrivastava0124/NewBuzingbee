@@ -147,9 +147,9 @@ const orderStages = (list) => {
   );
 };
 
-// Replaces the lists that are given. Labels are trimmed and de-duplicated; new
-// options get a value from their label; locked options stay; an option can only be
-// removed once no lead uses it.
+// Replaces the lists that are given. Every option needs a name of its own (an empty or repeated
+// one is refused, never dropped: that would remove the option); new options get a value from
+// their label; locked options stay; an option can only be removed once no lead uses it.
 const saveLeadOptions = async (input = {}) => {
   const current = await getLeadOptions();
   const next = {};
@@ -165,9 +165,10 @@ const saveLeadOptions = async (input = {}) => {
     const labels = new Set();
     for (const item of input[name]) {
       const label = String(item?.label ?? "").trim().slice(0, 60);
-      if (!label || labels.has(label.toLowerCase())) continue;
-      labels.add(label.toLowerCase());
       const prev = byValue.get(item?.value);
+      if (!label) throw new OptionsError(prev ? `"${prev.label}" needs a name` : "Give the new one a name, or remove it");
+      if (labels.has(label.toLowerCase())) throw new OptionsError(`"${label}" is in the list twice`);
+      labels.add(label.toLowerCase());
       // known value: keep it (a rename); otherwise a new option
       let value = prev ? item.value : valueIsLabel ? label : slug(label, LISTS[name].key || "-");
       if (!prev) {
@@ -216,12 +217,15 @@ const getStages = async () => {
   return stages;
 };
 
-// Message for a lead whose list values are not in the lists, or null
+// Message for a lead whose list values are not in the lists, or null. A saved lead is checked only
+// for what changed: one that came from the app or an import may have a source of its own
 const checkLeadOptions = (lead, options) => {
-  if (!options.sources.some((o) => o.value === lead.source)) return "Choose a lead source from the list";
-  if (lead.lostReason && !options.lostReasons.some((o) => o.value === lead.lostReason)) {
+  const changed = (field) => lead.isNew || lead.isModified(field);
+  if (changed("source") && !options.sources.some((o) => o.value === lead.source)) return "Choose a lead source from the list";
+  if (changed("lostReason") && lead.lostReason && !options.lostReasons.some((o) => o.value === lead.lostReason)) {
     return "Choose a lost reason from the list";
   }
+  if (!changed("services")) return null;
   const products = new Set(options.products.map((o) => o.value));
   if ((lead.services || []).some((s) => !products.has(s))) return "Choose services from the products list";
   return null;
@@ -239,6 +243,7 @@ const cleanCustom = (input, fields, current = {}) => {
       continue;
     }
     v = String(v).trim().slice(0, 500);
+    if (v === String(current?.[f.value])) continue; // as it was, even if its choice has left the list since
     if (f.type === "number") {
       const n = Number(v.replace(/[₹,\s]/g, ""));
       if (!Number.isFinite(n)) throw new OptionsError(`${f.label} must be a number`);

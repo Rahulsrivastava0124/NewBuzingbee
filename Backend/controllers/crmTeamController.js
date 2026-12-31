@@ -55,7 +55,9 @@ const workOf = async (req) => {
   const late = { $and: [{ $gt: ["$nextFollowUpAt", null] }, { $lt: ["$nextFollowUpAt", dayRange(7).today] }] };
   const rows = await Lead.aggregate([
     { $match: { dealStatus: "open", temperature: { $ne: "not-qualified" }, doNotContact: { $ne: true } } }, // "All open" on the Leads page
-    { $group: { _id: "$owner", open: { $sum: 1 }, late: { $sum: { $cond: [late, 1, 0] } } } },
+    { $project: { nextFollowUpAt: 1, who: { $setUnion: [["$owner"], [{ $ifNull: ["$partner", "$owner"] }]] } } }, // both of a lead's two people
+    { $unwind: "$who" },
+    { $group: { _id: "$who", open: { $sum: 1 }, late: { $sum: { $cond: [late, 1, 0] } } } },
   ]);
   return Object.fromEntries(rows.map(({ _id, ...n }) => [String(_id), n]));
 };
@@ -148,11 +150,13 @@ const editPerson = async (req, res) => {
   }
 };
 
-// DELETE /crm/team/:id — signed out at once; their leads go to whoever removes them
+// DELETE /crm/team/:id — signed out at once; their leads go to the second person on them, else to whoever removes them
 const removePerson = async (req, res) => {
   try {
     const user = await loadPerson(req, res);
     if (!user) return undefined;
+    await Lead.updateMany({ partner: user._id }, { $set: { partner: null } });
+    await Lead.updateMany({ owner: user._id, partner: { $ne: null } }, [{ $set: { owner: "$partner", partner: null } }], { updatePipeline: true });
     const { modifiedCount } = await Lead.updateMany({ owner: user._id }, { $set: { owner: req.admin.id } });
     await Admin.deleteOne({ _id: user._id });
     await TelecallerDocument.deleteMany({ admin: user._id }); // from when they were a telecaller

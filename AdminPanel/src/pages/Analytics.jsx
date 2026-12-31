@@ -83,7 +83,7 @@ export default function Analytics() {
       <Stack direction="row" sx={{ flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 1.5, mb: 1.5 }}>
         <RangeToggle value={days} onChange={setDays} />
         <Stack direction="row" sx={{ gap: 1.5, ml: "auto" }}>
-          <Button variant="outlined" startIcon={<List size={18} />} onClick={() => navigate("/dashboard/traffic/visits")} sx={{ minHeight: 40 }}>
+          <Button variant="outlined" startIcon={<List size={18} />} onClick={() => navigate("/dashboard/traffic/visits")}>
             All visits
           </Button>
           <Button

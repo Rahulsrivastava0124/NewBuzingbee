@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -10,21 +11,24 @@ import {
   MeasuringStrategy,
   MouseSensor,
   TouchSensor,
+  closestCenter,
   closestCorners,
   useDroppable,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext, horizontalListSortingStrategy, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Building2, CalendarClock, CircleCheck, Phone, UserRound } from "lucide-react";
+import { Building2, CalendarClock, CircleCheck, EllipsisVertical, Phone, UserRound } from "lucide-react";
 import { fmtDate } from "../../utils/format";
 import { TEMPERATURES } from "./labels";
 import useDialOnPhone from "./useDialOnPhone";
 import { FIRST_ARROW, LAST_ARROW, NEXT_ARROW, inr } from "./pipelineStages";
-import { StageIcon } from "./StageFilter";
+import { StageIcon, StageMenu } from "./StageFilter";
 import LeadMarks from "./LeadMarks";
+import { namesOf } from "./people";
 import { useLeadOptions } from "./useLeadOptions";
+import useStageArrows from "./useStageArrows";
 
 const TEMP_TONES = {
   hot: { fg: "#dc2626", bg: "#fee2e2" },
@@ -110,7 +114,7 @@ function LeadCard({ lead, overlay }) {
           <Box sx={meta}>
             <UserRound size={13} style={{ flex: "none" }} />
             <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {lead.owner?.username || "Unassigned"}
+              {namesOf(lead) || "Unassigned"}
             </Box>
           </Box>
           {lead.stage === "won" ? (
@@ -119,7 +123,7 @@ function LeadCard({ lead, overlay }) {
               {words.won}
             </Box>
           ) : (
-            lead.nextFollowUpAt && (
+            lead.nextFollowUpAt && lead.stage !== "lost" && (
               <Box sx={{ ...meta, ...(late && { color: "error.main", fontWeight: 600 }) }}>
                 <CalendarClock size={13} />
                 Follow-up: {fmtDate(lead.nextFollowUpAt)}
@@ -178,51 +182,107 @@ function SortableCard({ lead, onOpen, fixed, ...card }) {
   );
 }
 
-function Column({ column, first, last, children }) {
-  const { setNodeRef, isOver } = useDroppable({ id: `stage:${column.value}`, data: { stage: column.value } });
+// The header is an arrow into the next stage: only its 14px tip goes past the column, so its
+// straight edges line up with the column on both sides. It is also what the column is dragged by.
+// onMenu: its three dots, as on the table's arrows
+function ColumnHead({ column, first, last, onMenu, ...props }) {
+  return (
+    <Box
+      {...props}
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 1.25,
+        pl: first ? 1.5 : 3.25,
+        pr: last ? 1 : 2.25,
+        py: 1.25,
+        mr: last ? 0 : "-14px",
+        clipPath: first ? FIRST_ARROW : last ? LAST_ARROW : NEXT_ARROW,
+        bgcolor: column.color,
+        color: "#fff",
+        cursor: "grab",
+        outline: "none",
+        WebkitTouchCallout: "none",
+        "&:focus-visible": { textDecoration: "underline" },
+      }}
+    >
+      <StageIcon stage={column} big />
+      <Box sx={{ minWidth: 0, flex: 1 }}>
+        <Typography sx={{ fontWeight: 700, fontSize: 14.5, lineHeight: "20px" }} noWrap>
+          {column.label} ({column.leads.length})
+        </Typography>
+        <Typography sx={{ fontWeight: 700, fontSize: 14, lineHeight: "20px", opacity: 0.95 }} noWrap>
+          {inr(column.total)}
+        </Typography>
+      </Box>
+      {onMenu && (
+        <ButtonBase
+          {...keepFromDrag}
+          onClick={(e) => onMenu(e.currentTarget)}
+          aria-label={`Change the ${column.label} column`}
+          aria-haspopup="menu"
+          sx={{ flex: "none", width: 28, height: 40, ml: -0.5, borderRadius: 1, opacity: 0.85, "&:hover, &.Mui-focusVisible": { opacity: 1, bgcolor: "rgba(255,255,255,.2)" } }}
+        >
+          <EllipsisVertical size={18} aria-hidden />
+        </ButtonBase>
+      )}
+    </Box>
+  );
+}
+
+const cardList = {
+  flex: 1,
+  p: 1,
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  alignContent: "start",
+  gap: 1,
+  minHeight: 0,
+  borderRadius: "0 0 12px 12px",
+  bgcolor: "#f3f4f6",
+};
+
+function Column({ column, first, last, onMenu, children }) {
+  const { setNodeRef: setListRef, isOver } = useDroppable({ id: `stage:${column.value}`, data: { stage: column.value } });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: `column:${column.value}`,
+    data: { stage: column.value, column },
+  });
+  const count = `${column.leads.length} lead${column.leads.length === 1 ? "" : "s"}`;
   return (
     <Box
       component="section"
-      aria-label={`${column.label}, ${column.leads.length} lead${column.leads.length === 1 ? "" : "s"}`}
-      sx={{ width: { xs: 262, md: 276 }, flex: "none", display: "flex", flexDirection: "column" }}
+      ref={setNodeRef}
+      aria-label={`${column.label}, ${count}`}
+      sx={{
+        width: { xs: 262, md: 276 },
+        flex: "none",
+        display: "flex",
+        flexDirection: "column",
+        transform: CSS.Translate.toString(transform),
+        transition,
+        opacity: isDragging ? 0.35 : 1,
+      }}
     >
-      {/* The header is an arrow into the next stage: only its 14px tip goes past the column,
-          so its straight edges line up with the column on both sides */}
+      <ColumnHead
+        column={column}
+        first={first}
+        last={last}
+        onMenu={onMenu}
+        ref={setActivatorNodeRef}
+        {...attributes}
+        {...listeners}
+        aria-label={`${column.label}, ${count}, ${inr(column.total)}, draggable`}
+      />
       <Box
+        ref={setListRef}
+        data-cards
         sx={{
-          pl: first ? 1.5 : 3.25,
-          pr: 2.5,
-          py: 1.25,
-          mr: last ? 0 : "-14px",
-          clipPath: first ? FIRST_ARROW : last ? LAST_ARROW : NEXT_ARROW,
-          bgcolor: column.color,
-          color: "#fff",
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <StageIcon stage={column} />
-          <Typography sx={{ fontWeight: 700, fontSize: 14.5 }} noWrap>
-            {column.label} ({column.leads.length})
-          </Typography>
-        </Box>
-        <Typography sx={{ fontWeight: 700, fontSize: 14, opacity: 0.95 }}>{inr(column.total)}</Typography>
-      </Box>
-      <Box
-        ref={setNodeRef}
-        sx={{
-          flex: 1,
-          p: 1,
-          display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr)",
-          alignContent: "start",
-          gap: 1,
+          ...cardList,
           // the cards scroll inside the column; the header stays put
-          minHeight: 0,
           overflowY: "auto",
           // only up/down stays in the column: a sideways swipe over the cards slides the board
-          overscrollBehaviorY: "contain",
-          borderRadius: "0 0 12px 12px",
-          bgcolor: "#f3f4f6",
+          overscrollBehaviorY: "none",
           outline: isOver ? `2px dashed ${column.color}` : "2px dashed transparent",
           outlineOffset: -4,
           transition: "outline-color 120ms",
@@ -239,16 +299,25 @@ function Column({ column, first, last, children }) {
   );
 }
 
-// Keyboard: Left/Right jump to the stage column beside this one, Up/Down move
-// within the column
+const isColumn = (x) => String(x.id).startsWith("column:");
+// A column only trades places with columns; a card only lands on cards and in the columns' lists
+const collide = (args) => {
+  const moving = isColumn(args.active);
+  const droppableContainers = args.droppableContainers.filter((c) => isColumn(c) === moving);
+  return (moving ? closestCenter : closestCorners)({ ...args, droppableContainers });
+};
+
+// Keyboard: Left/Right jump to the stage column beside this one, Up/Down move a card
+// within its column
 const columnKeys = (event, args) => {
-  if (event.code !== "ArrowRight" && event.code !== "ArrowLeft") return sortableKeyboardCoordinates(event, args);
+  const moving = isColumn({ id: args.active });
+  if (event.code !== "ArrowRight" && event.code !== "ArrowLeft") return moving ? undefined : sortableKeyboardCoordinates(event, args);
   event.preventDefault();
   const { collisionRect, droppableRects, droppableContainers } = args.context;
   if (!collisionRect) return undefined;
   const cols = droppableContainers
     .getEnabled()
-    .filter((c) => String(c.id).startsWith("stage:"))
+    .filter((c) => String(c.id).startsWith(moving ? "column:" : "stage:"))
     .map((c) => droppableRects.get(c.id))
     .filter(Boolean)
     .sort((a, b) => a.left - b.left);
@@ -258,8 +327,8 @@ const columnKeys = (event, args) => {
   return target ? { x: target.left + (target.width - collisionRect.width) / 2, y: collisionRect.top } : undefined;
 };
 
-// Mouse: hold a header or an empty part of a column and drag to slide the board
-// (touch and trackpads swipe it; dragging a card moves the card)
+// Mouse: hold an empty part of a column and drag to slide the board (touch and trackpads
+// swipe it; dragging a card or a header moves the card or the column)
 const slideBoard = (e) => {
   const { target, currentTarget: board, nativeEvent: at } = e;
   if (e.pointerType !== "mouse" || e.button !== 0 || target.closest("button, [role=button]")) return;
@@ -274,10 +343,34 @@ const slideBoard = (e) => {
   for (const end of ["pointerup", "pointercancel", "blur"]) window.addEventListener(end, () => stop.abort(), { signal });
 };
 
-// columns: [{ value, label, color, leads, total }] (Lost is left out by the page); onMove(lead, stage) when a card
-// is dropped on another column
-export default function PipelineBoard({ columns, onMove, onOpen }) {
-  const [active, setActive] = useState(null);
+// Mouse wheel: slides the board left and right. Over a column with more cards than fit it scrolls
+// those. A sideways swipe already slides it, Ctrl+wheel is the zoom
+const wheelBoard = (e) => {
+  const board = e.currentTarget;
+  const cards = e.target.closest("[data-cards]");
+  if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || (cards && cards.scrollHeight > cards.clientHeight + 1)) return;
+  e.preventDefault(); // at its end too, or the browser pulls the whole board up or down
+  board.scrollLeft += e.deltaY * (e.deltaMode ? 32 : 1); // some browsers count in lines
+};
+
+// columns: [{ value, label, color, leads, total }]; onMove(lead, stage) when a card
+// is dropped on another column. The columns stand in each person's own order, without the ones
+// they took away, see useStageArrows
+export default function PipelineBoard({ columns: given, onMove, onOpen }) {
+  const [active, setActive] = useState(null); // { lead } or { column }
+  const [menu, setMenu] = useState(null); // { el, stage }
+  // not onWheel: React's can't stop the page from scrolling along
+  const board = useRef(null);
+  useEffect(() => {
+    const el = board.current;
+    el.addEventListener("wheel", wheelBoard, { passive: false });
+    return () => el.removeEventListener("wheel", wheelBoard);
+  }, []);
+  const arrows = useStageArrows(true);
+  const all = arrows.stages.flatMap((s) => given.filter((c) => c.value === s.value));
+  const hidden = all.filter((c) => arrows.hidden.includes(c.value));
+  // never an empty board: the way back is in a column's menu
+  const columns = hidden.length < all.length ? all.filter((c) => !hidden.includes(c)) : all;
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     // press and hold on touch, so a swipe still scrolls the board
@@ -289,19 +382,24 @@ export default function PipelineBoard({ columns, onMove, onOpen }) {
     }),
   );
   const labelOf = (stage) => columns.find((c) => c.value === stage)?.label || stage;
-  const name = (e) => e.active.data.current?.lead?.businessName || "Lead";
+  const name = (e) => (isColumn(e.active) ? labelOf(e.active.data.current?.stage) : e.active.data.current?.lead?.businessName || "Lead");
   const overStage = (over) => over?.data.current?.stage;
 
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={collide}
       // the board scrolls sideways while a card moves, so keep the columns measured
       measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-      onDragStart={(e) => setActive(e.active.data.current.lead)}
+      onDragStart={(e) => setActive(e.active.data.current)}
       onDragCancel={() => setActive(null)}
       onDragEnd={({ active: a, over }) => {
         setActive(null);
+        if (isColumn(a)) {
+          const [from, to] = [a, over].map((x) => columns.findIndex((c) => c.value === x?.data.current?.stage));
+          if (to >= 0 && from !== to) arrows.move(columns, from, to);
+          return;
+        }
         const lead = a.data.current?.lead;
         const to = overStage(over);
         if (lead && to && to !== lead.stage) onMove(lead, to);
@@ -309,7 +407,7 @@ export default function PipelineBoard({ columns, onMove, onOpen }) {
       accessibility={{
         screenReaderInstructions: {
           draggable:
-            "Press Space to pick up the lead. Use the arrow keys to move it to another stage, then press Space to drop it or Escape to cancel. Press Enter to open the lead.",
+            "Press Space to pick up the lead or the stage. Use the arrow keys to move it, then press Space to drop it or Escape to cancel. Press Enter to open a lead.",
         },
         announcements: {
           onDragStart: (e) => `Picked up ${name(e)}.`,
@@ -320,29 +418,57 @@ export default function PipelineBoard({ columns, onMove, onOpen }) {
       }}
     >
       <Box
+        ref={board}
         onPointerDown={slideBoard}
-        // As tall as the page leaves it, however few the leads. contain: sliding past the end
-        // doesn't send the browser back a page
-        sx={{ flex: "1 1 0", minHeight: 0, display: "flex", gap: 1.5, overflowX: "auto", overscrollBehaviorX: "contain", alignItems: "stretch", cursor: "grab", userSelect: "none" }}
+        // As tall as the page leaves it, however few the leads. none: sliding past the end
+        // doesn't send the browser back a page or pull the board out of its place
+        sx={{ flex: "1 1 0", minHeight: 0, display: "flex", gap: 1.5, overflowX: "auto", overflowY: "hidden", overscrollBehavior: "none", alignItems: "stretch", cursor: "grab", userSelect: "none" }}
       >
-        {columns.map((column, i) => (
-          <Column key={column.value} column={column} first={i === 0} last={i === columns.length - 1}>
-            <SortableContext id={column.value} items={column.leads.map((l) => l._id)} strategy={verticalListSortingStrategy}>
-              {column.leads.map((lead) => (
-                <SortableCard
-                  fixed={!onMove}
-                  key={lead._id}
-                  lead={lead}
-                  onOpen={onOpen}
-                />
-              ))}
-            </SortableContext>
-          </Column>
-        ))}
+        <SortableContext items={columns.map((c) => `column:${c.value}`)} strategy={horizontalListSortingStrategy}>
+          {columns.map((column, i) => (
+            <Column key={column.value} column={column} first={i === 0} last={i === columns.length - 1} onMenu={(el) => setMenu({ el, stage: column })}>
+              <SortableContext id={column.value} items={column.leads.map((l) => l._id)} strategy={verticalListSortingStrategy}>
+                {column.leads.map((lead) => (
+                  <SortableCard
+                    fixed={!onMove}
+                    key={lead._id}
+                    lead={lead}
+                    onOpen={onOpen}
+                  />
+                ))}
+              </SortableContext>
+            </Column>
+          ))}
+        </SortableContext>
       </Box>
       <DragOverlay dropAnimation={null}>
-        {active && <LeadCard lead={active} overlay />}
+        {active?.lead && <LeadCard lead={active.lead} overlay />}
+        {active?.column && (
+          <Box sx={{ height: "100%", display: "flex", flexDirection: "column", transform: "rotate(1.5deg)", filter: "drop-shadow(0 12px 20px rgba(17,24,39,.22))" }}>
+            <ColumnHead column={active.column} first={columns[0].value === active.stage} last={columns.at(-1).value === active.stage} />
+            {/* as many cards as fit on a screen */}
+            <Box sx={{ ...cardList, overflow: "hidden" }}>
+              {active.column.leads.slice(0, 10).map((lead) => (
+                // the box keeps a card at its full height
+                <Box key={lead._id}>
+                  <LeadCard lead={lead} />
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        )}
       </DragOverlay>
+      <StageMenu
+        menu={menu}
+        onClose={() => setMenu(null)}
+        arrows={arrows}
+        shown={columns}
+        hidden={hidden}
+        last={columns.length === 1}
+        onMove={(from, to) => arrows.move(columns, from, to)}
+        onRemove={arrows.remove}
+        away="Not on the board"
+      />
     </DndContext>
   );
 }

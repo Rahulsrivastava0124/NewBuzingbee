@@ -124,7 +124,7 @@ const fakeRes = () => {
   // ---- scope rules ----
   const { leadScope, callScope, last10 } = mobile._internals;
   assert.deepStrictEqual(leadScope({ admin: { role: "admin", company: "64b0000000000000000000cc", isOwner: true } }), {});
-  assert.deepStrictEqual(leadScope({ admin: { role: "team", id: "A1" } }), { owner: "A1" });
+  assert.deepStrictEqual(leadScope({ admin: { role: "team", id: "A1" } }), { $and: [{ $or: [{ owner: "A1" }, { partner: "A1" }] }] });
   assert.deepStrictEqual(callScope({ admin: { role: "team", id: "A1" } }), { admin: "A1" });
   assert.strictEqual(last10("+91 73608-79787"), "7360879787");
   assert.strictEqual(last10("98765"), "98765");

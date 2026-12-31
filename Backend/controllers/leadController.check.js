@@ -212,7 +212,6 @@ inCompany(HOME_ID, async () => {
       sources: [
         { value: "hunter-x", label: "Hunter X Pro" }, // rename keeps the value
         { label: "Instagram" },
-        { label: "instagram" }, // duplicate label dropped
         { value: "referral", label: "Referral" },
       ], // website + other left out: locked, so they stay
       industries: [{ label: "Real Estate" }],
@@ -225,6 +224,18 @@ inCompany(HOME_ID, async () => {
   );
   assert.deepStrictEqual(res.body.options.industries, [{ value: "Real Estate", label: "Real Estate" }]);
   assert.strictEqual(res.body.options.lostReasons.length, 4, "lists not sent stay as they were");
+  // an emptied or repeated name is refused: dropping it would take the option away unasked
+  const kept = JSON.stringify(savedOptions);
+  for (const [body, says] of [
+    [{ stages: [{ value: "negotiation", label: " " }] }, /"Negotiation" needs a name/],
+    [{ callOutcomes: [{ value: "busy", label: "Busy" }, { value: "no-answer", label: "busy" }] }, /"busy" is in the list twice/],
+    [{ products: [{ label: "" }] }, /Give the new one a name/],
+  ]) {
+    res = await call(ctrl.updateOptions, { ...boss, body });
+    assert.strictEqual(res.statusCode, 400);
+    assert.match(res.body.message, says);
+  }
+  assert.strictEqual(JSON.stringify(savedOptions), kept);
   usage = { [JSON.stringify({ source: "instagram" })]: 3 };
   res = await call(ctrl.updateOptions, { ...boss, body: { sources: [{ value: "hunter-x", label: "Hunter X" }] } });
   assert.strictEqual(res.statusCode, 400);
@@ -329,6 +340,16 @@ inCompany(HOME_ID, async () => {
   res = await call(ctrl.createLead, { ...team, body: { businessName: "C2", custom: { plan: "Gold" } } });
   assert.strictEqual(res.statusCode, 400);
   assert.match(res.body.message, /Plan/);
+  // A saved lead: what isn't changed isn't checked, so a choice or a source that isn't in the
+  // lists doesn't stop someone from editing the rest
+  found = Lead.hydrate({ _id: noCrmId, businessName: "App lead", owner: ownerId, stage: "new", temperature: "cold", source: "field", services: [], custom: { plan: "Old plan" } });
+  res = await call(ctrl.updateLead, { ...boss, params: { id: noCrmId }, body: { services: ["seo"], custom: { plan: "Old plan", team_size: "3" } } });
+  assert.strictEqual(res.statusCode, 200, res.body.message);
+  assert.deepStrictEqual(res.body.lead.custom, { plan: "Old plan", team_size: 3 });
+  for (const body of [{ source: "tiktok" }, { custom: { plan: "Gold" } }, { services: ["nothing"] }]) {
+    assert.strictEqual((await call(ctrl.updateLead, { ...boss, params: { id: noCrmId }, body })).statusCode, 400);
+  }
+  found = null;
   // a field's type can't change once it exists
   res = await call(ctrl.updateOptions, { ...boss, body: { fields: [{ value: "team_size", label: "Headcount", type: "text" }] } });
   assert.strictEqual(res.body.options.fields[0].type, "number");
@@ -338,6 +359,29 @@ inCompany(HOME_ID, async () => {
   res = await call(ctrl.importLeads, { ...team, body: { rows: [{ Company: "Imp", Headcount: "40" }] } });
   assert.strictEqual(saved[0].custom.team_size, 40);
   Lead.find = realFind;
+
+  // A lead's owner and when they got it: kept while the owner stays, new with a new owner
+  const given = Lead.hydrate({ _id: noCrmId, businessName: "G", owner: ownerId, stage: "new", temperature: "cold", assignedAt: t0 });
+  given.set({ owner: ownerId, temperature: "hot" });
+  await given.validate();
+  assert.strictEqual(+given.assignedAt, +t0);
+  given.set({ owner: otherId });
+  await given.validate();
+  assert.ok(given.assignedAt > t0);
+
+  // The stage arrows someone arranged and made: saved on their own account, nothing odd let in
+  let view;
+  Admin.updateOne = async (q, u) => (view = [q._id, u.$set.leadView]);
+  const own = { value: "own:today", label: " Today's leads ", date: "added", when: "today", junk: 1 };
+  res = await call(ctrl.saveView, { ...team, body: { order: ["new"], hidden: [""], board: ["won"], own: [own] } });
+  assert.strictEqual(res.statusCode, 200, res.body.message);
+  assert.deepStrictEqual(view, [ownerId, { order: ["new"], hidden: [""], board: ["won"], own: [{ value: "own:today", label: "Today's leads", date: "added", when: "today", stage: "", temperature: "" }] }]);
+  res = await call(ctrl.saveView, { ...team, body: { order: [], hidden: [], board: [{ $gt: "" }], own: [] } });
+  assert.strictEqual(res.statusCode, 400);
+  for (const wrong of [{ label: " " }, { value: "new" }, { date: "createdAt" }, { when: "ever" }, { temperature: "boiling" }, { stage: { $gt: "" } }]) {
+    res = await call(ctrl.saveView, { ...team, body: { order: [], hidden: [], own: [{ ...own, ...wrong }] } });
+    assert.strictEqual(res.statusCode, 400, JSON.stringify(wrong));
+  }
 
   console.log("leads: all checks passed");
 }).catch((err) => {

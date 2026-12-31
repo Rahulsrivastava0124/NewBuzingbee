@@ -221,6 +221,7 @@ const main = async () => {
   };
   await refused("POST", "/api/leads", { businessName: "X", owner: b.tele });
   await refused("PUT", `/api/leads/${a.lead._id}`, { owner: b.tele });
+  await refused("PUT", `/api/leads/${a.lead._id}`, { partner: b.tele });
   await refused("POST", "/api/leads/bulk", { ids: [a.lead._id], action: "assign", owner: b.tele });
   await refused("POST", "/api/mobile/admin/tasks", { leadId: b.lead._id });
   await refused("POST", "/api/mobile/admin/tasks", { leadId: a.lead._id, assigneeId: b.tele });
@@ -343,6 +344,25 @@ const main = async () => {
   const teleLead = good(await teleWeb("POST", "/api/leads", { businessName: "Tele's own" }), "a telecaller adds a lead").lead;
   const teleSees = good(await teleWeb("GET", `/api/leads?owner=${a.ownerId}`), "their leads").leads;
   assert.ok(teleSees.some((l) => l._id === teleLead._id) && teleSees.every((l) => String(l.owner._id) === String(a.tele)), "nobody else's, whatever is asked");
+  // A lead with a second person: they see it, find it and may change it; a search shows them nobody else's
+  const shared = good(await call(a.owner, "POST", "/api/leads", { businessName: "Shared shop" }), "a lead to share").lead._id;
+  await call(a.owner, "POST", "/api/leads", { businessName: "Shared by nobody" });
+  const teleFinds = async () => good(await teleWeb("GET", "/api/leads?search=shared"), "their search").leads.map((l) => l.businessName);
+  const teleOpen = async () => (await inCompany(ids.AAA, () => Lead.countDocuments({ ...Lead.workedBy(a.tele), dealStatus: "open" })));
+  assert.deepStrictEqual(await teleFinds(), []);
+  const [openBefore, ownersBefore] = [await teleOpen(), await ownersLeads()];
+  const both = good(await call(a.owner, "PUT", `/api/leads/${shared}`, { partner: a.tele }), "a second person").lead;
+  assert.deepStrictEqual([both.owner._id, both.partner._id].map(String), [a.ownerId, a.tele].map(String), "both come back with their names");
+  assert.deepStrictEqual(await teleFinds(), ["Shared shop"]);
+  assert.strictEqual(await teleOpen(), openBefore + 1);
+  assert.deepStrictEqual(await ownersLeads(), ownersBefore, "still one lead for the first");
+  good(await teleWeb("PUT", `/api/leads/${shared}`, { stage: "contacted" }), "they may change it");
+  assert.strictEqual((await teleWeb("PUT", `/api/leads/${shared}`, { partner: "" })).status, 403, "but not who has it");
+  const alone = good(await call(a.owner, "PUT", `/api/leads/${shared}`, { owner: a.tele, partner: "" }), "the second takes over").lead;
+  assert.deepStrictEqual([String(alone.owner._id), alone.partner], [String(a.tele), null]);
+  good(await call(a.owner, "PUT", `/api/leads/${shared}`, { owner: a.ownerId }), "back to the owner");
+  assert.deepStrictEqual(await teleFinds(), []);
+
   const notTheirs = (await inCompany(ids.AAA, () => Lead.findOne({ owner: { $ne: a.tele } }).lean()))._id;
   for (const [method, url, body, status] of [
     ["GET", `/api/leads/${notTheirs}`, undefined, 404],
@@ -545,6 +565,18 @@ const main = async () => {
   assert.strictEqual((await call(a.owner, "POST", "/api/mobile/admin/telecallers", { username: "Sixth", email: "c6@aaa.test" })).status, 400, "5 telecallers");
   good(await call(a.owner, "POST", "/api/crm/team", { name: "Third", email: "t@aaa.test", phone: "9888888881", roleId: adminRole._id }), "third login");
   assert.strictEqual((await call(a.owner, "POST", "/api/crm/team", { name: "Fourth", email: "u@aaa.test", phone: "9888888882", roleId: adminRole._id })).status, 400, "3 office logins");
+  // someone removed: a lead they shared is the other's now, one of their own goes to who removed them
+  const third = (await teamOf(a.owner)).find((p) => p.name === "Third").id;
+  const theirsToo = [{ owner: third, partner: a.tele }, { owner: a.tele, partner: third }, { owner: third }];
+  const sharedIds = [];
+  for (const who of theirsToo) {
+    const { _id } = good(await call(a.owner, "POST", "/api/leads", { businessName: "Leaver", owner: who.owner }), "their lead").lead;
+    if (who.partner) good(await call(a.owner, "PUT", `/api/leads/${_id}`, { partner: who.partner }), "shared");
+    sharedIds.push(_id);
+  }
+  assert.strictEqual(good(await call(a.owner, "DELETE", `/api/crm/team/${third}`), "removed").movedLeads, 1);
+  const after = await inCompany(ids.AAA, () => Promise.all(sharedIds.map((id) => Lead.findById(id).lean())));
+  assert.deepStrictEqual(after.map((l) => [String(l.owner), l.partner]), [[String(a.tele), null], [String(a.tele), null], [String(a.ownerId), null]]);
   good(await call(boss, "POST", `/api/companies/${ids.AAA}/purchase`, { extraTelecallers: 1 }), "one more telecaller");
   good(await call(a.owner, "POST", "/api/mobile/admin/telecallers", { username: "Sixth", email: "c6@aaa.test" }), "sixth");
 

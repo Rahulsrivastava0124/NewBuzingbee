@@ -175,9 +175,9 @@ const INSIDE = ["everyone.read", "calls.read", "leaves.read", "salary.read", "sa
       const admin = { id: ID, access: Object.fromEntries(may.map((k) => [k, true])) };
       return [Lead.visibleTo(admin), leadScope({ admin }), callScope({ admin })].map((s) => Object.keys(s)[0] || "all");
     };
-    assert.deepStrictEqual(scopes("leads.read"), ["owner", "owner", "admin"]);
-    assert.deepStrictEqual(scopes("leads.read", "everyone.read"), ["all", "owner", "admin"]);
-    assert.deepStrictEqual(scopes("leads.read", "calls.read"), ["owner", "owner", "all"], "hearing calls doesn't open the leads");
+    assert.deepStrictEqual(scopes("leads.read"), ["$and", "$and", "admin"]);
+    assert.deepStrictEqual(scopes("leads.read", "everyone.read"), ["all", "$and", "admin"]);
+    assert.deepStrictEqual(scopes("leads.read", "calls.read"), ["$and", "$and", "all"], "hearing calls doesn't open the leads");
     assert.deepStrictEqual(scopes("leads.read", "everyone.read", "calls.read"), ["all", "all", "all"]);
     // which clients may be added
     const client = require("../controllers/clientController");

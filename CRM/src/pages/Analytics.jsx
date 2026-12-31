@@ -86,7 +86,7 @@ export default function Analytics() {
         <RangeToggle value={days} onChange={setDays} />
         {data.late > 0 && (
           <Button
-            onClick={() => navigate("/dashboard/crm/leads?view=today")}
+            onClick={() => navigate("/dashboard/crm/leads?stage=all&view=today")}
             startIcon={<CalendarClock />}
             endIcon={<ChevronRight />}
             sx={{ minHeight: 40, px: 1.75, bgcolor: "#fff1f2", color: "#b91c1c", "&:hover": { bgcolor: "#ffe4e6" } }}

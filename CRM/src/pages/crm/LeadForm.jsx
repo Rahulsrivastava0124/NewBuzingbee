@@ -72,7 +72,8 @@ function CustomInput({ field, value, onChange }) {
     return (
       <TextField select label={label} value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
         <MenuItem value="">—</MenuItem>
-        {field.options.map((o) => (
+        {/* one the lead has stays, even after it was taken off the list */}
+        {[...new Set([...field.options, value].filter(Boolean))].map((o) => (
           <MenuItem key={o} value={o}>
             {o}
           </MenuItem>

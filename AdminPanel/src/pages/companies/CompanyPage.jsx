@@ -276,7 +276,7 @@ export default function CompanyPage() {
           <Button variant="contained" onClick={() => setDialog("order")} sx={{ flex: 1 }}>
             {c.plan === "start" ? "Renew or add" : "Start a plan"}
           </Button>
-          <IconButton onClick={(e) => setMenu(e.currentTarget)} aria-label="More" aria-haspopup="menu" sx={{ width: 38, height: 38, border: 1, borderColor: "divider", bgcolor: "#fff" }}>
+          <IconButton onClick={(e) => setMenu(e.currentTarget)} aria-label="More" aria-haspopup="menu" sx={{ width: 40, height: 40, border: 1, borderColor: "divider", bgcolor: "#fff" }}>
             <Ellipsis size={18} />
           </IconButton>
           <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>

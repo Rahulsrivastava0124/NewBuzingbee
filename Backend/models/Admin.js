@@ -75,6 +75,8 @@ const adminSchema = new mongoose.Schema(
     access: Object.fromEntries([...FEATURES, "crm"].map((f) => [f, { type: Boolean, default: null }])),
     // The dashboard as they arranged it (homeController WIDGETS); unset: the default one
     dashboard: { type: [String], default: undefined },
+    // The Leads page as they arranged it (leadController saveView): { order, hidden, board, own } of the stage arrows
+    leadView: { type: mongoose.Schema.Types.Mixed, default: undefined },
     // Printed on invoices for this admin's personal clients
     payment: {
       bankAccountName: { type: String, trim: true, default: "" },

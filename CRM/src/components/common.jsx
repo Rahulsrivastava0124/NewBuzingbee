@@ -124,9 +124,10 @@ export function SummaryCard({ label, value, sub, icon, tone = "blue" }) {
       >
         {icon}
       </Box>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
+      {/* in a narrow card the number gets smaller: ₹12,22,000.00 stays on one line */}
+      <Box sx={{ flex: 1, minWidth: 0, containerType: "inline-size" }}>
         <Typography sx={{ fontSize: 14.5, lineHeight: 1.35 }}>{label}</Typography>
-        <Typography component="div" sx={{ fontWeight: 700, fontSize: { xs: 19, sm: 23 }, lineHeight: 1.3, overflowWrap: "anywhere" }}>
+        <Typography component="div" sx={{ fontWeight: 700, fontSize: { xs: "min(19px, 14cqi)", sm: "min(23px, 14cqi)" }, lineHeight: 1.3, overflowWrap: "anywhere" }}>
           {value}
         </Typography>
         {sub && (

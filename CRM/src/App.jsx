@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter as Router, Navigate, Route, Routes, useOutletContext } from "react-router-dom";
+import { Navigate, Route, RouterProvider, Routes, createBrowserRouter, useOutletContext } from "react-router-dom";
 import Login from "./pages/Login";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { LoadingState } from "./components/common";
 import { authHelper, hasAccess } from "./services/api";
 
@@ -33,9 +34,9 @@ function Start() {
   return <Navigate to={`/dashboard/${to}`} replace />;
 }
 
-export default function App() {
+function Pages() {
   return (
-    <Router>
+    <ErrorBoundary>
       <Suspense fallback={<LoadingState />}>
         <Routes>
           <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
@@ -56,6 +57,13 @@ export default function App() {
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </Suspense>
-    </Router>
+    </ErrorBoundary>
   );
+}
+
+// This kind of router can ask before someone leaves a page (useBlocker, settings/crmShared.jsx)
+const router = createBrowserRouter([{ path: "*", element: <Pages /> }]);
+
+export default function App() {
+  return <RouterProvider router={router} />;
 }

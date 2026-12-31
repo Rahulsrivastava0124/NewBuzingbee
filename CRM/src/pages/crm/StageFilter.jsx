@@ -6,28 +6,28 @@ import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
-import { SortableContext, arrayMove, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
-import { ArrowLeft, ArrowRight, BadgeCheck, CalendarCheck, CircleX, EllipsisVertical, FileText, Flag, Handshake, PhoneCall, Plus, RotateCcw, Trash2, Trophy, UserPlus, UsersRound } from "lucide-react";
-import { FIRST_ARROW, LAST_ARROW, NEXT_ARROW, inOrder } from "./pipelineStages";
-import { store, stored } from "./stored";
+import { SortableContext, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
+import { ArrowLeft, ArrowRight, BadgeCheck, CalendarCheck, CalendarDays, CircleX, EllipsisVertical, FileText, Flag, Handshake, ListFilter, ListPlus, Pencil, PhoneCall, Plus, RotateCcw, Trash2, Trophy, UserCheck, UserPlus, UsersRound } from "lucide-react";
+import ArrowDialog from "./ArrowDialog";
+import { FIRST_ARROW, LAST_ARROW, NEXT_ARROW, arrowTest } from "./pipelineStages";
 import { useLeadOptions } from "./useLeadOptions";
 
 const ICONS = { "": UsersRound, new: UserPlus, contacted: PhoneCall, negotiation: Handshake, won: Trophy, lost: CircleX };
 const MILESTONE_ICONS = { qualified: BadgeCheck, meeting: CalendarCheck, proposal: FileText };
+const OWN_ICONS = { "": ListFilter, assigned: UserCheck, added: CalendarDays, followUp: CalendarDays, contacted: CalendarDays };
 // A stage's icon, in the stage's colour on a small white tile; the company's own stages, which
-// could be anything, get a flag
-export function StageIcon({ stage }) {
-  const Icon = ICONS[stage.value] || MILESTONE_ICONS[stage.milestone] || Flag;
+// could be anything, get a flag. big: as tall as two lines of text
+export function StageIcon({ stage, big }) {
+  const Icon = (stage.own && OWN_ICONS[stage.date]) || ICONS[stage.value] || MILESTONE_ICONS[stage.milestone] || Flag;
   return (
-    <Box component="span" sx={{ flex: "none", width: 24, height: 24, display: "grid", placeItems: "center", borderRadius: 0.75, bgcolor: "#fff", color: stage.color }}>
-      <Icon size={15} aria-hidden />
+    <Box component="span" sx={{ flex: "none", width: big ? 40 : 24, height: big ? 40 : 24, display: "grid", placeItems: "center", borderRadius: big ? 1 : 0.75, bgcolor: "#fff", color: stage.color }}>
+      <Icon size={big ? 22 : 15} aria-hidden />
     </Box>
   );
 }
-
-const KEY = "crm.stageArrows";
-const DEFAULT = { order: [], hidden: [] };
 
 function Arrow({ stage: s, on, first, last, onPick, onMenu }) {
   const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: s.value || "all", disabled: !s.value });
@@ -42,7 +42,7 @@ function Arrow({ stage: s, on, first, last, onPick, onMenu }) {
         display: "flex",
         alignItems: "center",
         flex: "1 0 auto",
-        height: 38,
+        height: 40,
         ml: first ? 0 : "-8px",
         // a light wash of the stage's colour, filled with it once chosen
         color: on ? "#fff" : `color-mix(in srgb, ${s.color} 82%, #000)`,
@@ -91,32 +91,87 @@ function Arrow({ stage: s, on, first, last, onPick, onMenu }) {
   );
 }
 
+// The three dots of an arrow, or of a column on the board: move it, take it away, bring back what was taken away.
+// menu: { el, stage } or null; shown, hidden: stages in and out of the row; last: only one is left, it stays (its menu is
+// the way back); before: runs before others come back; onEdit: opens the dialog for an arrow of their own, {} for a new one
+export function StageMenu({ menu, onClose, arrows, shown, hidden, last, onMove, onRemove, before, onEdit, away = "Not in the row" }) {
+  const at = menu?.stage.value ? shown.findIndex((s) => s.value === menu.stage.value) : -1;
+  const item = (Icon, label, fn, props) => (
+    <MenuItem
+      dense
+      key={label}
+      onClick={() => {
+        onClose();
+        fn();
+      }}
+      {...props}
+    >
+      <ListItemIcon>
+        <Icon size={16} />
+      </ListItemIcon>
+      <ListItemText primary={label} />
+    </MenuItem>
+  );
+  return (
+    <Menu anchorEl={menu?.el} open={Boolean(menu)} onClose={onClose}>
+      {at >= 0 && [
+        item(ArrowLeft, "Move left", () => onMove(at, at - 1), { disabled: at === 0 }),
+        item(ArrowRight, "Move right", () => onMove(at, at + 1), { disabled: at === shown.length - 1 }),
+      ]}
+      {menu?.stage.own && item(Pencil, "Edit", () => onEdit(menu.stage))}
+      {menu && item(Trash2, "Remove", () => onRemove(menu.stage.value), { disabled: last, sx: { color: "error.main", "& .MuiListItemIcon-root": { color: "inherit" } } })}
+      {hidden.length > 0 && [
+        <Divider key="line" />,
+        <Typography key="title" role="presentation" sx={{ px: 2, pt: 0.5, pb: 0.25, fontSize: 12.5, fontWeight: 500, color: "text.secondary" }}>
+          {away}
+        </Typography>,
+      ]}
+      {/* only what isn't in the row; the menu stays open, to add several */}
+      {hidden.map((s) => (
+        <MenuItem dense key={`stage ${s.value}`} onClick={() => (before?.(), arrows.add(s.value))}>
+          {/* its tile is 24px: in line with the icons above */}
+          <ListItemIcon sx={{ ml: "-4px", mr: "4px" }}>
+            <StageIcon stage={s} />
+          </ListItemIcon>
+          <ListItemText primary={s.label} sx={{ mr: 3 }} />
+          <Stack component="span" direction="row" sx={{ alignItems: "center", gap: 0.25, fontSize: 13, fontWeight: 600, color: "info.main" }}>
+            <Plus size={15} aria-hidden />
+            Add
+          </Stack>
+        </MenuItem>
+      ))}
+      {(onEdit || arrows.changed) && <Divider />}
+      {onEdit && item(Plus, "Create your own", () => onEdit({}))}
+      {arrows.canShowAll && item(ListPlus, "Show all stages", () => (before?.(), arrows.showAll()))}
+      {arrows.changed && item(RotateCcw, "Reset to default", arrows.reset)}
+    </Menu>
+  );
+}
+
 // Which leads the list shows, as the same arrows a lead's own stages have: every lead, then every
 // stage with how many are in it. The chosen one is filled with the stage's colour. Each person
-// drags the arrows to their own order and takes away the ones they don't use (its three dots);
-// that changes this row only, never the stages or the leads. Pressing the chosen arrow again shows every lead.
-export default function StageFilter({ value, onChange, leads }) {
-  const { lists, stageOf } = useLeadOptions();
-  const [saved, setSaved] = useState(() => stored(KEY, DEFAULT, (v) => Array.isArray(v?.order) && Array.isArray(v?.hidden)));
+// drags the arrows to their own order (the board's columns follow it) and takes away the ones they don't use or adds them back (its three dots);
+// that changes this row only, never the stages or the leads. They can also make arrows of their own (today's leads...).
+// Pressing the chosen arrow again shows every lead, or the first arrow once "Leads" is taken away.
+// arrows: useStageArrows()
+export default function StageFilter({ value, onChange, leads, arrows }) {
+  const { stageOf } = useLeadOptions();
   const [menu, setMenu] = useState(null); // { el, stage }
-  const save = (change) => {
-    const next = { ...saved, ...change };
-    setSaved(next);
-    store(KEY, next);
-  };
-  const stages = inOrder(lists.stages, saved.order).map((s) => ({ ...s, n: leads.filter((l) => stageOf(l.stage) === s.value).length }));
-  const hidden = stages.filter((s) => saved.hidden.includes(s.value));
+  const [editing, setEditing] = useState(null); // the arrow in the dialog, {} for a new one
+  const stages = arrows.stages.map((s) => ({ ...s, n: leads.filter(arrowTest(s, stageOf)).length }));
+  const hidden = stages.filter((s) => arrows.hidden.includes(s.value));
   // a link from another page can choose a stage that was taken away: it shows while it's chosen
   const shown = stages.filter((s) => !hidden.includes(s) || s.value === value);
   const all = { value: "", label: "Leads", color: "#2b1b17", n: leads.length };
-  // "Leads" can go too: the list shows every lead whenever no arrow is chosen
-  if (saved.hidden.includes("")) hidden.unshift(all);
-  const items = hidden.includes(all) ? shown : [all, ...shown];
+  // "Leads" can go too; it shows while a link from another page asks for every lead
+  if (arrows.hidden.includes("")) hidden.unshift(all);
+  const items = hidden.includes(all) && value ? shown : [all, ...shown];
 
-  // `values`: the shown stages in their new order; the ones taken away keep their place among them
+  // without "Leads" the first arrow is open by itself: a new order must not open another one
+  const stay = () => arrows.first && value && onChange(value);
   const reorder = (from, to) => {
-    const values = arrayMove(shown, from, to).map((s) => s.value);
-    save({ order: stages.map((s) => (shown.includes(s) ? values.shift() : s.value)) });
+    stay();
+    arrows.move(shown, from, to);
   };
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -131,19 +186,6 @@ export default function StageFilter({ value, onChange, leads }) {
     if (on) row.current.scrollLeft = on.offsetLeft - (row.current.clientWidth - on.offsetWidth) / 2;
   }, [value]);
 
-  const at = menu?.stage.value ? shown.findIndex((s) => s.value === menu.stage.value) : -1;
-  const act = (fn) => () => {
-    setMenu(null);
-    fn();
-  };
-  const item = (Icon, label, fn, props) => (
-    <MenuItem dense key={label} onClick={act(fn)} {...props}>
-      <ListItemIcon>
-        <Icon size={16} />
-      </ListItemIcon>
-      <ListItemText primary={label} />
-    </MenuItem>
-  );
   return (
     <DndContext
       sensors={sensors}
@@ -168,26 +210,38 @@ export default function StageFilter({ value, onChange, leads }) {
           ))}
         </SortableContext>
       </Box>
-      <Menu anchorEl={menu?.el} open={Boolean(menu)} onClose={() => setMenu(null)}>
-        {at >= 0 && [
-          item(ArrowLeft, "Move left", () => reorder(at, at - 1), { disabled: at === 0 }),
-          item(ArrowRight, "Move right", () => reorder(at, at + 1), { disabled: at === shown.length - 1 }),
-        ]}
-        {menu &&
-          item(
-            Trash2,
-            "Remove",
-            () => {
-              save({ hidden: [...saved.hidden, menu.stage.value] });
-              if (menu.stage.value === value) onChange("");
-            },
-            // the last one stays: its menu is the way back
-            { disabled: items.length === 1, sx: { color: "error.main", "& .MuiListItemIcon-root": { color: "inherit" } } },
-          )}
-        {hidden.length > 0 && <Divider />}
-        {hidden.map((s) => item(Plus, `Show ${s.label}`, () => save({ hidden: saved.hidden.filter((v) => v !== s.value) })))}
-        {(saved.order.length > 0 || hidden.length > 0) && [<Divider key="line" />, item(RotateCcw, "Reset to default", () => save(DEFAULT))]}
-      </Menu>
+      <StageMenu
+        menu={menu}
+        onClose={() => setMenu(null)}
+        arrows={arrows}
+        shown={shown}
+        hidden={hidden}
+        last={items.length === 1}
+        onMove={reorder}
+        onRemove={(v) => {
+          arrows.remove(v);
+          if (v === value) onChange("");
+        }}
+        before={stay}
+        onEdit={setEditing}
+      />
+      {editing && (
+        <ArrowDialog
+          arrow={editing}
+          leads={leads}
+          onClose={() => setEditing(null)}
+          onSave={(arrow) => {
+            setEditing(null);
+            arrows.put(arrow);
+            onChange(arrow.value);
+          }}
+          onDelete={() => {
+            setEditing(null);
+            arrows.drop(editing.value);
+            if (editing.value === value) onChange("");
+          }}
+        />
+      )}
     </DndContext>
   );
 }

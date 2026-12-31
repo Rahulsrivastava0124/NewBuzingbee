@@ -1,0 +1,153 @@
+import { useEffect, useRef } from "react";
+import Box from "@mui/material/Box";
+import Badge from "@mui/material/Badge";
+import ButtonBase from "@mui/material/ButtonBase";
+import Drawer from "@mui/material/Drawer";
+import IconButton from "@mui/material/IconButton";
+import Stack from "@mui/material/Stack";
+import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { CHOSEN } from "../theme";
+import AppDownload from "./AppDownload";
+
+// The menu at the side, the same file in ../../../AdminPanel and ../../../CRM (docs/design.md):
+// white, its pages in groups with a line between them, the open page on a wash of the brand's
+// colour. A round button on its edge closes it down to icons.
+const WIDTH = 240;
+const NARROW = 68;
+
+// How a row looks
+const rowSx = (narrow) => ({
+  width: "100%",
+  minWidth: 0,
+  minHeight: { xs: 44, md: 34 },
+  justifyContent: narrow ? "center" : "flex-start",
+  gap: 1.5,
+  px: narrow ? 0 : 1.25,
+  py: 0,
+  borderRadius: 1,
+  fontFamily: "inherit",
+  fontSize: 14.5,
+  fontWeight: 500,
+  textAlign: "left",
+  color: (t) => `color-mix(in srgb, ${t.palette.text.primary} 76%, #fff)`,
+  "&:hover": { bgcolor: "action.hover", color: "text.primary" },
+  "&.Mui-focusVisible": { boxShadow: (t) => `inset 0 0 0 2px ${t.palette.secondary.main}` },
+  "& svg": { width: 18, height: 18, flex: "none" },
+});
+
+// item: { to, label, icon, selected, badge, waiting }. `waiting`: the badge is something to look at, not a plain count
+function SideRow({ item, narrow, onGo }) {
+  return (
+    <Tooltip title={narrow ? item.label : ""} placement="right">
+      <ButtonBase
+        onClick={() => onGo(item.to)}
+        aria-label={narrow ? item.label : undefined}
+        aria-current={item.selected ? "page" : undefined}
+        sx={[rowSx(narrow), item.selected && { fontWeight: 600, color: CHOSEN.text, bgcolor: CHOSEN.bg, "&:hover": { color: CHOSEN.text, bgcolor: CHOSEN.bg } }]}
+      >
+        <Badge variant="dot" color="secondary" invisible={!narrow || !item.waiting || !item.badge}>
+          {item.icon}
+        </Badge>
+        {!narrow && (
+          <>
+            <Typography component="span" noWrap sx={{ flex: 1, font: "inherit" }}>
+              {item.label}
+            </Typography>
+            {item.badge > 0 && (
+              <Box
+                component="span"
+                sx={
+                  item.waiting
+                    ? { minWidth: 24, px: 0.75, borderRadius: 0.75, bgcolor: "secondary.main", color: "#fff", fontSize: 12.5, fontWeight: 600, lineHeight: "20px", textAlign: "center" }
+                    : { fontSize: 13, fontWeight: 400, color: "text.secondary" }
+                }
+              >
+                {item.badge}
+              </Box>
+            )}
+          </>
+        )}
+      </ButtonBase>
+    </Tooltip>
+  );
+}
+
+// groups: [{ label, items }], a group of one goes without its name. isDesktop: beside the page,
+// else a drawer (open, onClose). In the footer: `note` above, `extra` below. logoHeight: the page's header beside it, so their lines meet.
+export default function Sidebar({ logo, logoHeight, groups, settings, note, extra, narrow, onToggle, onGo, isDesktop, open, onClose }) {
+  // on a low screen the menu scrolls: bring the open page's row into it
+  const nav = useRef(null);
+  const here = groups.flatMap((g) => g.items).find((i) => i.selected)?.to;
+  useEffect(() => {
+    nav.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest" });
+  }, [here, open]);
+  const line = { borderTop: 1, borderColor: "divider" };
+  const content = (
+    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", bgcolor: "background.paper" }}>
+      <Stack direction="row" sx={{ height: logoHeight, flexShrink: 0, px: narrow ? 0 : 2, alignItems: "center", justifyContent: narrow ? "center" : "flex-start" }}>
+        {logo}
+      </Stack>
+      <Box ref={nav} component="nav" aria-label="Main" sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "thin", ...line }}>
+        {groups.map((group, i) => (
+          <Stack key={group.label} spacing={0.25} sx={{ px: 1.25, py: 1, ...(i > 0 && line) }}>
+            {!narrow && group.items.length > 1 && i > 0 && (
+              <Typography sx={{ px: 1.25, pb: 0.5, fontSize: 12.5, fontWeight: 500, color: "text.secondary" }}>
+                {group.label}
+              </Typography>
+            )}
+            {group.items.map((item) => (
+              <SideRow key={item.to} item={item} narrow={narrow} onGo={onGo} />
+            ))}
+          </Stack>
+        ))}
+      </Box>
+      {/* stays put while the menu above scrolls */}
+      <Stack spacing={0.25} sx={{ flexShrink: 0, px: 1.25, py: 1.25, ...line }}>
+        {note}
+        <AppDownload iconOnly={narrow} sx={rowSx(narrow)} />
+        {settings && <SideRow item={settings} narrow={narrow} onGo={onGo} />}
+        {extra}
+      </Stack>
+    </Box>
+  );
+  if (!isDesktop) {
+    return (
+      <Drawer open={open} onClose={onClose} sx={{ "& .MuiDrawer-paper": { width: WIDTH + 40, maxWidth: "85vw", border: 0, borderRadius: 0 } }}>
+        {content}
+      </Drawer>
+    );
+  }
+  const width = narrow ? NARROW : WIDTH;
+  const label = narrow ? "Open sidebar" : "Close sidebar";
+  return (
+    <Box className="app-sidebar" sx={{ position: "relative", zIndex: 5, width, flexShrink: 0, transition: "width .2s ease" }}>
+      <Box sx={{ height: "100%", overflow: "hidden", borderRight: 1, borderColor: "divider" }}>{content}</Box>
+      <Tooltip title={label} placement="right">
+        <IconButton
+          aria-label={label}
+          aria-expanded={!narrow}
+          onClick={onToggle}
+          sx={{
+            position: "absolute",
+            top: (logoHeight - 26) / 2,
+            right: -13,
+            width: 26,
+            height: 26,
+            p: 0,
+            borderRadius: "50%",
+            bgcolor: "background.paper",
+            color: "text.secondary",
+            border: 1,
+            borderColor: "divider",
+            boxShadow: "0 1px 4px rgba(0,0,0,.12)",
+            "&:hover": { bgcolor: "background.paper", color: "text.primary" },
+          }}
+        >
+          {narrow ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
+        </IconButton>
+      </Tooltip>
+    </Box>
+  );
+}

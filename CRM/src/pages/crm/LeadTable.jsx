@@ -1,11 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import IconButton from "@mui/material/IconButton";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -16,14 +14,15 @@ import TableRow from "@mui/material/TableRow";
 import TableSortLabel from "@mui/material/TableSortLabel";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { CalendarClock, ChevronDown, Phone, UserPlus } from "lucide-react";
+import { CalendarClock, Phone } from "lucide-react";
 import { fmtDate } from "../../utils/format";
 import { ACTIVITY_TYPES, TEMPERATURES, prettyPhone } from "./labels";
 import StagePill from "./StagePill";
 import useDialOnPhone from "./useDialOnPhone";
 import { WhatsAppIcon } from "../../components/common";
 import LeadMarks from "./LeadMarks";
-import { byKind } from "./people";
+import { AssignMenu, PersonIcons } from "./Assigned";
+import { namesOf } from "./people";
 
 const digits = (phone = "") => phone.replace(/\D/g, "");
 const whatsappLink = (phone = "") => {
@@ -44,57 +43,21 @@ const muted = (text) => (
   </Box>
 );
 
-// Who works the lead. Managers pick a person right in the cell; others just see the name.
-function AssignCell({ lead: l, owners = [], onAssign, canAssign }) {
+// Who works the lead, as icons. Managers give it to someone right in the cell
+function AssignCell({ lead: l, owners, onAssign, canAssign, busy }) {
   const [anchor, setAnchor] = useState(null);
-  const name = l.owner?.username;
-  const who = name ? (
-    <>
-      <Box sx={{ width: 22, height: 22, borderRadius: "50%", bgcolor: "primary.main", color: "primary.contrastText", fontSize: 11, fontWeight: 700, display: "grid", placeItems: "center", flexShrink: 0 }}>
-        {name[0].toUpperCase()}
-      </Box>
-      <span>{name}</span>
-    </>
-  ) : (
-    <>
-      <UserPlus size={15} />
-      <span>{canAssign ? "Assign" : "Unassigned"}</span>
-    </>
-  );
-  if (!canAssign || !onAssign) {
-    return (
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", color: name ? "inherit" : "text.disabled" }}>
-        {who}
-      </Stack>
-    );
-  }
-  const current = String(l.owner?._id || l.owner || "");
+  if (!canAssign || !onAssign) return <PersonIcons lead={l} />;
   return (
     <Box onClick={(e) => e.stopPropagation()}>
       <ButtonBase
         onClick={(e) => setAnchor(e.currentTarget)}
-        aria-label={`Assign ${l.businessName}${name ? `, now ${name}` : ""}`}
-        sx={{ gap: 1, px: 0.75, py: 0.25, ml: -0.75, borderRadius: 1, fontSize: 14, color: name ? "text.primary" : "text.disabled", "&:hover": { bgcolor: "action.hover" } }}
+        aria-label={`Assign ${l.businessName}${namesOf(l) && `, now ${namesOf(l)}`}`}
+        aria-haspopup="menu"
+        sx={{ p: 0.5, ml: -0.5, borderRadius: 1, "&:hover, &.Mui-focusVisible": { bgcolor: "action.hover" } }}
       >
-        {who}
-        <ChevronDown size={14} />
+        <PersonIcons lead={l} canAdd />
       </ButtonBase>
-      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
-        {byKind(owners, (u) => (
-          <MenuItem
-            key={u._id}
-            dense
-            selected={u._id === current}
-            onClick={() => {
-              setAnchor(null);
-              if (u._id !== current) onAssign(l, u);
-            }}
-          >
-            {u.username}
-          </MenuItem>
-        ))}
-        {!owners.length && <MenuItem disabled>No one to assign</MenuItem>}
-      </Menu>
+      <AssignMenu anchor={anchor} onClose={() => setAnchor(null)} lead={l} owners={owners} busy={busy} onAssign={onAssign} />
     </Box>
   );
 }
@@ -164,8 +127,9 @@ export const COLUMNS = [
   {
     key: "lastActivity",
     label: "Last activity",
-    // a note can be long: it takes the width the other columns leave, and is cut with "..."
-    sx: { width: "100%", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
+    // a note can be long: it takes the width the other columns leave, and is cut with "...". With many
+    // columns nothing is left: it keeps its least width and the table scrolls sideways
+    sx: { width: "100%", minWidth: 170, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
     sort: (l) => -new Date(l.activities?.[l.activities.length - 1]?.at || 0).getTime(),
     render: (l) => {
       const last = l.activities?.[l.activities.length - 1];
@@ -275,15 +239,84 @@ const PINNED = {
   "tbody tr:hover > &": { bgcolor: "#fafafa" },
   "tbody .Mui-selected > &": { bgcolor: "#fff7e6" },
 };
+// A column someone made wider or narrower: exactly that wide, what doesn't fit ends in "..."
+const sized = (w) => (w ? { width: w, minWidth: w, maxWidth: w, overflow: "hidden", textOverflow: "ellipsis" } : undefined);
+const clampWidth = (w) => Math.round(Math.min(700, Math.max(64, w)));
+
+// The edge between two column names: drag it to make the column wider or narrower, press it twice
+// for its own width again. Arrow keys work too. While dragging only the cells' styles change:
+// a hundred rows drawn anew on every move would lag behind the mouse
+function Grip({ col, label, width, onWidth }) {
+  const drag = useRef(null);
+  const start = (e) => {
+    if (e.button) return;
+    const th = e.currentTarget.closest("th");
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { x: e.clientX, from: th.offsetWidth, cells: [...th.closest("table").querySelectorAll(`[data-col="${CSS.escape(col)}"]`)] };
+  };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d || (!d.to && Math.abs(e.clientX - d.x) < 3)) return; // a press that shook a little
+    d.to = clampWidth(d.from + e.clientX - d.x);
+    const { overflow, textOverflow, ...px } = sized(d.to);
+    d.cells.forEach((c) => Object.assign(c.style, { overflow, textOverflow }, Object.fromEntries(Object.entries(px).map(([k, v]) => [k, `${v}px`]))));
+  };
+  const end = () => {
+    if (drag.current?.to) onWidth(col, drag.current.to);
+    drag.current = null;
+  };
+  const byKey = (e) => {
+    const step = { ArrowLeft: -16, ArrowRight: 16 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    onWidth(col, clampWidth(e.currentTarget.closest("th").offsetWidth + step));
+  };
+  return (
+    <Box
+      role="separator"
+      tabIndex={0}
+      aria-orientation="vertical"
+      aria-label={`Width of ${label}`}
+      aria-valuenow={width || 0}
+      aria-valuetext={width ? `${width} pixels` : "Automatic"}
+      title="Drag to change the width, double-click to reset"
+      onPointerDown={start}
+      onPointerMove={move}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onDoubleClick={() => onWidth(col, null)}
+      onKeyDown={byKey}
+      sx={{
+        position: "absolute",
+        top: 0,
+        right: 0,
+        bottom: 0,
+        width: 10,
+        cursor: "col-resize",
+        touchAction: "none",
+        "&::after": { content: '""', position: "absolute", top: 8, bottom: 8, right: 0, width: 3, bgcolor: "transparent", transition: "background-color 150ms" },
+        "th:hover > &::after": { bgcolor: "#d6d3d1" },
+        "&:hover::after, &:active::after, &:focus-visible::after": { bgcolor: "info.main" },
+        outline: "none",
+        "@media print": { display: "none" },
+      }}
+    />
+  );
+}
+
 const HEAD = { fontSize: 13, fontWeight: 600, color: "text.secondary", whiteSpace: "nowrap", bgcolor: "#fafafa", py: 1.25 };
 
 // Wide screens (lg and up): checkbox, lead name, then the columns the person picked
+// widths: { column: px } for the ones they resized; onWidth(column, px or null for its own width)
 // start: how many rows come before this page, so the serial numbers carry on across pages
-export default function LeadTable({ rows, start = 0, columns, options, sort, onSort, selected, onToggle, onToggleAll, onOpen, openId, onReschedule, assign }) {
+export default function LeadTable({ rows, start = 0, columns, options, sort, onSort, selected, onToggle, onToggleAll, onOpen, openId, onReschedule, assign, widths, onWidth }) {
   const shown = columnsFor(options).filter((c) => columns.includes(c.key));
-  // On a small laptop this many columns leave no width for the serial number and the note
-  const spare = shown.length > 5 && { "@media (max-width: 1399px)": { display: "none" } };
+  // On a small laptop the usual six columns fit without the serial number and the note. With
+  // more the table scrolls sideways anyway, so every ticked column is there
+  const spare = shown.length === 6 && { "@media (max-width: 1399px)": { display: "none" } };
   const cellSx = (c) => ({ ...c.sx, ...(c.key === "lastActivity" && spare) });
+  // props of every cell of a column that can be resized
+  const cell = (key) => ({ "data-col": key, style: sized(widths[key]) });
   const allOn = rows.length > 0 && rows.every((l) => selected.has(l._id));
   const someOn = rows.some((l) => selected.has(l._id));
   const sortLabel = (key, label) => (
@@ -318,10 +351,14 @@ export default function LeadTable({ rows, start = 0, columns, options, sort, onS
             )}
             {/* "1px" = as narrow as the text; a bare 1 means 100% in sx */}
             <TableCell sx={{ ...HEAD, width: "1px", ...spare }}>S.No.</TableCell>
-            <TableCell sx={HEAD}>{sortLabel("name", "Name")}</TableCell>
+            <TableCell sx={HEAD} {...cell("name")}>
+              {sortLabel("name", "Name")}
+              <Grip col="name" label="Name" width={widths.name} onWidth={onWidth} />
+            </TableCell>
             {shown.map((c) => (
-              <TableCell key={c.key} sx={{ ...HEAD, ...cellSx(c) }}>
+              <TableCell key={c.key} sx={{ ...HEAD, ...cellSx(c) }} {...cell(c.key)}>
                 {c.sort ? sortLabel(c.key, c.label) : c.label}
+                <Grip col={c.key} label={c.label} width={widths[c.key]} onWidth={onWidth} />
               </TableCell>
             ))}
             <TableCell sx={{ ...HEAD, ...PINNED, zIndex: 3, width: "1px", bgcolor: "#fafafa" }}>Actions</TableCell>
@@ -345,7 +382,7 @@ export default function LeadTable({ rows, start = 0, columns, options, sort, onS
                   </TableCell>
                 )}
                 <TableCell sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums", ...spare }}>#{start + i + 1}</TableCell>
-                <TableCell sx={{ maxWidth: { lg: 180, xl: 260 } }}>
+                <TableCell sx={{ maxWidth: { lg: 180, xl: 260 } }} {...cell("name")}>
                   <Stack direction="row" sx={{ alignItems: "center", gap: 0.75 }}>
                     <Typography noWrap sx={{ fontWeight: 600, fontSize: 14.5 }} title={l.businessName}>
                       {l.businessName}
@@ -353,9 +390,14 @@ export default function LeadTable({ rows, start = 0, columns, options, sort, onS
                     <LeadMarks lead={l} />
                   </Stack>
                 </TableCell>
-                {shown.map((c) => (
-                  <TableCell key={c.key} sx={cellSx(c)}>{c.render(l, options, assign)}</TableCell>
-                ))}
+                {shown.map((c) => {
+                  const value = c.render(l, options, assign);
+                  return (
+                    <TableCell key={c.key} sx={cellSx(c)} {...cell(c.key)} title={typeof value === "string" ? value : undefined}>
+                      {value}
+                    </TableCell>
+                  );
+                })}
                 <TableCell sx={PINNED}>
                   <Actions lead={l} onReschedule={onReschedule} />
                 </TableCell>

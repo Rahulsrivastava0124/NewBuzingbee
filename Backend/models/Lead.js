@@ -39,6 +39,10 @@ const leadSchema = new mongoose.Schema(
     industry: { type: String, trim: true, default: "" },
     services: { type: [String], default: [] },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", index: true },
+    // A second person who works it too: they see, call and change it like the owner. What is counted for a
+    // person (reports, won leads, a telecaller's incentive) stays the owner's, or it would be counted twice
+    partner: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", default: null },
+    assignedAt: { type: Date, default: null }, // when it was last given to someone; empty on leads from before this was kept
 
     temperature: { type: String, enum: TEMPERATURES, default: "cold", index: true },
     disqualifyReason: { type: String, trim: true, default: "" },
@@ -123,6 +127,8 @@ leadSchema.pre("validate", async function () {
   else if (!this.wonAt) this.wonAt = new Date();
 
   const now = new Date();
+  if (this.partner && String(this.partner) === String(this.owner)) this.partner = null;
+  if (this.isModified("owner") || (this.partner && this.isModified("partner"))) this.assignedAt = now;
   if (!this.qualifiedAt && reached(this.stage, "qualified", stages)) this.qualifiedAt = now;
   if (!this.meetingBookedAt && reached(this.stage, "meeting", stages)) this.meetingBookedAt = now;
   if (!this.proposalSentAt && reached(this.stage, "proposal", stages)) this.proposalSentAt = now;
@@ -146,10 +152,15 @@ leadSchema.methods.logActivity = function ({ type, note, at, by, byName, auto = 
 leadSchema.plugin(companyScoped);
 leadSchema.index({ company: 1, leadId: 1 }, { unique: true });
 
+// The leads someone works, as the owner or the second person. In an $and, so a query it is spread
+// into can have its own $or (a search) without this one being lost
+const workedBy = (id) => ({ $and: [{ $or: [{ owner: id }, { partner: id }] }] });
+
 module.exports = mongoose.model("Lead", leadSchema);
 Object.assign(module.exports, {
   // Which leads a signed-in user may open: their own, or everyone's
-  visibleTo: (admin) => (Admin.can(admin, "everyone.read") ? {} : { owner: admin.id }),
+  visibleTo: (admin) => (Admin.can(admin, "everyone.read") ? {} : workedBy(admin.id)),
+  workedBy,
   TEMPERATURES,
   BUDGET_TYPES,
   INTEREST_LEVELS,

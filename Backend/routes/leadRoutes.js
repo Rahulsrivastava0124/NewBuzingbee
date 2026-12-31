@@ -12,6 +12,7 @@ router.get("/", requireAccess("leads.read"), lead.getLeads);
 router.get("/stats/weekly", requireAccess("leads.read"), lead.getWeeklyStats);
 router.get("/options", lead.getOptions);
 router.put("/options", requireAccess("crmSettings.update"), lead.updateOptions);
+router.put("/view", requireAccess("leads.read"), lead.saveView); // their own arrows, not the leads
 router.post("/", requireAccess("leads.create"), lead.createLead);
 router.post("/import", requireAccess("import.create"), lead.importLeads);
 router.post("/bulk", requireAccess("leads.update", "assign.update", "leads.delete"), lead.bulkUpdate); // which one: by the action

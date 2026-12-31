@@ -4,6 +4,7 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
 import Checkbox from "@mui/material/Checkbox";
+import Chip from "@mui/material/Chip";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -45,12 +46,13 @@ import { dueLabel, fmtDate } from "../../utils/format";
 import LeadForm from "./LeadForm";
 import LeadPanel from "./LeadPanel";
 import PipelineBoard from "./PipelineBoard";
-import { dealValue } from "./pipelineStages";
+import { arrowTest, dealValue } from "./pipelineStages";
 import QuickLead from "./QuickLead";
 import LeadTable, { DEFAULT_COLUMNS, NAME_SORT, columnsFor } from "./LeadTable";
-import { byKind } from "./people";
+import { byKind, namesOf, worksOn } from "./people";
 import { filterSelect, ICON_BUTTON, names } from "./filters";
 import StageFilter from "./StageFilter";
+import useStageArrows from "./useStageArrows";
 import { store, stored } from "./stored";
 import StagePill from "./StagePill";
 import ImportLeadsDialog from "./LeadImport";
@@ -62,6 +64,7 @@ import LeadMarks from "./LeadMarks";
 
 const PER_PAGE = [25, 50, 100];
 const COLUMNS_KEY = "crm.leadColumns.v5"; // v5: contact person off by default
+const WIDTHS_KEY = "crm.leadColumnWidths";
 const PER_PAGE_KEY = "crm.leadsPerPage";
 
 const TEMP_DOT = { hot: "#dc2626", warm: "#f59e0b", cold: "#3b82f6", "not-qualified": "#9ca3af" };
@@ -151,7 +154,7 @@ function LeadRow({ lead, onOpen }) {
             <LeadMarks lead={lead} />
           </Stack>
           <Typography variant="body2" color="text.secondary" noWrap>
-            {[lead.contactPerson, lead.industry, lead.owner?.username && `owned by ${lead.owner.username}`]
+            {[lead.contactPerson, lead.industry, namesOf(lead) && `owned by ${namesOf(lead)}`]
               .filter(Boolean)
               .join(", ")}
           </Typography>
@@ -260,12 +263,18 @@ export default function Leads() {
   const [columns, setColumns] = useState(() =>
     stored(COLUMNS_KEY, DEFAULT_COLUMNS, (v) => Array.isArray(v) && v.every((k) => typeof k === "string")),
   );
+  const [widths, setWidths] = useState(() => stored(WIDTHS_KEY, {}, (v) => v && Object.values(v).every((w) => w > 0)));
+  const saveWidths = (next) => {
+    setWidths(next);
+    store(WIDTHS_KEY, next);
+  };
   const [columnsMenu, setColumnsMenu] = useState(null);
   // null: the list's own order; else { key, dir } from a column header
   const [sort, setSort] = useState(null);
   const [selected, setSelected] = useState(() => new Set());
   const [bulkMenu, setBulkMenu] = useState(null); // { kind: "stage" | "owner", anchor }
-  const [bulkLost, setBulkLost] = useState(null); // lost reason being picked for a bulk move
+  const [bulkLost, setBulkLost] = useState(null); // lost reason being picked, for a bulk move or
+  const [dropped, setDropped] = useState(null); // the lead dropped on the board's Lost column
   const [bulkBusy, setBulkBusy] = useState(false);
   // the open lead lives in the URL (?lead=), so Back closes the panel
   const panelId = params.get("lead");
@@ -287,7 +296,12 @@ export default function Leads() {
   const board = params.get("layout") === "board";
   const setBoard = (on) => setParam("layout", on && "board");
   const { stageOf, words } = leadOptions;
-  const stage = !board && leadOptions.stages[params.get("stage")] ? stageOf(params.get("stage")) : "";
+  // Which arrow is open: a stage, one they made, or "" for every lead (?stage=all in links from other
+  // pages). With none asked for it is the first in their row
+  const arrows = useStageArrows();
+  const asked = params.get("stage");
+  const arrow = board || asked === "all" ? undefined : arrows.stages.find((s) => s.value === (leadOptions.stages[asked] ? stageOf(asked) : asked)) || arrows.stages.find((s) => s.value === arrows.first);
+  const stage = arrow?.value || "";
   const may = useMay();
   const canAssign = may("assign.update");
   const canUpdate = may("leads.update");
@@ -333,14 +347,15 @@ export default function Leads() {
       (l) =>
         (!view || FOLLOW_UPS[view].test(l, end)) &&
         (!temperature || l.temperature === temperature) &&
-        (!ownerId || String(l.owner?._id || l.owner) === ownerId) &&
+        (!ownerId || worksOn(l, ownerId)) &&
         (!q ||
           [l.leadId, l.businessName, l.contactPerson, l.email, l.industry].some((v) => v?.toLowerCase().includes(q)) ||
           (qDigits.length >= 3 && digits(l.phone).includes(qDigits))),
     );
   }, [leads, search, temperature, ownerId, view]);
 
-  const rows = useMemo(() => filtered.filter((l) => !stage || stageOf(l.stage) === stage).sort(inOrder), [filtered, stage, stageOf]);
+  const rows = useMemo(() => (arrow ? filtered.filter(arrowTest(arrow, stageOf)) : [...filtered]).sort(inOrder), [filtered, arrow, stageOf]);
+  const officePerson = owners.find((u) => u._id === ownerId && !isTelecaller(u));
   const narrowed = Boolean(search || view || stage || temperature || ownerId);
   // A clicked column header beats the list's own order, but new leads stay on top
   const sorted = useMemo(() => {
@@ -365,18 +380,22 @@ export default function Leads() {
         .map((s) => {
           const inStage = sorted.filter((l) => stageOf(l.stage) === s.value);
           return { value: s.value, label: s.label, milestone: s.milestone, color: s.color, leads: inStage, total: inStage.reduce((t, l) => t + dealValue(l), 0) };
-        })
-        .filter((s) => s.value !== "lost"), // marking a lead lost (with its reason) is done in the lead panel
+        }),
     [sorted, leadOptions.lists.stages, stageOf],
   );
   // Optimistic: the card moves at once and goes back if the server refuses
-  const moveLead = async (lead, stage) => {
+  const moveLead = async (lead, stage, lostReason) => {
     if (stage === stageOf(lead.stage)) return; // dropped back in its own column
+    if (stage === "lost" && !lostReason) {
+      setDropped(lead);
+      setBulkLost("");
+      return;
+    }
     const put = (fn) => setLeads((all) => all.map((l) => (l._id === lead._id ? fn(l) : l)));
     put((l) => ({ ...l, stage }));
     try {
-      const res = await leadAPI.update(lead._id, { stage });
-      put((l) => ({ ...l, ...res.lead, owner: l.owner }));
+      const res = await leadAPI.update(lead._id, { stage, ...(lostReason && { lostReason }) });
+      put((l) => ({ ...l, ...res.lead }));
       notify(`Moved to ${leadOptions.stages[stage] || stage}`, "success");
     } catch (err) {
       put(() => lead);
@@ -406,7 +425,7 @@ export default function Leads() {
     setRowBusy(true);
     try {
       const res = await leadAPI.update(lead._id, changes);
-      setLeads((all) => all.map((l) => (l._id === lead._id ? { ...l, ...res.lead, owner: l.owner } : l)));
+      setLeads((all) => all.map((l) => (l._id === lead._id ? { ...l, ...res.lead } : l)));
       notify(done, "success");
       return true;
     } catch (err) {
@@ -472,6 +491,7 @@ export default function Leads() {
   const bulkStage = (stage) => {
     if (stage === "lost") {
       setBulkMenu(null);
+      setDropped(null);
       setBulkLost("");
     } else runBulk({ action: "stage", stage }, (n) => `${plural(n)} moved to ${leadOptions.stages[stage] || stage}`);
   };
@@ -533,7 +553,7 @@ export default function Leads() {
               bgcolor: "background.paper",
             }}
           >
-            <StageFilter value={stage} onChange={(v) => setParam("stage", v)} leads={filtered} />
+            <StageFilter value={stage} onChange={(v) => setParam("stage", v)} leads={filtered} arrows={arrows} />
             {newLead}
           </Box>
         )}
@@ -542,9 +562,9 @@ export default function Leads() {
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: { xs: 1.5, lg: 1 }, alignItems: "center", p: 1.5, borderBottom: 1, borderColor: "divider" }}>
           {filterSelect("Temperature", temperature, (v) => (setTemperature(v), setPage(0)), TEMPERATURES, 140)}
           {filterSelect("Follow-up", view, (v) => setParam("view", v), Object.fromEntries(Object.entries(FOLLOW_UPS).filter(([k]) => k !== "closed" || !(me && isTelecaller(me))).map(([k, f]) => [k, f.label])))}
-          {/* one lead has one person: picking a telecaller clears the owner, and the other way round */}
-          {everyone && filterSelect("Owner", ownerId, (v) => setParam("owner", v), names(owners.filter((u) => !isTelecaller(u))))}
           {everyone && owners.some(isTelecaller) && filterSelect("Telecaller", ownerId, (v) => setParam("owner", v), names(owners.filter(isTelecaller)))}
+          {/* opened from someone's count on the Team page: whose leads these are, and the way back to all */}
+          {officePerson && <Chip label={`${officePerson.username}'s leads`} onDelete={() => setParam("owner", "")} sx={{ height: 40, borderRadius: 1 }} />}
           <SearchField
             value={search}
             onChange={(v) => {
@@ -591,6 +611,7 @@ export default function Leads() {
               onClick={() => {
                 setColumns(DEFAULT_COLUMNS);
                 store(COLUMNS_KEY, DEFAULT_COLUMNS);
+                saveWidths({});
               }}
             >
               <ListItemText primary="Reset to default" slotProps={{ primary: { color: "primary" } }} />
@@ -609,7 +630,7 @@ export default function Leads() {
                   top: 4,
                   left: 4,
                   width: 76,
-                  height: 30,
+                  height: 32,
                   borderRadius: 0.75,
                   bgcolor: "info.main",
                   transform: board ? "translateX(76px)" : "none",
@@ -631,7 +652,7 @@ export default function Leads() {
                     sx={{
                       position: "relative",
                       width: 76,
-                      height: 30,
+                      height: 32,
                       gap: 0.75,
                       borderRadius: 0.75,
                       fontSize: 13.5,
@@ -680,7 +701,7 @@ export default function Leads() {
                 </ListItemIcon>
                 <ListItemText
                   primary={`Export ${rows.length} lead${rows.length === 1 ? "" : "s"}`}
-                  secondary={`${[leadOptions.stages[stage] || "Leads", FOLLOW_UPS[view]?.label].filter(Boolean).join(", ")}, as a CSV file`}
+                  secondary={`${[arrow?.label || "Leads", FOLLOW_UPS[view]?.label].filter(Boolean).join(", ")}, as a CSV file`}
                 />
               </MenuItem>
               {may("import.create") && (
@@ -799,14 +820,14 @@ export default function Leads() {
               onToggleAll={toggleAll}
               onOpen={open}
               openId={panelId}
+              widths={widths}
+              onWidth={(key, px) => saveWidths(Object.fromEntries(Object.entries({ ...widths, [key]: px }).filter(([, w]) => w)))}
               onReschedule={canUpdate ? (lead, anchor) => setRescheduling({ lead, anchor }) : undefined}
               assign={{
                 owners,
                 canAssign,
-                onAssign: (lead, u) =>
-                  patchLead(lead, { owner: u._id }, `${lead.businessName} assigned to ${u.username}`).then(
-                    (ok) => ok && setLeads((all) => all.map((l) => (l._id === lead._id ? { ...l, owner: { _id: u._id, username: u.username } } : l))),
-                  ),
+                busy: rowBusy,
+                onAssign: patchLead,
               }}
             />
             <FollowUpPicker
@@ -889,11 +910,10 @@ export default function Leads() {
             load({ quiet: true });
           }}
           owners={owners}
-          me={me}
         />
       )}
 
-      {/* Moving several leads to Lost needs one reason for all of them */}
+      {/* Moving a lead to Lost needs a reason, one for all of them when there are several */}
       <Dialog open={bulkLost !== null} onClose={() => setBulkLost(null)} maxWidth="xs" fullWidth>
         <DialogTitle>{words.why}</DialogTitle>
         <DialogContent sx={{ pt: "8px !important" }}>
@@ -911,9 +931,14 @@ export default function Leads() {
             variant="contained"
             color="error"
             disabled={bulkBusy || !bulkLost}
-            onClick={() => runBulk({ action: "stage", stage: "lost", lostReason: bulkLost }, (n) => `${words.done}: ${plural(n)}`)}
+            onClick={() => {
+              if (!dropped) return runBulk({ action: "stage", stage: "lost", lostReason: bulkLost }, (n) => `${words.done}: ${plural(n)}`);
+              setBulkLost(null);
+              moveLead(dropped, "lost", bulkLost);
+            }}
           >
-            {words.lose} ({chosen.length})
+            {words.lose}
+            {!dropped && ` (${chosen.length})`}
           </Button>
         </DialogActions>
       </Dialog>

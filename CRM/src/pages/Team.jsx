@@ -205,7 +205,7 @@ export default function Team() {
       value: (p) => p.leads.open,
       render: (p) =>
         p.leads.open ? (
-          <Link component={RouterLink} to={`/dashboard/crm/leads?view=open&owner=${p.id}`} aria-label={`${p.name}'s ${count(p.leads.open, "open lead")}`} sx={{ fontWeight: 600 }}>
+          <Link component={RouterLink} to={`/dashboard/crm/leads?stage=all&view=open&owner=${p.id}`} aria-label={`${p.name}'s ${count(p.leads.open, "open lead")}`} sx={{ fontWeight: 600 }}>
             {plain(p.leads.open)}
           </Link>
         ) : (
@@ -258,12 +258,12 @@ export default function Team() {
         </ToggleButtonGroup>
         {tab === "people"
           ? may("team.create") && (
-              <Button variant="contained" startIcon={<Plus />} onClick={add} sx={{ minHeight: 40, width: { xs: "100%", sm: "auto" } }}>
+              <Button variant="contained" startIcon={<Plus />} onClick={add} sx={{ width: { xs: "100%", sm: "auto" } }}>
                 Add person
               </Button>
             )
           : may("roles.create") && (
-              <Button variant="contained" startIcon={<Plus />} onClick={() => setRole({ permissions: [] })} sx={{ minHeight: 40, width: { xs: "100%", sm: "auto" } }}>
+              <Button variant="contained" startIcon={<Plus />} onClick={() => setRole({ permissions: [] })} sx={{ width: { xs: "100%", sm: "auto" } }}>
                 New role
               </Button>
             )}

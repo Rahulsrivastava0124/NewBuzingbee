@@ -20,7 +20,7 @@ const {
 
 // Whose calls and recordings: "Everyone's calls". The app's own lists show everyone's
 // leads only to those who have both; a lead opened by id goes by Lead.visibleTo.
-const leadScope = (req) => (Admin.seesEveryone(req.admin) ? {} : { owner: req.admin.id });
+const leadScope = (req) => (Admin.seesEveryone(req.admin) ? {} : Lead.workedBy(req.admin.id));
 const callScope = (req) => (Admin.can(req.admin, "calls.read") ? {} : { admin: req.admin.id });
 
 const last10 = (phone) => String(phone || "").replace(/\D/g, "").slice(-10);
@@ -531,7 +531,7 @@ const getLeads = async (req, res) => {
     const filter = { ...leadScope(req) };
     // mine=1: only leads assigned to the signed-in user, for every role
     // (managers otherwise see everyone's leads).
-    if (mine === "1") filter.owner = req.admin.id;
+    if (mine === "1") Object.assign(filter, Lead.workedBy(req.admin.id));
     if (temperature) filter.temperature = temperature;
     if (stage) filter.stage = stage;
     const range = followUpRange(req.query.from, req.query.to);

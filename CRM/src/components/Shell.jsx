@@ -5,7 +5,6 @@ import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
-import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import Menu from "@mui/material/Menu";
@@ -14,43 +13,60 @@ import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { ChartColumn, ChevronDown, CreditCard, FileChartColumn, Headset, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Settings, Smartphone, Target, UserRound, UsersRound } from "lucide-react";
+import { ChartColumn, ChevronDown, CreditCard, Database, FileChartColumn, GitBranch, Headset, ListChecks, ListTodo, LogOut, Menu as MenuIcon, Package, Settings, Smartphone, Target, UserRound, UsersRound } from "lucide-react";
 import { adminAPI, authHelper, hasAccess, isTelecaller } from "../services/api";
-import { STRIPE } from "../theme";
+import { CHOSEN, STRIPE } from "../theme";
 import { fmtDate } from "../utils/format";
 import { daysLeft } from "../utils/plan";
 import { LoadingState } from "./common";
-import { CompanyMark, FrameLogo } from "./Brand";
-import AppDownload from "./AppDownload";
+import BrandMark, { CompanyMark } from "./Brand";
+import Sidebar from "./Sidebar";
 
-const WIDTH = 252;
-const CLOSED_WIDTH = 72; // icons only, as in BuzingBee's panel
 const CLOSED_KEY = "crmSidebarClosed";
-const itemsFor = (admin) =>
+const HEADER = 60;
+// The menu, in groups
+const groupsFor = (admin) =>
   [
-    hasAccess(admin, "leads.read") && { to: "/dashboard/crm/leads", label: "Leads", icon: Target },
-    hasAccess(admin, "reports.read") && { to: "/dashboard/analytics", label: "Analytics", icon: ChartColumn },
-    hasAccess(admin, "reports.read") && { to: "/dashboard/crm/reports", label: "Reports", icon: FileChartColumn },
-    hasAccess(admin, "telecallers.read") && { to: "/dashboard/crm/telecallers", label: "Telecallers", icon: Headset },
-    hasAccess(admin, "devices.read") && { to: "/dashboard/crm/devices", label: "Phones", icon: Smartphone },
-    hasAccess(admin, "team.read") && { to: "/dashboard/team", label: "Team", icon: UsersRound },
-    admin.isOwner && { to: "/dashboard/plan", label: "Plan & billing", icon: CreditCard },
-  ].filter(Boolean);
-const SETTINGS = { to: "/dashboard/settings", label: "Settings", icon: Settings }; // everyone's, in the footer
+    {
+      label: "Leads",
+      items: [
+        hasAccess(admin, "leads.read") && { to: "/dashboard/crm/leads", label: "Leads", icon: <Target /> },
+        hasAccess(admin, "reports.read") && { to: "/dashboard/analytics", label: "Analytics", icon: <ChartColumn /> },
+        hasAccess(admin, "reports.read") && { to: "/dashboard/crm/reports", label: "Reports", icon: <FileChartColumn /> },
+      ],
+    },
+    {
+      label: "Calling",
+      items: [
+        hasAccess(admin, "telecallers.read") && { to: "/dashboard/crm/telecallers", label: "Telecallers", icon: <Headset /> },
+        hasAccess(admin, "devices.read") && { to: "/dashboard/crm/devices", label: "Phones", icon: <Smartphone /> },
+      ],
+    },
+    {
+      label: "Account",
+      items: [
+        hasAccess(admin, "team.read") && { to: "/dashboard/team", label: "Team", icon: <UsersRound /> },
+        admin.isOwner && { to: "/dashboard/plan", label: "Plan & billing", icon: <CreditCard /> },
+      ],
+    },
+    {
+      // what the CRM offers on every lead (pages/SettingsPage.jsx)
+      label: "CRM settings",
+      items: hasAccess(admin, "crmSettings.update")
+        ? [
+            { to: "/dashboard/settings?tab=fields", label: "Lead fields", icon: <Database /> },
+            { to: "/dashboard/settings?tab=stages", label: "Lead stages", icon: <GitBranch /> },
+            { to: "/dashboard/settings?tab=outcomes", label: "Call outcomes", icon: <ListTodo /> },
+            { to: "/dashboard/settings?tab=products", label: "Products", icon: <Package /> },
+            { to: "/dashboard/settings?tab=crm", label: "Sources & industries", icon: <ListChecks /> },
+          ]
+        : [],
+    },
+  ]
+    .map((g) => ({ ...g, items: g.items.filter(Boolean) }))
+    .filter((g) => g.items.length);
+const SETTINGS = { to: "/dashboard/settings", label: "Settings", icon: <Settings /> }; // everyone's, in the footer
 const daysOf = (n) => `${n} ${n === 1 ? "day" : "days"}`;
-// A row of the menu
-const rowSx = {
-  justifyContent: "flex-start",
-  gap: 1.5,
-  px: 1.5,
-  minHeight: 44,
-  borderRadius: 1,
-  fontSize: 15,
-  fontWeight: 500,
-  color: "rgba(255,255,255,.78)",
-  "&:hover": { bgcolor: "rgba(255,255,255,.08)", color: "#fff" },
-  "&.Mui-focusVisible": { outline: "2px solid #fff", outlineOffset: -2 },
-};
 
 // A plan that is over, said once at the top of every page
 function PlanNotice({ company, onPlan }) {
@@ -78,7 +94,7 @@ function PlanNotice({ company, onPlan }) {
 // The frame of the CRM: one menu, a header, the page
 export default function Shell() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const isDesktop = useMediaQuery((t) => t.breakpoints.up("md"));
   const [open, setOpen] = useState(false); // the phone's menu
   const [closed, setClosed] = useState(() => localStorage.getItem(CLOSED_KEY) === "1"); // the computer's sidebar
@@ -106,7 +122,8 @@ export default function Shell() {
   };
   const signOut = () => {
     authHelper.removeToken();
-    navigate("/login", { replace: true });
+    // a fresh page: the next person to sign in here must not get this company's lists from memory
+    window.location.replace("/login");
   };
   const go = (to) => {
     setOpen(false);
@@ -134,64 +151,19 @@ export default function Shell() {
   }
   if (!admin) return <LoadingState text="Opening CRM..." />;
 
-  const items = itemsFor(admin);
+  const tab = new URLSearchParams(search).get("tab");
+  const withState = (item) => ({ ...item, selected: item.to.includes("?") ? item.to === `${pathname}?tab=${tab}` : pathname.startsWith(item.to) });
+  const groups = groupsFor(admin).map((g) => ({ ...g, items: g.items.map(withState) }));
+  // their own settings: whatever of that page isn't a row of its own above
+  const settings = { ...SETTINGS, selected: pathname.startsWith(SETTINGS.to) && !groups.some((g) => g.items.some((i) => i.selected)) };
+  const items = [...groups.flatMap((g) => g.items), settings];
   const trial = admin.company?.state === "trial" ? daysLeft(admin.company.endsAt) : null;
   const role = admin.isOwner ? "Owner" : admin.roleName || (isTelecaller(admin) ? "Telecaller" : admin.role === "team" ? "Team" : "Admin");
-  const here = [...items, SETTINGS].find((i) => pathname.startsWith(i.to))?.label || "CRM";
+  const here = items.find((i) => i.selected)?.label || "CRM";
 
   // Closed, a row is its icon; the name comes up beside it
   const narrow = isDesktop && closed;
-  const row = { ...rowSx, ...(narrow && { justifyContent: "center", px: 0 }) };
-  const page = ({ to, label, icon }) => {
-    const Icon = icon;
-    const active = pathname.startsWith(to);
-    return (
-      <Tooltip key={to} title={narrow ? label : ""} placement="right">
-        <ButtonBase
-          onClick={() => go(to)}
-          aria-current={active ? "page" : undefined}
-          sx={{ ...row, ...(active && { fontWeight: 600, color: STRIPE, bgcolor: "primary.main", "&:hover": {} }) }}
-        >
-          <Icon size={19} />
-          {!narrow && label}
-        </ButtonBase>
-      </Tooltip>
-    );
-  };
-
-  const menu = (
-    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", bgcolor: STRIPE, color: "#fff", px: 1.5, pt: 1.25, pb: 1.5 }}>
-      <Stack direction={narrow ? "column" : "row"} sx={{ mb: 2, pl: narrow ? 0 : 1, gap: 0.5, alignItems: "center", justifyContent: "space-between" }}>
-        {narrow ? <Box component="img" src="/android-chrome-192x192.png" alt="BuzingBee" sx={{ width: 40, height: 40 }} /> : <FrameLogo sub="CRM" />}
-        {isDesktop && (
-          <Tooltip title={closed ? "Open sidebar" : "Close sidebar"} placement="right">
-            <IconButton
-              aria-expanded={!closed}
-              onClick={toggleSidebar}
-              sx={{ width: 36, height: 36, flexShrink: 0, color: rowSx.color, "&:hover": rowSx["&:hover"], "&.Mui-focusVisible": rowSx["&.Mui-focusVisible"] }}
-            >
-              {closed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
-            </IconButton>
-          </Tooltip>
-        )}
-      </Stack>
-      <Stack component="nav" aria-label="Main" spacing={0.5} sx={{ flex: 1, overflowY: "auto" }}>
-        {items.map(page)}
-      </Stack>
-      {trial !== null && (
-        <Tooltip title={narrow ? `Free trial: ${daysOf(trial)} left` : ""} placement="right">
-          <Typography noWrap sx={{ px: narrow ? 0 : 1.5, pb: 2, fontSize: narrow ? 13 : 13.5, textAlign: narrow ? "center" : "left", color: "primary.main" }}>
-            {narrow ? daysOf(trial) : `Free trial: ${daysOf(trial)} left`}
-          </Typography>
-        </Tooltip>
-      )}
-      {/* the footer: stays put while the menu above scrolls */}
-      <Stack spacing={0.5} sx={{ pt: 1.5, borderTop: "1px solid rgba(255,255,255,.12)" }}>
-        <AppDownload iconOnly={narrow} sx={row} />
-        {page(SETTINGS)}
-      </Stack>
-    </Box>
-  );
+  const trialText = trial !== null && `Free trial: ${daysOf(trial)} left`;
 
   const account = (
     <>
@@ -243,19 +215,43 @@ export default function Shell() {
 
   return (
     <Box sx={{ display: "flex", height: "100dvh", bgcolor: "background.default" }}>
-      {isDesktop ? (
-        <Box sx={{ width: narrow ? CLOSED_WIDTH : WIDTH, flexShrink: 0, overflow: "hidden", transition: "width .2s ease" }}>{menu}</Box>
-      ) : (
-        <Drawer open={open} onClose={() => setOpen(false)} sx={{ "& .MuiDrawer-paper": { width: WIDTH + 28, border: 0, borderRadius: 0 } }}>
-          {menu}
-        </Drawer>
-      )}
+      <Sidebar
+        logo={
+          narrow ? (
+            <Box component="img" src="/android-chrome-192x192.png" alt="BuzingBee" sx={{ width: 38, height: 38 }} />
+          ) : (
+            <Stack direction="row" sx={{ alignItems: "center", gap: 1.25 }}>
+              <BrandMark size={46} />
+              <Typography sx={{ fontSize: 17, fontWeight: 600 }}>CRM</Typography>
+            </Stack>
+          )
+        }
+        logoHeight={HEADER}
+        groups={groups}
+        settings={settings}
+        note={
+          trialText && (
+            <Tooltip title={narrow ? trialText : ""} placement="right">
+              <Typography noWrap sx={{ px: narrow ? 0 : 1.25, pb: 0.75, fontSize: 13, fontWeight: 500, textAlign: narrow ? "center" : "left", color: CHOSEN.text }}>
+                {narrow ? daysOf(trial) : trialText}
+              </Typography>
+            </Tooltip>
+          )
+        }
+        narrow={narrow}
+        onToggle={toggleSidebar}
+        onGo={go}
+        isDesktop={isDesktop}
+        open={open}
+        onClose={() => setOpen(false)}
+      />
       <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         {/* whose CRM it is, and who you are; on a phone the page's name and the menu button too */}
         <Stack
           component="header"
           direction="row"
-          sx={{ height: 60, flexShrink: 0, alignItems: "center", justifyContent: "space-between", gap: 1, px: { xs: 1, md: 1.5 }, bgcolor: { xs: STRIPE, md: "background.paper" }, borderBottom: { md: 1 }, borderColor: { md: "divider" } }}
+          // md: clear of the round button on the menu's edge
+          sx={{ height: HEADER + 1, flexShrink: 0, alignItems: "center", justifyContent: "space-between", gap: 1, pl: { xs: 1, md: 3 }, pr: { xs: 1, md: 1.5 }, bgcolor: "background.paper", borderBottom: 1, borderColor: "divider" }}
         >
           {isDesktop ? (
             // the menu shows which page is open; this says it to a screen reader
@@ -263,22 +259,20 @@ export default function Shell() {
               <CompanyMark company={admin.company} />
             </Box>
           ) : (
-            <Stack direction="row" sx={{ minWidth: 0, alignItems: "center", gap: 1.5, color: "#fff" }}>
-              <FrameLogo
-                height={30}
-                sub={
-                  <span role="heading" aria-level={1}>
-                    {here}
-                  </span>
-                }
-              />
-              <CompanyMark company={admin.company} dark />
+            <Stack direction="row" sx={{ minWidth: 0, alignItems: "center", gap: 1.5 }}>
+              <BrandMark size={40} />
+              <Box sx={{ minWidth: 0 }}>
+                <CompanyMark company={admin.company} small />
+                <Typography component="h1" noWrap color="text.secondary" sx={{ fontSize: 13, lineHeight: 1.3 }}>
+                  {here}
+                </Typography>
+              </Box>
             </Stack>
           )}
           <Stack direction="row" sx={{ flexShrink: 0, alignItems: "center" }}>
             {account}
             {!isDesktop && (
-              <IconButton onClick={() => setOpen(true)} aria-label="Open menu" sx={{ color: "#fff", width: 44, height: 44 }}>
+              <IconButton onClick={() => setOpen(true)} aria-label="Open menu" sx={{ width: 44, height: 44 }}>
                 <MenuIcon />
               </IconButton>
             )}
@@ -287,8 +281,8 @@ export default function Shell() {
         <Box component="main" sx={{ position: "relative", flex: 1, overflowY: "auto", p: "10px", pb: 3, "&:has(> .flush)": { p: 0, "& > .MuiAlert-root": { m: 1.5 } } }}>
           <PlanNotice company={admin.company} onPlan={admin.isOwner && pathname !== "/dashboard/plan" ? () => go("/dashboard/plan") : null} />
           {/* a page their role doesn't have, opened by its address */}
-          {pathname.startsWith("/dashboard/settings") || pathname === "/dashboard" || itemsFor(admin).some((i) => pathname.startsWith(i.to)) ? (
-            <Outlet context={{ admin }} />
+          {pathname === "/dashboard" || items.some((i) => i.selected) ? (
+            <Outlet context={{ admin, setAdmin }} />
           ) : (
             <Alert severity="info">Your role doesn&apos;t include this page. Ask your admin if you need it.</Alert>
           )}

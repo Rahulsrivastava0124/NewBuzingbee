@@ -84,6 +84,12 @@ const resolveOwner = async (req, requested) => {
   return Admin.canTakeLeads(owner) ? requested : null;
 };
 
+// Who works the lead, with their names, for the screens
+const PEOPLE = [
+  { path: "owner", select: "username email phone telecaller.callingNumber" },
+  { path: "partner", select: "username" },
+];
+
 const findLead = (req) =>
   mongoose.isValidObjectId(req.params.id) ? Lead.findOne({ _id: req.params.id, ...Lead.visibleTo(req.admin) }) : null;
 
@@ -113,7 +119,8 @@ const getLeads = async (req, res) => {
     if (temperature) query.temperature = temperature;
     if (stage) query.stage = stage;
     if (dealStatus) query.dealStatus = dealStatus;
-    if (owner && mongoose.isValidObjectId(owner)) query.owner = owner;
+    if (owner && mongoose.isValidObjectId(owner)) Object.assign(query, Lead.workedBy(owner));
+    // last: someone who only sees their own can't ask for another's
     Object.assign(query, Lead.visibleTo(req.admin));
     if (followUp === "due") query.nextFollowUpAt = { $ne: null, $lte: endOfToday() };
     // the top bar's search: the few newest that match
@@ -122,7 +129,7 @@ const getLeads = async (req, res) => {
     // Only the latest activity: the list shows "last thing that happened"
     const leads = await Lead.find(query)
       .slice("activities", -1)
-      .populate("owner", "username")
+      .populate(PEOPLE.map(({ path }) => ({ path, select: "username" })))
       .sort({ createdAt: -1 })
       .limit(search ? 6 : 0);
     return res.json({ success: true, leads: await withVerified(leads) });
@@ -131,10 +138,39 @@ const getLeads = async (req, res) => {
   }
 };
 
+// PUT /leads/view { order, hidden, board, own }: how this person arranged the stage arrows and the
+// board's columns. order and hidden are arrows' values, board the ones taken away on the board
+// (null: the same as hidden); own: the arrows they made, each a name and what it filters by
+const ARROW = { date: ["", "added", "assigned", "followUp", "contacted"], when: ["today", "yesterday", "week", "month"], temperature: ["", ...Lead.TEMPERATURES] };
+const arrowValues = (list) => Array.isArray(list) && list.length <= 200 && list.every((v) => typeof v === "string" && v.length <= 80);
+const cleanArrow = (a) => {
+  const arrow = { value: a?.value, label: String(a?.label ?? "").trim(), date: a?.date || "", when: a?.when || "today", stage: a?.stage || "", temperature: a?.temperature || "" };
+  const good =
+    /^own:[\w-]{1,40}$/.test(arrow.value) &&
+    arrow.label.length > 0 &&
+    arrow.label.length <= 30 &&
+    arrowValues([arrow.stage]) &&
+    Object.entries(ARROW).every(([k, allowed]) => allowed.includes(arrow[k]));
+  return good ? arrow : null;
+};
+const saveView = async (req, res) => {
+  try {
+    const { order, hidden, board = null, own } = req.body || {};
+    if (![order, hidden, board || []].every(arrowValues) || !Array.isArray(own)) return bad(res, "Could not read the arrows");
+    if (own.length > 20) return bad(res, "You can make up to 20 arrows");
+    const mine = own.map(cleanArrow);
+    if (mine.includes(null)) return bad(res, "Give the arrow a name (up to 30 letters) and choose what it shows");
+    await Admin.updateOne({ _id: req.admin.id }, { $set: { leadView: { order, hidden, board: board || null, own: mine } } });
+    return res.json({ success: true });
+  } catch (error) {
+    return fail(res, "Failed to save the arrows", error);
+  }
+};
+
 const getLead = async (req, res) => {
   try {
     const lead = await findLead(req)
-      ?.populate("owner", "username email phone telecaller.callingNumber")
+      ?.populate(PEOPLE)
       .populate("activities.callRecord", "recording"); // timeline calls: their recording, to play
     if (!lead) return notFound(res);
     return sendLead(res, lead);
@@ -170,7 +206,7 @@ const updateLead = async (req, res) => {
     const lead = await findLead(req);
     if (!lead) return notFound(res);
     const body = req.body || {};
-    let reassignedTo = null;
+    const givenTo = []; // who has it from now on, to tell them
     if (body.businessName !== undefined && !String(body.businessName).trim()) {
       return bad(res, "Enter the business name");
     }
@@ -179,16 +215,22 @@ const updateLead = async (req, res) => {
       const owner = await resolveOwner(req, body.owner);
       if (!owner) return bad(res, "Choose a sales owner who has CRM access");
       lead.owner = owner;
-      reassignedTo = owner;
+      if (String(owner) !== String(lead.partner)) givenTo.push(owner);
+    }
+    if (body.partner !== undefined && String(body.partner || "") !== String(lead.partner || "")) {
+      if (!may(req, "assign.update")) return denied(res, "Your role can't give leads to others");
+      const partner = body.partner ? await resolveOwner(req, body.partner) : null;
+      if (body.partner && !partner) return bad(res, "Choose someone who has CRM access");
+      if (partner && String(partner) !== String(lead.owner)) givenTo.push(partner);
+      lead.partner = partner;
     }
     const options = await getLeadOptions();
     applyFields(lead, body, options);
-    if (lead.isModified("source") || lead.isModified("lostReason") || lead.isModified("services")) {
-      const wrong = checkLeadOptions(lead, options);
-      if (wrong) return bad(res, wrong);
-    }
+    const wrong = checkLeadOptions(lead, options);
+    if (wrong) return bad(res, wrong);
     await lead.save();
-    pushAssigned(req, reassignedTo, `${lead.businessName} (${lead.leadId})`, lead._id);
+    givenTo.forEach((id) => pushAssigned(req, id, `${lead.businessName} (${lead.leadId})`, lead._id));
+    await lead.populate(PEOPLE);
     return sendLead(res, lead);
   } catch (error) {
     return fail(res, "Failed to update lead", error);
@@ -232,7 +274,7 @@ const bulkUpdate = async (req, res) => {
     if (action === "assign") {
       const newOwner = await resolveOwner(req, owner);
       if (!owner || !newOwner) return bad(res, "Choose a sales owner who has CRM access");
-      changes = { owner: newOwner };
+      changes = { owner: newOwner, partner: null }; // theirs alone from now on
     } else {
       const { stages, lostReasons } = await getLeadOptions();
       if (!stages.some((s) => s.value === stage)) return bad(res, "Choose a stage");
@@ -273,7 +315,7 @@ const addActivity = async (req, res) => {
     if (type === "note" && !String(note || "").trim()) return bad(res, "Write the note");
     lead.logActivity({ type, note, at, by: req.admin.id, byName: req.admin.username });
     await lead.save();
-    await lead.populate("owner", "username email phone telecaller.callingNumber");
+    await lead.populate(PEOPLE);
     return sendLead(res, lead, 201);
   } catch (error) {
     return fail(res, "Failed to log activity", error);
@@ -292,7 +334,7 @@ const deleteActivity = async (req, res) => {
     }
     activity.deleteOne();
     await lead.save();
-    await lead.populate("owner", "username email phone telecaller.callingNumber");
+    await lead.populate(PEOPLE);
     return sendLead(res, lead);
   } catch (error) {
     return fail(res, "Failed to remove activity", error);
@@ -557,6 +599,7 @@ module.exports = {
   getLeads,
   getLead,
   createLead,
+  saveView,
   updateLead,
   deleteLead,
   bulkUpdate,

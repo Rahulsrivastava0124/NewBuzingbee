@@ -1,21 +1,16 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Collapse from "@mui/material/Collapse";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
-import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
-import Typography from "@mui/material/Typography";
-import { Calendar, ChevronDown, ChevronRight, Eye, EyeOff, Hash, Link, List, Mail, Pencil, Phone, Plus, Search, Trash2, Type } from "lucide-react";
-import { LoadingState } from "../../components/common";
-import { MoveButtons, SaveBar, leadCount, move, useCrmLists } from "./crmShared";
+import { Calendar, Eye, EyeOff, Hash, Link, List, Mail, Pencil, Phone, Plus, Trash2, Type } from "lucide-react";
+import { LoadingState, SearchField } from "../../components/common";
+import { Card, Row, RowButton, SaveBar, SortableRows, leadCount, useCrmLists } from "./crmShared";
 
 const TYPES = {
   text: ["Text", Type, { fg: "#475569", bg: "#f1f5f9" }],
@@ -28,15 +23,15 @@ const TYPES = {
 };
 // Built-in lead fields: always there, listed so the full set is visible in one place
 const SYSTEM = [
-  ["Business name", "text", "Required on every lead"],
+  ["Business name", "text", "every lead needs one"],
   ["Contact person", "text"],
   ["Phone", "phone"],
   ["Email", "email"],
-  ["Lead source", "dropdown", "Options in CRM lists"],
-  ["Industry", "dropdown", "Options in CRM lists"],
-  ["Required services", "dropdown", "Options in Products"],
+  ["Lead source", "dropdown", "its choices are in Sources & industries"],
+  ["Industry", "dropdown", "its choices are in Sources & industries"],
+  ["Required services", "dropdown", "its choices are in Products"],
   ["Temperature", "dropdown"],
-  ["Stage", "dropdown", "Options in Lead stages"],
+  ["Stage", "dropdown", "its choices are in Lead stages"],
   ["Budget", "number"],
   ["Proposal value", "number"],
   ["Next follow-up", "date"],
@@ -45,39 +40,26 @@ const SYSTEM = [
   ["Current marketing", "text"],
   ["Main problem", "text"],
   ["Decision maker", "text"],
-  ["Interest", "dropdown"],
+  ["Interest level", "dropdown"],
 ];
 
 function TypeIcon({ type }) {
   const [, Icon, tone] = TYPES[type] || TYPES.text;
   return (
-    <Box sx={{ width: 30, height: 30, borderRadius: 1, display: "grid", placeItems: "center", bgcolor: tone.bg, color: tone.fg, flexShrink: 0 }}>
+    <Box sx={{ width: 32, height: 32, borderRadius: 1, display: "grid", placeItems: "center", bgcolor: tone.bg, color: tone.fg, flexShrink: 0 }}>
       <Icon size={15} />
     </Box>
   );
 }
-function TypeTag({ type }) {
-  const [label, , tone] = TYPES[type] || TYPES.text;
-  return (
-    <Box component="span" sx={{ px: 0.75, py: 0.25, borderRadius: 0.75, fontSize: 11, fontWeight: 600, color: tone.fg, bgcolor: tone.bg }}>
-      {label}
-    </Box>
-  );
-}
-const Badge = ({ children }) => (
-  <Box component="span" sx={{ ml: 1, px: 0.75, border: 1, borderColor: "divider", borderRadius: 0.75, fontSize: 10, fontWeight: 600, letterSpacing: 0.4, color: "text.secondary" }}>
-    {children}
-  </Box>
-);
-
-// Create or edit one field. The type can't change once the field exists.
-function FieldDialog({ field, onClose, onSave }) {
+// Create or edit one field. The type can't change once the field exists. taken: the names in use
+function FieldDialog({ field, taken, onClose, onSave }) {
   const isNew = !field.value || field.value.startsWith("tmp-");
   const [label, setLabel] = useState(field.label || "");
   const [type, setType] = useState(field.type || "text");
   const [options, setOptions] = useState((field.options || []).join("\n"));
   const choices = options.split("\n").map((o) => o.trim()).filter(Boolean);
-  const ok = label.trim() && (type !== "dropdown" || choices.length);
+  const twice = taken.some((t) => t.toLowerCase() === label.trim().toLowerCase());
+  const ok = label.trim() && !twice && (type !== "dropdown" || choices.length);
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
       <Box
@@ -87,10 +69,10 @@ function FieldDialog({ field, onClose, onSave }) {
           if (ok) onSave({ ...field, label: label.trim(), type, options: type === "dropdown" ? choices : [] });
         }}
       >
-        <DialogTitle>{isNew ? "Create lead field" : `Edit ${field.label}`}</DialogTitle>
+        <DialogTitle>{isNew ? "New lead field" : `Edit ${field.label}`}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            <TextField label="Field name" required autoFocus value={label} onChange={(e) => setLabel(e.target.value)} slotProps={{ htmlInput: { maxLength: 60 } }} />
+            <TextField label="Field name" required autoFocus value={label} onChange={(e) => setLabel(e.target.value)} error={twice} helperText={twice ? "There is already a field with this name" : undefined} slotProps={{ htmlInput: { maxLength: 60 } }} />
             <TextField select label="Type" value={type} onChange={(e) => setType(e.target.value)} disabled={!isNew} helperText={isNew ? " " : "The type can't change once the field exists"}>
               {Object.entries(TYPES).map(([v, [l]]) => (
                 <MenuItem key={v} value={v}>
@@ -116,7 +98,7 @@ function FieldDialog({ field, onClose, onSave }) {
             Cancel
           </Button>
           <Button type="submit" variant="contained" disabled={!ok}>
-            {isNew ? "Create field" : "Done"}
+            {isNew ? "Add field" : "Done"}
           </Button>
         </DialogActions>
       </Box>
@@ -124,145 +106,77 @@ function FieldDialog({ field, onClose, onSave }) {
   );
 }
 
-function Section({ title, count, note, open, onToggle, children }) {
-  return (
-    <Paper sx={{ mb: 2, overflow: "hidden" }}>
-      <Stack direction="row" spacing={1} onClick={onToggle} sx={{ alignItems: "center", px: 2, py: 1.5, cursor: onToggle ? "pointer" : "default" }}>
-        {onToggle && (open ? <ChevronDown size={16} /> : <ChevronRight size={16} />)}
-        <Typography sx={{ fontWeight: 600 }}>{title}</Typography>
-        <Typography variant="body2" color="text.secondary">
-          {count}
-        </Typography>
-        {note && (
-          <Typography variant="body2" color="text.secondary" sx={{ fontStyle: "italic", ml: 1 }}>
-            {note}
-          </Typography>
-        )}
-      </Stack>
-      <Collapse in={open}>{children}</Collapse>
-    </Paper>
-  );
-}
-const ROW = { alignItems: "center", px: 2, py: 1.25, borderTop: 1, borderColor: "divider" };
-
-// Settings → Lead fields: the built-in fields, plus the admin's own fields on every lead
+// CRM settings → Lead fields: the company's own fields, and the built-in ones on every lead
 export default function LeadFieldsTab() {
-  const { lists, set, counts, save, saving, error, dirty, reset } = useCrmLists(["fields"], (l) => Object.keys(l.custom || {}));
+  const { lists, set, counts, save, ...bar } = useCrmLists(["fields"]);
   const [editing, setEditing] = useState(null);
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState({ system: false, hidden: false });
-  if (!lists) return error ? <SaveBar error={error} /> : <LoadingState />;
+  const [open, setOpen] = useState(false);
+  if (!lists) return bar.error ? <SaveBar error={bar.error} /> : <LoadingState />;
 
-  const all = lists.fields;
   const q = query.trim().toLowerCase();
-  const matches = (label, key = "") => !q || label.toLowerCase().includes(q) || key.toLowerCase().includes(q);
-  const active = all.filter((f) => !f.archived && matches(f.label, f.value));
-  const hidden = all.filter((f) => f.archived && matches(f.label, f.value));
+  const matches = (label) => label.toLowerCase().includes(q);
+  const mine = lists.fields.filter((f) => matches(f.label));
   const system = SYSTEM.filter(([label]) => matches(label));
-  const update = (value, changes) => set("fields", all.map((f) => (f.value === value ? { ...f, ...changes } : f)));
-  const moveActive = (i, by) => {
-    const items = all.filter((f) => !f.archived);
-    const moved = move(items, i, by);
-    let k = 0;
-    set(
-      "fields",
-      all.map((f) => (f.archived ? f : moved[k++])),
-    );
-  };
-
-  const row = (f, i, list) => {
-    const used = counts[f.value] || 0;
-    return (
-      <Stack key={f.value} direction="row" spacing={1.5} sx={ROW}>
-        {!f.archived && !q && <MoveButtons index={i} count={list.length} label={f.label} onMove={(by) => moveActive(i, by)} />}
-        <TypeIcon type={f.type} />
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 500 }}>{f.label}</Typography>
-          <Typography variant="caption" color="text.secondary">
-            {f.value.startsWith("tmp-") ? "New field" : f.value} · {leadCount(used)}
-            {f.type === "dropdown" ? ` · ${f.options.join(", ")}` : ""}
-          </Typography>
-        </Box>
-        <TypeTag type={f.type} />
-        <Button size="small" color="inherit" startIcon={<Pencil size={14} />} onClick={() => setEditing(f)}>
-          Edit
-        </Button>
-        <Button size="small" color="inherit" startIcon={f.archived ? <Eye size={14} /> : <EyeOff size={14} />} onClick={() => update(f.value, { archived: !f.archived })}>
-          {f.archived ? "Show" : "Hide"}
-        </Button>
-        <Tooltip title={used ? "Has values on leads: hide it instead" : "Delete"}>
-          <span>
-            <IconButton size="small" disabled={used > 0} onClick={() => set("fields", all.filter((x) => x.value !== f.value))} aria-label={`Delete ${f.label}`}>
-              <Trash2 size={15} />
-            </IconButton>
-          </span>
-        </Tooltip>
-      </Stack>
-    );
-  };
+  const used = counts.fields || {};
 
   return (
     <Box>
-      <Paper sx={{ p: 1.5, mb: 2 }}>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" } }}>
-          <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
-            {SYSTEM.length + all.length} fields
-          </Typography>
-          <TextField
-            size="small"
-            fullWidth
-            placeholder="Search by name or key"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            slotProps={{ input: { startAdornment: <Search size={16} style={{ marginRight: 8, color: "#9ca3af" }} /> }, htmlInput: { "aria-label": "Search fields" } }}
-          />
-          <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => setEditing({ value: `tmp-${Date.now()}`, label: "", type: "text", options: [] })} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
-            Create field
-          </Button>
-        </Stack>
-      </Paper>
+      <Stack direction="row" spacing={1} sx={{ mb: 1.5 }}>
+        <SearchField value={query} onChange={setQuery} placeholder="Search fields" sx={{ flex: 1, maxWidth: 360 }} />
+        <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => setEditing({ value: `tmp-${Date.now()}`, label: "", type: "text", options: [], archived: false })} sx={{ ml: "auto !important", flexShrink: 0 }}>
+          New field
+        </Button>
+      </Stack>
 
-      <Section title="Your fields" count={active.length} note="Shown on every lead, in this order" open>
-        {active.map((f, i) => row(f, i, active))}
-        {!active.length && (
-          <Typography variant="body2" color="text.secondary" sx={{ ...ROW, display: "block" }}>
-            {q ? "No field matches." : "No fields of your own yet. Create one to track anything the built-in fields don't cover."}
-          </Typography>
-        )}
-      </Section>
+      <Stack spacing={1.5}>
+        <Card title="Your fields" count={mine.length} help="On every lead, in this order. A hidden one shows only on the leads that have it.">
+          {mine.length ? (
+            <SortableRows
+              items={mine}
+              fixed={Boolean(q)}
+              onChange={(items) => set("fields", items)}
+              row={(f) => ({
+                label: f.label,
+                icon: <TypeIcon type={f.type} />,
+                faded: f.archived,
+                note: [f.archived && "Hidden", TYPES[f.type][0], leadCount(used[f.value]), f.type === "dropdown" && f.options.join(" / ")].filter(Boolean).join(", "),
+                children: (
+                  <>
+                    <RowButton title={`Edit ${f.label}`} onClick={() => setEditing(f)}>
+                      <Pencil size={16} />
+                    </RowButton>
+                    <RowButton title={f.archived ? `Show ${f.label} again` : `Hide ${f.label}`} onClick={() => set("fields", lists.fields.map((x) => (x.value === f.value ? { ...x, archived: !x.archived } : x)))}>
+                      {f.archived ? <Eye size={17} /> : <EyeOff size={17} />}
+                    </RowButton>
+                    <RowButton title={used[f.value] ? `${leadCount(used[f.value])} with this: hide it instead` : `Remove ${f.label}`} disabled={Boolean(used[f.value])} onClick={() => set("fields", lists.fields.filter((x) => x.value !== f.value))}>
+                      <Trash2 size={17} />
+                    </RowButton>
+                  </>
+                ),
+              })}
+            />
+          ) : (
+            <Row label={q ? "No field with this name" : "None yet"} note={q ? "" : "Add one for anything the built-in fields don't cover, such as a budget month or a shop size."} />
+          )}
+        </Card>
 
-      <Section title="Built-in fields" count={system.length} note="Always on every lead" open={open.system || Boolean(q)} onToggle={() => setOpen((o) => ({ ...o, system: !o.system }))}>
-        {system.map(([label, type, note]) => (
-          <Stack key={label} direction="row" spacing={1.5} sx={ROW}>
-            <TypeIcon type={type} />
-            <Box sx={{ flex: 1 }}>
-              <Typography sx={{ fontWeight: 500 }}>
-                {label}
-                <Badge>SYSTEM</Badge>
-              </Typography>
-              {note && (
-                <Typography variant="caption" color="text.secondary">
-                  {note}
-                </Typography>
-              )}
-            </Box>
-            <TypeTag type={type} />
-          </Stack>
-        ))}
-      </Section>
+        <Card title="Built-in fields" count={system.length} help="Always on every lead" open={open || Boolean(q)} onToggle={() => setOpen(!open)}>
+          {system.map(([label, type, note]) => (
+            <Row key={label} label={label} icon={<TypeIcon type={type} />} note={[TYPES[type][0], note].filter(Boolean).join(", ")} />
+          ))}
+        </Card>
+      </Stack>
 
-      <Section title="Hidden" count={hidden.length} note="Kept on leads that have them, not shown elsewhere" open={open.hidden || Boolean(q)} onToggle={() => setOpen((o) => ({ ...o, hidden: !o.hidden }))}>
-        {hidden.map((f, i) => row(f, i, hidden))}
-      </Section>
-
-      <SaveBar dirty={dirty} saving={saving} error={error} onSave={save} onReset={reset} />
+      <SaveBar {...bar} onSave={save} onReset={bar.reset} />
 
       {editing && (
         <FieldDialog
           field={editing}
+          taken={[...SYSTEM.map(([label]) => label), ...lists.fields.filter((f) => f.value !== editing.value).map((f) => f.label)]}
           onClose={() => setEditing(null)}
           onSave={(f) => {
-            set("fields", all.some((x) => x.value === f.value) ? all.map((x) => (x.value === f.value ? f : x)) : [...all, { ...f, archived: false }]);
+            set("fields", lists.fields.some((x) => x.value === f.value) ? lists.fields.map((x) => (x.value === f.value ? f : x)) : [...lists.fields, f]);
             setEditing(null);
           }}
         />

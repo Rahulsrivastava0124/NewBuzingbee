@@ -69,7 +69,7 @@ const myStats = async (req, res) => {
     const weekAgo = new Date(today.getTime() - 7 * DAY_MS);
     const user = await Admin.findById(me).select("telecaller").lean();
     const tc = user?.telecaller?.enabled ? user.telecaller : null;
-    const open = { owner: me, dealStatus: "open" };
+    const open = { ...Lead.workedBy(me), dealStatus: "open" };
 
     const r = monthRange();
     const [periods, now, week, followUpsDue, doneToday, newLeads, wonToday, wonMonth] = await Promise.all([
@@ -77,7 +77,7 @@ const myStats = async (req, res) => {
       talk(me, today, tomorrow),
       talk(me, weekAgo, today),
       Lead.countDocuments({ ...open, nextFollowUpAt: { $lt: tomorrow } }),
-      Lead.countDocuments({ owner: me, lastContactAt: { $gte: today } }),
+      Lead.countDocuments({ ...Lead.workedBy(me), lastContactAt: { $gte: today } }),
       Lead.countDocuments({ ...open, contactAttempts: 0 }),
       tc ? wonLeads([me], today, tomorrow) : [],
       tc

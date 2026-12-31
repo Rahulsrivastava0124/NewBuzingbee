@@ -73,6 +73,7 @@ import {
 import DateField from "../../components/DateField";
 import { customText } from "./LeadTable";
 import LeadMarks from "./LeadMarks";
+import { namesOf, worksOn } from "./people";
 
 // Disabled buttons on the dark call desk: faint outline, not their bright colour
 const DESK_DISABLED = {
@@ -304,14 +305,14 @@ export default function LeadDetail() {
 
   // the calling queue stays personal for team members, though they can open any lead
   const myId = String(me?.id || me?._id || "");
-  const queue = dueQueue.filter((l) => l._id !== id && (may("assign.update") || String(l.owner?._id || l.owner) === myId));
+  const queue = dueQueue.filter((l) => l._id !== id && (may("assign.update") || worksOn(l, myId)));
   const nextDue = queue[0];
   const othersDue = queue.length;
 
   const update = async (changes, done) => {
     try {
       const res = await leadAPI.update(id, changes);
-      setLead((cur) => ({ ...res.lead, owner: cur.owner }));
+      setLead(res.lead);
       if (done) notify(done, "success");
       loadQueue();
       return true;
@@ -371,7 +372,7 @@ export default function LeadDetail() {
         if (meetingStage && PIPELINE.indexOf(at(lead.stage)) < PIPELINE.indexOf(meetingStage)) changes.stage = meetingStage;
       }
       if (Object.keys(changes).length) res = await leadAPI.update(id, changes);
-      setLead((cur) => ({ ...res.lead, owner: res.lead.owner?.username ? res.lead.owner : cur.owner }));
+      setLead(res.lead);
       setLog(emptyLog());
       notify("Call saved", "success");
       loadQueue();
@@ -478,7 +479,7 @@ export default function LeadDetail() {
               From {leadOptions.sources[lead.source] || lead.source || "other"}
             </Tag_>
             <Tag_ tone={TONE.violet} icon={UserRound}>
-              {lead.owner?.username || "No owner yet"}
+              {namesOf(lead) || "No owner yet"}
             </Tag_>
             <Typography variant="body2" color="text.disabled" sx={{ ml: 0.5 }}>
               {lead.leadId}

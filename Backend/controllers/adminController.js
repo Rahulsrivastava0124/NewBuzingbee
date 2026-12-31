@@ -215,7 +215,7 @@ const finishLogin = async (req, res, admin) => {
 const getAdminProfile = async (req, res) => {
   try {
     const admin = await Admin.findById(req.admin.id)
-      .select(`username email phone services payment createdAt updatedAt ${Admin.CRM_FIELDS}`)
+      .select(`username email phone services payment leadView createdAt updatedAt ${Admin.CRM_FIELDS}`)
       .populate(Admin.ROLE_FIELDS);
 
     if (!admin) {

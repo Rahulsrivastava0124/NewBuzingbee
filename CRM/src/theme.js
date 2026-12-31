@@ -2,6 +2,8 @@ import { createTheme } from "@mui/material/styles";
 
 // The dark brown of the bee's stripes: the menu and all text
 export const STRIPE = "#2b1b17";
+// The open page in the menu: honey as a wash, and as text that can be read on it
+export const CHOSEN = { bg: "#fef1db", text: "#8a4b00" };
 
 // Corners, the same in ../../AdminPanel (docs/design.md): a control 8, a card 12, a badge 6.
 // In sx they are borderRadius 1, 1.5 and 0.75; eslint stops any other.
@@ -73,7 +75,7 @@ const theme = createTheme({
       styleOverrides: {
         root: ({ ownerState }) => ({
           borderRadius: RADIUS,
-          minHeight: 38,
+          minHeight: 40, // as tall as a filter, a search box or an icon button beside it
           paddingInline: 18,
           whiteSpace: "nowrap",
           // honey words on white are too faint to read

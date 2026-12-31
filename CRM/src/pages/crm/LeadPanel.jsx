@@ -52,7 +52,8 @@ import StageFlow from "./StageFlow";
 import { customText } from "./LeadTable";
 import { useLeadOptions } from "./useLeadOptions";
 import LeadMarks from "./LeadMarks";
-import { byKind } from "./people";
+import { AssignMenu, PersonIcons } from "./Assigned";
+import { namesOf } from "./people";
 
 const digits = (phone = "") => phone.replace(/\D/g, "");
 const whatsappLink = (phone = "") => {
@@ -98,25 +99,10 @@ function Field({ icon, label, children }) {
   );
 }
 
-// Pill-shaped select (stage, owner) in the panel header
-const pillSelect = (tone) => ({
-  "& .MuiOutlinedInput-root": { bgcolor: tone?.bg, color: tone?.fg, fontWeight: 600, fontSize: 14 },
-  "& .MuiOutlinedInput-notchedOutline": { borderColor: tone ? "transparent" : "divider" },
-  "& .MuiSelect-select": { py: 0.75, pl: 1.5 },
-});
-
-// Whose lead it is
-const Person = ({ name }) => (
-  <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
-    <Avatar sx={{ width: 24, height: 24, fontSize: 12, fontWeight: 700, bgcolor: "primary.main", color: "text.primary" }}>{(name || "?")[0].toUpperCase()}</Avatar>
-    <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name || "Unassigned"}</Box>
-  </Stack>
-);
-
 // Side panel for one lead: opens over the list, Prev/Next walks the list. The full
 // page (call desk, editing every field, handover) stays one click away.
 // `showCalls`: opened from a phone's calls, so its call timeline comes first.
-export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDeleted, owners, me, showCalls }) {
+export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDeleted, owners, showCalls }) {
   const { open, close, slide } = useSlideOut(onClose);
   const { notify, confirm } = useFeedback();
   const dial = useDialOnPhone();
@@ -129,6 +115,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
   const [more, setMore] = useState(false);
   const [note, setNote] = useState(null); // null: closed; string: draft
   const [followUp, setFollowUp] = useState(null); // anchor of the follow-up picker
+  const [assigning, setAssigning] = useState(null); // the menu of who works it
   const [lost, setLost] = useState(null); // lost reason being picked
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -174,7 +161,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
   }, [prev, next, onOpen, editing]);
 
   const keep = (res) => {
-    setLead((cur) => ({ ...res.lead, owner: res.lead.owner?.username ? res.lead.owner : cur?.owner }));
+    setLead(res.lead);
     onChanged?.();
   };
   const update = async (changes, done) => {
@@ -197,12 +184,6 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
     if (stage === "lost") setLost("");
     else update({ stage }, `Moved to ${options.stages[stage] || stage}`);
   };
-  const setOwner = (owner) => {
-    if (owner === String(lead.owner?._id || lead.owner)) return;
-    const name = owners.find((o) => o._id === owner)?.username;
-    update({ owner }, `Assigned to ${name}`).then((ok) => ok && setLead((cur) => ({ ...cur, owner: { _id: owner, username: name } })));
-  };
-
   const saveNote = async (e) => {
     e.preventDefault();
     if (!note.trim()) return;
@@ -259,7 +240,6 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
   const due = lead?.nextFollowUpAt ? dueLabel(lead.nextFollowUpAt) : "";
   const late = /overdue/i.test(due);
   const canReach = lead?.phone && !lead.doNotContact;
-  const ownerId = String(lead?.owner?._id || lead?.owner || "");
 
   return (
     <Drawer
@@ -324,50 +304,35 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                 </Typography>
               </Box>
               <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
-                {may("assign.update") ? (
-                  <TextField
-                    select
-                    size="small"
-                    value={owners.some((o) => o._id === ownerId) ? ownerId : ""}
-                    disabled={busy}
-                    onChange={(e) => setOwner(e.target.value)}
-                    slotProps={{
-                      htmlInput: { "aria-label": "Lead owner" },
-                      select: {
-                        displayEmpty: true,
-                        IconComponent: (p) => <ChevronDown size={16} {...p} />,
-                        renderValue: () => <Person name={lead.owner?.username} />,
-                      },
-                    }}
-                    sx={{ ...pillSelect(), minWidth: 160 }}
-                  >
-                    {byKind(owners, (o) => (
-                      <MenuItem key={o._id} value={o._id}>
-                        {o.username}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                ) : (
-                  // the same box as the select above, only not for changing
-                  <Box sx={{ display: "flex", alignItems: "center", height: 36, pl: 1, pr: 1.5, border: 1, borderColor: "divider", borderRadius: 1, fontSize: 14, fontWeight: 600 }}>
-                    <Person name={lead.owner?.username || me?.username} />
+                {/* who works it; who may give leads away changes it here */}
+                <ButtonBase
+                  disabled={!may("assign.update")}
+                  onClick={(e) => setAssigning(e.currentTarget)}
+                  aria-label={`Assigned to ${namesOf(lead) || "nobody"}`}
+                  aria-haspopup="menu"
+                  sx={{ gap: 1, height: 36, maxWidth: 300, pl: 0.75, pr: 1.5, border: 1, borderColor: "divider", borderRadius: 1, fontSize: 14, fontWeight: 600, "&:hover, &.Mui-focusVisible": { bgcolor: "action.hover" } }}
+                >
+                  <PersonIcons lead={lead} size={24} canAdd={may("assign.update")} />
+                  <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {namesOf(lead) || "Unassigned"}
                   </Box>
-                )}
+                  {may("assign.update") && <ChevronDown size={16} style={{ flexShrink: 0 }} />}
+                </ButtonBase>
+                <AssignMenu
+                  anchor={assigning}
+                  onClose={() => setAssigning(null)}
+                  lead={lead}
+                  owners={owners}
+                  busy={busy}
+                  onAssign={(_lead, changes, done) => update(changes, done)}
+                />
               </Stack>
             </Stack>
 
-            {/* Where the lead is in the pipeline; a chevron moves it there */}
-            <Stack direction="row" spacing={1} sx={{ mt: 1.75, alignItems: "center" }}>
-              <Box sx={{ flex: 1, minWidth: 0, overflowX: "auto" }}>
-                <StageFlow current={lead.stage} onPick={setStage} disabled={busy || !canUpdate} height={32} fontSize={12.5} />
-              </Box>
-              {/* Lost isn't a step in the strip: it asks for the reason */}
-              {canUpdate && lead.stage !== "lost" && (
-                <Button size="small" color="error" variant="outlined" disabled={busy} onClick={() => setStage("lost")} sx={{ flex: "none", whiteSpace: "nowrap" }}>
-                  {options.words.lose}
-                </Button>
-              )}
-            </Stack>
+            {/* Where the lead is in the pipeline; an arrow moves it there, Lost after its reason */}
+            <Box sx={{ mt: 1.75 }}>
+              <StageFlow current={lead.stage} onPick={setStage} disabled={busy || !canUpdate} height={32} fontSize={12.5} />
+            </Box>
 
             <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1.5, alignItems: "center", flexWrap: "wrap" }}>
               <ButtonBase

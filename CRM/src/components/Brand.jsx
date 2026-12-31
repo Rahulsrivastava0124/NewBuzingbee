@@ -13,7 +13,7 @@ const loadLogoUrl = () => {
   return brandPromise;
 };
 
-// The logo of the dark frame, with a line under it: the product, or the page that is open
+// The logo on the dark sign-in page, with a line under it: the product
 export function FrameLogo({ sub, height = 38 }) {
   return (
     <Box sx={{ flexShrink: 0 }}>
@@ -25,12 +25,12 @@ export function FrameLogo({ sub, height = 38 }) {
   );
 }
 
-// Whose CRM it is: the logo BuzingBee added for them, or their name. A logo is made for white, so the dark frame gives it that.
-export function CompanyMark({ company, dark }) {
+// Whose CRM it is: the logo BuzingBee added for them, or their name. small: a phone's header
+export function CompanyMark({ company, small }) {
   const [broken, setBroken] = useState(false);
   if (!company?.logoUrl || broken) {
     return (
-      <Typography noWrap sx={{ minWidth: 0, fontSize: dark ? 15 : 17, fontWeight: 600 }}>
+      <Typography noWrap sx={{ minWidth: 0, fontSize: small ? 15 : 17, fontWeight: 600 }}>
         {company?.name}
       </Typography>
     );
@@ -41,12 +41,12 @@ export function CompanyMark({ company, dark }) {
       src={company.logoUrl}
       alt={company.name}
       onError={() => setBroken(true)}
-      sx={{ minWidth: 0, height: 40, maxWidth: dark ? 120 : 200, objectFit: "contain", objectPosition: "left", ...(dark && { bgcolor: "#fff", borderRadius: 1, p: 0.5 }) }}
+      sx={{ minWidth: 0, height: small ? 24 : 40, maxWidth: small ? 120 : 200, objectFit: "contain", objectPosition: "left", display: "block" }}
     />
   );
 }
 
-// BuzingBee's own logo, for its own salary slips
+// BuzingBee's own logo: the frame, and its own salary slips
 export default function BrandMark({ size = 44 }) {
   const [logoUrl, setLogoUrl] = useState("");
 

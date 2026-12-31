@@ -36,6 +36,7 @@ Bill aur salary slip (PDF) chhapne wale kaagaz hain, unka apna naap hai.
 - Do card ke beech 12px (`gap: 1.5`).
 - Heading 18px, neeche ek chhoti line 14px, daayin taraf ek hi kaam ka button.
 - **Number wale card** har jagah `SummaryCard` + `SummaryRow`: ek hi chaudai aur oonchai, halka rang.
+  Card patla ho to number khud chhota hota hai, do line mein nahi tootta.
   Apna alag card mat banao. Likhavat har card mein gehri hoti hai, rang sirf icon aur peeche.
   Pehle se tulna aise likho: "2 before".
 
@@ -47,14 +48,16 @@ Bill aur salary slip (PDF) chhapne wale kaagaz hain, unka apna naap hai.
 - **Stage hamesha arrow mein dikhta hai:** lead panel (`StageFlow`), Leads page ka filter (`StageFilter`) aur Board, teeno
   mein ek hi shakal. Filter mein "Leads" (sab) ke baad har stage apni ginti ke saath: stage ka halka rang peeche, usi rang ka naam,
   aur icon safed chhote dabbe mein (`StageIcon`, Board mein bhi wahi). Chuna hua poora bhara; dobara dabao to saari leads.
-  Har koi arrow ko kheenchkar jagah badal sakta hai ya teen dot se **Remove** kar sakta hai; ye sirf usi ke browser mein
+  Har koi arrow ko kheenchkar jagah badal sakta hai ya teen dot se **Remove** kar sakta hai; usi menu mein sirf wo stage dikhte hain jo row mein nahi hain, **+ Add** ke saath; ye sirf usi ke browser mein
   badalta hai, stage aur leads wahi rehte hain. Stage ka alag dropdown mat banao; "To call today", "Upcoming" jaise view **Follow-up** filter mein hain.
+- **Lead panel ke arrow:** jahan tak lead pahunchi hai wo bhare hue; baaki khaali, kinare par usi stage ke rang ke dots. Lost bhi aakhri arrow hai
+  (dabane par wajah poochta hai), alag "Mark lost" button nahi.
 - **Aag wala icon** (`LeadMarks`) sirf us lead par jo aaj aayi ho aur jiska Interest level High ho.
 - Rang ke saath hamesha shabd ho, sirf rang se baat mat samjhao.
 
 ## 4. Button aur input
 
-- Oonchai: normal 38px, chhota 32px, bada 46px. Icon 18px, `lucide-react` se.
+- Oonchai: ek row ki har cheez **40px** (button, filter, search, icon button, Table/Board aur tab, stage ke arrow); chhota 32px, bada 46px. Icon 18px, `lucide-react` se.
 - Ek jagah par ek hi bhara hua button, baaki border wale.
 - Leads ka Table/Board switch alag rang mein hai taaki nazar pade: chuna hua bhara hua, neela `#2563eb`, safed text. Baaki switch (7 days / 30 days jaise) safed hi rahenge.
 - Refresh button nahi. Page khud taaza rehta hai.
@@ -67,7 +70,8 @@ Bill aur salary slip (PDF) chhapne wale kaagaz hain, unka apna naap hai.
 | Main button | Peela `#ffc903` | Honey `#f5a623` |
 | Doosra rang | Violet `#7e40fa` | Neela `#3b82f6` |
 | Text | `#111827` | Gehra brown `#2b1b17` |
-| Sidebar | Safed | Gehra brown `#2b1b17` |
+| Sidebar | Safed | Safed |
+| Sidebar mein khula page (`CHOSEN`) | `#fef2ca`, text `#854d0e` | `#fef1db`, text `#8a4b00` |
 | Page | `#fcfbfe` | `#fbfaf9` |
 | Font | Roboto | General Sans |
 
@@ -88,19 +92,33 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
 
 ## 7. Sidebar, header, logo
 
-- Sidebar mein neeche: App download aur Settings, har role ke liye. Sidebar band ho sakta hai, tab sirf icon.
+- **Sidebar dono apps mein ek hi file hai:** `components/Sidebar.jsx`. Ek mein badlo to doosre mein copy karo.
+- Safed sidebar, 240px. Pages group mein, har group ke beech patli line aur chhota grey naam (ek page wale group ka naam nahi). Khula page halke brand rang par.
+- Band/kholne ka gol button sidebar ke kinare par. Phone par menu button se khulta hai.
+- **CRM ki settings seedhe sidebar mein** hain, "CRM settings" group (Lead fields, Lead stages, Call outcomes, Products, Sources & industries). Settings page ke andar alag menu nahi.
+- **Paanchon CRM settings page ek hi hissaon se bane hain** (`CRM/src/pages/settings/crmShared.jsx`): `Card` aur uske andar line (`Row`, `OptionRows`). Naam wahi line mein
+  likhkar badlo, dots se khiskao, aankh = Hide / Show, dustbin = Remove (jis par lead ho wo hatta nahi), taala = CRM ko chahiye. "Archive", "Retire" jaise alag shabd nahi.
+  Kuch badle tabhi neeche **Save bar** aata hai; bina save kiye page chhodo to poochta hai.
+- Sidebar mein neeche: App download aur Settings (apna profile), har role ke liye. Sidebar band ho sakta hai, tab sirf icon.
 - Profile upar header mein, sidebar mein nahi.
 - **BuzingBee ka logo har panel mein.** Sidebar band ho to bee.
 - CRM ke header mein client ka logo. Na ho to company ka naam. Logo sirf Super admin daalta hai.
 
 ## 8. Table aur chart
 
+- **Koi column dab kar kate nahi:** zyada column hon to table side mein scroll hoti hai. "Bachi hui jagah" lene wale column ko `minWidth` do (jaise Leads ka "Last activity").
+- **Leads table ke column ki chaudai** har koi khud badalta hai: column ke naam ke daayein kinare ko kheencho, do baar dabao to apni chaudai par wapas (`Grip`, `LeadTable.jsx`).
+- **Lead kiske paas hai:** table mein sirf gol icon (`PersonIcons`, `pages/crm/Assigned.jsx`), naam mouse rakhne par. Ek hi vyakti ho to uske paas "+" (doosra jodne ke liye). Icon mein naam ke do akshar (Ritik modak = RM),
+  pehla brand rang, doosra gehra brown. Dene ka menu ek hi hai (`AssignMenu`), table aur lead panel dono mein: ek ya do log, tick karke. Lead dono ko dikhti hai;
+  report, won aur incentive ki ginti sirf pehle (Main) ki.
+- **Leads ke apne arrow:** stage ke arrow ke teen dot se "Today's leads", "Assigned today" jodo ya "Create your own" se naya banao. Yeh slate `#475569` rang ke hain
+  (stage ka rang kabhi nahi), sirf banane wale ko dikhte hain aur uske account mein save hote hain (`leadView`). "Leads" arrow hata do to line ka pehla arrow khud khulta hai.
 - Table: `DataTable`. Phone par wahi lines card ban jaati hain.
 - Table ke upar: **pehle filter, sabse aakhir mein search.** Uske baad sirf button (Columns, Table/Board, naya jodna).
   **Columns aur Import / Export sirf icon hain**, naam mouse le jaane par dikhta hai (`title` aur `aria-label` dono do).
 - **Telecaller office walon ke saath kabhi mile hue nahi dikhte** (`isTelecaller()`, `services/api.js`):
   - Finance, Users, Permissions jaisi list mein telecaller aate hi nahi (`adminAPI.listOffice()`).
-  - Leads ke filter do alag hain: **Owner** (office) aur **Telecaller**.
+  - Leads par sirf **Telecaller** ka filter hai, Owner ka nahi. Team page se kisi office wale ki leads kholo to uske naam ka chip aata hai, × se hatta hai.
   - Lead dene wali har list mein do heading: **Office** aur **Telecallers** (`byKind()`, `pages/crm/people.jsx`).
   - Naam mein kam se kam ek akshar zaroori hai, phone number naam nahi ban sakta.
 - **Call ki list mein ek number ki ek hi line** (`DeviceDetail.jsx`): number ke saath kitni call hui. Card bhi number ginte hain,
@@ -110,6 +128,11 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
 - **Team page** (`CRM/src/pages/Team.jsx`): do tab, **People** aur **Roles**, dono table. Har insaan ke saath uski khuli leads aur late
   follow-up; ginti dabane par wahi leads khulti hain (`/dashboard/crm/leads?view=open&owner=`). Hatana line ke laal icon se, hamesha poochkar.
   Role ki permission chhote badge mein: "Leads 7/10".
+- **Board ke column bhi kheenchkar aage-peeche hote hain** (upar ke arrow se pakdo; phone par dabaakar). Kram wahi hai jo table ke upar ke
+  arrows ka hai (`useStageArrows`), ek jagah badlo to dono jagah. Header mein icon bada (`StageIcon big`, 40px): naam aur amount dono line jitna.
+- **Board ke column par bhi teen dot** (`StageMenu`, table ke arrow wala hi menu): khiskao, hatao, wapas jodo. Board mein wahi stage hain jo table ke arrows mein (Lost bhi). Board par khud kuch hatao ya jodo, tabhi uski list alag hoti hai; Reset se phir table jaisi.
+- **Lead ko Lost par chhodo to wajah poochhi jaati hai**, tabhi stage badalta hai.
+- **Mouse ka wheel Board ko left-right khiskata hai.** Jis column mein card screen se zyada hon, uske card ke upar wheel usi ke card scroll karta hai.
 - **Board poori screen bharta hai:** leads kam hon tab bhi har column neeche tak. Zyada hon to column ke andar scroll, page nahi.
 - **Telecaller ke 6 stage** (`callerStages()`, `pages/crm/pipelineStages.js`): New leads, Follow up, Meeting booked, Negotiation, Converted,
   Closed. Lead ka asli stage wahi rehta hai jo owner ko dikhta hai, sirf naam aur ginti alag. Lead ka stage list se milana ho to hamesha

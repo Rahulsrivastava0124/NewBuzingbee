@@ -3,24 +3,18 @@ import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import AppBar from "@mui/material/AppBar";
 import Avatar from "@mui/material/Avatar";
-import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
 import Breadcrumbs from "@mui/material/Breadcrumbs";
 import ButtonBase from "@mui/material/ButtonBase";
 import MuiMenu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
-import Collapse from "@mui/material/Collapse";
 import Dialog from "@mui/material/Dialog";
 import Divider from "@mui/material/Divider";
-import Drawer from "@mui/material/Drawer";
 import GlobalStyles from "@mui/material/GlobalStyles";
 import IconButton from "@mui/material/IconButton";
-import List from "@mui/material/List";
-import ListItemButton from "@mui/material/ListItemButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import Stack from "@mui/material/Stack";
 import Toolbar from "@mui/material/Toolbar";
-import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
@@ -34,23 +28,19 @@ import {
   hasAccess,
   portalHost,
 } from "../services/api";
-import { Globe, Hexagon, Receipt, Building2, IndianRupee, ArrowLeft, Home, Users, BookOpen, HandCoins, Wallet, ChevronDown, Briefcase, Contact, FileText, Inbox, LogOut, Menu, KeyRound, PanelLeftClose, PanelLeftOpen, ReceiptText, Search, Settings, ShieldCheck, TrendingUp, UserRound } from "lucide-react";
+import { Receipt, Building2, IndianRupee, ArrowLeft, Home, Users, BookOpen, HandCoins, Wallet, ChevronDown, Briefcase, Contact, FileText, Inbox, LogOut, Menu, KeyRound, ReceiptText, Search, Settings, TrendingUp, UserRound } from "lucide-react";
 import BrandMark from "../components/Brand";
+import Sidebar from "../components/Sidebar";
 import SiteSwitcher from "../components/SiteSwitcher";
 import { getBlogSite, setBlogSite } from "../services/api";
 import { useFeedback } from "../components/Feedback";
 import NotificationBell from "../components/NotificationBell";
-import AppDownload from "../components/AppDownload";
 import GlobalSearch from "../components/GlobalSearch";
 import { CustomizeButton } from "./DashboardWidgets";
 
-const DRAWER_WIDTH = 240;
 // Desktop sidebar closed down to icons only; the choice is remembered per browser
-const COLLAPSED_WIDTH = 72;
 const COLLAPSED_KEY = "adminSidebarCollapsed";
 const TOPBAR_HEIGHT = 72;
-const CHOSEN = "#fef2ca"; // the page that is open, in the menu
-const SIDEBAR_BG = "background.paper";
 
 const printStyles = {
   // No page margin = no room for the browser's date/title/URL header and footer;
@@ -68,27 +58,6 @@ const printStyles = {
     "html body": { padding: "12mm !important", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" },
   },
 };
-
-const menuRow = {
-  width: "100%",
-  minHeight: 40,
-  py: 0.5,
-  px: 1.5,
-  gap: 1.5,
-  borderRadius: 1,
-  color: "text.primary",
-  fontSize: 15,
-  fontWeight: 500,
-  "&:hover": { bgcolor: "action.hover" },
-  "&.Mui-focusVisible": { boxShadow: "0 0 0 2px rgba(126, 64, 250, .45)" },
-  "& svg": { width: 19, height: 19 },
-};
-// New enquiries nobody has looked at yet
-const Waiting = ({ n }) => (
-  <Box component="span" sx={{ minWidth: 26, px: 0.75, borderRadius: 0.75, bgcolor: "secondary.main", color: "#fff", fontSize: 12.5, fontWeight: 600, lineHeight: "20px", textAlign: "center" }}>
-    {n}
-  </Box>
-);
 
 // The permission each page needs (any one of them), first match wins; the rest are open to all
 const PAGES = [
@@ -147,8 +116,6 @@ function Dashboard() {
   const initial = (admin?.username || "A").charAt(0).toUpperCase();
   const [searching, setSearching] = useState(false); // the search on small screens
   const path = location.pathname;
-  // The group opened by hand, until another page is opened; otherwise the current page's own
-  const [picked, setPicked] = useState({ path: "", label: "" });
   const statusFromQuery = new URLSearchParams(location.search).get("status");
 
   const may = (permission) => hasAccess(admin, permission);
@@ -232,7 +199,6 @@ function Dashboard() {
   const inCompanies = path.startsWith("/dashboard/companies");
   const crmSection = {
     label: "CRM",
-    icon: <Hexagon />,
     items: [
       {
         to: "/dashboard/companies",
@@ -265,7 +231,6 @@ function Dashboard() {
     ...(admin?.role === "super" && site === "buzingbee" ? [crmSection] : []),
     {
       label: "Finance",
-      icon: <Wallet />,
       items: [
         canSeeClients && {
           to: "/dashboard/finance/clients",
@@ -306,8 +271,6 @@ function Dashboard() {
     },
     {
       label: "Website",
-      icon: <Globe />,
-      apart: true, // a line above: the business before it, the panel's own things from here on
       items: [
         // What people wrote on the website: contact us, support, audits and calls
         ...(may("enquiries.read")
@@ -317,7 +280,7 @@ function Dashboard() {
                 label: "Enquiries",
                 icon: <Inbox />,
                 badge: enq.new + enq.support,
-                badgeColor: "error",
+                waiting: true,
                 selected: path.startsWith("/dashboard/enquiries"),
               },
             ]
@@ -359,7 +322,6 @@ function Dashboard() {
     },
     {
       label: "Admin",
-      icon: <ShieldCheck />,
       items: [
         ...(may("users.read")
           ? [
@@ -442,129 +404,7 @@ function Dashboard() {
     pages: [...visibleSections.flatMap((s) => s.items), settings].filter(Boolean),
     within: [canSeeClients && "clients", may("blogs.read") && "blogs"].filter(Boolean),
   };
-  // One group open at a time, so the whole menu fits on the screen
-  const groups = visibleSections.filter((s) => s.items.length > 1);
-  const openGroup = picked.path === path ? picked.label : (groups.find((g) => g.items.some((i) => i.selected)) || groups[0])?.label;
-
-  // Desktop sidebar closed to icons: every page as an icon with its name in a tooltip
   const narrow = isDesktop && collapsed;
-  const sidebarWidth = narrow ? COLLAPSED_WIDTH : DRAWER_WIDTH;
-
-  const iconItem = (item) => (
-    <Tooltip key={item.to} title={item.label} placement="right">
-      <ListItemButton
-        selected={item.selected}
-        onClick={() => go(item.to)}
-        aria-label={item.label}
-        aria-current={item.selected ? "page" : undefined}
-        sx={{
-          justifyContent: "center",
-          minHeight: 40,
-          borderRadius: 1,
-          color: "text.primary",
-          "&.Mui-selected, &.Mui-selected:hover": { bgcolor: CHOSEN },
-          "& svg": { width: 20, height: 20 },
-        }}
-      >
-        <Badge variant="dot" color={item.badgeColor === "error" ? "secondary" : "primary"} invisible={!(item.badge > 0)}>
-          {item.icon}
-        </Badge>
-      </ListItemButton>
-    </Tooltip>
-  );
-
-  const menuItem = (item, single = true) => (
-    <ListItemButton
-      key={item.to}
-      selected={item.selected}
-      onClick={() => go(item.to)}
-      aria-current={item.selected ? "page" : undefined}
-      sx={{
-        ...menuRow,
-        ...(!single && { minHeight: 36, fontSize: 14.5, px: 1.25 }),
-        fontWeight: item.selected ? 600 : single ? 500 : 400,
-        "&.Mui-selected, &.Mui-selected:hover": { bgcolor: CHOSEN },
-      }}
-    >
-      {single && item.icon}
-      <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        {item.label}
-      </Box>
-      {item.badge > 0 && (item.badgeColor === "error" ? <Waiting n={item.badge} /> : <Box component="span" sx={{ fontSize: 13, color: "text.secondary" }}>{item.badge}</Box>)}
-    </ListItemButton>
-  );
-
-  const drawerContent = (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", bgcolor: SIDEBAR_BG }}>
-      <Stack
-        direction={narrow ? "column" : "row"}
-        sx={{ height: narrow ? "auto" : TOPBAR_HEIGHT, flexShrink: 0, px: narrow ? 0 : 2, pt: narrow ? 1.75 : 0, gap: 1, alignItems: "center", justifyContent: "space-between" }}
-      >
-        <ButtonBase
-          onClick={() => go("/dashboard")}
-          aria-label="Go to dashboard"
-          sx={{ borderRadius: 1, p: 0.25, "&.Mui-focusVisible": { boxShadow: "0 0 0 3px rgba(161,161,170,.5)" } }}
-        >
-          <BrandMark size={narrow ? 40 : 58} site={site} small={narrow} />
-        </ButtonBase>
-        {/* Close/open the sidebar; closed, it sits under the small logo */}
-        {isDesktop && (
-          <Tooltip title={collapsed ? "Open sidebar" : "Close sidebar"} placement="right">
-            <IconButton
-              aria-label={collapsed ? "Open sidebar" : "Close sidebar"}
-              aria-expanded={!collapsed}
-              onClick={toggleCollapsed}
-              size="small"
-              className="no-print"
-            >
-              {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
-            </IconButton>
-          </Tooltip>
-        )}
-      </Stack>
-
-      <Box component="nav" aria-label="Main" sx={{ flex: 1, overflowY: "auto", px: narrow ? 1 : 1.25, pt: narrow ? 0 : 1, pb: 2 }}>
-        {narrow ? <List disablePadding sx={{ display: "grid", gap: 0.5, pt: 1 }}>{visibleSections.flatMap((section) => section.items).map(iconItem)}</List> : visibleSections.map((section) => {
-          const single = section.items.length === 1;
-          const isOpen = single || openGroup === section.label;
-          // a closed group still says that something in it is waiting
-          const waiting = isOpen ? 0 : section.items.reduce((n, i) => n + (i.badgeColor === "error" ? i.badge : 0), 0);
-
-          return (
-            <Box key={section.label} sx={{ pt: 0.5, ...(section.apart && { mt: 1.5, pt: 1.5, borderTop: 1, borderColor: "divider" }) }}>
-              {!single && (
-                <ButtonBase onClick={() => setPicked({ path, label: isOpen ? "" : section.label })} aria-expanded={isOpen} sx={menuRow}>
-                  {section.icon}
-                  <Box component="span" sx={{ flex: 1, textAlign: "left" }}>
-                    {section.label}
-                  </Box>
-                  {waiting > 0 && <Waiting n={waiting} />}
-                  <ChevronDown size={17} style={{ transition: "transform .2s ease", transform: isOpen ? "rotate(180deg)" : "none" }} />
-                </ButtonBase>
-              )}
-              <Collapse in={isOpen} timeout="auto" unmountOnExit>
-                {/* a group's pages hang under its icon */}
-                <List disablePadding sx={{ display: "grid", gap: 0.25, ...(!single && { ml: 2.5, pl: 1.25, my: 0.5, borderLeft: 1, borderColor: "divider" }) }}>
-                  {section.items.map((item) => menuItem(item, single))}
-                </List>
-              </Collapse>
-            </Box>
-          );
-        })}
-      </Box>
-
-      {/* pinned footer: stays put while the menu above scrolls */}
-      <Box sx={{ flexShrink: 0, px: narrow ? 1 : 1.25, py: 1.25, display: "grid", gap: 0.5, borderTop: 1, borderColor: "divider" }}>
-        <AppDownload iconOnly={narrow} sx={narrow ? undefined : { ...menuRow, justifyContent: "flex-start" }} />
-        {settings && (narrow ? iconItem(settings) : menuItem(settings))}
-        {!narrow && (
-          <Box sx={{ mt: 0.5 }}>
-            <SiteSwitcher site={site} onChange={switchSite} />
-          </Box>
-        )}
-      </Box>
-    </Box>
-  );
 
   const accountName = admin?.username || "Admin";
   const accountEmail = admin?.email || "";
@@ -573,43 +413,33 @@ function Dashboard() {
     <Box className="app-shell" sx={{ display: "flex", height: "100dvh", bgcolor: "background.default" }}>
       <GlobalStyles styles={printStyles} />
 
-      <Box
-        className="app-sidebar"
-        sx={{ width: { md: sidebarWidth }, flexShrink: { md: 0 }, transition: "width .2s ease" }}
-      >
-        {isDesktop ? (
-          <Box
-            sx={{
-              width: sidebarWidth,
-              transition: "width .2s ease",
-              height: "100%",
-              borderRight: 1,
-              borderColor: "divider",
-              overflow: "hidden",
-            }}
+      <Sidebar
+        logo={
+          <ButtonBase
+            onClick={() => go("/dashboard")}
+            aria-label="Go to dashboard"
+            sx={{ borderRadius: 1, p: 0.25, "&.Mui-focusVisible": { boxShadow: "0 0 0 3px rgba(161,161,170,.5)" } }}
           >
-            {drawerContent}
-          </Box>
-        ) : (
-          <Drawer
-            variant="temporary"
-            open={mobileOpen}
-            onClose={() => setMobileOpen(false)}
-            slotProps={{ root: { keepMounted: true } }}
-            sx={{
-              "& .MuiDrawer-paper": {
-                width: DRAWER_WIDTH,
-                maxWidth: "85vw",
-                boxSizing: "border-box",
-                borderRadius: 0,
-                border: 0,
-              },
-            }}
-          >
-            {drawerContent}
-          </Drawer>
-        )}
-      </Box>
+            <BrandMark size={narrow ? 40 : 54} site={site} small={narrow} />
+          </ButtonBase>
+        }
+        logoHeight={TOPBAR_HEIGHT}
+        groups={visibleSections}
+        settings={settings}
+        extra={
+          !narrow && (
+            <Box sx={{ pt: 0.75 }}>
+              <SiteSwitcher site={site} onChange={switchSite} />
+            </Box>
+          )
+        }
+        narrow={narrow}
+        onToggle={toggleCollapsed}
+        onGo={go}
+        isDesktop={isDesktop}
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+      />
 
       <Box
         className="app-main"

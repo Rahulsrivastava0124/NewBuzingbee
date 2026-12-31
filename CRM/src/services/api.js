@@ -145,6 +145,7 @@ export const settingsAPI = {
 export const leadAPI = {
   getAll: (params) => request("", { params }),
   getById: (id) => request(`/${id}`),
+  saveView: (body) => request("/view", { method: "PUT", body }),
   create: (body) => request("", { method: "POST", body }),
   update: (id, body) => request(`/${id}`, { method: "PUT", body }),
   delete: (id) => request(`/${id}`, { method: "DELETE" }),
