@@ -14,7 +14,7 @@ import Typography from "@mui/material/Typography";
 import { caseStudyAPI } from "../services/api";
 import { useFeedback } from "../components/Feedback";
 import useMay from "../utils/useMay";
-import { LoadingState, PageHeader, SearchField, TableToolbar } from "../components/common";
+import { LoadingState, SearchField, TableToolbar } from "../components/common";
 import DataTable from "../components/DataTable";
 import { Briefcase, Pencil, Plus, Trash2 } from "lucide-react";
 
@@ -95,20 +95,6 @@ export default function CaseStudyList() {
 
   return (
     <Box>
-      <PageHeader
-        actions={
-          may("caseStudies.create") && (
-            <Button
-              variant="contained"
-              startIcon={<Plus />}
-              onClick={() => navigate("/dashboard/create-case-study")}
-            >
-              Add Case Study
-            </Button>
-          )
-        }
-      />
-
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
@@ -125,7 +111,19 @@ export default function CaseStudyList() {
           text: "Use \"Add Case Study\" above to get started.",
         }}
         toolbar={
-          <TableToolbar>
+          <TableToolbar
+            action={
+              may("caseStudies.create") && (
+                <Button
+                  variant="contained"
+                  startIcon={<Plus />}
+                  onClick={() => navigate("/dashboard/create-case-study")}
+                >
+                  Add Case Study
+                </Button>
+              )
+            }
+          >
             <ToggleButtonGroup exclusive size="small" value={filterStatus} onChange={(_, v) => v && setFilterStatus(v)}>
               {["all", "published", "draft"].map((s) => (
                 <ToggleButton key={s} value={s}>

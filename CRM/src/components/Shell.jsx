@@ -14,11 +14,12 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { ChartColumn, ChevronDown, CreditCard, Database, FileChartColumn, FileText, GitBranch, Headset, ListChecks, ListTodo, LogOut, Megaphone, Menu as MenuIcon, MessagesSquare, Package, Settings, Share2, ShieldCheck, SlidersHorizontal, Smartphone, Target, UserRound, UsersRound, Zap } from "lucide-react";
+import { FaMeta } from "react-icons/fa6";
 import { adminAPI, authHelper, hasAccess, isTelecaller } from "../services/api";
 import { CHOSEN, STRIPE } from "../theme";
 import { fmtDate } from "../utils/format";
 import { daysLeft } from "../utils/plan";
-import { FacebookIcon, LEGAL, LoadingState, WhatsAppIcon } from "./common";
+import { LEGAL, LoadingState, WhatsAppIcon } from "./common";
 import BrandMark, { CompanyMark } from "./Brand";
 import Sidebar from "./Sidebar";
 
@@ -45,7 +46,7 @@ const groupsFor = (admin) =>
     {
       label: "Communications",
       items: [
-        hasAccess(admin, "leadAds.read") && { to: "/dashboard/lead-ads", label: "Facebook leads", icon: <FacebookIcon /> },
+        hasAccess(admin, "leadAds.read") && { to: "/dashboard/lead-ads", label: "Meta leads", icon: <FaMeta size={18} /> },
         ...(hasAccess(admin, "whatsapp.read")
           ? [
               { to: "/dashboard/whatsapp?tab=number", label: "Channels", icon: <WhatsAppIcon /> },

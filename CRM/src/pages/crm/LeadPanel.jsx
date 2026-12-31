@@ -97,6 +97,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
   const [assigning, setAssigning] = useState(null); // the menu of who works it
   const [lost, setLost] = useState(null); // lost reason being picked
   const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [unfit, setUnfit] = useState(null); // why it is not qualified, being written
   const saving = useRef(Promise.resolve()); // one save after the other, or two at once would undo each other
   const showing = useRef(id);
@@ -218,12 +219,16 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
       confirmLabel: "Delete",
     });
     if (!ok) return;
+    setRemoving(true);
     try {
+      await saving.current; // a field just left is still being saved
       await leadAPI.delete(id);
       notify("Lead deleted", "success");
       onDeleted?.(id);
     } catch (err) {
       notify(err.message || "Could not delete the lead", "error");
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -268,9 +273,11 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
         <Box sx={{ flex: 1 }} />
         {may("leads.delete") && lead && (
           <Tooltip title="Delete lead">
-            <IconButton onClick={remove} aria-label="Delete lead" color="error">
-              <Trash2 size={17} />
-            </IconButton>
+            <span>
+              <IconButton onClick={remove} loading={removing} aria-label="Delete lead" color="error">
+                <Trash2 size={17} />
+              </IconButton>
+            </span>
           </Tooltip>
         )}
       </Stack>

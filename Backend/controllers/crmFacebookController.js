@@ -1,4 +1,4 @@
-// The CRM, Facebook leads: a client joins their Facebook Pages through Meta's window, and what
+// The CRM, Meta leads: a client joins their Facebook Pages through Meta's window, and what
 // people fill in on their Facebook and Instagram ads becomes leads by itself.
 const mongoose = require("mongoose");
 const FacebookLead = require("../models/FacebookLead");
@@ -45,7 +45,7 @@ const getPages = async (_req, res) => {
 // here already: a new key for it, and the leads it missed
 const connect = async (req, res) => {
   try {
-    if (!signupFor()) return bad(res, "Facebook leads are not switched on yet. Please contact BuzingBee.");
+    if (!signupFor()) return bad(res, "Meta leads are not switched on yet. Please contact BuzingBee.");
     const { code } = req.body || {};
     if (typeof code !== "string" || !code || code.length > 2000) return bad(res, "Meta's window was not finished. Please try again.");
     const { token, endsAt } = await tokenFor(code);

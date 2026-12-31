@@ -9,7 +9,7 @@ import { ReceiptText } from "lucide-react";
 import { companyAPI } from "../../services/api";
 import DataTable from "../../components/DataTable";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState } from "../../components/common";
+import { LoadingState, TableToolbar } from "../../components/common";
 import { fmtDate } from "../finance/format";
 import { MarkPaid, Page, Paid } from "./parts";
 import { count, rupees } from "./plan";
@@ -35,20 +35,21 @@ export default function CompanyBills() {
   const owed = unpaid.reduce((s, b) => s + b.total, 0);
 
   return (
-    <Page
-      sub={unpaid.length ? `${rupees(owed)} to come in from ${count(unpaid.length, "bill")}` : "Everything is paid"}
-      action={
-        <ToggleButtonGroup exclusive value={show} onChange={(_, v) => v && setShow(v)} aria-label="Which bills">
-          <ToggleButton value="unpaid">Not paid</ToggleButton>
-          <ToggleButton value="all">All</ToggleButton>
-        </ToggleButtonGroup>
-      }
-    >
+    <Page>
       <DataTable
         rows={show === "all" ? data.bills : unpaid}
         getRowId={(b) => b.id}
         onRowClick={(b) => navigate(`/dashboard/companies/${b.company}`)}
         countLabel="bills"
+        toolbar={
+          <TableToolbar>
+            <ToggleButtonGroup exclusive value={show} onChange={(_, v) => v && setShow(v)} aria-label="Which bills">
+              <ToggleButton value="unpaid">Not paid</ToggleButton>
+              <ToggleButton value="all">All</ToggleButton>
+            </ToggleButtonGroup>
+            <Typography color="textSecondary">{unpaid.length ? `${rupees(owed)} to come in from ${count(unpaid.length, "bill")}` : "Everything is paid"}</Typography>
+          </TableToolbar>
+        }
         columns={[
           { key: "company", label: "Client", mobile: "title", value: nameOf, render: (b) => <Typography sx={{ fontWeight: 600 }}>{nameOf(b)}</Typography> },
           { key: "number", label: "Invoice", value: (b) => b.number },

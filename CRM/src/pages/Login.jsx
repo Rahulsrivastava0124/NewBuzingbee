@@ -14,7 +14,7 @@ import LoginSlides from "./LoginSlides";
 import { adminAPI, authHelper } from "../services/api";
 import { STRIPE } from "../theme";
 import { FrameLogo } from "../components/Brand";
-import { LegalLinks } from "../components/common";
+import { LegalLinks, SocialLinks } from "../components/common";
 import OtpInput from "../components/OtpInput";
 
 // Set by the dashboard when an account was signed out for not belonging here
@@ -81,8 +81,18 @@ function Frame({ children }) {
         <FrameLogo sub="CRM" height={48} />
         <LoginSlides />
       </Box>
-      <Box sx={{ display: "grid", placeItems: { xs: "start center", md: "center" }, px: 2.5, py: { xs: 5, md: 6 }, bgcolor: "#fff" }}>
-        <Box sx={{ width: "100%", maxWidth: 400 }}>{children}</Box>
+      <Box sx={{ display: "grid", gridTemplateRows: "1fr auto", bgcolor: "#fff" }}>
+        <Box sx={{ display: "grid", placeItems: { xs: "start center", md: "center" }, px: 2.5, py: { xs: 5, md: 6 } }}>
+          <Box sx={{ width: "100%", maxWidth: 400 }}>{children}</Box>
+        </Box>
+        <Stack
+          component="footer"
+          direction="row"
+          sx={{ flexWrap: "wrap", alignItems: "center", justifyContent: { xs: "center", sm: "space-between" }, columnGap: 2, rowGap: 1, px: { xs: 2, md: 3 }, py: 1.5, borderTop: 1, borderColor: "divider" }}
+        >
+          <LegalLinks sx={{ justifyContent: "center" }} />
+          <SocialLinks />
+        </Stack>
       </Box>
     </Box>
   );
@@ -330,7 +340,6 @@ export default function Login() {
         For owners, your team and telecallers
       </Typography>
       {content}
-      <LegalLinks sx={{ mt: 4 }} />
     </Frame>
   );
 }

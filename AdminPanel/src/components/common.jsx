@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Children, useState } from "react";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import IconButton from "@mui/material/IconButton";
@@ -251,6 +251,7 @@ export const Panel = ({ title, hint, icon, action, children, sx }) => (
 export function SearchField({ value, onChange, placeholder = "Search...", sx }) {
   return (
     <TextField
+      className="search"
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
@@ -270,20 +271,43 @@ export function SearchField({ value, onChange, placeholder = "Search...", sx }) 
   );
 }
 
-// Toolbar row above a table: the filters first, the search last, at the right end
-export function TableToolbar({ children }) {
+// The top row of a card that holds a list, all on one line: the filters (or the list's name where
+// it has none), the search, and at the right end what can be done here (Add client). No button has
+// a row of its own above the card. On phones the button comes first, beside the name.
+export function TableToolbar({ title, hint, action, children }) {
+  const alone = Children.toArray(children).length + (title ? 1 : 0) < 2;
   return (
     <Stack
-      direction={{ xs: "column", md: "row" }}
-      spacing={1.5}
+      direction="row"
       sx={{
-        alignItems: { md: "center" },
+        alignItems: "center",
         flexWrap: "wrap",
-        rowGap: 1.5,
-        "& > :last-child": { ml: { md: "auto !important" } },
+        gap: 1.5,
+        "& > *": { width: { xs: "100%", md: "auto" } },
+        // the search (or the last filter) goes to the right end, beside the button
+        ...(!alone && { [action ? "& > :has(+ .toolbar-action)" : "& > :last-child"]: { ml: { md: "auto" } } }),
+        "& > .search": { flex: { md: "1 1 160px" } }, // gives way first, so the row stays one line
+        ...(alone && action && { "& > :last-child": { ml: { md: "auto" } } }),
       }}
     >
+      {title && (
+        <Box sx={{ order: { xs: -2, md: 0 }, flex: { xs: "1 1 0", md: "none" }, minWidth: hint ? { xs: 180 } : "fit-content" }}>
+          <Typography variant="h6" component="h2">
+            {title}
+          </Typography>
+          {hint && (
+            <Typography color="textSecondary" sx={{ fontSize: 14 }}>
+              {hint}
+            </Typography>
+          )}
+        </Box>
+      )}
       {children}
+      {action && (
+        <Stack className="toolbar-action" direction="row" sx={{ order: { xs: -1, md: 0 }, gap: 1.5, flexShrink: 0, ...(title && { width: "auto !important" }), "& > *": { flex: { xs: "1 1 auto", md: "none" } } }}>
+          {action}
+        </Stack>
+      )}
     </Stack>
   );
 }

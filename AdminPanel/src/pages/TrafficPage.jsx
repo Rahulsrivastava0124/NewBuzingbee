@@ -17,7 +17,7 @@ import TableSortLabel from "@mui/material/TableSortLabel";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { analyticsAPI, getBlogSite } from "../services/api";
-import { EmptyState, LoadingState, PageHeader, SummaryCard, SummaryRow, stackOnPhone } from "../components/common";
+import { EmptyState, LoadingState, SummaryCard, SummaryRow, stackOnPhone } from "../components/common";
 import { downloadCsv } from "../services/csv";
 import { CalendarDays, Clock, Download, Monitor, Smartphone, Tablet, TrendingUp, UsersRound, X } from "lucide-react";
 
@@ -133,19 +133,6 @@ function TrafficPage() {
 
   return (
     <Box>
-      <PageHeader
-        actions={
-          <Button
-            variant="outlined"
-            startIcon={<Download />}
-            onClick={handleExport}
-            disabled={traffic.length === 0}
-          >
-            Export CSV
-          </Button>
-        }
-      />
-
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
@@ -190,6 +177,15 @@ function TrafficPage() {
             sx={{ flexShrink: 0 }}
           >
             Clear
+          </Button>
+          <Button
+            sx={{ flexShrink: 0 }}
+            variant="outlined"
+            startIcon={<Download />}
+            onClick={handleExport}
+            disabled={traffic.length === 0}
+          >
+            Export CSV
           </Button>
         </Stack>
       </Paper>

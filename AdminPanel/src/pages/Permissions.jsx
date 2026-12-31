@@ -11,7 +11,7 @@ import Typography from "@mui/material/Typography";
 import { Pencil, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { adminAPI, portalHost } from "../services/api";
 import { useFeedback } from "../components/Feedback";
-import { LoadingState, PageHeader } from "../components/common";
+import { LoadingState, TableToolbar } from "../components/common";
 import DataTable from "../components/DataTable";
 import PermissionDialog from "../components/PermissionDialog";
 import { allKeys, covered } from "../utils/permissions";
@@ -20,16 +20,6 @@ const PORTALS = [
   ["team", portalHost("team")],
   ["admin", portalHost("admin")],
 ];
-const Heading = ({ title, text }) => (
-  <Box>
-    <Typography component="h2" variant="h6">
-      {title}
-    </Typography>
-    <Typography color="text.secondary" sx={{ fontSize: 14 }}>
-      {text}
-    </Typography>
-  </Box>
-);
 const Covers = ({ menu, permissions }) => {
   const all = covered(menu, permissions);
   if (permissions.length === allKeys(menu).length) return "Everything";
@@ -116,19 +106,22 @@ export default function Permissions() {
 
   return (
     <Box>
-      <PageHeader
-        actions={
-          <Button variant="contained" startIcon={<Plus />} onClick={() => setRole({ permissions: [] })}>
-            New role
-          </Button>
-        }
-      />
       <Stack sx={{ gap: 2 }}>
         <DataTable
           rows={roles}
           getRowId={(r) => r.id}
           countLabel="roles"
-          toolbar={<Heading title="Roles" text="A role decides what its people see and do. A change reaches them at once." />}
+          toolbar={
+            <TableToolbar
+              title="Roles"
+              hint="A role decides what its people see and do. A change reaches them at once."
+              action={
+                <Button variant="contained" startIcon={<Plus />} onClick={() => setRole({ permissions: [] })}>
+                  New role
+                </Button>
+              }
+            />
+          }
           empty={{ title: "No roles", text: "Make one with the button above." }}
           columns={[
             { key: "name", label: "Role", mobile: "title", value: (r) => r.name, render: (r) => <Box sx={{ fontWeight: 600 }}>{r.name}</Box> },
@@ -153,7 +146,7 @@ export default function Permissions() {
         <DataTable
           rows={users}
           countLabel="people"
-          toolbar={<Heading title="People" text="Give each person a role. If one person needs something different, change only theirs." />}
+          toolbar={<TableToolbar title="People" hint="Give each person a role. If one person needs something different, change only theirs." />}
           columns={[
             {
               key: "username",

@@ -20,7 +20,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { adminAPI, financeAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, PageHeader, stackOnPhone, SummaryCard, SummaryRow } from "../../components/common";
+import { LoadingState, stackOnPhone, SummaryCard, SummaryRow, TableToolbar } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { Modal } from "./shared";
 import { PAYMENT_METHODS, dateToApi, dueLabel, fmtDate, methodLabel, money, toInputDate } from "./format";
@@ -160,23 +160,6 @@ export default function Loans() {
 
   return (
     <Box>
-      <PageHeader
-        actions={
-          canEdit && (
-            <Button
-              variant="contained"
-              startIcon={<Plus />}
-              onClick={() => {
-                setFormError("");
-                setEditing(blankLoan());
-              }}
-            >
-              Add loan
-            </Button>
-          )
-        }
-      />
-
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
@@ -203,11 +186,28 @@ export default function Loans() {
         minWidth={1060}
         empty={{ icon: <HandCoins />, title: "No loans", text: "Add one when you borrow or lend money." }}
         toolbar={
-          <ToggleButtonGroup exclusive size="small" value={direction} onChange={(_, v) => v && setDirection(v)}>
-            <ToggleButton value="all">All</ToggleButton>
-            <ToggleButton value="taken">Taken</ToggleButton>
-            <ToggleButton value="given">Given</ToggleButton>
-          </ToggleButtonGroup>
+          <TableToolbar
+            action={
+              canEdit && (
+                <Button
+                  variant="contained"
+                  startIcon={<Plus />}
+                  onClick={() => {
+                    setFormError("");
+                    setEditing(blankLoan());
+                  }}
+                >
+                  Add loan
+                </Button>
+              )
+            }
+          >
+            <ToggleButtonGroup exclusive size="small" value={direction} onChange={(_, v) => v && setDirection(v)}>
+              <ToggleButton value="all">All</ToggleButton>
+              <ToggleButton value="taken">Taken</ToggleButton>
+              <ToggleButton value="given">Given</ToggleButton>
+            </ToggleButtonGroup>
+          </TableToolbar>
         }
         columns={[
           {

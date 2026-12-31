@@ -11,7 +11,7 @@ import { Eye, Headset, IndianRupee, Pencil, Trophy, UserPlus } from "lucide-reac
 import { mobileAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import useMay from "../../utils/useMay";
-import { LoadingState, PageHeader, SummaryCard, SummaryRow } from "../../components/common";
+import { LoadingState, SummaryCard, SummaryRow, TableToolbar } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { money } from "../../utils/format";
 import { thisMonth } from "./labels";
@@ -116,32 +116,6 @@ export default function Telecallers() {
 
   return (
     <Box>
-      <PageHeader
-        actions={
-          <>
-            <TextField
-              type="month"
-              size="small"
-              label="Month"
-              value={month}
-              onChange={(e) => e.target.value && setMonth(e.target.value)}
-              slotProps={{ inputLabel: { shrink: true } }}
-              sx={{ width: 170 }}
-            />
-            {may("telecallers.create") && (
-              <Button
-                variant="contained"
-                startIcon={<UserPlus size={16} />}
-                onClick={() => open(null)}
-                sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
-              >
-                Add telecaller
-              </Button>
-            )}
-          </>
-        }
-      />
-
       <SummaryRow>
         <SummaryCard label="Telecallers" value={rows.length} icon={<Headset />} tone="violet" />
         <SummaryCard
@@ -161,6 +135,32 @@ export default function Telecallers() {
         loading={loading}
         onRowClick={open}
         minWidth={720}
+        toolbar={
+          <TableToolbar
+            action={
+              may("telecallers.create") && (
+                <Button
+                  variant="contained"
+                  startIcon={<UserPlus size={16} />}
+                  onClick={() => open(null)}
+                  sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
+                >
+                  Add telecaller
+                </Button>
+              )
+            }
+          >
+            <TextField
+              type="month"
+              size="small"
+              label="Month"
+              value={month}
+              onChange={(e) => e.target.value && setMonth(e.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+              sx={{ width: 170 }}
+            />
+          </TableToolbar>
+        }
         empty={{
           icon: <Headset />,
           title: "No telecallers yet",

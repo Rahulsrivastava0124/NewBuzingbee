@@ -17,7 +17,7 @@ import Typography from "@mui/material/Typography";
 import { CalendarClock, Pencil, Plus, ShieldCheck, Target, Trash2, UsersRound } from "lucide-react";
 import { crmAPI, CRM_HOST, hasAccess } from "../services/api";
 import { useFeedback } from "../components/Feedback";
-import { LoadingState, SummaryCard, SummaryRow, WhatsAppIcon } from "../components/common";
+import { LoadingState, SummaryCard, SummaryRow, WhatsAppIcon, TableToolbar } from "../components/common";
 import DataTable from "../components/DataTable";
 import PermissionDialog from "../components/PermissionDialog";
 import { FormDialog } from "../components/parts";
@@ -242,32 +242,37 @@ export default function Team() {
     },
   ];
   const idle = roles.filter((r) => !r.people).length;
-
-  return (
-    <Box>
-      <Stack direction="row" sx={{ flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.5, mb: 1.5 }}>
-        <ToggleButtonGroup
-          exclusive
-          value={tab}
-          onChange={(_, v) => v && setParams(v === "roles" ? { tab: v } : {}, { replace: true })}
-          aria-label="Team"
-          sx={{ width: { xs: "100%", sm: "auto" }, "& button": { flex: { xs: 1, sm: "none" }, px: 2 } }}
-        >
-          <ToggleButton value="people">People</ToggleButton>
-          <ToggleButton value="roles">Roles</ToggleButton>
-        </ToggleButtonGroup>
-        {tab === "people"
+  const head = (
+    <TableToolbar
+      action={
+        tab === "people"
           ? may("team.create") && (
-              <Button variant="contained" startIcon={<Plus />} onClick={add} sx={{ width: { xs: "100%", sm: "auto" } }}>
+              <Button variant="contained" startIcon={<Plus />} onClick={add}>
                 Add person
               </Button>
             )
           : may("roles.create") && (
-              <Button variant="contained" startIcon={<Plus />} onClick={() => setRole({ permissions: [] })} sx={{ width: { xs: "100%", sm: "auto" } }}>
+              <Button variant="contained" startIcon={<Plus />} onClick={() => setRole({ permissions: [] })}>
                 New role
               </Button>
-            )}
-      </Stack>
+            )
+      }
+    >
+      <ToggleButtonGroup
+        exclusive
+        value={tab}
+        onChange={(_, v) => v && setParams(v === "roles" ? { tab: v } : {}, { replace: true })}
+        aria-label="Team"
+        sx={{ "& button": { flex: { xs: 1, sm: "none" }, px: 2 } }}
+      >
+        <ToggleButton value="people">People</ToggleButton>
+        <ToggleButton value="roles">Roles</ToggleButton>
+      </ToggleButtonGroup>
+    </TableToolbar>
+  );
+
+  return (
+    <Box>
       <SummaryRow>
         <SummaryCard
           tone="violet"
@@ -284,6 +289,7 @@ export default function Team() {
       {tab === "people" ? (
         <DataTable
           key="people"
+          toolbar={head}
           rows={people}
           columns={peopleColumns}
           getRowId={(p) => p.id}
@@ -321,6 +327,7 @@ export default function Team() {
       ) : (
         <DataTable
           key="roles"
+          toolbar={head}
           rows={roles}
           columns={roleColumns}
           getRowId={(r) => r.id}

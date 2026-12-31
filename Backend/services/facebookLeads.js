@@ -73,7 +73,7 @@ const readPerson = (answers) => {
   }
   const mobile = normalizeIndianMobile(phone);
   return {
-    businessName: (company || name || email || phone || "Facebook lead").slice(0, 200),
+    businessName: (company || name || email || phone || "Meta lead").slice(0, 200),
     contactPerson: name.slice(0, 200),
     email: email.slice(0, 200),
     phone: mobile ? `+91 ${mobile}` : phone.slice(0, 30),
@@ -133,7 +133,7 @@ const makeLead = async (page, got, at) => {
   await lead.save();
   // nobody's yet: the client's owner is told, to give it to someone
   const tell = owner || (await ownerId());
-  if (tell) notifyInBackground(tell, { title: owner ? "New lead assigned" : "New lead from Facebook", body: `${lead.businessName} (${lead.leadId})`, data: { type: "lead", leadId: lead._id } });
+  if (tell) notifyInBackground(tell, { title: owner ? "New lead assigned" : "New lead from Meta", body: `${lead.businessName} (${lead.leadId})`, data: { type: "lead", leadId: lead._id } });
   welcomeLead(lead);
   return lead;
 };
@@ -170,7 +170,7 @@ const keepProblem = async (page, error) => {
     { $set: { problem: error.message, ...(error.code === KEY_IS_DEAD && { lost: true }) } },
     { returnDocument: "before" },
   );
-  if (before && !before.problem) notifyInBackground(await ownerId(), { title: "Facebook leads have stopped", body: `Open Facebook leads in the CRM to fix ${page.name}`, data: { type: "leadAds" } });
+  if (before && !before.problem) notifyInBackground(await ownerId(), { title: "Meta leads have stopped", body: `Open Meta leads in the CRM to fix ${page.name}`, data: { type: "leadAds" } });
 };
 
 // Meta tells us about this Page's leads from now on

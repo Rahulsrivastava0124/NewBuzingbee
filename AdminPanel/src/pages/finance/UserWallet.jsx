@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
-import Tab from "@mui/material/Tab";
-import Tabs from "@mui/material/Tabs";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
-import { ArrowLeft, BookOpen, IndianRupee, Receipt, Wallet } from "lucide-react";
+import { BookOpen, IndianRupee, Receipt, Wallet } from "lucide-react";
 import { adminAPI, financeAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { LoadingState, PageHeader, SummaryCard, SummaryRow } from "../../components/common";
+import { LoadingState, PageHeader, SummaryCard, SummaryRow, TableToolbar } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { StatusBadge } from "./shared";
 import { fmtDate, money, titleCase } from "./format";
@@ -40,7 +40,6 @@ const amountCol = (type, label, color) => ({
  */
 export default function UserWallet() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { notify } = useFeedback();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -81,21 +80,26 @@ export default function UserWallet() {
   const owed = balance < 0;
   const pending = expenses.filter((x) => x.status === "pending");
 
+  const head = (
+    <TableToolbar
+      action={
+        <Button variant="contained" startIcon={<IndianRupee />} onClick={() => setPaying(true)}>
+          Pay / add balance
+        </Button>
+      }
+    >
+      <ToggleButtonGroup exclusive value={tab} onChange={(_, v) => v && setTab(v)} aria-label="Expenses or ledger">
+        <ToggleButton value="expenses">{`Expenses (${expenses.length})`}</ToggleButton>
+        <ToggleButton value="ledger">Ledger</ToggleButton>
+      </ToggleButtonGroup>
+    </TableToolbar>
+  );
+
   return (
     <Box>
       <PageHeader
         title={user.username}
         subtitle={`${titleCase(user.role || "admin")} · ${user.email}`}
-        actions={
-          <>
-            <Button variant="outlined" startIcon={<ArrowLeft />} onClick={() => navigate("/dashboard/users")}>
-              Users
-            </Button>
-            <Button variant="contained" startIcon={<IndianRupee />} onClick={() => setPaying(true)}>
-              Pay / add balance
-            </Button>
-          </>
-        }
       />
 
       {error && (
@@ -124,13 +128,9 @@ export default function UserWallet() {
         )}
       </SummaryRow>
 
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
-        <Tab value="expenses" label={`Expenses (${expenses.length})`} />
-        <Tab value="ledger" label="Ledger" />
-      </Tabs>
-
       {tab === "expenses" ? (
         <DataTable
+          toolbar={head}
           columns={[
             {
               key: "spentAt",
@@ -187,6 +187,7 @@ export default function UserWallet() {
         />
       ) : (
         <DataTable
+          toolbar={head}
           columns={[
             {
               key: "date",

@@ -32,7 +32,7 @@ assert.deepStrictEqual(person({ full_name: "Asha", phone_number: "+919876543210"
 assert.strictEqual(person({ first_name: "Asha", last_name: "Rao", company_name: "Rao Foods" }).businessName, "Rao Foods");
 assert.strictEqual(person({ first_name: "Asha", last_name: "Rao" }).contactPerson, "Asha Rao");
 assert.strictEqual(person({ q1: "98765 43210" }, [{ key: "q1", type: "CUSTOM", label: "WhatsApp number" }]).phone, "+91 9876543210", "their own phone question");
-assert.strictEqual(person({ "how_many_people?": "5" }).businessName, "Facebook lead");
+assert.strictEqual(person({ "how_many_people?": "5" }).businessName, "Meta lead");
 assert.strictEqual(readAnswers(said({ q: "k1" }), [{ key: "q", label: "City", options: [{ key: "k1", value: "Pune" }] }])[0].value, "Pune");
 
 // ---- Meta's stand-in. Ids longer than a JavaScript number can hold, as Meta's are
@@ -217,7 +217,7 @@ const main = async () => {
   try {
     await mongoose.connect(mongo.uri, { dbName: "check_facebook" }); // its own: on GitHub all the checks share one mongod
     await main();
-    console.log("Facebook leads: all checks passed");
+    console.log("Meta leads: all checks passed");
   } catch (error) {
     console.error(error);
     process.exitCode = 1;

@@ -57,7 +57,7 @@ Bill aur salary slip (PDF) chhapne wale kaagaz hain, unka apna naap hai.
 
 ## 4. Button aur input
 
-- Oonchai: ek row ki har cheez **40px** (button, filter, search, icon button, Table/Board aur tab, stage ke arrow); chhota 32px, bada 46px. Icon 18px, `lucide-react` se.
+- Oonchai: ek row ki har cheez **40px** (button, filter, search, icon button, Table/Board aur tab, stage ke arrow); chhota 32px, bada 46px. Icon 18px, `lucide-react` se; company ka logo (Meta) `react-icons/fa6` se.
 - Ek jagah par ek hi bhara hua button, baaki border wale.
 - Leads ka Table/Board switch alag rang mein hai taaki nazar pade: chuna hua bhara hua, neela `#2563eb`, safed text. Baaki switch (7 days / 30 days jaise) safed hi rahenge.
 - Refresh button nahi. Page khud taaza rehta hai.
@@ -82,7 +82,10 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
 ## 6. Page
 
 - Kinare ki jagah 10px. Leads page (CRM) par 0.
-- **Page ki pehli line:** tab baayin taraf, button aur filter daayin taraf. Sab 40px oonche (tab ki oonchai `theme.js` mein hai).
+- **Button card ke header mein, uske upar akela kabhi nahi.** List wale card ki pehli row (`TableToolbar`, dono apps ke `components/common.jsx`) mein sab ek line mein:
+  baayin taraf filter (filter na ho to list ka naam, jaise "All clients"), phir search, sabse daayin taraf button (`action`). Phone par button sabse pehle, naam ke bagal mein.
+- **Poore page ke tab** (Campaigns, Reports) card ke upar: tab baayin taraf, button aur filter daayin taraf. Tab sirf neeche ki table badle (Team, kisi ka wallet) to wo bhi card ke header mein.
+  Sab 40px oonche (tab ki oonchai `theme.js` mein hai).
 - Page ke andar bada heading nahi. Kahan hain, wo sidebar aur upar ka header batata hai.
 - Page ke upar samjhane wali khaali line nahi ("Compared with the 30 days before" jaisi). Sirf wahi jo kaam ki ginti ho.
 - **Pehle table, phir analytics.**
@@ -102,7 +105,7 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
   un leads par ab kya lage. Field ki line mein hi Required / Optional.
 - **Product ke log** gol icon mein, jaise Leads table mein. Dabao to list, jitne chaho tick karo; us product ki nayi lead unhe baari-baari jati hai.
   Kuch badle tabhi neeche **Save bar** aata hai; bina save kiye page chhodo to poochta hai.
-- **Communications** group (CRM): Facebook leads, Channels, Publishing, Campaigns, Templates, Automation, Messages. Jo page abhi bana nahi uski row halki, chhote "Soon" badge ke saath (`soon: true`), dabane par kuch nahi khulta.
+- **Communications** group (CRM): Meta leads, Channels, Publishing, Campaigns, Templates, Automation, Messages. Jo page abhi bana nahi uski row halki, chhote "Soon" badge ke saath (`soon: true`), dabane par kuch nahi khulta.
 - Sidebar mein neeche: App download aur Settings (apna profile), har role ke liye. Sidebar band ho sakta hai, tab sirf icon.
 - Profile upar header mein, sidebar mein nahi.
 - **BuzingBee ka logo har panel mein.** Sidebar band ho to bee.
@@ -160,7 +163,7 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
   24 ghante nikal jaayein to likhne ke box ki jagah wajah aur "Send a template".
 - **Campaigns page** (`CRM/src/pages/Campaigns.jsx`): upar tab ginti ke saath aur "New campaign", phir filter, search, table. Mila hua hissa hari patti se (`Rate`). Plan mein na ho ya number juda na ho
   to wajah aur button usi jagah jahan "New campaign" hota, poori chaudai wali patti nahi. Form mein hamesha dikhao kitne log payenge aur kaun kyu chhoota. Report ke paanch card ek row mein.
-- **Facebook leads page** (`CRM/src/pages/LeadAds.jsx`): Page juda na ho to ek card aur ek button. Juda ho to Pages ki list: haalat, kitni leads, kaunsa product. Kuch ruka ho to wajah status ke neeche.
+- **Meta leads page** (`CRM/src/pages/LeadAds.jsx`): Page juda na ho to ek card aur ek button. Juda ho to Pages ki list: haalat, kitni leads, kaunsa product. Kuch ruka ho to wajah status ke neeche.
 - Plan ki limit poori ho to button band mat karo: dabane par batao ki kyu, aur plan ka raasta do.
 - Phone number har jagah `prettyPhone()` se: 98765 43210.
 - Search ke andar ka likha chhota ho, taaki poora dikhe.

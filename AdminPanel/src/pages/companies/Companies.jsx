@@ -10,7 +10,7 @@ import { Building2, ChevronRight, Plus } from "lucide-react";
 import { companyAPI } from "../../services/api";
 import { TrendPanel } from "../../components/charts";
 import DataTable from "../../components/DataTable";
-import { LoadingState, Panel, SearchField, SummaryCard, SummaryRow } from "../../components/common";
+import { LoadingState, Panel, SearchField, SummaryCard, SummaryRow, TableToolbar } from "../../components/common";
 import { fmtDate } from "../finance/format";
 import { Page, StateChip } from "./parts";
 import { ago, daysLeft, figures, planText, rupees, sum, TWO } from "./plan";
@@ -123,13 +123,7 @@ export default function Companies() {
   ];
 
   return (
-    <Page
-      action={
-        <Button variant="contained" startIcon={<Plus />} onClick={start}>
-          Onboard client
-        </Button>
-      }
-    >
+    <Page>
       <Stack spacing={1.5}>
         {/* The list first, the numbers and charts after it */}
         <DataTable
@@ -140,12 +134,16 @@ export default function Companies() {
           countLabel="clients"
           minWidth={1040}
           toolbar={
-            <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
-              <Typography variant="h6" component="h2">
-                All clients
-              </Typography>
+            <TableToolbar
+              title="All clients"
+              action={
+                <Button variant="contained" startIcon={<Plus />} onClick={start}>
+                  Onboard client
+                </Button>
+              }
+            >
               {data.companies.length > 5 && <SearchField value={search} onChange={setSearch} placeholder="Search by client, owner or number" />}
-            </Stack>
+            </TableToolbar>
           }
           empty={
             data.companies.length

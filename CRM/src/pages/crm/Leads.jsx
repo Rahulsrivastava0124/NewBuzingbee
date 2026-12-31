@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -321,17 +321,25 @@ export default function Leads() {
   }, []);
 
   // ponytail: loads every lead in scope and filters in the browser; page it on the server past a few thousand
+  const newest = useRef(0); // only the newest answer counts: an older one can still hold a deleted lead
   const load = useCallback(async ({ quiet } = {}) => {
+    const turn = ++newest.current;
     if (!quiet) setLoading(true);
     try {
       const res = await leadAPI.getAll();
-      setLeads(res.leads || []);
+      if (turn === newest.current) setLeads(res.leads || []);
     } catch (err) {
       notify(err.message || "Could not load leads", "error");
     } finally {
       setLoading(false);
     }
   }, [notify]);
+
+  // Deleted leads leave the list at once, not when the whole list has come again
+  const drop = (ids) => {
+    setLeads((cur) => cur.filter((l) => !ids.includes(l._id)));
+    load({ quiet: true });
+  };
 
   // Load now, and again on coming back to this tab, to pick up leads others added or changed
   useEffect(() => {
@@ -481,7 +489,8 @@ export default function Leads() {
       setSelected(new Set());
       setBulkMenu(null);
       setBulkLost(null);
-      load({ quiet: true });
+      if (body.action === "delete") drop(chosen.map((l) => l._id));
+      else load({ quiet: true });
     } catch (err) {
       notify(err.message || "Could not update the leads", "error");
     } finally {
@@ -906,9 +915,9 @@ export default function Leads() {
           onOpen={openId}
           onClose={closePanel}
           onChanged={() => load({ quiet: true })}
-          onDeleted={() => {
+          onDeleted={(id) => {
             closePanel();
-            load({ quiet: true });
+            drop([id]);
           }}
           owners={owners}
         />

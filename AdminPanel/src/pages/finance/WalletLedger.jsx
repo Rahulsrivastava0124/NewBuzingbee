@@ -132,34 +132,7 @@ export default function WalletLedger() {
 
   return (
     <Box>
-      <PageHeader
-        title={own ? "My Wallet" : "Wallet & Ledger"}
-        actions={
-          <>
-            <Button
-              className="no-print"
-              variant="outlined"
-              startIcon={<Printer />}
-              onClick={() => window.print()}
-            >
-              Print
-            </Button>
-            {canEdit && !own && (
-              <Button
-                className="no-print"
-                variant="contained"
-                startIcon={<Plus />}
-                onClick={() => {
-                  setFormError("");
-                  setEditing(blank());
-                }}
-              >
-                Manual Entry
-              </Button>
-            )}
-          </>
-        }
-      />
+      <PageHeader title={own ? "My Wallet" : "Wallet & Ledger"} />
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -254,7 +227,33 @@ export default function WalletLedger() {
             : "No ledger entries match these filters.",
         }}
         toolbar={
-          <TableToolbar>
+          <TableToolbar
+            action={
+              <>
+                <Button
+                  className="no-print"
+                  variant="outlined"
+                  startIcon={<Printer />}
+                  onClick={() => window.print()}
+                >
+                  Print
+                </Button>
+                {canEdit && !own && (
+                  <Button
+                    className="no-print"
+                    variant="contained"
+                    startIcon={<Plus />}
+                    onClick={() => {
+                      setFormError("");
+                      setEditing(blank());
+                    }}
+                  >
+                    Manual Entry
+                  </Button>
+                )}
+              </>
+            }
+          >
             <ToggleButtonGroup exclusive size="small" value={type} onChange={(_, v) => v && setType(v)}>
               {["all", "credit", "debit"].map((t) => (
                 <ToggleButton key={t} value={t}>
@@ -268,7 +267,7 @@ export default function WalletLedger() {
                 label="Source"
                 value={refType}
                 onChange={(e) => setRefType(e.target.value)}
-                sx={{ minWidth: 190 }}
+                sx={{ width: { md: 170 } }}
               >
                 {(own ? OWN_SOURCES : SOURCES).map(([v, l]) => (
                   <MenuItem key={v} value={v}>
@@ -280,13 +279,13 @@ export default function WalletLedger() {
                 label="From"
                 value={from}
                 onChange={(e) => setFrom(e.target.value)}
-                sx={{ minWidth: 160 }}
+                sx={{ width: { md: 150 } }}
               />
               <DateField
                 label="To"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
-                sx={{ minWidth: 160 }}
+                sx={{ width: { md: 150 } }}
               />
             </Stack>
           </TableToolbar>

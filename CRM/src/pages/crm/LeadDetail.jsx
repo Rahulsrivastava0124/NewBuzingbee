@@ -399,6 +399,7 @@ export default function LeadDetail() {
     }
   };
 
+  const [removing, setRemoving] = useState(false);
   const removeLead = async () => {
     const ok = await confirm({
       title: "Delete lead",
@@ -406,12 +407,14 @@ export default function LeadDetail() {
       confirmLabel: "Delete",
     });
     if (!ok) return;
+    setRemoving(true);
     try {
       await leadAPI.delete(id);
       notify("Lead deleted", "success");
-      navigate("/dashboard/crm/leads");
+      navigate("/dashboard/crm/leads", { replace: true }); // Back must not open a lead that is gone
     } catch (err) {
       notify(err.message || "Could not delete the lead", "error");
+      setRemoving(false);
     }
   };
 
@@ -502,9 +505,11 @@ export default function LeadDetail() {
           </Button>
           {may("leads.delete") && (
             <Tooltip title="Delete lead">
-              <IconButton color="error" aria-label="Delete lead" onClick={removeLead}>
-                <Trash2 size={18} />
-              </IconButton>
+              <span>
+                <IconButton color="error" aria-label="Delete lead" onClick={removeLead} loading={removing}>
+                  <Trash2 size={18} />
+                </IconButton>
+              </span>
             </Tooltip>
           )}
         </Stack>

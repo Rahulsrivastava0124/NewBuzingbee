@@ -1,11 +1,14 @@
+import { Children } from "react";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
+import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { Search } from "lucide-react";
+import { FaFacebookF, FaInstagram, FaLinkedinIn, FaXTwitter } from "react-icons/fa6";
 
 // WhatsApp logo (lucide has no brand icons); takes the colour of its container
 export const WhatsAppIcon = ({ size = 18, ...props }) => (
@@ -84,6 +87,22 @@ export const LEGAL = [
   { label: "Terms and conditions", href: "https://buzingbee.com/terms-and-conditions" },
   { label: "Delete my data", href: "https://buzingbee.com/privacy-policy#your-rights" },
 ];
+// The same pages as on the website (BuzingBee/lib/constants.ts)
+const SOCIAL = [
+  { label: "Instagram", href: "https://www.instagram.com/buzingbee_/", icon: <FaInstagram size={17} /> },
+  { label: "Facebook", href: "https://www.facebook.com/profile.php?id=61562079487441", icon: <FaFacebookF size={17} /> },
+  { label: "X", href: "https://x.com/BuzingBee_", icon: <FaXTwitter size={17} /> },
+  { label: "LinkedIn", href: "https://www.linkedin.com/company/buzing-bee/", icon: <FaLinkedinIn size={17} /> },
+];
+export const SocialLinks = ({ sx }) => (
+  <Stack direction="row" component="nav" aria-label="BuzingBee on social media" sx={{ gap: 0.5, ...sx }}>
+    {SOCIAL.map(({ label, href, icon }) => (
+      <IconButton key={href} component="a" href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
+        {icon}
+      </IconButton>
+    ))}
+  </Stack>
+);
 export const LegalLinks = ({ sx }) => (
   <Stack direction="row" component="nav" aria-label="Policies" sx={{ flexWrap: "wrap", columnGap: 2, rowGap: 0.5, ...sx }}>
     {LEGAL.map((l) => (
@@ -183,6 +202,7 @@ export const SummaryRow = ({ children, sx }) => (
 export function SearchField({ value, onChange, placeholder = "Search...", sx }) {
   return (
     <TextField
+      className="search"
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
@@ -199,6 +219,47 @@ export function SearchField({ value, onChange, placeholder = "Search...", sx }) 
         htmlInput: { "aria-label": placeholder },
       }}
     />
+  );
+}
+
+// The top row of a card that holds a list, all on one line: the filters (or the list's name where
+// it has none), the search, and at the right end what can be done here (Add client). No button has
+// a row of its own above the card. On phones the button comes first, beside the name.
+export function TableToolbar({ title, hint, action, children }) {
+  const alone = Children.toArray(children).length + (title ? 1 : 0) < 2;
+  return (
+    <Stack
+      direction="row"
+      sx={{
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: 1.5,
+        "& > *": { width: { xs: "100%", md: "auto" } },
+        // the search (or the last filter) goes to the right end, beside the button
+        ...(!alone && { [action ? "& > :has(+ .toolbar-action)" : "& > :last-child"]: { ml: { md: "auto" } } }),
+        "& > .search": { flex: { md: "1 1 160px" } }, // gives way first, so the row stays one line
+        ...(alone && action && { "& > :last-child": { ml: { md: "auto" } } }),
+      }}
+    >
+      {title && (
+        <Box sx={{ order: { xs: -2, md: 0 }, flex: { xs: "1 1 0", md: "none" }, minWidth: hint ? { xs: 180 } : "fit-content" }}>
+          <Typography variant="h6" component="h2">
+            {title}
+          </Typography>
+          {hint && (
+            <Typography color="textSecondary" sx={{ fontSize: 14 }}>
+              {hint}
+            </Typography>
+          )}
+        </Box>
+      )}
+      {children}
+      {action && (
+        <Stack className="toolbar-action" direction="row" sx={{ order: { xs: -1, md: 0 }, gap: 1.5, flexShrink: 0, ...(title && { width: "auto !important" }), "& > *": { flex: { xs: "1 1 auto", md: "none" } } }}>
+          {action}
+        </Stack>
+      )}
+    </Stack>
   );
 }
 

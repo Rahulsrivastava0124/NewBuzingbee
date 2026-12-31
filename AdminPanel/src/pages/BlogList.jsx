@@ -22,7 +22,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { blogAPI, getBlogSite } from "../services/api";
 import { useFeedback } from "../components/Feedback";
 import useMay from "../utils/useMay";
-import { EmptyState, LoadingState, PageHeader, SearchField, TableToolbar } from "../components/common";
+import { EmptyState, LoadingState, SearchField, TableToolbar } from "../components/common";
 import { ChartTip, Sparkline, TrendChart } from "../components/charts";
 import { Eye, FileText, Pencil, Plus, Trash2 } from "lucide-react";
 
@@ -201,25 +201,36 @@ export default function BlogList() {
 
   return (
     <Box>
-      <PageHeader
-        actions={
-          may("blogs.create") && (
-            <Button
-              variant="contained"
-              startIcon={<Plus />}
-              onClick={() => navigate("/dashboard/create-blog")}
-            >
-              Create New Post
-            </Button>
-          )
-        }
-      />
-
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
         </Alert>
       )}
+
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 1.5 }}>
+        <TableToolbar
+          action={
+            may("blogs.create") && (
+              <Button
+                variant="contained"
+                startIcon={<Plus />}
+                onClick={() => navigate("/dashboard/create-blog")}
+              >
+                Create New Post
+              </Button>
+            )
+          }
+        >
+          <ToggleButtonGroup exclusive size="small" value={filterStatus} onChange={(_, v) => updateStatusFilter(v)}>
+            {STATUS_FILTERS.map(([value, label]) => (
+              <ToggleButton key={value} value={value}>
+                {label}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+          <SearchField value={searchTerm} onChange={setSearchTerm} placeholder="Search blogs..." />
+        </TableToolbar>
+      </Paper>
 
       {/* Visibility: most-viewed posts, or total views per day */}
       <Paper sx={{ p: { xs: 2, sm: 2.5 }, mb: 3 }}>
@@ -305,19 +316,6 @@ export default function BlogList() {
             <TrendChart data={totalSeries} series={[{ key: "views", name: "Views" }]} />
           </Box>
         )}
-      </Paper>
-
-      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }}>
-        <TableToolbar>
-          <ToggleButtonGroup exclusive size="small" value={filterStatus} onChange={(_, v) => updateStatusFilter(v)}>
-            {STATUS_FILTERS.map(([value, label]) => (
-              <ToggleButton key={value} value={value}>
-                {label}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
-          <SearchField value={searchTerm} onChange={setSearchTerm} placeholder="Search blogs..." />
-        </TableToolbar>
       </Paper>
 
       {filteredBlogs.length === 0 ? (

@@ -20,7 +20,7 @@ import Checkbox from "@mui/material/Checkbox";
 import ListItemText from "@mui/material/ListItemText";
 import { SERVICE_LABELS, adminAPI, financeAPI, hasAccess, portalHost } from "../services/api";
 import { useFeedback } from "../components/Feedback";
-import { LoadingState, PageHeader } from "../components/common";
+import { LoadingState, TableToolbar } from "../components/common";
 import DataTable from "../components/DataTable";
 import { Modal } from "./finance/shared";
 import { money } from "./finance/format";
@@ -234,22 +234,24 @@ export default function Users() {
 
   return (
     <Box>
-      <PageHeader
-        actions={
-          isSuper && (
-            <Button variant="contained" startIcon={<Plus size={16} />} onClick={openAdd}>
-              Add user
-            </Button>
-          )
-        }
-      />
-
       {loading ? (
         <LoadingState text="Loading users..." />
       ) : (
         <DataTable
           rows={rows}
           minWidth={1100}
+          toolbar={
+            <TableToolbar
+              title="All users"
+              action={
+                isSuper && (
+                  <Button variant="contained" startIcon={<Plus size={16} />} onClick={openAdd}>
+                    Add user
+                  </Button>
+                )
+              }
+            />
+          }
           initialSort={{ key: "username", dir: "asc" }}
           empty={
             isSuper

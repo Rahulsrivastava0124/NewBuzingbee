@@ -53,7 +53,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "crm",
-    title: "Our CRM, WhatsApp, and Facebook leads",
+    title: "Our CRM, WhatsApp, and Meta leads",
     body: (
       <>
         <p>

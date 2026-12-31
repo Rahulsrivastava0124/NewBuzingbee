@@ -353,26 +353,7 @@ export default function Expenses() {
 
   return (
     <Box>
-      <PageHeader
-        title="Expenses"
-        actions={
-          <>
-            {may("expenses.create") && (
-              <Button
-                className="no-print"
-                variant="contained"
-                startIcon={<Plus />}
-                onClick={() => {
-                  setFormError("");
-                  setEditing(blank());
-                }}
-              >
-                Add Expense
-              </Button>
-            )}
-          </>
-        }
-      />
+      <PageHeader title="Expenses" />
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -391,7 +372,23 @@ export default function Expenses() {
         pageSize={50}
         empty={{ icon: <Receipt />, title: "No expenses", text: "No expenses match these filters." }}
         toolbar={
-          <TableToolbar>
+          <TableToolbar
+            action={
+              may("expenses.create") && (
+                <Button
+                  className="no-print"
+                  variant="contained"
+                  startIcon={<Plus />}
+                  onClick={() => {
+                    setFormError("");
+                    setEditing(blank());
+                  }}
+                >
+                  Add Expense
+                </Button>
+              )
+            }
+          >
             <TextField
               select
               label="Category"

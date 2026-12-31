@@ -12,10 +12,10 @@ import TableFooter from "@mui/material/TableFooter";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
-import { ArrowLeft, BookOpen, CalendarClock, CircleAlert, FilePlus, IndianRupee, Pencil, Printer, ReceiptText } from "lucide-react";
+import { BookOpen, CalendarClock, CircleAlert, FilePlus, IndianRupee, Pencil, Printer, ReceiptText } from "lucide-react";
 import Link from "@mui/material/Link";
 import { financeAPI } from "../../services/api";
-import { EmptyState, LoadingState, PageHeader, SummaryCard, SummaryRow, stackOnPhone } from "../../components/common";
+import { EmptyState, LoadingState, PageHeader, SummaryCard, SummaryRow, stackOnPhone, TableToolbar } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { StatusBadge } from "./shared";
 import { billingText, dueLabel, fmtDate, isRepeat, methodLabel, money } from "./format";
@@ -69,49 +69,7 @@ export default function ClientLedger() {
 
   return (
     <Box>
-      <PageHeader
-        title={client.name}
-        actions={
-          <>
-            <Button
-              className="no-print"
-              color="inherit"
-              startIcon={<ArrowLeft />}
-              onClick={() => navigate("/dashboard/finance/clients")}
-            >
-              Clients
-            </Button>
-            <Button
-              className="no-print"
-              variant="outlined"
-              startIcon={<Printer />}
-              onClick={() => window.print()}
-            >
-              Print
-            </Button>
-            {may(client.personal ? "personalClients.update" : "companyClients.update") && (
-              <Button
-                className="no-print"
-                variant="outlined"
-                startIcon={<Pencil />}
-                onClick={() => navigate(`/dashboard/finance/clients/${client._id}/edit`)}
-              >
-                Edit
-              </Button>
-            )}
-            {may("invoices.create") && (
-              <Button
-                className="no-print"
-                variant="contained"
-                startIcon={<FilePlus />}
-                onClick={() => navigate(`/dashboard/finance/invoices/new?client=${client._id}`)}
-              >
-                New invoice
-              </Button>
-            )}
-          </>
-        }
-      />
+      <PageHeader title={client.name} />
 
       <SummaryRow>
         <SummaryCard tone="violet" icon={<ReceiptText />} label="Invoiced" value={money(totals.invoiced)} sub={`${totals.invoiceCount} invoices`} />
@@ -193,7 +151,25 @@ export default function ClientLedger() {
           minWidth={1120}
           countLabel="invoices"
           onRowClick={(inv) => openInvoice(inv._id)}
-          toolbar={<Typography sx={{ fontWeight: 600, fontSize: 17, px: 1 }}>Invoices</Typography>}
+          toolbar={
+            <TableToolbar
+              title="Invoices"
+              action={
+                <>
+                  {may(client.personal ? "personalClients.update" : "companyClients.update") && (
+                    <Button variant="outlined" startIcon={<Pencil />} onClick={() => navigate(`/dashboard/finance/clients/${client._id}/edit`)}>
+                      Edit client
+                    </Button>
+                  )}
+                  {may("invoices.create") && (
+                    <Button variant="contained" startIcon={<FilePlus />} onClick={() => navigate(`/dashboard/finance/invoices/new?client=${client._id}`)}>
+                      New invoice
+                    </Button>
+                  )}
+                </>
+              }
+            />
+          }
           empty={{ icon: <ReceiptText />, title: "No invoices yet", text: "Use New invoice to bill this client." }}
         />
       </Box>
@@ -205,9 +181,16 @@ export default function ClientLedger() {
         </EmptyState>
       ) : (
         <TableContainer component={Paper}>
-          <Typography variant="h6" sx={{ p: 2.5, pb: 1 }}>
-            Statement of account
-          </Typography>
+          <Box sx={{ py: { xs: 1.5, sm: 2 }, px: "10px" }}>
+            <TableToolbar
+              title="Statement of account"
+              action={
+                <Button className="no-print" variant="outlined" startIcon={<Printer />} onClick={() => window.print()}>
+                  Print
+                </Button>
+              }
+            />
+          </Box>
           <Table size="small" sx={[{ minWidth: 1040 }, stackOnPhone]}>
             <TableHead>
               <TableRow>

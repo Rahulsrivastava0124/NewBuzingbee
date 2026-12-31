@@ -12,6 +12,7 @@ import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { Check, Plus, Unplug } from "lucide-react";
+import { FaMeta } from "react-icons/fa6";
 import { crmAPI, hasAccess } from "../services/api";
 import { useKeepFresh } from "../services/useKeepFresh";
 import { FacebookIcon, IconTile, LoadingState } from "../components/common";
@@ -104,7 +105,7 @@ export default function LeadAds() {
       <Paper sx={{ p: { xs: 3, sm: 5 } }}>
         <Stack spacing={2.5} sx={{ maxWidth: 480, mx: "auto", alignItems: "center", textAlign: "center" }}>
           <IconTile size={56}>
-            <FacebookIcon size={28} />
+            <FaMeta size={28} />
           </IconTile>
           <Typography variant="h6">Get leads from your Facebook and Instagram ads</Typography>
           <Typography color="textSecondary">When someone fills in the form on your ad, they come in as a new lead, with their answers.</Typography>
@@ -122,7 +123,7 @@ export default function LeadAds() {
           )}
           {problem}
           {!signup ? (
-            <Alert severity="info">Facebook leads are not switched on yet. BuzingBee will tell you when they are.</Alert>
+            <Alert severity="info">Meta leads are not switched on yet. BuzingBee will tell you when they are.</Alert>
           ) : may ? (
             <Button variant="contained" size="large" startIcon={<FacebookIcon />} onClick={connect} disabled={!ready || busy}>
               {busy ? "Finish in Meta's window..." : "Connect Facebook"}

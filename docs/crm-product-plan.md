@@ -347,7 +347,7 @@ Owner leads, calls aur payslip download karta hai → Meta, Google, WhatsApp ka 
 3. CRM uske forms dikhata hai: kaunsa form kis product aur kis team ko
 4. Lead aate hi Meta hamein batata hai, hum poori lead utha lete hain
 
-**Ban gaya (31 December 2026):** CRM mein "Facebook leads" page. Code taiyaar hai, asli Meta par abhi test nahi hua. Product Page ke hisaab se chunte hain, har form ke hisaab se nahi. Form mein product ka naam ho to wahi lagta hai.
+**Ban gaya (31 December 2026):** CRM mein "Meta leads" page. Code taiyaar hai, asli Meta par abhi test nahi hua. Product Page ke hisaab se chunte hain, har form ke hisaab se nahi. Form mein product ka naam ho to wahi lagta hai.
 
 **Meta par ye karna hai (WhatsApp wali hi app mein):**
 
@@ -493,7 +493,7 @@ Vakil se banwana hai. Main text ka kachcha roop likh sakta hun, par aakhri baat 
 1. **Client ke saath agreement:** data client ka hai, BuzingBee sirf sambhalta hai. Customer se ijazat lena client ki zimmedari
 2. **Telecaller ki ijazat:** app mein pehle se hai. Usme client ki company ka naam aana chahiye
 3. **Customer ko batana ki call record hoti hai:** client ki zimmedari, agreement mein likha ho
-4. **Privacy policy:** CRM, Meta, Google aur WhatsApp ka hissa. CRM, WhatsApp, Facebook leads aur data delete ka kachcha roop website par likha hai (31 December 2026), Terms mein bhi; vakil ko dikhana baaki. Google leads banne par jodna hai
+4. **Privacy policy:** CRM, Meta, Google aur WhatsApp ka hissa. CRM, WhatsApp, Meta leads aur data delete ka kachcha roop website par likha hai (31 December 2026), Terms mein bhi; vakil ko dikhana baaki. Google leads banne par jodna hai
 5. **Refund ka niyam:** CRM ke liye alag se likhna hai (hissa 2). Website ki Refund Policy abhi kehti hai ki 3 aur 12 mahine wale plans mein bache mahino ka paisa nahi milta. CRM ka niyam usse ulta hai, isliye dono ek saath likhe hone chahiye. Vakil se pakka karein
 6. **DPDP kanoon:** bade niyam kareeb 13 May 2027 se lagenge. Ijazat, data delete aur data leak ki khabar ka intezaam usse pehle hona chahiye
 

@@ -22,7 +22,12 @@ export default function useStageArrows(board) {
   const save = (change) => {
     const leadView = { ...view, ...change };
     setAdmin((me) => ({ ...me, leadView }));
-    leadAPI.saveView(leadView).catch((err) => notify(err.message || "Could not save the arrows", "error"));
+    // not saved: put back what is really kept, or it would only come undone at the next sign-in
+    leadAPI.saveView(leadView).catch((err) => {
+      setAdmin((me) => (me.leadView === leadView ? { ...me, leadView: admin.leadView } : me));
+      // 404: the server is older than this page, right after an update
+      notify(err.status === 404 ? "The arrows were not saved. Try again in a few minutes." : err.message || "Could not save the arrows", "error");
+    });
   };
   // their own come first; the ready ones they haven't taken wait in the menu
   const ready = READY_ARROWS.filter((r) => !own.some((o) => o.value === r.value));

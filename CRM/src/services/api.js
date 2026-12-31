@@ -148,7 +148,11 @@ export const leadAPI = {
   saveView: (body) => request("/view", { method: "PUT", body }),
   create: (body) => request("", { method: "POST", body }),
   update: (id, body) => request(`/${id}`, { method: "PUT", body }),
-  delete: (id) => request(`/${id}`, { method: "DELETE" }),
+  // already gone (someone else was quicker) is what was asked for, not an error
+  delete: (id) =>
+    request(`/${id}`, { method: "DELETE" }).catch((err) => {
+      if (err.status !== 404) throw err;
+    }),
   addActivity: (id, body) => request(`/${id}/activities`, { method: "POST", body }),
   deleteActivity: (id, activityId) => request(`/${id}/activities/${activityId}`, { method: "DELETE" }),
   // rows: CSV rows as { "<column header>": "<cell>" }

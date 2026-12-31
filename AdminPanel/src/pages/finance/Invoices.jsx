@@ -14,7 +14,7 @@ import Typography from "@mui/material/Typography";
 import { adminAPI, financeAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import useMay from "../../utils/useMay";
-import { LoadingState, PageHeader, SearchField, TableToolbar } from "../../components/common";
+import { LoadingState, SearchField, TableToolbar } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { StatusBadge } from "./shared";
 import { fmtDate, money, titleCase } from "./format";
@@ -121,20 +121,6 @@ export default function Invoices() {
 
   return (
     <Box>
-      <PageHeader
-        actions={
-          may("invoices.create") && (
-            <Button
-              variant="contained"
-              startIcon={<Plus />}
-              onClick={() => navigate("/dashboard/finance/invoices/new")}
-            >
-              New Invoice
-            </Button>
-          )
-        }
-      />
-
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
@@ -148,33 +134,43 @@ export default function Invoices() {
         onRowClick={open}
         empty={{ icon: <ReceiptText />, title: "No invoices", text: "No invoices match these filters." }}
         toolbar={
-          <TableToolbar>
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1.5 }}>
-              <ToggleButtonGroup exclusive size="small" value={status} onChange={(_, v) => v && setStatus(v)}>
-                {FILTERS.map((s) => (
-                  <ToggleButton key={s} value={s}>
-                    {titleCase(s)}
-                  </ToggleButton>
-                ))}
-              </ToggleButtonGroup>
-              {isSuper && (
-                <TextField
-                  select
-                  label="Billed by"
-                  value={billedBy}
-                  onChange={(e) => setBilledBy(e.target.value)}
-                  sx={{ minWidth: 180, width: "auto" }}
+          <TableToolbar
+            action={
+              may("invoices.create") && (
+                <Button
+                  variant="contained"
+                  startIcon={<Plus />}
+                  onClick={() => navigate("/dashboard/finance/invoices/new")}
                 >
-                  <MenuItem value="">All people</MenuItem>
-                  {people.map((p) => (
-                    <MenuItem key={p._id} value={p._id}>
-                      {p.username}
-                      {p._id === admin?._id ? " (you)" : ""}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              )}
-            </Stack>
+                  New Invoice
+                </Button>
+              )
+            }
+          >
+            <ToggleButtonGroup exclusive size="small" value={status} onChange={(_, v) => v && setStatus(v)}>
+              {FILTERS.map((s) => (
+                <ToggleButton key={s} value={s}>
+                  {titleCase(s)}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+            {isSuper && (
+              <TextField
+                select
+                label="Billed by"
+                value={billedBy}
+                onChange={(e) => setBilledBy(e.target.value)}
+                sx={{ width: { md: 150 } }}
+              >
+                <MenuItem value="">All people</MenuItem>
+                {people.map((p) => (
+                  <MenuItem key={p._id} value={p._id}>
+                    {p.username}
+                    {p._id === admin?._id ? " (you)" : ""}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
             <SearchField value={search} onChange={setSearch} placeholder="Search invoice number..." />
           </TableToolbar>
         }

@@ -12,7 +12,7 @@ import { CreditCard, FileText, Gauge, Phone, Plus, Send, Trash2, Unplug } from "
 import { crmAPI, hasAccess } from "../services/api";
 import { useKeepFresh } from "../services/useKeepFresh";
 import { useFeedback } from "../components/Feedback";
-import { LoadingState, SummaryCard, SummaryRow } from "../components/common";
+import { LoadingState, SummaryCard, SummaryRow, TableToolbar } from "../components/common";
 import DataTable from "../components/DataTable";
 import { Panel } from "../components/parts";
 import { fmtDate } from "../utils/format";
@@ -35,7 +35,7 @@ const LISTS = {
 };
 const two = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere", whiteSpace: "normal" };
 
-function Templates({ rows, onSend, onDelete }) {
+function Templates({ rows, onNew, onSend, onDelete }) {
   const columns = [
     { key: "name", label: "Name", mobile: "title", value: (t) => t.name, render: (t) => <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{t.name}</Typography> },
     { key: "body", label: "Message", mobile: "subtitle", sortable: false, render: (t) => <Box sx={{ ...two, minWidth: 240 }}>{t.body || "—"}</Box> },
@@ -65,6 +65,18 @@ function Templates({ rows, onSend, onDelete }) {
       getRowId={(t) => t.id}
       minWidth={860}
       countLabel="templates"
+      toolbar={
+        <TableToolbar
+          title="All templates"
+          action={
+            onNew && (
+              <Button variant="contained" startIcon={<Plus />} onClick={onNew}>
+                New template
+              </Button>
+            )
+          }
+        />
+      }
       empty={{ icon: <FileText />, title: "No templates yet", text: "WhatsApp lets a business write first only with a message Meta has approved. Make one; most are checked within a day." }}
       actions={
         (onSend || onDelete) &&
@@ -205,14 +217,6 @@ export default function WhatsApp() {
 
   return (
     <Box>
-      {tab === "templates" && may("templates.create") && (
-        <Stack direction="row" sx={{ justifyContent: "flex-end", mb: 1.5 }}>
-          <Button variant="contained" startIcon={<Plus />} onClick={() => setMaking({})} sx={{ width: { xs: "100%", sm: "auto" } }}>
-            New template
-          </Button>
-        </Stack>
-      )}
-
       {!account.ready && <Finish account={account} may={may("whatsapp.update")} onDone={load} />}
       {account.ready && account.problem && <Alert severity="warning" sx={{ mb: 1.5 }}>{`Meta says: ${account.problem}`}</Alert>}
       {ends !== null && ends <= 10 && (
@@ -244,7 +248,7 @@ export default function WhatsApp() {
           ) : tab === "auto" ? (
             <AutoMessage templates={rows} sources={data.sources} welcome={account.welcome} ready={account.ready} onMake={may("templates.create") ? setMaking : null} onDone={load} />
           ) : (
-            <Templates rows={rows} onSend={account.ready && may("messages.create") ? setSending : null} onDelete={may("templates.delete") ? removeTemplate : null} />
+            <Templates rows={rows} onNew={may("templates.create") ? () => setMaking({}) : null} onSend={account.ready && may("messages.create") ? setSending : null} onDelete={may("templates.delete") ? removeTemplate : null} />
           )}
         </>
       )}

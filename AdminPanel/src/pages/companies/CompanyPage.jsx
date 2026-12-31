@@ -277,43 +277,54 @@ export default function CompanyPage() {
   ].filter(Boolean);
 
   return (
-    <Page
-      title={c.name}
-      sub={<StateChip state={c.state} />}
-      action={
-        <Stack direction="row" spacing={1}>
-          <Button variant="contained" onClick={() => setDialog("order")} sx={{ flex: 1 }}>
-            {c.plan === "trial" ? "Start a plan" : "Renew, change or add"}
-          </Button>
-          <IconButton onClick={(e) => setMenu(e.currentTarget)} aria-label="More" aria-haspopup="menu" sx={{ width: 40, height: 40, border: 1, borderColor: "divider", bgcolor: "#fff" }}>
-            <Ellipsis size={18} />
-          </IconButton>
-          <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
-            <MenuItem onClick={() => pick("edit")}>
-              <ListItemIcon>
-                <Pencil size={17} />
-              </ListItemIcon>
-              Edit details
-            </MenuItem>
-            {c.plan === "trial" && (
-              <MenuItem onClick={() => pick("trial")}>
-                <ListItemIcon>
-                  <CalendarPlus size={17} />
-                </ListItemIcon>
-                Change trial days
-              </MenuItem>
-            )}
-            <MenuItem onClick={pause}>
-              <ListItemIcon>{c.state === "paused" ? <Play size={17} /> : <Pause size={17} />}</ListItemIcon>
-              {c.state === "paused" ? "Start again" : "Pause client"}
-            </MenuItem>
-          </Menu>
-        </Stack>
-      }
-    >
+    <Page title={c.name}>
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 340px" }, alignItems: "start" }}>
         <Stack spacing={1.5}>
-          <Panel title={planText(c)} hint={c.plan !== "trial" ? `${rupees(c.perMonth)} a month` : undefined}>
+          <Panel
+            title={
+              <Stack direction="row" component="span" sx={{ alignItems: "center", flexWrap: "wrap", columnGap: 1.25, rowGap: 0.5 }}>
+                {planText(c)}
+                <StateChip state={c.state} />
+              </Stack>
+            }
+            hint={c.plan !== "trial" ? `${rupees(c.perMonth)} a month` : undefined}
+            action={
+              <Stack direction="row" spacing={1}>
+                <Button variant="contained" onClick={() => setDialog("order")} sx={{ flex: 1 }}>
+                  {c.plan === "trial" ? "Start a plan" : "Renew"}
+                  {/* the short name on phones, where the plan's name is beside it */}
+                  {c.plan !== "trial" && (
+                    <Box component="span" sx={{ display: { xs: "none", sm: "inline" }, whiteSpace: "pre" }}>
+                      , change or add
+                    </Box>
+                  )}
+                </Button>
+                <IconButton onClick={(e) => setMenu(e.currentTarget)} aria-label="More" aria-haspopup="menu" sx={{ width: 40, height: 40, border: 1, borderColor: "divider", bgcolor: "#fff" }}>
+                  <Ellipsis size={18} />
+                </IconButton>
+                <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
+                  <MenuItem onClick={() => pick("edit")}>
+                    <ListItemIcon>
+                      <Pencil size={17} />
+                    </ListItemIcon>
+                    Edit details
+                  </MenuItem>
+                  {c.plan === "trial" && (
+                    <MenuItem onClick={() => pick("trial")}>
+                      <ListItemIcon>
+                        <CalendarPlus size={17} />
+                      </ListItemIcon>
+                      Change trial days
+                    </MenuItem>
+                  )}
+                  <MenuItem onClick={pause}>
+                    <ListItemIcon>{c.state === "paused" ? <Play size={17} /> : <Pause size={17} />}</ListItemIcon>
+                    {c.state === "paused" ? "Start again" : "Pause client"}
+                  </MenuItem>
+                </Menu>
+              </Stack>
+            }
+          >
             <Stack spacing={3}>
               {c.endsAt && (
                 <Box>
