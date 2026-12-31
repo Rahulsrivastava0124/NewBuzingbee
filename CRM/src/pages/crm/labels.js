@@ -2,6 +2,8 @@ import { money } from "../../utils/format";
 
 export const TEMPERATURES = { hot: "Hot", warm: "Warm", cold: "Cold", "not-qualified": "Not qualified" };
 export const BUDGET_TYPES = { disclosed: "Disclosed", estimated: "Estimated", unknown: "Unknown" };
+// Where they said yes to offers on WhatsApp
+export const YES_WHERE = Object.fromEntries(["On a call", "On WhatsApp", "On a form", "In person"].map((w) => [w, `Yes, ${w[0].toLowerCase()}${w.slice(1)}`]));
 export const INTEREST_LEVELS = { high: "High", medium: "Medium", low: "Low" };
 export const ACTIVITY_TYPES = {
   call: "Call attempt",
@@ -60,23 +62,27 @@ const budgetText = (b) => {
 };
 
 // The summary to pass on once a lead is ready for a discovery call
-export const handoverText = (l, { sources, products }) =>
-  [
+export const handoverText = (l, { sources, products, builtin }) => {
+  const line = (key, value) => (builtin(key).removed ? null : `${builtin(key).label}: ${value || "—"}`);
+  return [
     "LEAD HANDOVER",
     "",
-    `Business Name: ${l.businessName}`,
-    `Contact Person: ${[l.contactPerson, l.phone, l.email].filter(Boolean).join(" · ") || "—"}`,
-    `Industry: ${l.industry || "—"}`,
-    `Lead Source: ${sources[l.source] || l.source}`,
-    `Required Service: ${(l.services || []).map((s) => products[s] || s).join(", ") || "—"}`,
-    `Current Marketing: ${l.currentMarketing || "—"}`,
-    `Main Problem: ${l.mainProblem || "—"}`,
-    `Budget: ${budgetText(l.budget)}`,
-    `Decision Maker: ${l.decisionMaker || "—"}`,
-    `Interest: ${INTEREST_LEVELS[l.interest] || "—"}`,
-    `Meeting: ${l.meetingAt ? fmtDateTime(l.meetingAt) : "Not booked"}`,
-    `Next Action: ${l.nextAction || "—"}`,
-  ].join("\n");
+    line("businessName", l.businessName),
+    line("contactPerson", [l.contactPerson, l.phone, l.email].filter(Boolean).join(" · ")),
+    line("industry", l.industry),
+    line("source", sources[l.source] || l.source),
+    line("services", (l.services || []).map((s) => products[s] || s).join(", ")),
+    line("currentMarketing", l.currentMarketing),
+    line("mainProblem", l.mainProblem),
+    line("budget", budgetText(l.budget)),
+    line("decisionMaker", l.decisionMaker),
+    line("interest", INTEREST_LEVELS[l.interest]),
+    line("meetingAt", l.meetingAt ? fmtDateTime(l.meetingAt) : "Not booked"),
+    line("nextAction", l.nextAction),
+  ]
+    .filter((t) => t !== null)
+    .join("\n");
+};
 
 // Telecallers: this month in India ("2026-12") and a SIM as "airtel · 98…"
 export const thisMonth = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 7);

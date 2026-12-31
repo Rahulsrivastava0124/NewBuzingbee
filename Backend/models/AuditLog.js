@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { sharedModel } = require("../utils/tenant");
 
 // Append-only trail of what admins did. Request bodies are never stored
 // (they can contain passwords and tokens).
@@ -25,4 +26,4 @@ const auditLogSchema = new mongoose.Schema(
 // Keep roughly six months of history
 auditLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: 180 * 24 * 60 * 60 });
 
-module.exports = mongoose.model("AuditLog", auditLogSchema);
+module.exports = sharedModel("AuditLog", auditLogSchema);

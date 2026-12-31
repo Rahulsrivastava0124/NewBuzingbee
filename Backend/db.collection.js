@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Admin = require("./models/Admin");
 const { isProduction } = require("./config");
+const { connect } = require("./utils/databases");
 const { HOME_ID, inCompany } = require("./utils/tenant");
 
 // Creates the first admin from DEFAULT_ADMIN_* when no admin exists yet.
@@ -30,10 +31,7 @@ const seedDefaultAdmin = async () => {
   }
 };
 
-const connectionPromise = mongoose
-  .connect(process.env.MONGO_URI || "mongodb://localhost:27017/adminbuzingbee", {
-    serverSelectionTimeoutMS: 15000,
-  })
+const connectionPromise = connect({ serverSelectionTimeoutMS: 15000 })
   .then(async () => {
     console.log("Connected to MongoDB");
     await inCompany(HOME_ID, seedDefaultAdmin);

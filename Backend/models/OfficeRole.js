@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { sharedModel } = require("../utils/tenant");
 const { OFFICE, clean } = require("../utils/permissions");
 
 // Roles of BuzingBee's own panel (super. / admin. / team.buzingbee.com). A client's
@@ -12,7 +13,7 @@ const officeRoleSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-module.exports = mongoose.model("OfficeRole", officeRoleSchema);
+module.exports = sharedModel("OfficeRole", officeRoleSchema);
 // "blogs:cru" -> blogs.create, blogs.read, blogs.update
 const list = (text) =>
   clean(

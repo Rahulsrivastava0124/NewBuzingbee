@@ -4,6 +4,7 @@ const { errorDetail } = require("../utils/errors");
 const { sendMail } = require("../services/mailService");
 const { alertTeam } = require("../services/leadAlert");
 const { createLeadFromEnquiry } = require("../services/enquiryToLead");
+const { welcomeLead } = require("../services/whatsappSend");
 const {
   OTP_TTL_MS,
   isOtpEnabled,
@@ -173,6 +174,7 @@ const verifyOtp = async (req, res) => {
     // The lead made on submit gets its tick, then the team is told (email + WhatsApp).
     // Neither is awaited: a problem there must not fail the visitor's verification.
     createLeadFromEnquiry(enquiry)
+      .then((lead) => void welcomeLead(lead)) // now that the number is surely theirs
       .catch((error) => console.error("[otp] CRM lead update failed:", error.message))
       .finally(() => alertTeam(enquiry));
 

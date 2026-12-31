@@ -9,6 +9,7 @@ const { notifyInBackground } = require("../services/pushService");
 const dialLine = require("../services/dialLine");
 const { nextLeadId } = require("../models/Counter");
 const { getLeadOptions } = require("../services/leadOptions");
+const { welcomeLead } = require("../services/whatsappSend");
 const { pageByIdDesc } = require("../utils/paginate");
 const { escapeRegex } = require("../utils/validate");
 const { ok, created, bad, notFound, forbidden, fail } = require("../utils/respond");
@@ -966,6 +967,7 @@ const createLead = async (req, res) => {
     lead.leadId = await nextLeadId();
     await lead.save();
     await attachCall(req, callRecordId, lead);
+    welcomeLead(lead);
     await lead.populate("owner", "username");
     return created(res, { lead });
   } catch (error) {
@@ -994,6 +996,7 @@ const convertCallToLead = async (req, res) => {
     await lead.save();
 
     await attachCall(req, callRecordId, lead);
+    welcomeLead(lead);
     return created(res, { lead });
   } catch (error) {
     return fail(res, "Failed to convert call to lead", error);

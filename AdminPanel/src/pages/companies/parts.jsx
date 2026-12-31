@@ -102,14 +102,28 @@ export function Choice({ on, onClick, title, text, children }) {
   );
 }
 
-export function MonthChoices({ plans, value, onChange, none }) {
+// What each plan has room for, side by side. first: a choice before them
+export function PlanChoices({ plans, value, onChange, first }) {
+  return (
+    <Box role="radiogroup" aria-label="Plan" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: `repeat(${first ? 2 : plans.list.length}, minmax(0, 1fr))` } }}>
+      {first}
+      {plans.list.map((p) => (
+        <Choice key={p.key} on={value === p.key} onClick={() => onChange(p.key)} title={p.name} text={`${count(p.telecallers, "telecaller")}, ${p.officeLogins} office logins`} />
+      ))}
+    </Box>
+  );
+}
+
+// plan: the key of the one whose prices these are
+export function MonthChoices({ plans, plan, value, onChange, none }) {
+  const { terms } = plans.list.find((p) => p.key === plan);
   return (
     <Box
       role="radiogroup"
       aria-label="For how long"
-      sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr 1fr", sm: `repeat(${plans.start.terms.length}, 1fr)` } }}
+      sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr 1fr", sm: `repeat(${terms.length}, 1fr)` } }}
     >
-      {plans.start.terms.map((t) => (
+      {terms.map((t) => (
         <Choice key={t.months} on={value === t.months} onClick={() => onChange(t.months)} title={count(t.months, "month")} text={`${rupees(t.perMonth)}/month`} />
       ))}
       {none && (
@@ -135,7 +149,7 @@ export const Row = ({ title, text, children }) => (
 );
 
 export const ExtraTelecallers = ({ plans, order, onChange, included }) => (
-  <Row title="Extra telecallers" text={`${included} ${rupees(plans.start.extraTelecaller)} a month for each one more.`}>
+  <Row title="Extra telecallers" text={`${included} ${rupees(plans.extraTelecaller)} a month for each one more.`}>
     <Stepper label="Extra telecallers" value={order.extraTelecallers} onChange={(extraTelecallers) => onChange({ ...order, extraTelecallers })} />
   </Row>
 );
@@ -167,7 +181,7 @@ export function Bill({ quote, note, gstPct, children }) {
   const line = (label, amount, sx) => (
     <Stack key={label} direction="row" sx={{ justifyContent: "space-between", gap: 2, py: 0.6, fontSize: 15, ...sx }}>
       <span>{label}</span>
-      <span>{rupees(amount)}</span>
+      <span style={{ whiteSpace: "nowrap" }}>{rupees(amount)}</span>
     </Stack>
   );
   return (

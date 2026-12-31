@@ -1,12 +1,12 @@
 const mongoose = require("mongoose");
-const { HOME_ID, currentCompany, companyKey } = require("../utils/tenant");
+const { HOME_ID, currentCompany, companyKey, sharedModel } = require("../utils/tenant");
 
 const counterSchema = new mongoose.Schema({
   key: { type: String, required: true, unique: true },
   seq: { type: Number, default: 0 },
 });
 
-const Counter = mongoose.model("Counter", counterSchema);
+const Counter = sharedModel("Counter", counterSchema);
 
 // Atomically increments and returns the next value. `floor` lifts the counter to
 // at least that value first (used to seed from numbers that already exist).

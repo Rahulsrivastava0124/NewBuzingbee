@@ -14,7 +14,7 @@ import { companyAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState, Panel, WhatsAppIcon } from "../../components/common";
 import { fmtDate } from "../finance/format";
-import { Bill, Choice, ExtraTelecallers, MonthChoices, OneTime, Page, PaidInCash, Payment, Row } from "./parts";
+import { Bill, Choice, ExtraTelecallers, MonthChoices, OneTime, Page, PaidInCash, Payment, PlanChoices, Row } from "./parts";
 import { count, crmUrl, EMPTY_ORDER, inDays, paymentToApi, useQuote, waLink, welcome } from "./plan";
 
 // Made: hand the owner their sign-in address
@@ -60,7 +60,7 @@ export default function NewCompany() {
   const [owner, setOwner] = useState({ name: "", phone: "", email: "" });
   const [own, setOwn] = useState(false); // BuzingBee itself: a plan like any client, paid in cash
   const [picked, setPlan] = useState("trial");
-  const plan = own ? "start" : picked;
+  const plan = own && picked === "trial" ? "start" : picked;
   const [trialDays, setTrialDays] = useState(7);
   const [order, setOrder] = useState(EMPTY_ORDER);
   const [payment, setPayment] = useState(null); // null: they pay later
@@ -74,9 +74,9 @@ export default function NewCompany() {
   }, []);
 
   // A trial pays for one-time work only
-  const paying = plan === "start" ? order : { ...EMPTY_ORDER, telecallerSetup: order.telecallerSetup, whatsappSetup: order.whatsappSetup, templates: order.templates };
+  const paying = plan !== "trial" ? order : { ...EMPTY_ORDER, telecallerSetup: order.telecallerSetup, whatsappSetup: order.whatsappSetup, templates: order.templates };
   // a trial with no setup has nothing to bill
-  const { quote } = useQuote(Object.values(paying).some(Boolean) ? paying : null);
+  const { quote } = useQuote(Object.values(paying).some(Boolean) ? { ...paying, plan } : null);
 
   if (loadError) return <Alert severity="error">{loadError}</Alert>;
   if (!base) return <LoadingState text="Loading..." />;
@@ -165,18 +165,15 @@ export default function NewCompany() {
           </Panel>
 
           <Panel title="Plan">
-            <Stack role="radiogroup" aria-label="Plan" direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-              {!own && <Choice on={plan === "trial"} onClick={() => setPlan("trial")} title="Free trial" text={`${plans.trialDays.min} to ${plans.trialDays.max} days`} />}
-              <Choice
-                on={plan === "start"}
-                onClick={() => {
-                  setPlan("start");
-                  if (!order.months) setOrder({ ...order, months: 3 });
-                }}
-                title="Start plan"
-                text={`${count(plans.start.telecallers, "telecaller")}, ${plans.start.officeLogins} office logins`}
-              />
-            </Stack>
+            <PlanChoices
+              plans={plans}
+              value={plan}
+              onChange={(key) => {
+                setPlan(key);
+                if (!order.months) setOrder({ ...order, months: 3 });
+              }}
+              first={!own && <Choice on={plan === "trial"} onClick={() => setPlan("trial")} title="Free trial" text={`${plans.trialDays.min} to ${plans.trialDays.max} days`} />}
+            />
             {plan === "trial" && (
               <Box sx={{ mt: 3 }}>
                 <Stack direction="row" sx={{ justifyContent: "space-between" }}>
@@ -195,12 +192,12 @@ export default function NewCompany() {
                 </Box>
               </Box>
             )}
-            {plan === "start" && (
+            {plan !== "trial" && (
               <Box sx={{ mt: 3 }}>
                 <Box sx={{ mb: 2.5 }}>
-                  <MonthChoices plans={plans} value={order.months} onChange={(months) => setOrder({ ...order, months })} />
+                  <MonthChoices plans={plans} plan={plan} value={order.months} onChange={(months) => setOrder({ ...order, months })} />
                 </Box>
-                <ExtraTelecallers plans={plans} order={order} onChange={setOrder} included={`${plans.start.telecallers} are included.`} />
+                <ExtraTelecallers plans={plans} order={order} onChange={setOrder} included={`${plans.list.find((p) => p.key === plan).telecallers} are included.`} />
               </Box>
             )}
           </Panel>

@@ -13,12 +13,12 @@ import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { ChartColumn, ChevronDown, CreditCard, Database, FileChartColumn, GitBranch, Headset, ListChecks, ListTodo, LogOut, Menu as MenuIcon, Package, Settings, Smartphone, Target, UserRound, UsersRound } from "lucide-react";
+import { ChartColumn, ChevronDown, CreditCard, Database, FileChartColumn, FileText, GitBranch, Headset, ListChecks, ListTodo, LogOut, Megaphone, Menu as MenuIcon, MessagesSquare, Package, Settings, Share2, ShieldCheck, SlidersHorizontal, Smartphone, Target, UserRound, UsersRound, Zap } from "lucide-react";
 import { adminAPI, authHelper, hasAccess, isTelecaller } from "../services/api";
 import { CHOSEN, STRIPE } from "../theme";
 import { fmtDate } from "../utils/format";
 import { daysLeft } from "../utils/plan";
-import { LoadingState } from "./common";
+import { FacebookIcon, LEGAL, LoadingState, WhatsAppIcon } from "./common";
 import BrandMark, { CompanyMark } from "./Brand";
 import Sidebar from "./Sidebar";
 
@@ -43,15 +43,26 @@ const groupsFor = (admin) =>
       ],
     },
     {
-      label: "Account",
+      label: "Communications",
       items: [
-        hasAccess(admin, "team.read") && { to: "/dashboard/team", label: "Team", icon: <UsersRound /> },
-        admin.isOwner && { to: "/dashboard/plan", label: "Plan & billing", icon: <CreditCard /> },
+        hasAccess(admin, "leadAds.read") && { to: "/dashboard/lead-ads", label: "Facebook leads", icon: <FacebookIcon /> },
+        ...(hasAccess(admin, "whatsapp.read")
+          ? [
+              { to: "/dashboard/whatsapp?tab=number", label: "Channels", icon: <WhatsAppIcon /> },
+              { to: "/dashboard/publishing", label: "Publishing", icon: <Share2 />, soon: true },
+              hasAccess(admin, "campaigns.read") && { to: "/dashboard/campaigns", label: "Campaigns", icon: <Megaphone /> },
+              hasAccess(admin, "templates.read") && { to: "/dashboard/whatsapp?tab=templates", label: "Templates", icon: <FileText /> },
+              hasAccess(admin, "whatsapp.update") && { to: "/dashboard/whatsapp?tab=auto", label: "Automation", icon: <Zap /> },
+              hasAccess(admin, "messages.read") && { to: "/dashboard/whatsapp?tab=messages", label: "Messages", icon: <MessagesSquare /> },
+            ]
+          : []),
       ],
     },
     {
       // what the CRM offers on every lead (pages/SettingsPage.jsx)
       label: "CRM settings",
+      icon: <SlidersHorizontal />,
+      folded: true,
       items: hasAccess(admin, "crmSettings.update")
         ? [
             { to: "/dashboard/settings?tab=fields", label: "Lead fields", icon: <Database /> },
@@ -62,13 +73,21 @@ const groupsFor = (admin) =>
           ]
         : [],
     },
+    {
+      label: "Account",
+      bottom: true,
+      items: [
+        hasAccess(admin, "team.read") && { to: "/dashboard/team", label: "Team", icon: <UsersRound /> },
+        admin.isOwner && { to: "/dashboard/plan", label: "Plan & billing", icon: <CreditCard /> },
+      ],
+    },
   ]
     .map((g) => ({ ...g, items: g.items.filter(Boolean) }))
     .filter((g) => g.items.length);
 const SETTINGS = { to: "/dashboard/settings", label: "Settings", icon: <Settings /> }; // everyone's, in the footer
 const daysOf = (n) => `${n} ${n === 1 ? "day" : "days"}`;
 
-// A plan that is over, said once at the top of every page
+// A plan that is over, said once at the top of every page but the plan's own, which says it itself
 function PlanNotice({ company, onPlan }) {
   if (!["due", "ended"].includes(company?.state)) return null;
   const ended = company.state === "ended";
@@ -203,6 +222,14 @@ export default function Shell() {
           </ListItemIcon>
           Your profile
         </MenuItem>
+        {LEGAL.map((l) => (
+          <MenuItem key={l.href} component="a" href={l.href} target="_blank" rel="noopener noreferrer" onClick={() => setAnchor(null)}>
+            <ListItemIcon>
+              <ShieldCheck size={17} />
+            </ListItemIcon>
+            {l.label}
+          </MenuItem>
+        ))}
         <MenuItem onClick={signOut}>
           <ListItemIcon>
             <LogOut size={17} />
@@ -279,7 +306,7 @@ export default function Shell() {
           </Stack>
         </Stack>
         <Box component="main" sx={{ position: "relative", flex: 1, overflowY: "auto", p: "10px", pb: 3, "&:has(> .flush)": { p: 0, "& > .MuiAlert-root": { m: 1.5 } } }}>
-          <PlanNotice company={admin.company} onPlan={admin.isOwner && pathname !== "/dashboard/plan" ? () => go("/dashboard/plan") : null} />
+          {pathname !== "/dashboard/plan" && <PlanNotice company={admin.company} onPlan={admin.isOwner ? () => go("/dashboard/plan") : null} />}
           {/* a page their role doesn't have, opened by its address */}
           {pathname === "/dashboard" || items.some((i) => i.selected) ? (
             <Outlet context={{ admin, setAdmin }} />

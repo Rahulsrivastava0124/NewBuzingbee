@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { crmModel, acrossCompanies } = require("../utils/tenant");
 const { nextSequence } = require("./Counter");
 
 // How the money comes in. Older bills may still say upi, bank or other
@@ -16,6 +17,8 @@ const companyBillSchema = new mongoose.Schema(
     gst: { type: Number, required: true },
     total: { type: Number, required: true },
     months: { type: Number, default: 0 }, // plan time it pays for
+    from: { type: Date, default: null }, // and which: unset on one-time work and on the first bills
+    until: { type: Date, default: null },
     paidOn: { type: Date, default: null }, // null = not paid yet
     method: { type: String, enum: ["", ...METHODS, "upi", "bank", "other"], default: "" },
     reference: { type: String, trim: true, maxlength: 100, default: "" },
@@ -31,7 +34,7 @@ const companyBillSchema = new mongoose.Schema(
 const numberAll = async (Bill) => {
   for (const b of await Bill.find({ number: null }).sort({ createdAt: 1 }).select("createdAt").lean()) {
     const year = b.createdAt.getFullYear();
-    const number = `CRM-${year}-${String(await nextSequence(`crm-invoice-${year}`)).padStart(4, "0")}`;
+    const number = `CRM-${year}-${String(await acrossCompanies(() => nextSequence(`crm-invoice-${year}`))).padStart(4, "0")}`;
     await Bill.updateOne({ _id: b._id, number: null }, { $set: { number } }); // never changed once given
   }
 };
@@ -41,5 +44,5 @@ companyBillSchema.statics.giveNumbers = function () {
   return turn;
 };
 
-module.exports = mongoose.model("CompanyBill", companyBillSchema);
+module.exports = crmModel("CompanyBill", companyBillSchema);
 module.exports.METHODS = METHODS;

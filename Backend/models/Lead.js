@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { companyScoped } = require("../utils/tenant");
+const { companyScoped, crmModel } = require("../utils/tenant");
 const Admin = require("./Admin");
 
 const TEMPERATURES = ["hot", "warm", "cold", "not-qualified"];
@@ -70,6 +70,13 @@ const leadSchema = new mongoose.Schema(
     decisionMaker: { type: String, trim: true, default: "" },
     interest: { type: String, enum: [...INTEREST_LEVELS, ""], default: "" },
     doNotContact: { type: Boolean, default: false },
+    // Said yes to offers on WhatsApp: when, and where. No campaign goes to anyone else (services/whatsappOffers.js)
+    offers: {
+      yes: { type: Boolean, default: false },
+      how: { type: String, trim: true, maxlength: 100, default: "" },
+      at: { type: Date, default: null },
+      byName: { type: String, default: "" },
+    },
 
     // First time the lead reached these stages (weekly targets count them)
     qualifiedAt: { type: Date, default: null },
@@ -156,7 +163,7 @@ leadSchema.index({ company: 1, leadId: 1 }, { unique: true });
 // into can have its own $or (a search) without this one being lost
 const workedBy = (id) => ({ $and: [{ $or: [{ owner: id }, { partner: id }] }] });
 
-module.exports = mongoose.model("Lead", leadSchema);
+module.exports = crmModel("Lead", leadSchema);
 Object.assign(module.exports, {
   // Which leads a signed-in user may open: their own, or everyone's
   visibleTo: (admin) => (Admin.can(admin, "everyone.read") ? {} : workedBy(admin.id)),

@@ -127,10 +127,12 @@ const theme = createTheme({
     MuiTextField: { defaultProps: { size: "small", fullWidth: true } },
     MuiOutlinedInput: {
       styleOverrides: {
-        root: { backgroundColor: "#fff", borderRadius: RADIUS },
+        root: { backgroundColor: "#fff", borderRadius: RADIUS, "&.Mui-disabled .MuiOutlinedInput-notchedOutline": { borderColor: "#e4e4e7" } },
         notchedOutline: { borderColor: "#e4e4e7" },
       },
     },
+    // date fields: the same edge as the others
+    MuiPickersOutlinedInput: { styleOverrides: { root: { backgroundColor: "#fff", borderRadius: RADIUS, "&.Mui-disabled .MuiPickersOutlinedInput-notchedOutline": { borderColor: "#e4e4e7" } }, notchedOutline: { borderColor: "#e4e4e7" } } },
     MuiInputAdornment: { styleOverrides: { root: { color: muted } } },
     // the * after a required field's label is red everywhere
     MuiFormLabel: { styleOverrides: { asterisk: { color: "#d32f2f" }, root: { "&.Mui-focused": { color: ink } } } },
@@ -231,6 +233,8 @@ const theme = createTheme({
       defaultProps: { fullWidth: true },
       styleOverrides: { paper: { borderRadius: CARD_RADIUS, boxShadow: "0 20px 40px -12px rgba(17, 24, 39, 0.18)", animation: RISE } },
     },
+    // the buttons end where the fields above them end
+    MuiDialogActions: { styleOverrides: { root: { padding: "4px 24px 20px" } } },
     MuiDialogTitle: { styleOverrides: { root: { fontSize: "1.125rem", fontWeight: 700 } } },
     MuiMenu: {
       styleOverrides: {

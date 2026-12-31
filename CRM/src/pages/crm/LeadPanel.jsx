@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
@@ -24,16 +24,11 @@ import {
   Clock,
   Mail,
   MessagesSquare,
-  Pencil,
   Phone,
   PhoneOff,
   Play,
   StickyNote,
-  Tag,
-  Thermometer,
   Trash2,
-  User,
-  Briefcase,
   X,
 } from "lucide-react";
 import { leadAPI, mobileAPI } from "../../services/api";
@@ -43,13 +38,12 @@ import { useFeedback } from "../../components/Feedback";
 import useMay from "../../utils/useMay";
 import useDialOnPhone from "./useDialOnPhone";
 import { LoadingState, WhatsAppIcon } from "../../components/common";
-import { dueLabel, fmtDate, money } from "../../utils/format";
-import { ACTIVITY_TYPES, BUDGET_TYPES, INTEREST_LEVELS, TEMPERATURES, fmtDateTime } from "./labels";
+import { dueLabel, fmtDate } from "../../utils/format";
+import { ACTIVITY_TYPES, fmtDateTime } from "./labels";
 import FollowUpPicker from "./FollowUpPicker";
 import LeadCalls from "./LeadCalls";
-import LeadForm from "./LeadForm";
+import LeadFields from "./LeadFields";
 import StageFlow from "./StageFlow";
-import { customText } from "./LeadTable";
 import { useLeadOptions } from "./useLeadOptions";
 import LeadMarks from "./LeadMarks";
 import { AssignMenu, PersonIcons } from "./Assigned";
@@ -84,23 +78,8 @@ const KINDS = [
 
 const LABEL = { fontSize: 12, fontWeight: 600, color: "text.secondary" };
 
-function Field({ icon, label, children }) {
-  const Icon = icon;
-  return (
-    <Box sx={{ minWidth: 0 }}>
-      <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mb: 0.5 }}>
-        <Icon size={14} color="#6b7280" />
-        <Typography sx={LABEL}>{label}</Typography>
-      </Stack>
-      <Typography component="div" sx={{ fontSize: 15, wordBreak: "break-word" }}>
-        {children || <Box component="span" sx={{ color: "text.disabled" }}>—</Box>}
-      </Typography>
-    </Box>
-  );
-}
-
-// Side panel for one lead: opens over the list, Prev/Next walks the list. The full
-// page (call desk, editing every field, handover) stays one click away.
+// Side panel for one lead: opens over the list, Prev/Next walks the list. Every detail is
+// changed where it stands (LeadFields).
 // `showCalls`: opened from a phone's calls, so its call timeline comes first.
 export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDeleted, owners, showCalls }) {
   const { open, close, slide } = useSlideOut(onClose);
@@ -118,29 +97,32 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
   const [assigning, setAssigning] = useState(null); // the menu of who works it
   const [lost, setLost] = useState(null); // lost reason being picked
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [unfit, setUnfit] = useState(null); // why it is not qualified, being written
+  const saving = useRef(Promise.resolve()); // one save after the other, or two at once would undo each other
+  const showing = useRef(id);
 
   const load = useCallback(async () => {
     setError("");
     try {
       const res = await leadAPI.getById(id);
-      setLead(res.lead);
+      if (showing.current === id) setLead(res.lead);
     } catch (err) {
       setError(err.message || "Could not load the lead");
     }
   }, [id]);
 
   useEffect(() => {
+    showing.current = id;
     setLead(null);
     setNote(null);
     setFollowUp(null);
     setMore(false);
     load();
-  }, [load]);
+  }, [id, load]);
 
   // A call made from the phone shows here by itself. A slower answer never undoes a newer change.
   useKeepFresh(async () => {
-    if (busy || editing || !lead) return;
+    if (busy || !lead) return;
     const res = await leadAPI.getById(id).catch(() => null);
     if (res) setLead((cur) => (cur?._id === res.lead._id && new Date(res.lead.updatedAt) > new Date(cur.updatedAt) ? res.lead : cur));
   }, 30000);
@@ -149,26 +131,43 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
   const prev = at > 0 ? ids[at - 1] : null;
   const next = at >= 0 && at < ids.length - 1 ? ids[at + 1] : null;
 
-  // Arrow keys walk the list, like the Prev/Next buttons (not while typing)
+  // Arrow keys walk the list, like the Prev/Next buttons (not while in a field or a calendar)
   useEffect(() => {
     const onKey = (e) => {
-      if (editing || /INPUT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable) return;
+      if (e.defaultPrevented || e.target.isContentEditable || e.target.closest?.("input, textarea, [role=combobox], [role=listbox], [role=group], .MuiPickerPopper-root")) return;
       if (e.key === "ArrowLeft" && prev) onOpen(prev);
       if (e.key === "ArrowRight" && next) onOpen(next);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [prev, next, onOpen, editing]);
+  }, [prev, next, onOpen]);
 
+  // a field saved on the way to the next lead answers when that one is already open
   const keep = (res) => {
-    setLead(res.lead);
+    if (showing.current === res.lead._id) setLead(res.lead);
     onChanged?.();
+  };
+  const send = (changes) => {
+    const sent = saving.current.then(() => leadAPI.update(id, changes));
+    saving.current = sent.catch(() => {});
+    return sent.then(keep);
+  };
+  // One detail of the lead. The rest stays usable meanwhile: the click that left the field counts
+  const saveField = async (changes, label) => {
+    try {
+      await send(changes);
+      notify(`${label} saved`, "success");
+      return "";
+    } catch (err) {
+      const message = err.message || "Could not save it";
+      notify(message, "error");
+      return message;
+    }
   };
   const update = async (changes, done) => {
     setBusy(true);
     try {
-      const res = await leadAPI.update(id, changes);
-      keep(res);
+      await send(changes);
       if (done) notify(done, "success");
       return true;
     } catch (err) {
@@ -267,11 +266,6 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
           </Typography>
         )}
         <Box sx={{ flex: 1 }} />
-        {canUpdate && lead && (
-          <Button size="small" variant="outlined" startIcon={<Pencil size={15} />} onClick={() => setEditing(true)}>
-            Edit
-          </Button>
-        )}
         {may("leads.delete") && lead && (
           <Tooltip title="Delete lead">
             <IconButton onClick={remove} aria-label="Delete lead" color="error">
@@ -391,67 +385,8 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
               <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "primary.main" }} />
               <Typography sx={LABEL}>Lead details</Typography>
             </Stack>
-            <Box sx={{ p: 2.5, bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1.5 }}>
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" }, gap: 2.5 }}>
-                <Field icon={Phone} label="Phone">
-                  {lead.phone}
-                </Field>
-                <Field icon={User} label="Contact person">
-                  {lead.contactPerson}
-                </Field>
-                <Field icon={Mail} label="Email">
-                  {lead.email}
-                </Field>
-                <Field icon={Briefcase} label="Industry">
-                  {options.industries[lead.industry] || lead.industry}
-                </Field>
-                <Field icon={Tag} label="Lead source">
-                  {options.sources[lead.source] || lead.source}
-                </Field>
-                <Field icon={Thermometer} label="Temperature">
-                  {TEMPERATURES[lead.temperature]}
-                </Field>
-                {/* the admin's own lead fields */}
-                {options.lists.fields
-                  .filter((f) => !f.archived || customText(f, lead.custom?.[f.value]))
-                  .map((f) => (
-                    <Field key={f.value} icon={Tag} label={f.label}>
-                      {customText(f, lead.custom?.[f.value])}
-                    </Field>
-                  ))}
-                {more && (
-                  <>
-                    <Field icon={Tag} label="Services">
-                      {(lead.services || []).map((s) => options.products[s] || s).join(", ")}
-                    </Field>
-                    <Field icon={Tag} label="Budget">
-                      {lead.budget?.amount ? `${money(lead.budget.amount)} (${BUDGET_TYPES[lead.budget.type]?.toLowerCase()})` : ""}
-                    </Field>
-                    <Field icon={Tag} label="Proposal value">
-                      {lead.proposalValue ? money(lead.proposalValue) : ""}
-                    </Field>
-                    <Field icon={User} label="Decision maker">
-                      {lead.decisionMaker}
-                    </Field>
-                    <Field icon={Tag} label="Interest">
-                      {INTEREST_LEVELS[lead.interest]}
-                    </Field>
-                    <Field icon={CalendarCheck} label="Meeting">
-                      {lead.meetingAt ? fmtDateTime(lead.meetingAt) : ""}
-                    </Field>
-                    <Box sx={{ gridColumn: "1 / -1" }}>
-                      <Field icon={StickyNote} label="Main problem">
-                        {lead.mainProblem}
-                      </Field>
-                    </Box>
-                    <Box sx={{ gridColumn: "1 / -1" }}>
-                      <Field icon={StickyNote} label="Next action">
-                        {lead.nextAction}
-                      </Field>
-                    </Box>
-                  </>
-                )}
-              </Box>
+            <Box sx={{ p: { xs: 2, sm: 2.5 }, pb: { xs: 3.5, sm: 3.5 }, bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 1.5 }}>
+              <LeadFields lead={lead} more={more} disabled={!canUpdate} onSave={saveField} onNotQualified={() => setUnfit("")} />
             </Box>
             <Box sx={{ textAlign: "center", mt: -1.75, mb: 2 }}>
               <Button
@@ -596,20 +531,27 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
         onSave={saveFollowUp}
       />
 
-      {editing && (
-        <LeadForm
-          lead={lead}
-          owners={owners}
-          canAssign={may("assign.update")}
-          onClose={() => setEditing(false)}
-          onSaved={() => {
-            notify("Lead updated", "success");
-            setEditing(false);
-            load();
-            onChanged?.();
+      {/* Not qualified needs a reason too */}
+      <Dialog open={unfit !== null} onClose={() => setUnfit(null)} maxWidth="xs" fullWidth>
+        <Box
+          component="form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (await update({ temperature: "not-qualified", disqualifyReason: unfit.trim() }, "Marked as not qualified")) setUnfit(null);
           }}
-        />
-      )}
+        >
+          <DialogTitle>Why isn't this lead qualified?</DialogTitle>
+          <DialogContent sx={{ pt: "8px !important" }}>
+            <TextField autoFocus label="Reason" value={unfit || ""} onChange={(e) => setUnfit(e.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }} />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setUnfit(null)}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={busy || !unfit?.trim()}>
+              Save
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
 
       {/* Lost needs a reason */}
       <Dialog open={lost !== null} onClose={() => setLost(null)} maxWidth="xs" fullWidth>

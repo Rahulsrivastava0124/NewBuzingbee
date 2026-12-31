@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { companyScoped } = require("../utils/tenant");
+const { companyScoped, crmModel } = require("../utils/tenant");
 
 // One per uploaded call-audio file. The bytes live in R2; this row holds the
 // key and metadata. Playback is via a short-lived signed GET url.
@@ -18,4 +18,4 @@ const recordingSchema = new mongoose.Schema(
 
 recordingSchema.plugin(companyScoped);
 
-module.exports = mongoose.model("Recording", recordingSchema);
+module.exports = crmModel("Recording", recordingSchema);

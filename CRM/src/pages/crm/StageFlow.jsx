@@ -22,7 +22,7 @@ const Dots = ({ first, height: h, color }) => (
 );
 
 // The stages as arrows, Lost at the end. The ones the lead has reached are filled with their
-// colour, the current one is bold; the others are blank, with a dotted edge in their colour.
+// colour, the current one is bold; the others are white, with a dotted edge in their colour.
 // Each arrow is a button that moves the lead to that stage (Lost asks for the reason first).
 export default function StageFlow({ current, onPick, disabled, height, fontSize }) {
   const { lists, stageOf, words } = useLeadOptions();
@@ -58,7 +58,7 @@ export default function StageFlow({ current, onPick, disabled, height, fontSize 
                 fontWeight: here ? 800 : reached ? 500 : 600,
                 whiteSpace: "nowrap",
                 color,
-                bgcolor: reached ? s.color : `color-mix(in srgb, ${s.color} 5%, #fff)`,
+                bgcolor: reached ? s.color : "#fff",
                 clipPath: i === 0 ? FIRST_ARROW : NEXT_ARROW,
                 "&:hover": { filter: "brightness(0.95)" },
                 "&.Mui-focusVisible": { textDecoration: "underline" },

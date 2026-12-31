@@ -4,6 +4,7 @@
 // whose it was. Safe to run again: it takes only what is still in the back office.
 //   node utils/leadsToOwnCrm.js           counts only, changes nothing
 //   node utils/leadsToOwnCrm.js --apply
+if (require.main === module) require("dotenv").config({ path: require("path").join(__dirname, "..", ".env"), quiet: true }); // before the models
 const { Types } = require("mongoose");
 const Admin = require("../models/Admin");
 const Counter = require("../models/Counter");
@@ -12,6 +13,7 @@ const Settings = require("../models/Settings");
 const { getLeadOptions } = require("../services/leadOptions");
 const { leadsCompany } = require("../services/enquiryToLead");
 const { HOME_ID, inCompany, isHomeId, companyKey } = require("./tenant");
+const { apart } = require("./databases");
 
 // A telecaller's work goes with them, all of it
 const WORK = ["CallRecord", "CallTask", "Recording", "Device", "Leave", "Payslip", "TelecallerDocument"].map((m) => require(`../models/${m}`));
@@ -41,6 +43,7 @@ const goOn = async (company, name) => {
 // Straight to the collections: Mongoose refuses to move a record between companies, and "last
 // changed" dates must stay
 const run = async ({ apply }) => {
+  if (apart) throw new Error("This moved records inside one database; the CRM has its own now (utils/moveCrm.js)");
   const company = await leadsCompany();
   if (isHomeId(company)) throw new Error("BuzingBee is not onboarded as a CRM client yet");
   const people = await Admin.collection.find(HOME).project({ username: 1, role: 1, telecaller: 1 }).toArray();
@@ -84,13 +87,12 @@ const run = async ({ apply }) => {
 module.exports = { run };
 
 if (require.main === module) {
-  require("dotenv").config({ path: require("path").join(__dirname, "..", ".env"), quiet: true });
-  const mongoose = require("mongoose");
+  const { connect, disconnect } = require("./databases");
   const apply = process.argv.includes("--apply");
   (async () => {
-    await mongoose.connect(process.env.MONGO_URI, { autoIndex: false, autoCreate: false }); // counting changes nothing at all
+    await connect({ autoIndex: false, autoCreate: false }); // counting changes nothing at all
     console.log(apply ? "Moved:" : "Would move (run with --apply):", await run({ apply }));
-    await mongoose.disconnect();
+    await disconnect();
   })().catch((err) => {
     console.error(err);
     process.exit(1);

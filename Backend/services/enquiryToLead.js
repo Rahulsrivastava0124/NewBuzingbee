@@ -1,13 +1,16 @@
 // Puts every website enquiry into BuzingBee's own CRM (the client marked `own`) as a lead,
 // verified or not. Whether the number is verified is read from the enquiry (leadController), so
-// it is never kept twice. The lead is nobody's until the CRM's owner gives it to someone.
+// it is never kept twice. It goes to the people of the service it asks for (leadAssign.js); with
+// nobody there it is nobody's until the CRM's owner gives it to someone.
 const Lead = require("../models/Lead");
-const Admin = require("../models/Admin");
 const Company = require("../models/Company");
 const Enquiry = require("../models/Enquiry");
 const { nextLeadId } = require("../models/Counter");
 const { HOME_ID, inCompany } = require("../utils/tenant");
 const { SERVICE_LABELS, SITE_LABELS } = require("./leadAlert");
+const { getLeadOptions } = require("./leadOptions");
+const { leadGiver } = require("./leadAssign");
+const { notifyInBackground } = require("./pushService");
 
 // Website budget ranges, as the most the visitor said they would spend
 const BUDGET_AMOUNTS = {
@@ -58,7 +61,9 @@ const createLeadFromEnquiry = async (enquiry) => {
     return known;
   }
 
-  const service = Admin.SERVICES.includes(enquiry.service) ? enquiry.service : "";
+  const { products } = await getLeadOptions();
+  const services = !enquiry.service ? [] : [products.some((p) => p.value === enquiry.service) ? enquiry.service : "other"];
+  const owner = (await leadGiver(products))(services);
   const amount = BUDGET_AMOUNTS[enquiry.budget] ?? null;
 
   const lead = new Lead({
@@ -69,7 +74,8 @@ const createLeadFromEnquiry = async (enquiry) => {
     source: "website",
     // only an enquiry from before this one was already answered (utils/enquiriesToLeads.js)
     stage: enquiry.status === "replied" ? "contacted" : "new",
-    services: service ? [service] : enquiry.service ? ["other"] : [],
+    services,
+    ...(owner && { owner }),
     temperature: "warm",
     budget: amount ? { type: "estimated", amount } : { type: "unknown", amount: null },
     mainProblem: String(enquiry.message || "").slice(0, 2000),
@@ -85,6 +91,7 @@ const createLeadFromEnquiry = async (enquiry) => {
   await lead.validate(); // reject before using up a lead number
   lead.leadId = await nextLeadId();
   await lead.save();
+  if (owner) notifyInBackground(owner, { title: "New lead assigned", body: `${lead.businessName} (${lead.leadId})`, data: { type: "lead", leadId: lead._id } });
   return lead;
 };
 
@@ -92,4 +99,4 @@ const createLeadFromEnquiry = async (enquiry) => {
 const leadsCompany = async () => (await Company.findOne({ own: true }).sort({ createdAt: 1 }).select("_id").lean())?._id || HOME_ID;
 // A client asking for support is not a new sale: it stays in Enquiries (null)
 const leadFor = async (enquiry) => (enquiry.service === "support" ? null : inCompany(await leadsCompany(), () => createLeadFromEnquiry(enquiry)));
-module.exports = { createLeadFromEnquiry: leadFor, leadsCompany };
+module.exports = { createLeadFromEnquiry: leadFor, leadsCompany, openLeadOf };

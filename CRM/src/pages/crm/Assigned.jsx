@@ -11,6 +11,27 @@ import { byKind, peopleOf } from "./people";
 const round = (size) => ({ width: size, height: size, borderRadius: "50%", display: "grid", placeItems: "center", flexShrink: 0 });
 const initials = (name) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 
+export const PersonIcon = ({ name, second, size = 28 }) => (
+  <Tooltip title={name}>
+    <Box
+      component="span"
+      role="img"
+      aria-label={name}
+      sx={{ ...round(size), bgcolor: second ? "#2b1b17" : "primary.main", color: second ? "#fff" : "primary.contrastText", fontSize: size * 0.4, fontWeight: 700 }}
+    >
+      {initials(name)}
+    </Box>
+  </Tooltip>
+);
+// The empty place for one: nobody yet, or a plus for one more
+export const EmptyIcon = ({ title, more, size = 28 }) => (
+  <Tooltip title={title}>
+    <Box component="span" role="img" aria-label={title} sx={{ ...round(size), border: "1.5px dashed #c4c4c4", color: "text.secondary" }}>
+      {more ? <Plus size={size / 2} /> : <UserPlus size={size / 2} />}
+    </Box>
+  </Tooltip>
+);
+
 // Who works a lead, as round icons: one or two. The name comes up on each.
 // canAdd: with one person, a plus beside them for the second
 export function PersonIcons({ lead, size = 28, canAdd }) {
@@ -19,24 +40,9 @@ export function PersonIcons({ lead, size = 28, canAdd }) {
   return (
     <Box component="span" sx={{ display: "inline-flex", gap: 0.5, flexShrink: 0 }}>
       {people.map((p, i) => (
-        <Tooltip key={p._id} title={p.username}>
-          <Box
-            component="span"
-            role="img"
-            aria-label={p.username}
-            sx={{ ...round(size), bgcolor: i ? "#2b1b17" : "primary.main", color: i ? "#fff" : "primary.contrastText", fontSize: size * 0.4, fontWeight: 700 }}
-          >
-            {initials(p.username)}
-          </Box>
-        </Tooltip>
+        <PersonIcon key={p._id} name={p.username} second={i > 0} size={size} />
       ))}
-      {(adding || !people.length) && (
-        <Tooltip title={adding ? "Add a second person" : "Not assigned"}>
-          <Box component="span" role="img" aria-label={adding ? "Add a second person" : "Not assigned"} sx={{ ...round(size), border: "1.5px dashed #c4c4c4", color: "text.secondary" }}>
-            {adding ? <Plus size={size / 2} /> : <UserPlus size={size / 2} />}
-          </Box>
-        </Tooltip>
-      )}
+      {(adding || !people.length) && <EmptyIcon title={adding ? "Add a second person" : "Not assigned"} more={adding} size={size} />}
     </Box>
   );
 }

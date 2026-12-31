@@ -14,6 +14,7 @@ import LoginSlides from "./LoginSlides";
 import { adminAPI, authHelper } from "../services/api";
 import { STRIPE } from "../theme";
 import { FrameLogo } from "../components/Brand";
+import { LegalLinks } from "../components/common";
 import OtpInput from "../components/OtpInput";
 
 // Set by the dashboard when an account was signed out for not belonging here
@@ -329,6 +330,7 @@ export default function Login() {
         For owners, your team and telecallers
       </Typography>
       {content}
+      <LegalLinks sx={{ mt: 4 }} />
     </Frame>
   );
 }

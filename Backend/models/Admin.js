@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { companyScoped, acrossCompanies, isHomeId } = require("../utils/tenant");
+const { companyScoped, inEither, isHomeId, sharedModel } = require("../utils/tenant");
 const Role = require("./Role");
 require("./OfficeRole"); // for populate
 const { OFFICE, CLIENT, TELECALLER, isFinance, fromSwitches } = require("../utils/permissions");
@@ -119,7 +119,7 @@ adminSchema.pre("save", function () {
 adminSchema.plugin(companyScoped);
 adminSchema.index({ company: 1, username: 1 }, { unique: true });
 
-module.exports = mongoose.model("Admin", adminSchema);
+module.exports = sharedModel("Admin", adminSchema);
 module.exports.ROLES = ROLES;
 module.exports.SERVICES = SERVICES;
 module.exports.SUPER_EMAIL = SUPER_EMAIL;
@@ -192,8 +192,10 @@ module.exports.canTakeLeads = (admin) => Boolean(admin) && accessFor(admin)["lea
 module.exports.ROLE_FIELDS = [{ path: "crmRole", select: "name permissions access" }, { path: "officeRole", select: "name" }];
 // Why these can't be used for this person, or null. Names repeat between companies,
 // not inside one; an email is one sign-in, so it is unique everywhere.
+// ponytail: BuzingBee's and the clients' people are in two databases, so two accounts made in the
+// same instant could share one; a table of taken emails if that ever happens
 module.exports.taken = async ({ id = null, username, email }) => {
   if (await module.exports.exists({ _id: { $ne: id }, username })) return "Someone with this name already exists";
-  if (await acrossCompanies(() => module.exports.exists({ _id: { $ne: id }, email }))) return "This email already has an account";
+  if (await inEither(() => module.exports.exists({ _id: { $ne: id }, email }))) return "This email already has an account";
   return null;
 };

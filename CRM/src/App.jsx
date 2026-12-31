@@ -16,6 +16,10 @@ const TelecallerDetail = lazy(() => import("./pages/crm/TelecallerDetail"));
 const Analytics = lazy(() => import("./pages/Analytics"));
 const Team = lazy(() => import("./pages/Team"));
 const Plan = lazy(() => import("./pages/Plan"));
+const LeadAds = lazy(() => import("./pages/LeadAds"));
+const WhatsApp = lazy(() => import("./pages/WhatsApp"));
+const Campaigns = lazy(() => import("./pages/Campaigns"));
+const CampaignReport = lazy(() => import("./pages/campaigns/CampaignReport"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 
 // Signed in: the page. Signed out: the sign-in page.
@@ -29,6 +33,7 @@ function Start() {
     ["leads.read", "crm/leads"],
     ["telecallers.read", "crm/telecallers"],
     ["devices.read", "crm/devices"],
+    ["whatsapp.read", "whatsapp?tab=number"],
     ["team.read", "team"],
   ].find(([permission]) => hasAccess(admin, permission)) || [null, "settings"];
   return <Navigate to={`/dashboard/${to}`} replace />;
@@ -50,6 +55,10 @@ function Pages() {
             <Route path="crm/devices/:id" element={<DeviceDetail />} />
             <Route path="analytics" element={<Analytics />} />
             <Route path="crm/reports" element={<Reports />} />
+            <Route path="lead-ads" element={<LeadAds />} />
+            <Route path="whatsapp" element={<WhatsApp />} />
+            <Route path="campaigns" element={<Campaigns />} />
+            <Route path="campaigns/:id" element={<CampaignReport />} />
             <Route path="team" element={<Team />} />
             <Route path="plan" element={<Plan />} />
             <Route path="settings" element={<SettingsPage />} />

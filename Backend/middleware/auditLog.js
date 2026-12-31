@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 const AuditLog = require("../models/AuditLog");
-const { HOME_ID } = require("../utils/tenant");
+const { HOME_ID, inCompany } = require("../utils/tenant");
 
 const ACTION_BY_METHOD = {
   POST: "create",
@@ -26,7 +26,8 @@ const describePath = (url) => {
 const record = (entry) => {
   // Never let logging break or slow down a request
   if (mongoose.connection.readyState !== 1) return;
-  AuditLog.create(entry).catch((error) => {
+  // a client's in the CRM's database, everything else in BuzingBee's
+  inCompany(entry.company, () => AuditLog.create(entry)).catch((error) => {
     console.error("[audit] could not write entry:", error.message);
   });
 };

@@ -50,7 +50,7 @@ Bill aur salary slip (PDF) chhapne wale kaagaz hain, unka apna naap hai.
   aur icon safed chhote dabbe mein (`StageIcon`, Board mein bhi wahi). Chuna hua poora bhara; dobara dabao to saari leads.
   Har koi arrow ko kheenchkar jagah badal sakta hai ya teen dot se **Remove** kar sakta hai; usi menu mein sirf wo stage dikhte hain jo row mein nahi hain, **+ Add** ke saath; ye sirf usi ke browser mein
   badalta hai, stage aur leads wahi rehte hain. Stage ka alag dropdown mat banao; "To call today", "Upcoming" jaise view **Follow-up** filter mein hain.
-- **Lead panel ke arrow:** jahan tak lead pahunchi hai wo bhare hue; baaki khaali, kinare par usi stage ke rang ke dots. Lost bhi aakhri arrow hai
+- **Lead panel ke arrow:** jahan tak lead pahunchi hai wo bhare hue; baaki ka background safed (`#fff`), kinare par usi stage ke rang ke dots. Lost bhi aakhri arrow hai
   (dabane par wajah poochta hai), alag "Mark lost" button nahi.
 - **Aag wala icon** (`LeadMarks`) sirf us lead par jo aaj aayi ho aur jiska Interest level High ho.
 - Rang ke saath hamesha shabd ho, sirf rang se baat mat samjhao.
@@ -95,10 +95,14 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
 - **Sidebar dono apps mein ek hi file hai:** `components/Sidebar.jsx`. Ek mein badlo to doosre mein copy karo.
 - Safed sidebar, 240px. Pages group mein, har group ke beech patli line aur chhota grey naam (ek page wale group ka naam nahi). Khula page halke brand rang par.
 - Band/kholne ka gol button sidebar ke kinare par. Phone par menu button se khulta hai.
-- **CRM ki settings seedhe sidebar mein** hain, "CRM settings" group (Lead fields, Lead stages, Call outcomes, Products, Sources & industries). Settings page ke andar alag menu nahi.
+- **CRM ki settings seedhe sidebar mein** hain, "CRM settings" group (Lead fields, Lead stages, Call outcomes, Products, Sources & industries). Ye group **band rehta hai** (`folded`), dabane par khulta hai, aur uska koi page khula ho to apne aap khula. **Account** (Team, Plan & billing) menu ke sabse neeche (`bottom`). Settings page ke andar alag menu nahi.
 - **Paanchon CRM settings page ek hi hissaon se bane hain** (`CRM/src/pages/settings/crmShared.jsx`): `Card` aur uske andar line (`Row`, `OptionRows`). Naam wahi line mein
-  likhkar badlo, dots se khiskao, aankh = Hide / Show, dustbin = Remove (jis par lead ho wo hatta nahi), taala = CRM ko chahiye. "Archive", "Retire" jaise alag shabd nahi.
+  likhkar badlo (pencil bhi wahi le jati hai), dots se khiskao, aankh = Hide / Show, dustbin = Delete, taala = CRM ko chahiye. "Archive", "Retire" jaise alag shabd nahi.
+  **Add wala box list mein sabse upar**, naya bhi sabse upar aata hai (sirf stages mein neeche, kyunki wahan kram chalta hai). Jis par lead ho use delete karo to dialog poochta hai ki
+  un leads par ab kya lage. Field ki line mein hi Required / Optional.
+- **Product ke log** gol icon mein, jaise Leads table mein. Dabao to list, jitne chaho tick karo; us product ki nayi lead unhe baari-baari jati hai.
   Kuch badle tabhi neeche **Save bar** aata hai; bina save kiye page chhodo to poochta hai.
+- **Communications** group (CRM): Facebook leads, Channels, Publishing, Campaigns, Templates, Automation, Messages. Jo page abhi bana nahi uski row halki, chhote "Soon" badge ke saath (`soon: true`), dabane par kuch nahi khulta.
 - Sidebar mein neeche: App download aur Settings (apna profile), har role ke liye. Sidebar band ho sakta hai, tab sirf icon.
 - Profile upar header mein, sidebar mein nahi.
 - **BuzingBee ka logo har panel mein.** Sidebar band ho to bee.
@@ -128,6 +132,8 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
 - **Team page** (`CRM/src/pages/Team.jsx`): do tab, **People** aur **Roles**, dono table. Har insaan ke saath uski khuli leads aur late
   follow-up; ginti dabane par wahi leads khulti hain (`/dashboard/crm/leads?view=open&owner=`). Hatana line ke laal icon se, hamesha poochkar.
   Role ki permission chhote badge mein: "Leads 7/10".
+- **Lead ki details seedhe khaane hain** (`LeadFields.jsx`): panel mein Edit ya Save button nahi. Khaana chhodte hi (ya Enter par) save, list mein chunte hi save,
+  Escape se purana wapas. Galti laal mein khaane ke neeche, aur likha hua wahin rehta hai. Jise sirf dekhne ki permission hai use wahi khaane band dikhte hain. Naya detail = `LeadFields.jsx` mein ek line.
 - **Board ke column bhi kheenchkar aage-peeche hote hain** (upar ke arrow se pakdo; phone par dabaakar). Kram wahi hai jo table ke upar ke
   arrows ka hai (`useStageArrows`), ek jagah badlo to dono jagah. Header mein icon bada (`StageIcon big`, 40px): naam aur amount dono line jitna.
 - **Board ke column par bhi teen dot** (`StageMenu`, table ke arrow wala hi menu): khiskao, hatao, wapas jodo. Board mein wahi stage hain jo table ke arrows mein (Lost bhi). Board par khud kuch hatao ya jodo, tabhi uski list alag hoti hai; Reset se phir table jaisi.
@@ -139,8 +145,22 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
   `stageOf()` se, aur rang `lists.stages` ke `color` se.
 - **CRM ka login page** (`CRM/src/pages/LoginSlides.jsx`): baayein features ka slider. Naya feature = `SLIDES` mein ek line aur
   `CRM/public/login/` mein ek image (4:3, webp, background `#2B1B17`).
-- **Plan & billing** (`CRM/src/pages/Plan.jsx`, sirf owner): do tab, **Subscription** (plan, kitne din bache, renew ka daam) aur **Billing**
-  (card, invoice ki table, billing details, How to pay). Invoice `PlanInvoice.jsx` mein: kaagaz jaisa, PDF usi se banta hai.
+- **Plan & billing** (`CRM/src/pages/Plan.jsx`, sirf owner): ek hi page, tab nahi. **Subscription** (sirf abhi wala plan: kitne din bache gol ghere mein, daam, kitne log, kya-kya milta hai),
+  uske neeche sirf zaroorat par `Notice` card (bill baaki, renew), phir **Payment information** aur **Billing history**. Saare plan
+  page par nahi, "Upgrade plan" ke dialog mein: upar samay ka switch (Monthly, 3 months, 6 months, Annually), neeche teeno plan ke
+  card saath-saath (`pickFor` wala ubhra hua; phone par side mein khiskte hain). Plan mein jo nahi hai wo cross ke saath halka, jo abhi bana nahi
+  wo "Soon" ke saath. Plan, daam aur features server se aate hain (`Backend/services/crmPlans.js`), page par mat likho; card dabane
+  par us plan ka bill. Kitne mein se kitne = har ek ka ek dash (`Used`, `parts.jsx`). Invoice `PlanInvoice.jsx` mein: kaagaz jaisa, PDF usi se
+  banta hai (`utils/sheetPdf.js`: hamesha ek A4 page, text copy aur search hota hai). "Tax invoice", CGST/SGST/IGST aur Reverse charge tabhi
+  aate hain jab BuzingBee ka GSTIN bhara ho.
+- **WhatsApp page** (`CRM/src/pages/WhatsApp.jsx`): number juda na ho to sirf ek card aur ek button (`Connect`). Juda ho to chaar hisse, har ek ki menu mein (Communications) apni row: **Templates**,
+  **Automation** (nayi lead ko apne aap jaane wala, ek form aur saath mein preview), **Messages** (chat), **Channels** (number). Template banate aur bhejte waqt message waisa hi dikhta hai jaisa customer ke phone par (`Bubble`). Meta ke shabd
+  (APPROVED, UTILITY) seedhe mat dikhao, `whatsapp/words.js` se lo.
+- **Chat** (`CRM/src/pages/whatsapp/Chats.jsx`): WhatsApp Web jaisa, poori jagah mein (`flush`): baayein log, daayein baatcheet; phone par ek waqt mein ek. Hara dot = customer ne aakhri baar likha, jawab baaki.
+  24 ghante nikal jaayein to likhne ke box ki jagah wajah aur "Send a template".
+- **Campaigns page** (`CRM/src/pages/Campaigns.jsx`): upar tab ginti ke saath aur "New campaign", phir filter, search, table. Mila hua hissa hari patti se (`Rate`). Plan mein na ho ya number juda na ho
+  to wajah aur button usi jagah jahan "New campaign" hota, poori chaudai wali patti nahi. Form mein hamesha dikhao kitne log payenge aur kaun kyu chhoota. Report ke paanch card ek row mein.
+- **Facebook leads page** (`CRM/src/pages/LeadAds.jsx`): Page juda na ho to ek card aur ek button. Juda ho to Pages ki list: haalat, kitni leads, kaunsa product. Kuch ruka ho to wajah status ke neeche.
 - Plan ki limit poori ho to button band mat karo: dabane par batao ki kyu, aur plan ka raasta do.
 - Phone number har jagah `prettyPhone()` se: 98765 43210.
 - Search ke andar ka likha chhota ho, taaki poora dikhe.

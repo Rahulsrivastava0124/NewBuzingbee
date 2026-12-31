@@ -36,15 +36,24 @@ export function Panel({ title, hint, action, children, sx }) {
 
 export const StateChip = ({ state }) => <Chip size="small" color={STATES[state]?.color} label={STATES[state]?.label || state} />;
 
-// "3 of 5" with a bar; no bar where there is no limit
+// "3 of 5" with a dash for each, the used ones filled; one bar where there are too many to tell
+// apart, and none where there is no limit
 export function Used({ label, used, max }) {
+  const dashes = max > 0 && max <= 40;
   return (
     <Box>
       <Stack direction="row" sx={{ justifyContent: "space-between", mb: 0.75 }}>
         <Typography sx={{ fontSize: 14.5 }}>{label}</Typography>
         <Typography sx={{ fontSize: 14.5, fontWeight: 600 }}>{max == null ? used : `${used} of ${max}`}</Typography>
       </Stack>
-      {max != null && (
+      {dashes && (
+        <Box aria-hidden sx={{ display: "flex", gap: max > 12 ? 0.5 : 0.75 }}>
+          {Array.from({ length: max }, (_, i) => (
+            <Box key={i} sx={{ flex: 1, height: 6, borderRadius: 999, bgcolor: i < used ? "primary.main" : "action.selected" }} />
+          ))}
+        </Box>
+      )}
+      {max != null && !dashes && (
         <LinearProgress
           variant="determinate"
           aria-label={label}

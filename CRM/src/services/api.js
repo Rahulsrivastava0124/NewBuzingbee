@@ -213,6 +213,32 @@ export const crmAPI = {
   removePerson: (id) => crmRequest(`/team/${id}`, { method: "DELETE" }),
   saveRole: (id, body) => crmRequest(id ? `/roles/${id}` : "/roles", { method: id ? "PUT" : "POST", body }),
   removeRole: (id) => crmRequest(`/roles/${id}`, { method: "DELETE" }),
+  // their own WhatsApp number, joined through Meta
+  whatsapp: () => crmRequest("/whatsapp"),
+  connectWhatsApp: (body) => crmRequest("/whatsapp/connect", { method: "POST", body }),
+  finishWhatsApp: (body) => crmRequest("/whatsapp/finish", { method: "POST", body }),
+  disconnectWhatsApp: () => crmRequest("/whatsapp", { method: "DELETE" }),
+  templates: () => crmRequest("/whatsapp/templates"),
+  createTemplate: (body) => crmRequest("/whatsapp/templates", { method: "POST", body }),
+  deleteTemplate: (id) => crmRequest(`/whatsapp/templates/${id}`, { method: "DELETE" }),
+  // the message a new lead gets by itself
+  saveWelcome: (body) => crmRequest("/whatsapp/welcome", { method: "PUT", body }),
+  chats: () => crmRequest("/whatsapp/chats"),
+  chat: (phone) => crmRequest(`/whatsapp/chats/${encodeURIComponent(phone)}`),
+  sendWhatsApp: (body) => crmRequest("/whatsapp/messages", { method: "POST", body }),
+  // their Facebook Pages, whose ads bring leads
+  facebook: () => crmRequest("/facebook"),
+  connectFacebook: (body) => crmRequest("/facebook/connect", { method: "POST", body }),
+  saveFacebookPage: (id, body) => crmRequest(`/facebook/${id}`, { method: "PUT", body }),
+  disconnectFacebook: (id) => crmRequest(`/facebook/${id}`, { method: "DELETE" }),
+  // offers to many leads
+  campaigns: () => crmRequest("/campaigns"),
+  campaign: (id) => crmRequest(`/campaigns/${id}`),
+  countCampaign: (audience) => crmRequest("/campaigns/count", { method: "POST", body: { audience } }),
+  saveCampaign: (id, body) => crmRequest(id ? `/campaigns/${id}` : "/campaigns", { method: id ? "PUT" : "POST", body }),
+  stopCampaign: (id) => crmRequest(`/campaigns/${id}/stop`, { method: "POST" }),
+  resumeCampaign: (id) => crmRequest(`/campaigns/${id}/resume`, { method: "POST" }),
+  removeCampaign: (id) => crmRequest(`/campaigns/${id}`, { method: "DELETE" }),
 };
 
 // Auth helpers

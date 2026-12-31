@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { companyScoped } = require("../utils/tenant");
+const { companyScoped, crmModel } = require("../utils/tenant");
 
 const DIRECTIONS = ["outbound", "inbound", "missed"];
 const OUTCOMES = ["", "connected", "no-answer", "busy", "wrong-number", "switched-off"];
@@ -52,5 +52,5 @@ const last10 = (phone) => String(phone || "").replace(/\D/g, "").slice(-10);
 
 callRecordSchema.plugin(companyScoped);
 
-module.exports = mongoose.model("CallRecord", callRecordSchema);
+module.exports = crmModel("CallRecord", callRecordSchema);
 Object.assign(module.exports, { DIRECTIONS, OUTCOMES, RESULTS, callResult, last10 });

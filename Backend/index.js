@@ -20,11 +20,14 @@ const settingsRoutes = require("./routes/settingsRoutes");
 const leadRoutes = require("./routes/leadRoutes");
 const mobileRoutes = require("./routes/mobileRoutes");
 const crmRoutes = require("./routes/crmRoutes");
+const hookRoutes = require("./routes/hookRoutes");
 const companyRoutes = require("./routes/companyRoutes");
 const appRoutes = require("./routes/appRoutes");
 const { runFollowUpDigest } = require("./services/followUpDigest");
 const { runOverdueReminders } = require("./services/overdueReminders");
 const { runRecurringInvoices } = require("./services/recurringInvoices");
+const { runCampaigns } = require("./services/whatsappCampaigns");
+const { checkPages } = require("./services/facebookLeads");
 const { loadSmtpIntoMailer, loadWhatsAppSettings } = require("./controllers/settingsController");
 const { autoPublishScheduledBlogs } = require("./controllers/blogController");
 const { checkR2Connection } = require("./services/storageService");
@@ -78,9 +81,20 @@ app.use(
       : undefined,
   ),
 );
-app.use(express.json({ limit: BODY_SIZE_LIMIT }));
+app.use(
+  express.json({
+    limit: BODY_SIZE_LIMIT,
+    // a webhook is signed over its exact bytes
+    verify: (req, _res, bytes) => {
+      if (req.originalUrl.startsWith("/api/hooks/")) req.rawBody = bytes;
+    },
+  }),
+);
 app.use(express.urlencoded({ extended: true, limit: BODY_SIZE_LIMIT }));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+
+// Before the ceiling below: Meta sends every client's WhatsApp news from a few addresses
+app.use("/api/hooks", hookRoutes);
 
 // Broad per-IP ceiling for the whole API. It is far above normal use (the public
 // site renders server-side from a single IP) and only stops floods.
@@ -237,6 +251,14 @@ connectionPromise
       // Next period's invoice for monthly / yearly line items
       runRecurringInvoices().catch((error) => {
         console.error("[recurring] run failed:", error.message);
+      });
+      // The clients' WhatsApp campaigns that are due (9 am to 8 pm)
+      runCampaigns().catch((error) => {
+        console.error("[campaigns] run failed:", error.message);
+      });
+      // The clients' Facebook Pages, each once a day: still connected, and no lead missed
+      checkPages().catch((error) => {
+        console.error("[facebook] check failed:", error.message);
       });
     }, 60000);
   })

@@ -1,0 +1,35 @@
+const mongoose = require("mongoose");
+const { companyScoped, crmModel } = require("../utils/tenant");
+
+const STATUSES = ["sent", "delivered", "read", "failed"];
+
+// What went out from a client's number, and what came back. Meta keeps no history to ask for
+// later, so a customer's reply is saved the moment it arrives.
+const whatsAppMessageSchema = new mongoose.Schema(
+  {
+    wamid: { type: String, required: true }, // Meta's id
+    direction: { type: String, enum: ["in", "out"], required: true },
+    phone: { type: String, default: "" }, // the customer's, with 91; Meta's id for someone who hides it
+    name: { type: String, default: "" }, // the customer's WhatsApp name
+    text: { type: String, default: "" },
+    template: { type: String, default: "" },
+    status: { type: String, enum: ["", ...STATUSES], default: "" }, // of one we sent
+    error: { type: String, default: "" },
+    byName: { type: String, default: "" }, // who sent it
+    auto: { type: Boolean, default: false }, // went by itself to a new lead: once for each number
+    campaign: { type: mongoose.Schema.Types.ObjectId, ref: "WhatsAppCampaign", default: null }, // it was an offer
+    answer: { type: String, enum: ["", "reply", "stop"], default: "" }, // what they wrote back to that offer
+    word: { type: String, enum: ["", "stop", "start"], default: "" }, // an incoming one that says only this (services/whatsappOffers.js)
+    at: { type: Date, required: true },
+  },
+  { timestamps: true },
+);
+whatsAppMessageSchema.plugin(companyScoped);
+whatsAppMessageSchema.index({ company: 1, wamid: 1 }, { unique: true }); // Meta repeats webhooks
+whatsAppMessageSchema.index({ company: 1, at: -1 });
+whatsAppMessageSchema.index({ company: 1, phone: 1 });
+whatsAppMessageSchema.index({ campaign: 1 }, { partialFilterExpression: { campaign: { $type: "objectId" } } });
+whatsAppMessageSchema.index({ company: 1, word: 1 }, { partialFilterExpression: { word: { $in: ["stop", "start"] } } });
+
+module.exports = crmModel("WhatsAppMessage", whatsAppMessageSchema);
+module.exports.STATUSES = STATUSES;

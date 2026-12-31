@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
 const Admin = require("../models/Admin");
 const Company = require("../models/Company");
-const { HOME_ID, isHomeId, inCompany, acrossCompanies } = require("../utils/tenant");
+const { HOME_ID, isHomeId, inCompany, inEither } = require("../utils/tenant");
 require("../models/Role"); // for populate
 const { getJwtSecret } = require("../config");
 
@@ -17,7 +17,7 @@ const loadAdmin = async (id) => {
   if (cached && cached.until > Date.now()) return cached.admin;
 
   // The token says who; which company they are in comes from their own record, never the request
-  const doc = await acrossCompanies(() =>
+  const doc = await inEither(() =>
     Admin.findById(id).select(`username email passwordChangedAt ${Admin.CRM_FIELDS}`).populate(Admin.ROLE_FIELDS),
   );
   let admin = null;
@@ -25,7 +25,7 @@ const loadAdmin = async (id) => {
     // Accounts that pre-date the role column (or are already signed in) get
     // the pinned super role here, not only at login
     if (doc.email === Admin.SUPER_EMAIL && doc.role !== "super") {
-      await acrossCompanies(() => Admin.updateOne({ _id: doc._id }, { role: "super" }));
+      await inCompany(HOME_ID, () => Admin.updateOne({ _id: doc._id }, { role: "super" }));
       doc.role = "super";
     }
     const access = Admin.accessFor(doc);

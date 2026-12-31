@@ -14,7 +14,7 @@ const STEPS = { "": "Not a report step", qualified: "Counts as qualified", meeti
 // CRM settings → Lead stages: the stages in the order of the arrows, in their colours, and why a
 // lead is lost. New is always first; Won and Lost close the lead.
 export default function LeadStagesTab() {
-  const { lists, set, locked, counts, save, ...bar } = useCrmLists(["stages", "lostReasons"]);
+  const { lists, set, move, moved, locked, counts, save, ...bar } = useCrmLists(["stages", "lostReasons"]);
   if (!lists) return bar.error ? <SaveBar error={bar.error} /> : <LoadingState />;
 
   const stages = lists.stages;
@@ -52,9 +52,12 @@ export default function LeadStagesTab() {
             items={between}
             onChange={setBetween}
             add="Add a stage"
+            addLast
             fresh={{ milestone: "" }}
             locked={locked.stages}
             counts={used}
+            moved={moved.stages}
+            onMove={(value, to) => move("stages", value, to)}
             icon={icon}
             note={(s) => s.value === "contacted" && "set by the first call or message"}
             extra={(s) =>
@@ -73,7 +76,7 @@ export default function LeadStagesTab() {
           {fixed("lost", "Closes the lead, with a reason")}
         </Card>
         <Card title="Reasons for lost leads" count={lists.lostReasons.length} help="Asked whenever a lead is moved to Lost">
-          <OptionRows items={lists.lostReasons} onChange={(items) => set("lostReasons", items)} add="Add a reason" locked={locked.lostReasons} counts={counts.lostReasons || {}} />
+          <OptionRows items={lists.lostReasons} onChange={(items) => set("lostReasons", items)} add="Add a reason" locked={locked.lostReasons} counts={counts.lostReasons || {}} moved={moved.lostReasons} onMove={(value, to) => move("lostReasons", value, to)} />
         </Card>
       </Box>
       <SaveBar {...bar} onSave={save} onReset={bar.reset} />

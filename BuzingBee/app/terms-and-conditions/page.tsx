@@ -35,7 +35,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           We provide digital marketing, website and app development, SEO, paid
-          advertising management, branding, and AI and automation services. The
+          advertising management, branding, CRM software, and AI and automation services. The
           exact scope, deliverables, timeline, and price of any engagement are
           set out in a written proposal, quotation, invoice, or agreement
           (the &quot;Project Agreement&quot;). If the Project Agreement conflicts with
@@ -113,6 +113,27 @@ const sections: LegalSection[] = [
     id: "payment-collection",
     title: "How payments are collected",
     body: <PaymentDisclosure />,
+  },
+  {
+    id: "crm",
+    title: "Using our CRM",
+    body: (
+      <>
+        <p>
+          These points apply if your business uses our CRM (crm.buzingbee.com
+          and its phone app).
+        </p>
+        <ul>
+          <li><strong>Plan:</strong> you pay in advance for the period you choose. The price, the number of users, and the features are those of the plan on your invoice. If a plan is not renewed, we may limit or stop access from 7 days after it ends.</li>
+          <li><strong>Your data:</strong> the leads, calls, messages, and staff records you keep in the CRM belong to you. We use them only to run the CRM for you, as our <Link href="/privacy-policy#crm">Privacy Policy</Link> explains.</li>
+          <li><strong>Permission from people:</strong> you must have a lawful reason to keep and contact the people in your CRM. Send WhatsApp offers only to those who agreed to receive them, and stop when they ask you to.</li>
+          <li><strong>Call recording and location:</strong> tell your team before you use these, and follow the law on informing the people you call.</li>
+          <li><strong>WhatsApp and Facebook:</strong> the number, Page, and Meta accounts you connect stay yours. You must follow Meta&apos;s and WhatsApp&apos;s terms and policies. Meta charges you directly for WhatsApp messages. Meta decides on approvals and limits, and may block a number or template; we do not control this.</li>
+          <li><strong>Logins:</strong> give each person their own login, and remove it when they leave.</li>
+          <li><strong>Leaving:</strong> ask us for a copy of your data before you leave. We delete it within 60 days after that, except what the law requires us to keep.</li>
+        </ul>
+      </>
+    ),
   },
   {
     id: "revisions",
@@ -256,7 +277,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms & Conditions"
-      lastUpdated="28 December 2026"
+      lastUpdated="31 December 2026"
       currentHref={PATH}
       intro={
         <p>

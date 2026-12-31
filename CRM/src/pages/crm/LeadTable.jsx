@@ -162,10 +162,15 @@ export const COLUMNS = [
 export const customText = (field, value) =>
   value === undefined || value === null || value === "" ? "" : field.type === "date" ? fmtDate(value) : String(value);
 
+// Which column is which field that the company can rename or take away
+const BUILTIN = { contact: "contactPerson", phone: "phone", email: "email", stage: "stage", temperature: "temperature", followUp: "nextFollowUpAt", source: "source", products: "services", industry: "industry" };
 // The fixed columns plus one per (not hidden) custom lead field
 // eslint-disable-next-line react-refresh/only-export-components
 export const columnsFor = (options) => [
-  ...COLUMNS,
+  ...COLUMNS.flatMap((c) => {
+    const f = options.builtin(BUILTIN[c.key]);
+    return !f ? [c] : f.removed || f.archived ? [] : [{ ...c, label: f.label }];
+  }),
   ...options.lists.fields
     .filter((f) => !f.archived)
     .map((f) => ({

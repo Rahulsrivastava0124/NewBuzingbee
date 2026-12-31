@@ -18,6 +18,7 @@ const ICONS = {
  * Drop-in for <TextField type="date"> / "datetime-local": the value is the same
  * string ("2026-12-02" or "2026-12-02T14:30", "" when empty) and onChange gets
  * { target: { value } }, so existing handlers like set("dueDate") keep working.
+ * `wrong` in that target: half typed or no real date. `labelledBy`: the id of a label outside it.
  */
 export default function DateField({
   name,
@@ -31,7 +32,10 @@ export default function DateField({
   disablePast,
   minDate,
   sx,
-  size,
+  size = "small",
+  labelledBy,
+  onOpen,
+  onClose,
 }) {
   const fmt = time ? DATE_TIME : DATE;
   const Picker = time ? DateTimePicker : DatePicker;
@@ -41,7 +45,9 @@ export default function DateField({
     <Picker
       label={label}
       value={parsed?.isValid() ? parsed : null}
-      onChange={(d) => onChange?.({ target: { name, value: d?.isValid() ? d.format(fmt) : "" } })}
+      onChange={(d, ctx) => onChange?.({ target: { name, value: d?.isValid() ? d.format(fmt) : "", wrong: Boolean(ctx?.validationError) } })}
+      onOpen={onOpen}
+      onClose={onClose}
       format={time ? "DD MMM YYYY, hh:mm A" : "DD MMM YYYY"}
       disabled={disabled}
       disablePast={disablePast}
@@ -50,7 +56,7 @@ export default function DateField({
       slots={ICONS}
       sx={sx}
       slotProps={{
-        textField: { name, required, helperText, fullWidth: true, size },
+        textField: { name, required, helperText, fullWidth: true, size, ...(labelledBy && { "aria-labelledby": labelledBy }) },
         actionBar: { actions: time ? ["clear", "today", "accept"] : ["clear", "today"] },
         // honey for the chosen day, a ring for today
         day: { sx: { fontWeight: 500, "&.MuiPickersDay-today:not(.Mui-selected)": { borderColor: "primary.main" } } },

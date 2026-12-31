@@ -2,6 +2,9 @@ const express = require("express");
 const { protectAdmin, requireCrm, requireAccess } = require("../middleware/authMiddleware");
 const t = require("../controllers/crmTeamController");
 const { getMyCompany, saveBilling } = require("../controllers/crmPlanController");
+const w = require("../controllers/crmWhatsappController");
+const c = require("../controllers/crmCampaignController");
+const f = require("../controllers/crmFacebookController");
 const { getAnalytics, getReport } = require("../controllers/crmAnalyticsController");
 
 const router = express.Router();
@@ -28,5 +31,34 @@ router.delete("/team/:id", requireAccess("team.delete"), t.removePerson);
 router.post("/roles", requireAccess("roles.create"), t.saveRole);
 router.put("/roles/:id", requireAccess("roles.update"), t.saveRole);
 router.delete("/roles/:id", requireAccess("roles.delete"), t.removeRole);
+
+// Their own WhatsApp number, joined through Meta
+router.get("/whatsapp", requireAccess("whatsapp.read"), w.getWhatsApp);
+router.post("/whatsapp/connect", requireAccess("whatsapp.update"), w.connect);
+router.post("/whatsapp/finish", requireAccess("whatsapp.update"), w.tryAgain);
+router.delete("/whatsapp", requireAccess("whatsapp.update"), w.disconnect);
+router.put("/whatsapp/welcome", requireAccess("whatsapp.update"), c.needsPlan("Automation"), w.saveWelcome);
+router.get("/whatsapp/templates", requireAccess("templates.read"), w.listTemplates);
+router.post("/whatsapp/templates", requireAccess("templates.create"), w.createTemplate);
+router.delete("/whatsapp/templates/:id", requireAccess("templates.delete"), w.deleteTemplate);
+router.get("/whatsapp/chats", requireAccess("messages.read"), w.listChats);
+router.get("/whatsapp/chats/:phone", requireAccess("messages.read"), w.getChat);
+router.post("/whatsapp/messages", requireAccess("messages.create"), w.sendMessage);
+
+// Offers to many leads. Making and sending them is in the Grow plan
+router.get("/campaigns", requireAccess("campaigns.read"), c.listCampaigns);
+router.post("/campaigns", requireAccess("campaigns.create"), c.needsPlan("Campaigns"), c.saveCampaign);
+router.post("/campaigns/count", requireAccess("campaigns.create", "campaigns.update"), c.countPeople);
+router.get("/campaigns/:id", requireAccess("campaigns.read"), c.getCampaign);
+router.put("/campaigns/:id", requireAccess("campaigns.update"), c.needsPlan("Campaigns"), c.saveCampaign);
+router.post("/campaigns/:id/stop", requireAccess("campaigns.update"), c.stopCampaign);
+router.post("/campaigns/:id/resume", requireAccess("campaigns.update"), c.needsPlan("Campaigns"), c.resumeCampaign);
+router.delete("/campaigns/:id", requireAccess("campaigns.delete"), c.deleteCampaign);
+
+// Their Facebook Pages: what people fill in on their ads becomes leads
+router.get("/facebook", requireAccess("leadAds.read"), f.getPages);
+router.post("/facebook/connect", requireAccess("leadAds.update"), f.connect);
+router.put("/facebook/:id", requireAccess("leadAds.update"), f.editPage);
+router.delete("/facebook/:id", requireAccess("leadAds.update"), f.disconnect);
 
 module.exports = router;

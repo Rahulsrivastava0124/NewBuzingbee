@@ -10,10 +10,12 @@ import { leadAPI } from "../../services/api";
 import { parseCsv } from "../../services/csv";
 import { Modal } from "../../components/Modal";
 import { downloadTemplate } from "./leadCsv";
+import { useLeadOptions } from "./useLeadOptions";
 
 const MAX_ROWS = 1000;
 
 export default function ImportLeadsDialog({ onClose, onImported }) {
+  const options = useLeadOptions();
   const fileRef = useRef(null);
   const [file, setFile] = useState(null); // { name, headers, rows }
   const [busy, setBusy] = useState(false);
@@ -61,7 +63,7 @@ export default function ImportLeadsDialog({ onClose, onImported }) {
         person, Phone, Email, Source, Industry, Services, Owner, Temperature, Stage, Budget and Next follow-up fill those
         fields; <b>any other column is saved as a note</b> on the lead. Leads whose phone or email is already in the CRM
         are skipped. You become the owner unless an Owner column names someone.{" "}
-        <Link component="button" type="button" onClick={downloadTemplate} sx={{ verticalAlign: "baseline" }}>
+        <Link component="button" type="button" onClick={() => downloadTemplate(options)} sx={{ verticalAlign: "baseline" }}>
           Download a template
         </Link>
         .

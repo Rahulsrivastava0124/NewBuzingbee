@@ -2,24 +2,17 @@ import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
-import Chip from "@mui/material/Chip";
 import DialogActions from "@mui/material/DialogActions";
 import FormControlLabel from "@mui/material/FormControlLabel";
-import ListItemText from "@mui/material/ListItemText";
 import MenuItem from "@mui/material/MenuItem";
 import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { leadAPI } from "../../services/api";
 import { Modal } from "../../components/Modal";
-import { dateToApi, toInputDate } from "../../utils/format";
-import {
-  BUDGET_TYPES,
-  INTEREST_LEVELS,
-  TEMPERATURES,
-  toInputDateTime,
-} from "./labels";
+import { BUDGET_TYPES, YES_WHERE } from "./labels";
+import { CustomInput, LeadInput } from "./LeadInputs";
+import { toForm, toLead } from "./leadFormData";
 import { useLeadOptions } from "./useLeadOptions";
 import DateField from "../../components/DateField";
 import { byKind } from "./people";
@@ -34,56 +27,6 @@ const FORM_GRID = {
   pt: 1,
 };
 const FULL = { gridColumn: "1 / -1" };
-
-const toForm = (l = {}) => ({
-  businessName: l.businessName || "",
-  contactPerson: l.contactPerson || "",
-  phone: l.phone || "",
-  email: l.email || "",
-  source: l.source || "",
-  industry: l.industry || "",
-  services: l.services || [],
-  owner: l.owner?._id || l.owner || "",
-  temperature: l.temperature || "cold",
-  disqualifyReason: l.disqualifyReason || "",
-  stage: l.stage || "new",
-  lostReason: l.lostReason || "",
-  budgetType: l.budget?.type || "unknown",
-  budgetAmount: l.budget?.amount ?? "",
-  proposalValue: l.proposalValue ?? "",
-  lastContactAt: l.lastContactAt ? toInputDate(l.lastContactAt) : "",
-  nextFollowUpAt: l.nextFollowUpAt ? toInputDate(l.nextFollowUpAt) : "",
-  meetingAt: toInputDateTime(l.meetingAt),
-  nextAction: l.nextAction || "",
-  currentMarketing: l.currentMarketing || "",
-  mainProblem: l.mainProblem || "",
-  decisionMaker: l.decisionMaker || "",
-  interest: l.interest || "",
-  doNotContact: Boolean(l.doNotContact),
-  enquiry: l.enquiry || undefined,
-  custom: { ...(l.custom || {}) },
-});
-
-// One input per admin-defined lead field, matching its type
-function CustomInput({ field, value, onChange }) {
-  const label = field.label;
-  if (field.type === "date") return <DateField label={label} value={value ? toInputDate(value) : ""} onChange={(e) => onChange(e.target.value)} />;
-  if (field.type === "dropdown") {
-    return (
-      <TextField select label={label} value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
-        <MenuItem value="">—</MenuItem>
-        {/* one the lead has stays, even after it was taken off the list */}
-        {[...new Set([...field.options, value].filter(Boolean))].map((o) => (
-          <MenuItem key={o} value={o}>
-            {o}
-          </MenuItem>
-        ))}
-      </TextField>
-    );
-  }
-  const type = { number: "number", email: "email", phone: "tel", url: "url" }[field.type] || "text";
-  return <TextField label={label} type={type} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
-}
 
 const options = (labels) =>
   Object.entries(labels).map(([v, l]) => (
@@ -108,9 +51,7 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const { sources, industries, lostReasons, products, lists, stageOf, words } = useLeadOptions();
-  // retired products can't be picked, but stay on the leads that have them
-  const productOptions = lists.products.filter((p) => !p.archived || form.services.includes(p.value));
+  const { sources, lostReasons, lists, words, builtin, shows, byService } = useLeadOptions();
   const fields = lists.fields.filter((f) => !f.archived || form.custom[f.value] !== undefined);
   const setCustom = (key) => (value) => setForm((f) => ({ ...f, custom: { ...f.custom, [key]: value } }));
   // a new lead starts on the first source in the list (Settings → CRM lists). The company's own
@@ -118,8 +59,7 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
   useEffect(() => {
     if (!form.source || (!editing && !sources[form.source])) setForm((f) => ({ ...f, source: Object.keys(sources)[0] || "" }));
   }, [sources, form.source, editing]);
-  // a lead keeps an industry typed before the list existed (or imported), even if not listed
-  const industryOptions = form.industry && !industries[form.industry] ? { [form.industry]: form.industry, ...industries } : industries;
+  const input = (name, props) => <LeadInput name={name} form={form} set={set} {...props} />;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -132,18 +72,8 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
       setError(`${words.why} Choose a reason`);
       return;
     }
-    const { budgetType, budgetAmount, owner, custom, ...rest } = form;
-    const body = {
-      ...rest,
-      custom: Object.fromEntries(
-        lists.fields.map((f) => [f.value, f.type === "date" && custom[f.value] ? dateToApi(custom[f.value]) : (custom[f.value] ?? "")]),
-      ),
-      budget: { type: budgetType, amount: budgetAmount },
-      lastContactAt: dateToApi(form.lastContactAt) || null,
-      nextFollowUpAt: dateToApi(form.nextFollowUpAt) || null,
-      meetingAt: form.meetingAt ? new Date(form.meetingAt).toISOString() : null,
-      ...(canAssign && owner ? { owner } : {}),
-    };
+    const { owner, ...rest } = form;
+    const body = { ...toLead(rest, lists.fields), ...(canAssign && owner ? { owner } : {}) };
     setSaving(true);
     try {
       const res = editing ? await leadAPI.update(lead._id, body) : await leadAPI.create(body);
@@ -159,47 +89,15 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
     <Modal wide busy={saving} title={editing ? `Edit ${lead.leadId}` : "New lead"} onClose={onClose}>
       <Box component="form" onSubmit={submit}>
         <Box sx={FORM_GRID}>
-          <TextField label="Business name" required value={form.businessName} onChange={set("businessName")} autoFocus />
-          <TextField label="Contact person" value={form.contactPerson} onChange={set("contactPerson")} />
-          <TextField label="Phone" type="tel" value={form.phone} onChange={set("phone")} placeholder="+91 98765 43210" />
-          <TextField label="Email" type="email" value={form.email} onChange={set("email")} />
-          <TextField select label="Lead source" value={form.source} onChange={set("source")}>
-            {options(sources)}
-          </TextField>
-          <TextField select label="Industry" value={form.industry} onChange={set("industry")}>
-            <MenuItem value="">
-              <em>None</em>
-            </MenuItem>
-            {options(industryOptions)}
-          </TextField>
-          <TextField
-            select
-            label="Required services"
-            value={form.services}
-            onChange={set("services")}
-            sx={FULL}
-            slotProps={{
-              select: {
-                multiple: true,
-                renderValue: (selected) => (
-                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-                    {selected.map((k) => (
-                      <Chip key={k} size="small" label={products[k] || k} />
-                    ))}
-                  </Box>
-                ),
-              },
-            }}
-          >
-            {productOptions.map((p) => (
-              <MenuItem key={p.value} value={p.value}>
-                <Checkbox size="small" checked={form.services.includes(p.value)} sx={{ py: 0 }} />
-                <ListItemText primary={p.label} />
-              </MenuItem>
-            ))}
-          </TextField>
+          {input("businessName", { autoFocus: true })}
+          {input("contactPerson")}
+          {input("phone")}
+          {input("email")}
+          {input("source")}
+          {input("industry")}
+          {input("services", { sx: FULL })}
           {canAssign && (
-            <TextField select label="Sales owner" value={form.owner} onChange={set("owner")} sx={FULL} helperText={form.owner ? " " : "Defaults to you"}>
+            <TextField select label="Sales owner" value={form.owner} onChange={set("owner")} sx={FULL} helperText={form.owner ? " " : byService ? "Left empty, it goes by service, or to you" : "Defaults to you"}>
               {byKind(owners, (u) => (
                 <MenuItem key={u._id} value={u._id}>
                   {u.username}
@@ -209,12 +107,8 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
           )}
 
           <Section>Qualification</Section>
-          <TextField select label="Lead temperature" value={form.temperature} onChange={set("temperature")}>
-            {options(TEMPERATURES)}
-          </TextField>
-          <TextField select label="Lead stage" value={stageOf(form.stage)} onChange={set("stage")}>
-            {options(Object.fromEntries(lists.stages.map((s) => [s.value, s.label])))}
-          </TextField>
+          {input("temperature")}
+          {input("stage")}
           {form.temperature === "not-qualified" && (
             <TextField label="Why not qualified?" required value={form.disqualifyReason} onChange={set("disqualifyReason")} sx={FULL} />
           )}
@@ -223,38 +117,20 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
               {options(lostReasons)}
             </TextField>
           )}
-          <TextField select label="Budget" value={form.budgetType} onChange={set("budgetType")}>
-            {options(BUDGET_TYPES)}
-          </TextField>
-          <TextField
-            label="Budget amount (₹)"
-            type="number"
-            value={form.budgetAmount}
-            onChange={set("budgetAmount")}
-            slotProps={{ htmlInput: { min: 0, step: "any" } }}
-          />
-          <TextField
-            label="Proposal value (₹)"
-            type="number"
-            value={form.proposalValue}
-            onChange={set("proposalValue")}
-            slotProps={{ htmlInput: { min: 0, step: "any" } }}
-          />
-          <TextField select label="Interest level" value={form.interest} onChange={set("interest")}>
-            <MenuItem value="">—</MenuItem>
-            {options(INTEREST_LEVELS)}
-          </TextField>
+          {shows("budget", form.budgetAmount) && (
+            <TextField select label={`${builtin("budget").label} type`} value={form.budgetType} onChange={set("budgetType")}>
+              {options(BUDGET_TYPES)}
+            </TextField>
+          )}
+          {input("budget")}
+          {input("proposalValue")}
+          {input("interest")}
 
           <Section>Follow-up</Section>
           <DateField label="Last contact" value={form.lastContactAt} onChange={set("lastContactAt")} />
-          <DateField
-            label="Next follow-up"
-            value={form.nextFollowUpAt}
-            onChange={set("nextFollowUpAt")}
-            helperText="Leave blank to follow the cadence"
-          />
-          <DateField time label="Meeting" value={form.meetingAt} onChange={set("meetingAt")} />
-          <TextField label="Next action" value={form.nextAction} onChange={set("nextAction")} />
+          {input("nextFollowUpAt", { helperText: "Leave blank to follow the cadence" })}
+          {input("meetingAt")}
+          {input("nextAction")}
 
           {fields.length > 0 && (
             <>
@@ -266,9 +142,12 @@ export default function LeadForm({ lead, owners = [], canAssign, onClose, onSave
           )}
 
           <Section>Handover</Section>
-          <TextField label="Current marketing" value={form.currentMarketing} onChange={set("currentMarketing")} />
-          <TextField label="Decision maker" value={form.decisionMaker} onChange={set("decisionMaker")} />
-          <TextField label="Main problem" multiline minRows={2} value={form.mainProblem} onChange={set("mainProblem")} sx={FULL} />
+          {input("currentMarketing")}
+          {input("decisionMaker")}
+          {input("mainProblem", { multiline: true, minRows: 2, sx: FULL })}
+          <TextField select label="WhatsApp offers" value={form.offers} onChange={set("offers")} sx={FULL} helperText="Only people who said yes get your campaigns">
+            {options({ "": "Not asked yet", ...YES_WHERE, ...(form.offers && !YES_WHERE[form.offers] && { [form.offers]: form.offers }) })}
+          </TextField>
           <FormControlLabel
             sx={FULL}
             control={<Switch checked={form.doNotContact} onChange={(e) => setForm({ ...form, doNotContact: e.target.checked })} />}

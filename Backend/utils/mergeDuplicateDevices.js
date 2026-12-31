@@ -8,6 +8,7 @@
 //   node utils/mergeDuplicateDevices.js --apply  merges
 //
 // Uses MONGO_URI from .env.
+if (require.main === module) require("dotenv").config({ path: require("path").join(__dirname, "..", ".env"), quiet: true }); // before the models
 const Device = require("../models/Device");
 const CallRecord = require("../models/CallRecord");
 const { acrossCompanies } = require("./tenant");
@@ -58,16 +59,14 @@ const merge = async ({ apply }) => {
 module.exports = { duplicateGroups, merge };
 
 if (require.main === module) {
-  const path = require("path");
-  require("dotenv").config({ path: path.join(__dirname, "..", ".env"), quiet: true });
-  const mongoose = require("mongoose");
+  const { connect, disconnect } = require("./databases");
   const apply = process.argv.includes("--apply");
   (async () => {
-    await mongoose.connect(process.env.MONGO_URI);
+    await connect();
     const report = await acrossCompanies(() => merge({ apply }));
     console.log(report.length ? report.join("\n") : "No duplicate phones.");
     if (report.length) console.log(apply ? "Merged." : "Dry run. Run with --apply to merge.");
-    await mongoose.disconnect();
+    await disconnect();
   })().catch((err) => {
     console.error(err);
     process.exit(1);

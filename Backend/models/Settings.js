@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { sharedModel } = require("../utils/tenant");
 const { WHATSAPP_KEYS } = require("../utils/whatsappOtp");
 
 const optionSchema = new mongoose.Schema(
@@ -11,8 +12,11 @@ const optionSchema = new mongoose.Schema(
     color: String,
     action: String,
     archived: Boolean, // call outcomes, products, fields
+    required: Boolean, // fields, builtins
+    removed: Boolean, // builtins
     type: String, // fields
     options: { type: [String], default: undefined },
+    people: { type: [String], default: undefined }, // products: who gets their leads
   },
   { _id: false },
 );
@@ -77,9 +81,10 @@ const settingsSchema = new mongoose.Schema(
       callOutcomes: { type: [optionSchema], default: undefined },
       products: { type: [optionSchema], default: undefined },
       fields: { type: [optionSchema], default: undefined },
+      builtins: { type: [optionSchema], default: undefined },
     },
   },
   { timestamps: true },
 );
 
-module.exports = mongoose.model("Settings", settingsSchema);
+module.exports = sharedModel("Settings", settingsSchema);

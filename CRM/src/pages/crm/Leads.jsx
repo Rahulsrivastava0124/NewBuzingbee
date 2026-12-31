@@ -115,6 +115,7 @@ function LeadRow({ lead, onOpen }) {
   const today = /today/i.test(due);
   const stop = (e) => e.stopPropagation();
   const dial = useDialOnPhone();
+  const { shows } = useLeadOptions();
   return (
     <Box
       component="li"
@@ -154,7 +155,7 @@ function LeadRow({ lead, onOpen }) {
             <LeadMarks lead={lead} />
           </Stack>
           <Typography variant="body2" color="text.secondary" noWrap>
-            {[lead.contactPerson, lead.industry, namesOf(lead) && `owned by ${namesOf(lead)}`]
+            {[shows("contactPerson", lead.contactPerson) && lead.contactPerson, shows("industry", lead.industry) && lead.industry, namesOf(lead) && `owned by ${namesOf(lead)}`]
               .filter(Boolean)
               .join(", ")}
           </Typography>
@@ -560,7 +561,7 @@ export default function Leads() {
 
         {/* Find and narrow down, then choose how the list looks */}
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: { xs: 1.5, lg: 1 }, alignItems: "center", p: 1.5, borderBottom: 1, borderColor: "divider" }}>
-          {filterSelect("Temperature", temperature, (v) => (setTemperature(v), setPage(0)), TEMPERATURES, 140)}
+          {filterSelect(leadOptions.builtin("temperature").label, temperature, (v) => (setTemperature(v), setPage(0)), TEMPERATURES, 140)}
           {filterSelect("Follow-up", view, (v) => setParam("view", v), Object.fromEntries(Object.entries(FOLLOW_UPS).filter(([k]) => k !== "closed" || !(me && isTelecaller(me))).map(([k, f]) => [k, f.label])))}
           {everyone && owners.some(isTelecaller) && filterSelect("Telecaller", ownerId, (v) => setParam("owner", v), names(owners.filter(isTelecaller)))}
           {/* opened from someone's count on the Team page: whose leads these are, and the way back to all */}

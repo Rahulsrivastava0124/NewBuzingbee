@@ -16,6 +16,7 @@ const GROUPS = [
       { key: "everyone", label: "Everyone's leads", hint: "Not only their own", can: "r", needs: always("leads.read"), was: (s) => (s.client ? s.allLeads : s.crm) },
       { key: "assign", label: "Give leads to others", hint: "Change who a lead belongs to, ask someone to call", can: "u", needs: always("leads.update"), was: (s) => s.allLeads },
       { key: "import", label: "Leads from a file", hint: "Add many leads at once", can: "c", needs: always("leads.create"), was: (s) => s.crm },
+      { key: "leadAds", label: "Facebook leads", hint: "Leads from Facebook and Instagram ads. Update is connect or disconnect a Page", can: "ru", was: (s) => s.crmSettings },
       { key: "calls", label: "Everyone's calls", hint: "With recordings. Their own always show", can: "r", needs: always("leads.read"), was: (s) => s.allLeads },
       { key: "reports", label: "Analytics and reports", hint: "Leads, calls and won deals, by month and by person", can: "r", needs: always("leads.read"), was: (s) => s.crm && (!s.client || s.allLeads || !s.hr) },
       { key: "crmSettings", label: "Lead settings", hint: "Stages, fields, call outcomes, products, sources", can: "u", was: (s) => s.crmSettings },
@@ -37,6 +38,23 @@ const GROUPS = [
       },
       { key: "papers", label: "Aadhaar and papers", hint: "The files kept for a telecaller", can: "crd", needs: always("telecallers.read"), was: (s) => s.hr },
       { key: "devices", label: "Phones", hint: "Update is stop or start again", can: "rud", was: (s) => s.devices },
+    ],
+  },
+  {
+    label: "WhatsApp",
+    only: "client",
+    rows: [
+      { key: "whatsapp", label: "WhatsApp number", hint: "Update is connect or disconnect it, and the message new leads get", can: "ru", was: (s) => s.crmSettings },
+      { key: "templates", label: "Templates", hint: "Messages Meta has to approve first", can: "crd", needs: always("whatsapp.read"), was: (s) => s.crmSettings },
+      {
+        key: "messages",
+        label: "Messages",
+        hint: "Everyone's. Create is sending one, which Meta charges for",
+        can: "cr",
+        needs: (a) => (a === "create" ? "templates.read" : "whatsapp.read"),
+        was: (s) => s.crmSettings,
+      },
+      { key: "campaigns", label: "Campaigns", hint: "One message to many leads, everyone's. Update is change, stop or start again", can: "crud", needs: (a) => (a === "create" || a === "update" ? "templates.read" : "whatsapp.read"), was: (s) => s.crmSettings },
     ],
   },
   {

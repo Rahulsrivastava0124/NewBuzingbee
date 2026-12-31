@@ -48,6 +48,7 @@ import {
   ThumbsUp,
   Trash2,
   Undo2,
+  MessageCircle,
 } from "lucide-react";
 import { adminAPI, hasAccess, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
@@ -69,6 +70,7 @@ import {
   fmtDateTime,
   handoverText,
   prettyPhone,
+  YES_WHERE,
 } from "./labels";
 import DateField from "../../components/DateField";
 import { customText } from "./LeadTable";
@@ -220,7 +222,8 @@ const ago = (date) => {
   return days === 1 ? "yesterday" : days < 30 ? `${days} days ago` : fmtDate(date);
 };
 
-function Fact({ label, icon: Icon, tone, children }) {
+function Fact({ label, off, icon: Icon, tone, children }) {
+  if (off) return null;
   return (
     <Box sx={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 1.5, py: 1.25, alignItems: "center" }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", color: "text.secondary" }}>
@@ -255,6 +258,8 @@ export default function LeadDetail() {
   const PIPELINE = leadOptions.lists.stages.map((st) => st.value).filter((v) => v !== "lost");
   const at = leadOptions.stageOf; // a lead's stage as this person's list has it
   const meetingStage = leadOptions.lists.stages.find((st) => st.milestone === "meeting")?.value;
+  // a fact's name, and whether the company took that field away
+  const of = (key) => ({ label: leadOptions.builtin(key).label, off: !leadOptions.shows(key, key === "budget" ? lead.budget?.amount : lead[key]) });
   const [handover, setHandover] = useState(false);
   const [log, setLog] = useState(emptyLog);
   const [saving, setSaving] = useState(false);
@@ -877,8 +882,8 @@ export default function LeadDetail() {
               </Alert>
             )}
             <Box sx={{ "& > div + div": { borderTop: 1, borderColor: "divider" } }}>
-              <Fact label="Industry" icon={Factory} tone={TONE.blue}>{lead.industry}</Fact>
-              <Fact label="Needs" icon={Sparkles} tone={TONE.blue}>
+              <Fact {...of("industry")} icon={Factory} tone={TONE.blue}>{lead.industry}</Fact>
+              <Fact {...of("services")} icon={Sparkles} tone={TONE.blue}>
                 {(lead.services || []).length > 0 && (
                   <Stack direction="row" sx={{ gap: 0.5, flexWrap: "wrap" }}>
                     {lead.services.map((s) => (
@@ -887,17 +892,18 @@ export default function LeadDetail() {
                   </Stack>
                 )}
               </Fact>
-              <Fact label="Budget" icon={Wallet} tone={TONE.blue}>
+              <Fact {...of("budget")} icon={Wallet} tone={TONE.blue}>
                 {lead.budget?.amount != null
                   ? `${money(lead.budget.amount)} (${(BUDGET_TYPES[lead.budget.type] || "").toLowerCase()})`
                   : lead.budget?.type && lead.budget.type !== "unknown"
                     ? BUDGET_TYPES[lead.budget.type]
                     : null}
               </Fact>
-              <Fact label="Proposal" icon={FileText} tone={TONE.blue}>{lead.proposalValue != null && money(lead.proposalValue)}</Fact>
-              <Fact label="Meeting" icon={CalendarDays} tone={TONE.blue}>{lead.meetingAt && fmtDateTime(lead.meetingAt)}</Fact>
-              <Fact label="Next action" icon={ListChecks} tone={TONE.blue}>{lead.nextAction}</Fact>
-              <Fact label="Email" icon={Mail} tone={TONE.blue}>{lead.email}</Fact>
+              <Fact {...of("proposalValue")} icon={FileText} tone={TONE.blue}>{lead.proposalValue != null && money(lead.proposalValue)}</Fact>
+              <Fact {...of("meetingAt")} icon={CalendarDays} tone={TONE.blue}>{lead.meetingAt && fmtDateTime(lead.meetingAt)}</Fact>
+              <Fact {...of("nextAction")} icon={ListChecks} tone={TONE.blue}>{lead.nextAction}</Fact>
+              <Fact {...of("email")} icon={Mail} tone={TONE.blue}>{lead.email}</Fact>
+              <Fact label="WhatsApp offers" icon={MessageCircle} tone={TONE.blue}>{lead.offers?.yes && (YES_WHERE[lead.offers.how] || lead.offers.how)}</Fact>
               {leadOptions.lists.fields
                 .filter((f) => !f.archived || customText(f, lead.custom?.[f.value]))
                 .map((f) => (
@@ -922,10 +928,10 @@ export default function LeadDetail() {
               }
             />
             <Box sx={{ "& > div + div": { borderTop: 1, borderColor: "divider" } }}>
-              <Fact label="Decision maker" icon={UserCheck} tone={TONE.violet}>{lead.decisionMaker}</Fact>
-              <Fact label="Interest" icon={Gauge} tone={TONE.violet}>{INTEREST_LEVELS[lead.interest]}</Fact>
-              <Fact label="Marketing now" icon={Megaphone} tone={TONE.violet}>{lead.currentMarketing}</Fact>
-              <Fact label="Main problem" icon={CircleAlert} tone={TONE.violet}>{lead.mainProblem}</Fact>
+              <Fact {...of("decisionMaker")} icon={UserCheck} tone={TONE.violet}>{lead.decisionMaker}</Fact>
+              <Fact {...of("interest")} icon={Gauge} tone={TONE.violet}>{INTEREST_LEVELS[lead.interest]}</Fact>
+              <Fact {...of("currentMarketing")} icon={Megaphone} tone={TONE.violet}>{lead.currentMarketing}</Fact>
+              <Fact {...of("mainProblem")} icon={CircleAlert} tone={TONE.violet}>{lead.mainProblem}</Fact>
             </Box>
           </Paper>
 

@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { companyScoped } = require("../utils/tenant");
+const { companyScoped, crmModel } = require("../utils/tenant");
 
 // A paper kept for a telecaller. Private: sent only by the signed-in
 // GET /mobile/admin/telecallers/:id/documents/:docId, to people with HR access.
@@ -19,4 +19,4 @@ const telecallerDocumentSchema = new mongoose.Schema(
 
 telecallerDocumentSchema.plugin(companyScoped);
 
-module.exports = mongoose.model("TelecallerDocument", telecallerDocumentSchema);
+module.exports = crmModel("TelecallerDocument", telecallerDocumentSchema);

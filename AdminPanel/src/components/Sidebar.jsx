@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import Badge from "@mui/material/Badge";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -7,7 +7,7 @@ import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { CHOSEN } from "../theme";
 import AppDownload from "./AppDownload";
 
@@ -37,15 +37,18 @@ const rowSx = (narrow) => ({
   "& svg": { width: 18, height: 18, flex: "none" },
 });
 
-// item: { to, label, icon, selected, badge, waiting }. `waiting`: the badge is something to look at, not a plain count
+// item: { to, label, icon, selected, badge, waiting, soon }. `waiting`: the badge is something to look at, not a
+// plain count. `soon`: not built yet, so it opens nothing
 function SideRow({ item, narrow, onGo }) {
   return (
-    <Tooltip title={narrow ? item.label : ""} placement="right">
+    <Tooltip title={narrow ? `${item.label}${item.soon ? " (soon)" : ""}` : ""} placement="right">
       <ButtonBase
-        onClick={() => onGo(item.to)}
+        onClick={item.soon ? undefined : () => onGo(item.to)}
+        aria-disabled={item.soon}
+        disableRipple={item.soon}
         aria-label={narrow ? item.label : undefined}
         aria-current={item.selected ? "page" : undefined}
-        sx={[rowSx(narrow), item.selected && { fontWeight: 600, color: CHOSEN.text, bgcolor: CHOSEN.bg, "&:hover": { color: CHOSEN.text, bgcolor: CHOSEN.bg } }]}
+        sx={[rowSx(narrow), item.soon && { cursor: "default", "&, &:hover": { color: "text.secondary", bgcolor: "transparent" } }, item.selected && { fontWeight: 600, color: CHOSEN.text, bgcolor: CHOSEN.bg, "&:hover": { color: CHOSEN.text, bgcolor: CHOSEN.bg } }]}
       >
         <Badge variant="dot" color="secondary" invisible={!narrow || !item.waiting || !item.badge}>
           {item.icon}
@@ -55,6 +58,7 @@ function SideRow({ item, narrow, onGo }) {
             <Typography component="span" noWrap sx={{ flex: 1, font: "inherit" }}>
               {item.label}
             </Typography>
+            {item.soon && <Box component="span" sx={{ px: 0.75, borderRadius: 0.75, bgcolor: "action.hover", fontSize: 12.5, lineHeight: "20px" }}>Soon</Box>}
             {item.badge > 0 && (
               <Box
                 component="span"
@@ -74,7 +78,40 @@ function SideRow({ item, narrow, onGo }) {
   );
 }
 
-// groups: [{ label, items }], a group of one goes without its name. isDesktop: beside the page,
+// A group kept shut: one row with its name, which opens the pages under it. It opens by itself
+// while one of its pages is the open one
+function FoldedGroup({ group, narrow, onGo }) {
+  const [chosen, setChosen] = useState(null); // open or shut, once they pressed it
+  const inside = group.items.some((i) => i.selected);
+  const shown = chosen ?? inside;
+  return (
+    <>
+      <Tooltip title={narrow ? group.label : ""} placement="right">
+        <ButtonBase onClick={() => setChosen(!shown)} aria-label={narrow ? group.label : undefined} aria-expanded={shown} sx={[rowSx(narrow), inside && !shown && { fontWeight: 600, color: CHOSEN.text }]}>
+          {group.icon}
+          {!narrow && (
+            <>
+              <Typography component="span" noWrap sx={{ flex: 1, font: "inherit" }}>
+                {group.label}
+              </Typography>
+              <Box component={ChevronDown} aria-hidden sx={{ transition: "transform .2s ease", transform: shown ? "rotate(180deg)" : "none" }} />
+            </>
+          )}
+        </ButtonBase>
+      </Tooltip>
+      {shown && (
+        <Stack spacing={0.25} sx={{ pl: narrow ? 0 : 1.5 }}>
+          {group.items.map((item) => (
+            <SideRow key={item.to} item={item} narrow={narrow} onGo={onGo} />
+          ))}
+        </Stack>
+      )}
+    </>
+  );
+}
+
+// groups: [{ label, items }], a group of one goes without its name; `folded` (with an `icon`): shut until
+// pressed; `bottom`: at the foot of the menu. isDesktop: beside the page,
 // else a drawer (open, onClose). In the footer: `note` above, `extra` below. logoHeight: the page's header beside it, so their lines meet.
 export default function Sidebar({ logo, logoHeight, groups, settings, note, extra, narrow, onToggle, onGo, isDesktop, open, onClose }) {
   // on a low screen the menu scrolls: bring the open page's row into it
@@ -89,17 +126,15 @@ export default function Sidebar({ logo, logoHeight, groups, settings, note, extr
       <Stack direction="row" sx={{ height: logoHeight, flexShrink: 0, px: narrow ? 0 : 2, alignItems: "center", justifyContent: narrow ? "center" : "flex-start" }}>
         {logo}
       </Stack>
-      <Box ref={nav} component="nav" aria-label="Main" sx={{ flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "thin", ...line }}>
+      <Box ref={nav} component="nav" aria-label="Main" sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflowY: "auto", scrollbarWidth: "thin", ...line }}>
         {groups.map((group, i) => (
-          <Stack key={group.label} spacing={0.25} sx={{ px: 1.25, py: 1, ...(i > 0 && line) }}>
-            {!narrow && group.items.length > 1 && i > 0 && (
+          <Stack key={group.label} spacing={0.25} sx={{ flexShrink: 0, px: 1.25, py: 1, ...(group.bottom && { mt: "auto" }), ...(i > 0 && line) }}>
+            {!group.folded && !narrow && group.items.length > 1 && i > 0 && (
               <Typography sx={{ px: 1.25, pb: 0.5, fontSize: 12.5, fontWeight: 500, color: "text.secondary" }}>
                 {group.label}
               </Typography>
             )}
-            {group.items.map((item) => (
-              <SideRow key={item.to} item={item} narrow={narrow} onGo={onGo} />
-            ))}
+            {group.folded ? <FoldedGroup group={group} narrow={narrow} onGo={onGo} /> : group.items.map((item) => <SideRow key={item.to} item={item} narrow={narrow} onGo={onGo} />)}
           </Stack>
         ))}
       </Box>

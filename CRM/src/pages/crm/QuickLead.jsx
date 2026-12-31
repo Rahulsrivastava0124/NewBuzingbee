@@ -12,28 +12,33 @@ import { Plus, X } from "lucide-react";
 import { leadAPI } from "../../services/api";
 import { useSlideOut } from "../../services/useSlideOut";
 import { useLeadOptions } from "./useLeadOptions";
+import { CustomInput, LeadInput } from "./LeadInputs";
+import { toForm, toLead } from "./leadFormData";
 import { byKind } from "./people";
 
 const LABEL = { fontSize: 12, fontWeight: 600, color: "text.secondary" };
 
-// Add a lead in a few seconds from a side panel: the essentials only. "More fields"
+const ESSENTIALS = ["businessName", "contactPerson", "email", "phone", "source"];
+
+// Add a lead in a few seconds from a side panel: the essentials and what the company requires. "More fields"
 // moves what's typed into the full form.
 export default function QuickLead({ owners, canAssign, onClose, onSaved, onMore }) {
-  const { sources } = useLeadOptions();
+  const { sources, lists, builtin, byService } = useLeadOptions();
   const { open, close, slide } = useSlideOut(onClose);
-  const [form, setForm] = useState({ businessName: "", contactPerson: "", email: "", phone: "", source: "", owner: "" });
+  const [typed, setForm] = useState(toForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const source = form.source || Object.keys(sources)[0] || "";
+  const set = (k) => (e) => setForm((now) => ({ ...now, [k]: e.target.value }));
+  const form = { ...typed, source: typed.source || Object.keys(sources)[0] || "" };
+  const lead = toLead(form, lists.fields);
 
   const submit = async (e) => {
     e.preventDefault();
     setError("");
     setSaving(true);
     try {
-      const { owner, ...rest } = form;
-      const res = await leadAPI.create({ ...rest, source, ...(canAssign && owner ? { owner } : {}) });
+      const { owner, ...rest } = lead;
+      const res = await leadAPI.create({ ...rest, ...(canAssign && owner ? { owner } : {}) });
       onSaved(res.lead);
     } catch (err) {
       setError(err.message || "Could not add the lead");
@@ -64,18 +69,15 @@ export default function QuickLead({ owners, canAssign, onClose, onSaved, onMore 
 
         <Stack spacing={2.25} sx={{ flex: 1, overflowY: "auto", px: 3, py: 2.5 }}>
           <Typography sx={LABEL}>Details</Typography>
-          <TextField label="Business name" required autoFocus value={form.businessName} onChange={set("businessName")} />
-          <TextField label="Contact person" value={form.contactPerson} onChange={set("contactPerson")} />
-          <TextField label="Email" type="email" value={form.email} onChange={set("email")} />
-          <TextField label="Phone" type="tel" value={form.phone} onChange={set("phone")} placeholder="+91 98765 43210" />
-          <TextField select label="Lead source" value={source} onChange={set("source")}>
-            {Object.entries(sources).map(([v, l]) => (
-              <MenuItem key={v} value={v}>
-                {l}
-              </MenuItem>
+          {[...ESSENTIALS, ...lists.builtins.map((f) => f.value).filter((v) => !ESSENTIALS.includes(v) && !builtin(v).archived && (builtin(v).required || (v === "services" && byService)))].map((name) => (
+            <LeadInput key={name} name={name} form={form} set={set} autoFocus={name === "businessName"} />
+          ))}
+          {lists.fields
+            .filter((f) => f.required && !f.archived)
+            .map((f) => (
+              <CustomInput key={f.value} field={f} value={form.custom[f.value]} onChange={(v) => setForm((now) => ({ ...now, custom: { ...now.custom, [f.value]: v } }))} />
             ))}
-          </TextField>
-          <Button variant="text" onClick={() => onMore({ ...form, source })} sx={{ alignSelf: "flex-start" }}>
+          <Button variant="text" onClick={() => onMore(lead)} sx={{ alignSelf: "flex-start" }}>
             More fields
           </Button>
           {error && <Alert severity="error">{error}</Alert>}
@@ -83,8 +85,8 @@ export default function QuickLead({ owners, canAssign, onClose, onSaved, onMore 
 
         <Box sx={{ px: 3, py: 2, borderTop: 1, borderColor: "divider" }}>
           {canAssign && (
-            <TextField select fullWidth size="small" label="Assign to (optional)" value={form.owner} onChange={set("owner")} sx={{ mb: 1.5 }}>
-              <MenuItem value="">Me</MenuItem>
+            <TextField select fullWidth size="small" label="Assign to (optional)" value={form.owner} onChange={set("owner")} sx={{ mb: 1.5 }} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
+              <MenuItem value="">{byService ? "By service, or me" : "Me"}</MenuItem>
               {byKind(owners, (o) => (
                 <MenuItem key={o._id} value={o._id}>
                   {o.username}

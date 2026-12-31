@@ -1,143 +1,288 @@
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import ButtonBase from "@mui/material/ButtonBase";
 import Chip from "@mui/material/Chip";
+import CircularProgress from "@mui/material/CircularProgress";
 import IconButton from "@mui/material/IconButton";
-import LinearProgress from "@mui/material/LinearProgress";
+import Link from "@mui/material/Link";
+import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
+import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { BadgeCheck, CalendarClock, Check, ClipboardClock, Eye, IndianRupee, Pencil, Phone, ReceiptText } from "lucide-react";
+import { ArrowUpRight, Check, Crown, Ellipsis, Phone, ReceiptText, Rocket, X, Zap } from "lucide-react";
 import { crmAPI } from "../services/api";
 import { useFeedback } from "../components/Feedback";
 import DataTable from "../components/DataTable";
-import { LoadingState, SummaryCard, SummaryRow, WhatsAppIcon } from "../components/common";
-import { FormDialog, Panel, StateChip, Used } from "../components/parts";
+import { Modal } from "../components/Modal";
+import { LoadingState, WhatsAppIcon } from "../components/common";
+import { FormDialog, StateChip, Used } from "../components/parts";
 import { fmtDate } from "../utils/format";
 import { BUZINGBEE, count, daysLeft, gstRate, PAID_BY, payDetails, planText, rupees, STATES_OF_INDIA, timeUsed, waLink } from "../utils/plan";
 import PlanInvoice from "./PlanInvoice";
 
-const TWO = { display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" }, alignItems: "start" };
-const INCLUDED = ["Leads and pipeline", "Telecaller mobile app", "Call recording", "Leave and salary", "Reports and analytics", "Team roles and permissions"];
-
-// A name and what it is, one under the other in a list
-const Fact = ({ label, children }) => (
-  <Stack direction="row" sx={{ justifyContent: "space-between", gap: 2, py: 1.25, borderTop: 1, borderColor: "divider", fontSize: 14.5 }}>
-    <Box component="span" sx={{ color: "text.secondary", flexShrink: 0 }}>
-      {label}
-    </Box>
-    <Box component="span" sx={{ fontWeight: 500, textAlign: "right", minWidth: 0, overflowWrap: "anywhere", whiteSpace: "pre-line" }}>
-      {children}
-    </Box>
-  </Stack>
+// What a plan gives, a tick each; what it leaves to a bigger one is crossed out, and what isn't
+// built yet says "Soon". items: { label, included, soon } (Backend/services/crmPlans.js)
+const Ticks = ({ items, sx }) => (
+  <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1, ...sx }}>
+    {items.map(({ label, included = true, soon }) => (
+      <Stack component="li" key={label} direction="row" sx={{ gap: 1, alignItems: "center", fontSize: 14, minHeight: 22, ...(!included && { color: "text.disabled" }) }}>
+        <Box component={included ? Check : X} size={16} role="img" aria-label={included ? "Included" : "Not included"} sx={{ color: included ? "success.main" : "text.disabled", flexShrink: 0 }} />
+        {label}
+        {included && soon && <Chip size="small" label="Soon" sx={{ height: 20 }} />}
+      </Stack>
+    ))}
+  </Box>
 );
-
-// BuzingBee on WhatsApp, with the message written, and by phone
-const Contact = ({ text, label, sx }) => (
-  <Stack direction={{ xs: "column", sm: "row" }} sx={{ gap: 1.5, ...sx }}>
-    <Button variant="contained" size="large" startIcon={<WhatsAppIcon />} href={waLink(BUZINGBEE, text)} target="_blank" rel="noopener noreferrer">
-      {label}
-    </Button>
-    <Button variant="outlined" size="large" startIcon={<Phone />} href={`tel:${BUZINGBEE.replace(/\s/g, "")}`}>
-      {BUZINGBEE}
-    </Button>
-  </Stack>
-);
+// How each plan looks on its card
+const LOOKS = {
+  start: { icon: Zap, bg: "#eef3ff", color: "#2563eb" },
+  boost: { icon: Rocket, bg: "#fff3dc", color: "#b26a00" },
+  grow: { icon: Crown, bg: "#eef9f2", color: "#15803d" },
+};
+const TEL = `tel:${BUZINGBEE.replace(/\s/g, "")}`;
+const outside = { target: "_blank", rel: "noopener noreferrer" };
 
 const isOver = (c) => ["due", "ended"].includes(c.state);
 
-// What they have now
-function YourPlan({ c, extra }) {
-  return (
-    <Panel title={planText(c)} action={<StateChip state={c.state} />}>
-      <Typography sx={{ fontSize: { xs: 22, sm: 26 }, fontWeight: 600, letterSpacing: "-0.02em" }}>
-        {isOver(c) ? `Ended on ${fmtDate(c.endsAt)}` : `${count(daysLeft(c.endsAt), "day")} left`}
+// A part of the page: its name, what can be done with it, and its card
+const Section = ({ title, action, onAction, main, children }) => (
+  <Box component="section" sx={{ mb: 3 }}>
+    <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 2, mb: 1, minHeight: 32 }}>
+      <Typography component="h2" sx={{ fontSize: 18, fontWeight: 600 }}>
+        {title}
       </Typography>
-      <LinearProgress variant="determinate" value={timeUsed(c.startsAt, c.endsAt)} aria-label="Time used" sx={{ height: 6, borderRadius: 999, bgcolor: "action.hover", mt: 1.5 }} />
-      <Stack direction="row" sx={{ justifyContent: "space-between", mt: 0.75, mb: 2.5, fontSize: 13.5, color: "text.secondary" }}>
-        <span>{fmtDate(c.startsAt)}</span>
-        <span>{fmtDate(c.endsAt)}</span>
+      {action && (
+        <Button
+          onClick={onAction}
+          {...(main ? { variant: "contained", startIcon: <ArrowUpRight size={17} /> } : { size: "small", sx: { mr: -1, minWidth: 0, fontSize: 14.5, color: "#8a5200" } })}
+        >
+          {action}
+        </Button>
+      )}
+    </Stack>
+    {children}
+  </Box>
+);
+
+const Fact = ({ label, children }) => (
+  <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 2fr) minmax(0, 3fr)", sm: "240px minmax(0, 1fr)" }, gap: 2, py: 1.75, fontSize: 14.5, "& + &": { borderTop: 1, borderColor: "divider" } }}>
+    <Box component="span" sx={{ color: "text.secondary" }}>
+      {label}
+    </Box>
+    <Box component="span" sx={{ fontWeight: 500, overflowWrap: "anywhere", whiteSpace: "pre-line" }}>
+      {children}
+    </Box>
+  </Box>
+);
+
+// What they have now: how long it still works, what it costs, and how much of it is used
+function YourPlan({ c, extra }) {
+  const over = isOver(c);
+  const left = daysLeft(c.endsAt);
+  const ring = { gridArea: "1 / 1" };
+  return (
+    <Paper sx={{ p: { xs: 2, sm: 2.5 } }}>
+      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+        <Stack direction="row" sx={{ alignItems: "center", gap: 1.25 }}>
+          <Typography sx={{ fontSize: 16, fontWeight: 600 }}>{planText(c)}</Typography>
+          <StateChip state={c.state} />
+        </Stack>
+        <Stack direction="row" sx={{ alignItems: "center", gap: 1, fontSize: 14.5, color: "text.secondary" }}>
+          {over ? "Plan ended:" : "Plan ends:"}
+          <Chip size="small" color={over ? "error" : "default"} label={fmtDate(c.endsAt)} sx={over ? undefined : { bgcolor: "color-mix(in srgb, var(--mui-palette-primary-main) 14%, #fff)", color: "#8a5200" }} />
+        </Stack>
       </Stack>
-      {c.plan === "start" && <Fact label="Price">{rupees(c.perMonth)} a month + GST</Fact>}
-      {extra.count > 0 && <Fact label="Extra telecallers">{`${extra.count} at ${rupees(extra.price)} a month each + GST`}</Fact>}
-      <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { sm: "1fr 1fr" }, pt: 2, borderTop: 1, borderColor: "divider" }}>
+      <Stack direction="row" sx={{ alignItems: "center", flexWrap: "wrap", gap: 2, mt: 2.5 }}>
+        <Box sx={{ display: "grid", flexShrink: 0 }} aria-hidden>
+          <CircularProgress variant="determinate" value={100} size={64} thickness={4.5} sx={{ ...ring, color: "action.hover" }} />
+          <CircularProgress variant="determinate" value={over ? 0 : 100 - timeUsed(c.startsAt, c.endsAt)} size={64} thickness={4.5} sx={ring} />
+        </Box>
+        <Box sx={{ flex: "1 1 160px" }}>
+          <Typography sx={{ fontSize: { xs: 26, sm: 32 }, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.2 }}>{over ? "No days left" : `${count(left, "day")} left`}</Typography>
+          <Typography color="text.secondary" sx={{ fontSize: 14, mt: 0.25 }}>
+            Started on {fmtDate(c.startsAt)}
+          </Typography>
+        </Box>
+        <Box sx={{ textAlign: { sm: "right" } }}>
+          <Typography sx={{ fontSize: { xs: 26, sm: 32 }, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+            {c.plan === "trial" ? "Free" : rupees(c.perMonth + extra.count * extra.price)}
+          </Typography>
+          {c.plan !== "trial" && (
+            <Typography color="text.secondary" sx={{ fontSize: 14, mt: 0.25 }}>
+              a month + GST{extra.count > 0 && `, with ${count(extra.count, "extra telecaller")}`}
+            </Typography>
+          )}
+        </Box>
+      </Stack>
+      <Box sx={{ display: "grid", columnGap: 4, rowGap: 2, gridTemplateColumns: { sm: "1fr 1fr" }, mt: 3 }}>
         <Used label="Telecallers" {...c.telecallers} />
         <Used label="Office logins" {...c.office} />
       </Box>
-      <Box component="ul" sx={{ listStyle: "none", m: 0, mt: 2.5, p: 0, pt: 2, borderTop: 1, borderColor: "divider", display: "grid", gap: 1.25, gridTemplateColumns: { sm: "1fr 1fr" } }}>
-        {INCLUDED.map((x) => (
-          <Stack component="li" key={x} direction="row" sx={{ gap: 1, alignItems: "center", fontSize: 14.5 }}>
-            <Box component={Check} size={17} aria-hidden sx={{ color: "success.main", flexShrink: 0 }} />
-            {x}
-          </Stack>
-        ))}
-      </Box>
-    </Panel>
+      <Ticks items={c.features.filter((f) => f.included)} sx={{ mt: 2.5, pt: 2, borderTop: 1, borderColor: "divider", display: { sm: "flex" }, flexWrap: "wrap", columnGap: 3 }} />
+      <Typography sx={{ mt: 2.5, pt: 2, borderTop: 1, borderColor: "divider", fontSize: 14.5 }}>
+        Questions? Ask BuzingBee on{" "}
+        <Link href={waLink(BUZINGBEE, `Hi BuzingBee, I have a question about the CRM plan of ${c.name}.`)} {...outside}>
+          WhatsApp
+        </Link>{" "}
+        or call{" "}
+        <Link href={TEL} sx={{ whiteSpace: "nowrap" }}>
+          {BUZINGBEE}
+        </Link>
+      </Typography>
+    </Paper>
   );
 }
 
-// The lengths with their prices, and the bill for the one chosen. Buying goes through BuzingBee
-function Renew({ c, terms }) {
-  const [months, setMonths] = useState(c.months || 3);
-  const t = terms.find((x) => x.months === months) || terms[0];
-  const line = (label, value, sx) => (
-    <Stack key={label} direction="row" sx={{ justifyContent: "space-between", gap: 2, py: 0.6, fontSize: 14.5, ...sx }}>
-      <span>{label}</span>
-      <span>{value}</span>
-    </Stack>
-  );
+// One thing to do about the plan, under it: a bill to pay or a plan to renew
+function Notice({ title, text, button, onClick }) {
   return (
-    <Panel title={c.plan === "trial" ? "Choose your plan" : "Renew your plan"}>
-      <Box role="radiogroup" aria-label="For how long" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "1fr 1fr" }}>
-        {terms.map((x) => {
-          const on = x.months === t.months;
-          return (
-            <ButtonBase
-              key={x.months}
-              role="radio"
-              aria-checked={on}
-              onClick={() => setMonths(x.months)}
-              sx={{
-                display: "block",
-                textAlign: "left",
-                p: 1.75,
-                borderRadius: 1.5,
-                border: "1.5px solid",
-                borderColor: on ? "primary.main" : "divider",
-                bgcolor: on ? "color-mix(in srgb, var(--mui-palette-primary-main) 9%, #fff)" : "#fff",
-                "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.dark", outlineOffset: 2 },
-              }}
-            >
-              <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 0.5 }}>
-                <Typography sx={{ fontWeight: 600, fontSize: 15.5 }}>{count(x.months, "month")}</Typography>
-                {x.saves > 0 && <Chip size="small" color="success" label={`Save ${rupees(x.saves)}`} />}
-              </Stack>
-              <Typography color="text.secondary" sx={{ fontSize: 14, mt: 0.25 }}>
-                {rupees(x.perMonth)} a month
-              </Typography>
-            </ButtonBase>
-          );
-        })}
+    <Paper sx={{ px: { xs: 2, sm: 2.5 }, py: 2, mt: 1.5, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
+      <Box sx={{ flex: "1 1 0", minWidth: 180 }}>
+        <Typography sx={{ fontSize: 16, fontWeight: 600 }}>{title}</Typography>
+        <Typography color="text.secondary" sx={{ fontSize: 14 }}>
+          {text}
+        </Typography>
       </Box>
-      <Box sx={{ mt: 2 }}>
-        {t.lines.map((l) => line(l.label, rupees(l.amount)))}
-        {line(`GST ${gstRate(t)}%`, rupees(t.gst), { color: "text.secondary" })}
-        {line("Total", rupees(t.total), { fontSize: 20, fontWeight: 600, borderTop: 1, borderColor: "divider", mt: 0.75, pt: 1.25 })}
-        {line("Works until", fmtDate(t.until), { color: "text.secondary" })}
+      <Button variant="contained" onClick={onClick} sx={{ width: { xs: "100%", sm: "auto" } }}>
+        {button}
+      </Button>
+    </Paper>
+  );
+}
+
+const LENGTHS = { 1: "Monthly", 3: "3 months", 6: "6 months", 12: "Annually" };
+
+// One plan, at the length chosen above: what it costs, the way to get it, and what is in it.
+// on: the card that stands out
+function PlanCard({ p, t, on, current, action, onChoose }) {
+  const look = LOOKS[p.key];
+  const year = t.months === 12;
+  return (
+    <Paper sx={{ scrollSnapAlign: "start", ...(on && { borderColor: "primary.main", boxShadow: "inset 0 0 0 1px var(--mui-palette-primary-main)" }) }}>
+      <Stack direction="row" sx={{ alignItems: "center", gap: 1.5, p: 2, borderBottom: 1, borderColor: "divider" }}>
+        <Box sx={{ width: 40, height: 40, borderRadius: 1, display: "grid", placeItems: "center", flexShrink: 0, bgcolor: look.bg, color: look.color }}>
+          <look.icon size={20} aria-hidden />
+        </Box>
+        <Typography component="h3" sx={{ flex: 1, fontSize: 16, fontWeight: 600, whiteSpace: "nowrap" }}>
+          {p.name}
+        </Typography>
+        {current ? <Chip size="small" label="Current plan" /> : t.saves > 0 && <Chip size="small" color="success" label={`Save ${rupees(t.saves)}`} />}
+      </Stack>
+      <Box sx={{ p: 2 }}>
+        <Typography sx={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+          {rupees(year ? t.subtotal : t.subtotal / t.months)}
+          <Box component="span" sx={{ ml: 0.75, fontSize: 15, fontWeight: 500, letterSpacing: 0 }}>
+            / {year ? "year" : "month"}
+          </Box>
+        </Typography>
+        <Typography color="text.secondary" sx={{ mt: 0.5, fontSize: 14 }}>
+          {year && `${rupees(t.subtotal / 12)} a month, `}
+          {rupees(t.total)} {year ? "with GST" : "in all, with GST"}
+        </Typography>
+        <Button fullWidth variant={on ? "contained" : "outlined"} onClick={onChoose} sx={{ my: 2 }}>
+          {action}
+        </Button>
+        <Ticks items={[{ label: count(p.telecallers, "telecaller") }, { label: count(p.officeLogins, "office login") }, ...p.features]} />
       </Box>
-      <Contact
-        text={`Hi BuzingBee, I want the CRM plan of ${count(t.months, "month")} for ${c.name}. Total with GST: ${rupees(t.total)}.`}
-        label={c.plan === "trial" ? "Ask for this plan" : "Ask to renew"}
-        sx={{ mt: 2 }}
-      />
-    </Panel>
+    </Paper>
+  );
+}
+
+// The plans side by side (on a phone they go by sideways), at the length chosen on top. pick: the
+// one that stands out. A price has their extra telecallers in it, as the total does
+function PlansDialog({ c, plans, extra, pick, onChoose, onClose }) {
+  const [months, setMonths] = useState(c.months || 1);
+  const own = plans.findIndex((p) => p.key === c.plan); // -1 on a free trial
+  return (
+    <Modal
+      wide="lg"
+      onClose={onClose}
+      title={
+        <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1.5 }}>
+          Plans
+          <ToggleButtonGroup
+            exclusive
+            value={months}
+            onChange={(_, v) => v && setMonths(v)}
+            aria-label="For how long"
+            sx={{ flexWrap: "nowrap", width: { xs: "calc(100% + 32px)", sm: "auto" }, maxWidth: "none", "& .MuiToggleButton-root": { flex: { xs: "1 0 auto", sm: "none" }, px: { xs: 0.5, sm: 1.75 }, fontSize: { xs: 12.5, sm: 14 }, whiteSpace: "nowrap" } }}
+          >
+            {plans[0].terms.map((t) => (
+              <ToggleButton key={t.months} value={t.months}>
+                {LENGTHS[t.months]}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+        </Stack>
+      }
+    >
+      <Box sx={{ display: "grid", gap: 1.5, gridAutoFlow: "column", gridAutoColumns: { xs: "92%", sm: "minmax(290px, 1fr)" }, overflowX: "auto", scrollSnapType: "x mandatory" }}>
+        {plans.map((p, i) => (
+          <PlanCard
+            key={p.key}
+            p={p}
+            t={p.terms.find((t) => t.months === months)}
+            on={p === pick}
+            current={i === own}
+            action={i === own ? "Renew" : own >= 0 && i > own ? "Upgrade" : "Choose"}
+            onChoose={() => onChoose({ plan: p.key, months })}
+          />
+        ))}
+      </Box>
+      <Typography color="text.secondary" sx={{ mt: 1.5, fontSize: 14 }}>
+        Need more telecallers? {rupees(extra.price)} a month + GST for each one, on any plan.{" "}
+        <Link href={waLink(BUZINGBEE, `Hi BuzingBee, I need more telecallers in the CRM of ${c.name}.`)} {...outside}>
+          Ask on WhatsApp
+        </Link>
+      </Typography>
+    </Modal>
+  );
+}
+
+const BillLine = ({ label, value, sx }) => (
+  <Stack direction="row" sx={{ justifyContent: "space-between", gap: 2, py: 0.6, fontSize: 14.5, ...sx }}>
+    <span>{label}</span>
+    <span>{value}</span>
+  </Stack>
+);
+
+// The bill for the plan and length they chose, or why it can't be taken yet. Buying goes through BuzingBee
+function PlanBill({ c, p, t, onClose }) {
+  const { bill } = t;
+  const what = `${p.name} plan, ${count(t.months, "month")}`;
+  return (
+    <Modal title={p.key === c.plan ? `Renew ${what}` : what} onClose={onClose}>
+      {bill ? (
+        <>
+          {bill.lines.map((l) => (
+            <BillLine key={l.label} label={l.label} value={rupees(l.amount)} />
+          ))}
+          <BillLine label={`GST ${gstRate(bill)}%`} value={rupees(bill.gst)} sx={{ color: "text.secondary" }} />
+          <BillLine label="Total" value={rupees(bill.total)} sx={{ fontSize: 20, fontWeight: 600, borderTop: 1, borderColor: "divider", mt: 0.75, pt: 1.25 }} />
+          <BillLine label="Works until" value={fmtDate(t.until)} sx={{ color: "text.secondary" }} />
+        </>
+      ) : (
+        <Typography>{t.error}.</Typography>
+      )}
+      <Stack direction={{ xs: "column", sm: "row" }} sx={{ gap: 1.5, mt: 2.5 }}>
+        <Button
+          variant="contained"
+          startIcon={<WhatsAppIcon />}
+          href={waLink(BUZINGBEE, `Hi BuzingBee, I want the CRM ${what}, for ${c.name}.${bill ? ` Total with GST: ${rupees(bill.total)}.` : ""}`)}
+          {...outside}
+        >
+          {bill ? "Ask for this plan" : "Ask BuzingBee"}
+        </Button>
+        <Button variant="outlined" startIcon={<Phone />} href={TEL}>
+          {BUZINGBEE}
+        </Button>
+      </Stack>
+    </Modal>
   );
 }
 
@@ -185,81 +330,49 @@ function BillingDialog({ billing, onClose, onDone }) {
   );
 }
 
-// Their invoices, and who these are made out to
-function Billing({ c, invoices, seller, onOpen, onEdit }) {
-  const total = (list) => list.reduce((s, b) => s + b.total, 0);
-  const paid = invoices.filter((b) => b.paidOn);
-  const unpaid = invoices.filter((b) => !b.paidOn);
-  const last = [...paid].sort((x, y) => new Date(y.paidOn) - new Date(x.paidOn))[0];
-  const b = c.billing;
+// What can be done with one invoice
+function InvoiceMenu({ invoice, name, onOpen }) {
+  const [anchor, setAnchor] = useState(null);
+  const close = () => setAnchor(null);
   return (
     <>
-      <SummaryRow>
-        <SummaryCard tone="green" icon={<IndianRupee />} label="Paid so far" value={rupees(total(paid))} sub={count(paid.length, "invoice")} />
-        <SummaryCard tone="amber" icon={<ClipboardClock />} label="Not paid yet" value={rupees(total(unpaid))} sub={unpaid.length ? count(unpaid.length, "invoice") : "Nothing to pay"} />
-        <SummaryCard tone="violet" icon={<BadgeCheck />} label="Last payment" value={last ? fmtDate(last.paidOn) : "None"} sub={last && [rupees(last.total), PAID_BY[last.method]].filter(Boolean).join(", ")} />
-        <SummaryCard tone="blue" icon={<CalendarClock />} label={isOver(c) ? "Plan ended" : "Plan ends"} value={fmtDate(c.endsAt)} sub={isOver(c) ? "Renew to keep working" : `${count(daysLeft(c.endsAt), "day")} left`} />
-      </SummaryRow>
-      <DataTable
-        rows={invoices}
-        getRowId={(x) => x.id}
-        onRowClick={onOpen}
-        countLabel="invoices"
-        columns={[
-          { key: "number", label: "Invoice", mobile: "title", render: (x) => <Typography sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>{x.number}</Typography>, value: (x) => x.number },
-          { key: "date", label: "Date", value: (x) => x.date, render: (x) => fmtDate(x.date) },
-          { key: "for", label: "For", value: (x) => x.lines.map((l) => l.label).join(" + ") },
-          { key: "total", label: "Total with GST", align: "right", value: (x) => x.total, render: (x) => <strong>{rupees(x.total)}</strong> },
-          {
-            key: "status",
-            label: "Status",
-            value: (x) => (x.paidOn ? 1 : 0),
-            render: (x) => <Chip size="small" color={x.paidOn ? "success" : "warning"} label={x.paidOn ? "Paid" : "Not paid"} />,
-          },
-        ]}
-        actions={(x) => (
-          <Tooltip title="See and download">
-            <IconButton size="small" aria-label={`See invoice ${x.number}`} onClick={() => onOpen(x)}>
-              <Eye />
-            </IconButton>
-          </Tooltip>
-        )}
-        empty={{ icon: <ReceiptText />, title: "No invoices yet", text: "One comes here when your plan starts." }}
-      />
-      <Box sx={{ ...TWO, alignItems: "stretch", mt: 1.5 }}>
-        <Panel
-          title="Billing details"
-          action={
-            <Button size="small" variant="outlined" startIcon={<Pencil size={15} />} onClick={onEdit}>
-              Edit
-            </Button>
-          }
+      <IconButton size="small" aria-haspopup="menu" aria-label={`Options for invoice ${invoice.number}`} onClick={(e) => setAnchor(e.currentTarget)}>
+        <Ellipsis />
+      </IconButton>
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={close}>
+        <MenuItem
+          onClick={() => {
+            close();
+            onOpen(invoice);
+          }}
         >
-          <Fact label="Business name">{b.name}</Fact>
-          <Fact label="GSTIN">{b.gstin || "Not added"}</Fact>
-          <Fact label="Address">{[b.address, b.state].filter(Boolean).join("\n") || "Not added"}</Fact>
-        </Panel>
-        <Panel title="How to pay" hint="Pay by UPI, bank transfer or cash. BuzingBee marks the invoice as paid.">
-          {payDetails(seller).map(([label, value]) => (
-            <Fact key={label} label={label}>
-              {value}
-            </Fact>
-          ))}
-          <Contact text={`Hi BuzingBee, I want to pay for the CRM of ${c.name}.`} label="Ask how to pay" sx={{ mt: 1 }} />
-        </Panel>
-      </Box>
+          See and download
+        </MenuItem>
+        {!invoice.paidOn && (
+          <MenuItem component="a" href={waLink(BUZINGBEE, `Hi BuzingBee, I want to pay invoice ${invoice.number} of ${rupees(invoice.total)} for the CRM of ${name}.`)} {...outside} onClick={close}>
+            Ask how to pay
+          </MenuItem>
+        )}
+      </Menu>
     </>
   );
 }
 
-// The owner's plan and what was billed for it
+// The plan to point at: the next bigger one; their own again when it is over or already the biggest
+const pickFor = (c, plans) => {
+  const own = plans.findIndex((p) => p.key === c.plan);
+  if (own < 0) return plans[1];
+  return isOver(c) ? plans[own] : plans[own + 1] || plans[own];
+};
+
+// The owner's plan, how it is paid, and what was billed for it
 export default function Plan() {
-  const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "billing" ? "billing" : "subscription";
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(null); // an invoice
   const [editing, setEditing] = useState(false);
+  const [showPlans, setShowPlans] = useState(false);
+  const [choosing, setChoosing] = useState(null); // { plan, months }: the bill for it, over the plans
   const load = useCallback(() => crmAPI.company().then(setData, (e) => setError(e.message)), []);
   useEffect(() => {
     load();
@@ -267,29 +380,92 @@ export default function Plan() {
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!data) return <LoadingState text="Loading your plan..." />;
 
-  const { company: c, terms, extra, invoices, seller } = data;
+  const { company: c, plans, extra, invoices, seller } = data;
+  const b = c.billing;
+  const unpaid = invoices.filter((x) => !x.paidOn);
+  const last = invoices.filter((x) => x.paidOn).sort((x, y) => new Date(y.paidOn) - new Date(x.paidOn))[0];
+  const payTo = payDetails(seller);
+  const pick = pickFor(c, plans);
+  const chosen = choosing && plans.find((p) => p.key === choosing.plan);
   return (
-    <Box>
-      <ToggleButtonGroup
-        exclusive
-        value={tab}
-        onChange={(_, v) => v && setParams(v === "billing" ? { tab: v } : {}, { replace: true })}
-        aria-label="Plan and billing"
-        sx={{ mb: 1.5, width: { xs: "100%", sm: "auto" }, "& button": { flex: { xs: 1, sm: "none" }, px: 2 } }}
-      >
-        <ToggleButton value="subscription">Subscription</ToggleButton>
-        <ToggleButton value="billing">Billing</ToggleButton>
-      </ToggleButtonGroup>
-      {tab === "billing" ? (
-        <Billing c={c} invoices={invoices} seller={seller} onOpen={setOpen} onEdit={() => setEditing(true)} />
-      ) : (
-        <Box sx={TWO}>
-          <YourPlan c={c} extra={extra} />
-          <Renew c={c} terms={terms} />
-        </Box>
-      )}
-      {open && <PlanInvoice invoice={open} seller={seller} buyer={c.billing} onClose={() => setOpen(null)} />}
-      {editing && <BillingDialog billing={c.billing} onClose={() => setEditing(false)} onDone={load} />}
+    <Box sx={{ pt: 0.5 }}>
+      <Section title="Subscription" main action={pick.key === c.plan ? "Renew plan" : "Upgrade plan"} onAction={() => setShowPlans(true)}>
+        <YourPlan c={c} extra={extra} />
+        {unpaid.length > 0 && (
+          <Notice
+            title={`${rupees(unpaid.reduce((sum, x) => sum + x.total, 0))} to pay`}
+            text={unpaid.length === 1 ? `Invoice ${unpaid[0].number} of ${fmtDate(unpaid[0].date)}` : `${unpaid.length} invoices, the oldest of ${fmtDate(unpaid.at(-1).date)}`}
+            button="See invoice"
+            onClick={() => setOpen(unpaid.at(-1))}
+          />
+        )}
+        {isOver(c) && (
+          <Notice
+            title={c.state === "ended" ? "Renew to start again" : "Renew to keep working"}
+            text={c.state === "ended" ? "You can still see everything. Adding and editing start again once it is renewed." : "Renew it this week to keep working without a break."}
+            button="Renew"
+            onClick={() => (c.plan === "trial" ? setShowPlans(true) : setChoosing({ plan: c.plan, months: c.months }))}
+          />
+        )}
+      </Section>
+
+      <Section title="Payment information" action="Edit" onAction={() => setEditing(true)}>
+        <Paper sx={{ px: { xs: 2, sm: 2.5 }, py: 0.5 }}>
+          <Fact label="Last payment">{last ? [rupees(last.total), PAID_BY[last.method], fmtDate(last.paidOn)].filter(Boolean).join(", ") : "None yet"}</Fact>
+          <Fact label="Billed to">{b.name}</Fact>
+          <Fact label="GSTIN">{b.gstin || "Not added"}</Fact>
+          <Fact label="Address">{[b.address, b.state].filter(Boolean).join("\n") || "Not added"}</Fact>
+          <Fact label="Pay BuzingBee at">
+            {payTo.length ? (
+              payTo.map(([label, value]) => `${label}: ${value}`).join("\n")
+            ) : (
+              <Link href={waLink(BUZINGBEE, `Hi BuzingBee, I want to pay for the CRM of ${c.name}.`)} {...outside}>
+                Ask on WhatsApp
+              </Link>
+            )}
+          </Fact>
+        </Paper>
+      </Section>
+
+      <Section title="Billing history">
+        <DataTable
+          rows={invoices}
+          getRowId={(x) => x.id}
+          onRowClick={setOpen}
+          countLabel="invoices"
+          columns={[
+            {
+              key: "for",
+              label: "Invoice",
+              mobile: "title",
+              value: (x) => x.number,
+              render: (x) => (
+                <>
+                  <Typography sx={{ fontWeight: 500, fontSize: 14.5 }}>{x.lines.filter((l) => l.amount > 0).map((l) => l.label).join(" + ")}</Typography>
+                  <Typography color="text.secondary" sx={{ fontSize: 13 }}>
+                    {x.number}
+                  </Typography>
+                </>
+              ),
+            },
+            { key: "date", label: "Date", value: (x) => x.date, render: (x) => fmtDate(x.date) },
+            { key: "total", label: "Total with GST", align: "right", value: (x) => x.total, render: (x) => rupees(x.total) },
+            {
+              key: "status",
+              label: "Status",
+              value: (x) => (x.paidOn ? 1 : 0),
+              render: (x) => <Chip size="small" color={x.paidOn ? "success" : "warning"} label={x.paidOn ? "Paid" : "Not paid"} />,
+            },
+          ]}
+          actions={(x) => <InvoiceMenu invoice={x} name={c.name} onOpen={setOpen} />}
+          empty={{ icon: <ReceiptText />, title: "No invoices yet", text: "One comes here when your plan starts." }}
+        />
+      </Section>
+
+      {showPlans && <PlansDialog c={c} plans={plans} extra={extra} pick={pick} onChoose={setChoosing} onClose={() => setShowPlans(false)} />}
+      {chosen && <PlanBill c={c} p={chosen} t={chosen.terms.find((t) => t.months === choosing.months)} onClose={() => setChoosing(null)} />}
+      {open && <PlanInvoice invoice={open} seller={seller} buyer={b} contact={c.contact} onClose={() => setOpen(null)} />}
+      {editing && <BillingDialog billing={b} onClose={() => setEditing(false)} onDone={load} />}
     </Box>
   );
 }

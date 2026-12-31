@@ -10,7 +10,10 @@ const pushAssigned = (req, ownerId, body, leadId) => {
   if (!ownerId || String(ownerId) === String(req.admin.id)) return;
   notifyInBackground(ownerId, { title: "New lead assigned", body, data: { type: "lead", leadId } });
 };
-const { LISTS, getLeadOptions, saveLeadOptions, checkLeadOptions, cleanCustom, OptionsError } = require("../services/leadOptions");
+const { LISTS, getLeadOptions, saveLeadOptions, checkLeadOptions, checkRequired, cleanCustom, OptionsError } = require("../services/leadOptions");
+const { leadGiver } = require("../services/leadAssign");
+const { stopped } = require("../services/whatsappOffers");
+const { toWhatsApp, welcomeLead } = require("../services/whatsappSend");
 const { escapeRegex } = require("../utils/validate");
 
 const fail = (res, message, error) => {
@@ -73,6 +76,22 @@ const applyFields = (lead, body, options) => {
     };
   }
   if (body.doNotContact !== undefined) lead.doNotContact = Boolean(body.doNotContact);
+};
+
+// Their yes to WhatsApp offers, { yes, how }: kept with the day and who wrote it down. What is wrong, or null
+const setOffers = async (lead, offers, admin) => {
+  if (offers === undefined || (!offers?.yes && !lead.offers?.yes)) return null;
+  if (!offers?.yes) {
+    lead.offers = { yes: false, how: "", at: new Date(), byName: admin.username };
+    return null;
+  }
+  const how = typeof offers.how === "string" ? offers.how.trim().slice(0, 100) : "";
+  if (!how) return "Say where they said yes";
+  if (lead.offers?.yes && lead.offers.how === how) return null; // a form saved again: when and by whom stays
+  const phone = toWhatsApp(lead.phone);
+  if (phone && (await stopped(phone)).size) return "They wrote STOP on WhatsApp. Only they can take it back, by writing START.";
+  lead.offers = { yes: true, how, at: new Date(), byName: admin.username };
+  return null;
 };
 
 // Without "Give leads to others" they own what they create
@@ -183,18 +202,21 @@ const createLead = async (req, res) => {
   try {
     const body = req.body || {};
     if (!String(body.businessName || "").trim()) return bad(res, "Enter the business name");
-    const owner = await resolveOwner(req, body.owner);
+    const options = await getLeadOptions();
+    // nobody chosen by someone who gives leads out: by its services, or else their own
+    const byService = !body.owner && may(req, "assign.update") ? (await leadGiver(options.products))(body.services) : null;
+    const owner = byService || (await resolveOwner(req, body.owner));
     if (!owner) return bad(res, "Choose a sales owner who has CRM access");
 
     const lead = new Lead({ owner, createdBy: req.admin.id });
-    const options = await getLeadOptions();
     applyFields(lead, body, options);
-    const wrong = checkLeadOptions(lead, options);
+    const wrong = checkLeadOptions(lead, options) || checkRequired(lead, options) || (await setOffers(lead, body.offers, req.admin));
     if (wrong) return bad(res, wrong);
     await lead.validate(); // reject before using up a lead number
     lead.leadId = await nextLeadId();
     await lead.save();
     pushAssigned(req, owner, `${lead.businessName} (${lead.leadId})`, lead._id);
+    welcomeLead(lead); // not the leads of a file: that can be an old list
     return sendLead(res, lead, 201);
   } catch (error) {
     return fail(res, "Failed to create lead", error);
@@ -225,9 +247,18 @@ const updateLead = async (req, res) => {
       lead.partner = partner;
     }
     const options = await getLeadOptions();
+    const before = lead.toObject();
     applyFields(lead, body, options);
-    const wrong = checkLeadOptions(lead, options);
+    const wrong = checkLeadOptions(lead, options) || checkRequired(lead, options, before) || (await setOffers(lead, body.offers, req.admin));
     if (wrong) return bad(res, wrong);
+    // nobody's until now (a website enquiry that didn't say what for)
+    if (!lead.owner && body.services !== undefined) {
+      const owner = (await leadGiver(options.products))(lead.services);
+      if (owner) {
+        lead.owner = owner;
+        givenTo.push(owner);
+      }
+    }
     await lead.save();
     givenTo.forEach((id) => pushAssigned(req, id, `${lead.businessName} (${lead.leadId})`, lead._id));
     await lead.populate(PEOPLE);
@@ -393,7 +424,9 @@ const rowToLead = (row, owners, canAssign, options) => {
   for (const [header, raw] of Object.entries(row || {})) {
     const value = String(raw ?? "").trim();
     if (!value) continue;
-    const field = COLUMN_FIELD[key(header)];
+    // the client's own name for a built-in field comes first: the export uses it
+    const named = options.builtins.find((f) => key(f.label) && key(f.label) === key(header));
+    const field = named && named.value !== "meetingAt" ? named.value : COLUMN_FIELD[key(header)]; // a meeting stays a note
     if (field === "ignore") continue;
     // a column named like one of the admin's lead fields fills that field
     const own = !field && options.fields.find((f) => key(f.label) === key(header) || key(f.value) === key(header));
@@ -471,6 +504,8 @@ const importLeads = async (req, res) => {
       : [];
     // ponytail: loads every lead's phone/email to spot duplicates; fine at CRM size
     const options = await getLeadOptions();
+    const giveTo = manager ? await leadGiver(options.products) : () => null;
+    const given = new Map(); // person -> how many, to tell each once
     const existing = await Lead.find().select("phone email").lean();
     const phones = new Set(existing.map((l) => last10(l.phone)).filter((p) => p.length === 10));
     const emails = new Set(existing.map((l) => l.email).filter(Boolean));
@@ -492,7 +527,8 @@ const importLeads = async (req, res) => {
         continue;
       }
       try {
-        const lead = new Lead({ owner: fields.owner || req.admin.id, createdBy: req.admin.id });
+        const byService = fields.owner ? null : giveTo(fields.services);
+        const lead = new Lead({ owner: fields.owner || byService || req.admin.id, createdBy: req.admin.id });
         applyFields(lead, fields, options);
         if (fields.extra.length) {
           lead.activities.push({ type: "note", note: fields.extra.join("\n"), by: req.admin.id, byName: req.admin.username });
@@ -501,6 +537,7 @@ const importLeads = async (req, res) => {
         lead.leadId = await nextLeadId();
         await lead.save();
         created.push(lead.leadId);
+        if (byService) given.set(byService, (given.get(byService) || 0) + 1);
         if (phone.length === 10) phones.add(phone);
         if (email) emails.add(email);
       } catch (err) {
@@ -508,6 +545,7 @@ const importLeads = async (req, res) => {
         failed.push({ row: line, message: first?.message || err.message });
       }
     }
+    for (const [id, n] of given) pushAssigned(req, id, `${n} lead${n === 1 ? "" : "s"} assigned to you`, "");
     return res.json({ success: true, created: created.length, leadIds: created, skipped, failed });
   } catch (error) {
     return fail(res, "Failed to import leads", error);
@@ -525,7 +563,8 @@ const getOptions = async (_req, res) => {
   }
 };
 
-// PUT /leads/options (super/admin) — body: { sources?, industries?, lostReasons? }, each [{ value?, label }]
+// PUT /leads/options — body: any of the lists, each [{ value?, label, ... }], and `moved` for the
+// leads of what is taken off a list (see saveLeadOptions)
 const updateOptions = async (req, res) => {
   try {
     return res.json({ success: true, options: await saveLeadOptions(req.body || {}) });

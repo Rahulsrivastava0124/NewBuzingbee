@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
-const { GRACE_DAYS } = require("../services/crmPlans");
+const { crmModel } = require("../utils/tenant");
+const { GRACE_DAYS, PLANS } = require("../services/crmPlans");
 
 // A business using the CRM, made in BuzingBee's panel. Its people, leads and calls carry this
 // id in `company`. BuzingBee's own back office is not one (utils/tenant.js HOME_ID): to use the
@@ -22,7 +23,7 @@ const companySchema = new mongoose.Schema(
       state: { type: String, trim: true, default: "" },
     },
     own: { type: Boolean, default: false }, // BuzingBee's: every bill is marked paid in cash as it is made
-    plan: { type: String, enum: ["trial", "start"], required: true },
+    plan: { type: String, enum: ["trial", ...Object.keys(PLANS)], required: true },
     paused: { type: Boolean, default: false }, // stopped by BuzingBee: nobody can sign in
     // The price agreed with this company, so a new price list never changes it
     months: { type: Number, default: 0 },
@@ -45,4 +46,4 @@ companySchema.statics.stateOf = (c, now = new Date()) => {
   return c.plan !== "trial" && now - c.endsAt <= GRACE_DAYS * DAY_MS ? "due" : "ended";
 };
 
-module.exports = mongoose.model("Company", companySchema);
+module.exports = crmModel("Company", companySchema);

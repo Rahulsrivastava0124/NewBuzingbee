@@ -8,7 +8,7 @@ import { X } from "lucide-react";
 // on whatever form is open next)
 export function Modal({ title, onClose, children, wide, busy }) {
   return (
-    <Dialog open onClose={busy ? undefined : onClose} maxWidth={wide ? "md" : "sm"} scroll="paper">
+    <Dialog open onClose={busy ? undefined : onClose} maxWidth={wide === true ? "md" : wide || "sm"} scroll="paper">
       <DialogTitle sx={{ pr: 6 }}>
         {title}
         <IconButton

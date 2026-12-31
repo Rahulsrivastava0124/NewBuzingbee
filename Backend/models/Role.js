@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { companyScoped } = require("../utils/tenant");
+const { companyScoped, sharedModel } = require("../utils/tenant");
 const { CLIENT, clean, fromSwitches } = require("../utils/permissions");
 
 // What a company's office people may do. Each company has its own roles and can make
@@ -18,7 +18,7 @@ const roleSchema = new mongoose.Schema(
 roleSchema.plugin(companyScoped);
 roleSchema.index({ company: 1, name: 1 }, { unique: true });
 
-module.exports = mongoose.model("Role", roleSchema);
+module.exports = sharedModel("Role", roleSchema);
 // What the people on this role may do
 module.exports.permissionsOf = (role) => role.permissions ?? fromSwitches({ ...role.access, crm: true, client: true });
 const list = (...keys) => clean(keys, "client");

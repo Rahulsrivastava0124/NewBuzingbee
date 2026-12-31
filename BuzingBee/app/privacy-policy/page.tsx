@@ -52,12 +52,56 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    id: "crm",
+    title: "Our CRM, WhatsApp, and Facebook leads",
+    body: (
+      <>
+        <p>
+          Businesses use our CRM (crm.buzingbee.com and its phone app) to
+          manage their own leads and calls. For the information they keep
+          there, the business decides what is collected and why, and we process
+          it only to run the CRM for them. If a business contacted you through
+          our CRM, please ask that business first; we will help it answer you.
+        </p>
+        <p><strong>What the CRM holds</strong></p>
+        <ul>
+          <li><strong>Leads:</strong> names, phone numbers, email addresses, notes, follow-ups, and other details the business adds.</li>
+          <li><strong>Calls:</strong> call history, call recordings, and phone location, where the business has turned these on and the person using the app has given permission on their phone.</li>
+          <li><strong>The business&apos;s team:</strong> names, contact details, leave, salary, and any staff documents the business uploads.</li>
+        </ul>
+        <p><strong>What we receive from Meta</strong></p>
+        <p>
+          A business can connect its own WhatsApp number and Facebook Pages
+          through Meta&apos;s login window. Only after it does so, we receive:
+        </p>
+        <ul>
+          <li><strong>WhatsApp:</strong> its business account and phone number details, its message templates, the messages sent and received through the CRM, and whether they were delivered or read.</li>
+          <li><strong>Facebook and Instagram lead ads:</strong> the name of the Page and its lead forms, and the answers people submit in those forms, such as name, phone number, email, and replies to the business&apos;s questions.</li>
+          <li><strong>Access keys</strong> from Meta that let the CRM do this. They are stored encrypted.</li>
+        </ul>
+        <p>
+          We use information from Meta only to show leads and messages to that
+          business, and to send the messages it asks for or sets up. We do not
+          sell it, use it for our own advertising, or share it with other
+          businesses. Messages also pass through Meta, under Meta&apos;s own terms
+          and privacy policy.
+        </p>
+        <p>
+          The business can disconnect WhatsApp or a Facebook Page in the CRM at
+          any time. We then delete its access key and stop receiving new
+          information. To delete what was already received, see{" "}
+          <a href="#your-rights">Your rights and deleting your data</a>.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "how-we-use",
     title: "How we use your information",
     body: (
       <ul>
         <li>To reply to your enquiry, send quotes, and arrange calls.</li>
-        <li>To deliver, invoice, and support the services you buy from us.</li>
+        <li>To deliver, invoice, and support the services you buy from us, including the CRM.</li>
         <li>To send a confirmation or thank-you message after you contact us.</li>
         <li>To keep the Website secure and prevent spam, fraud, and abuse.</li>
         <li>To understand which pages are useful and improve the Website.</li>
@@ -85,7 +129,7 @@ const sections: LegalSection[] = [
       <>
         <p>We do not sell or rent your personal information. We share it only with:</p>
         <ul>
-          <li><strong>Service providers</strong> that help us run the business: cloud hosting and database providers, email delivery services, WhatsApp/SMS messaging providers for OTPs, Cloudflare for bot protection, and Google Analytics and Microsoft Clarity for website analytics.</li>
+          <li><strong>Service providers</strong> that help us run the business: cloud hosting, storage, and database providers, email delivery services, push notification services for our phone app, Meta for WhatsApp and lead ads that a business connects, WhatsApp/SMS messaging providers for OTPs, Cloudflare for bot protection, and Google Analytics and Microsoft Clarity for website analytics.</li>
           <li><strong>Payment providers</strong> such as PhonePe or other authorised payment gateways, and banks, when you pay an invoice. They process your payment details under their own security standards; we never see or store your card number, CVV, UPI PIN, or net-banking password.</li>
           <li><strong>Authorities</strong>, when required by law or to protect our rights or the safety of others.</li>
         </ul>
@@ -124,6 +168,7 @@ const sections: LegalSection[] = [
       <ul>
         <li>Enquiries and lead records: up to 24 months after our last contact, unless you become a client.</li>
         <li>Client, billing, and payment transaction records (invoice number, amount, gateway reference): as long as required by Indian tax and accounting law (usually 8 years).</li>
+        <li>Information in the CRM: for as long as the business uses the CRM. It is deleted within 60 days after the business leaves, or earlier if it asks us to.</li>
         <li>OTP codes: deleted automatically after they expire.</li>
         <li>Page-view statistics: kept in aggregated form.</li>
       </ul>
@@ -144,7 +189,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "your-rights",
-    title: "Your rights",
+    title: "Your rights and deleting your data",
     body: (
       <>
         <p>You can ask us to:</p>
@@ -159,6 +204,16 @@ const sections: LegalSection[] = [
           Email <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>{" "}
           with your request. We will respond within 30 days. If you are not
           satisfied, you may complain to the Data Protection Board of India.
+        </p>
+        <p><strong>How to delete your data</strong></p>
+        <ul>
+          <li><strong>You sent us an enquiry or are our client:</strong> email the address above from your registered email, or include your phone number, with the subject &quot;Delete my data&quot;.</li>
+          <li><strong>Your business uses our CRM:</strong> disconnect WhatsApp or your Facebook Page in the CRM, then email us with your company name. Tell us if you want everything deleted, or only what came from WhatsApp or Facebook.</li>
+          <li><strong>You filled in a business&apos;s ad form or messaged it on WhatsApp:</strong> ask that business to delete your details. You can also email us with your phone number and the name of the business, and we will pass on your request.</li>
+        </ul>
+        <p>
+          We confirm by email once it is done, within 30 days. We keep only
+          what the law requires, such as invoices.
         </p>
       </>
     ),
@@ -231,12 +286,12 @@ export default function PrivacyPolicyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      lastUpdated="28 December 2026"
+      lastUpdated="31 December 2026"
       currentHref={PATH}
       intro={
         <p>
           Your privacy matters to us. This policy explains what information we
-          collect when you use our Website or work with us, why we collect it,
+          collect when you use our Website or CRM, or work with us, why we collect it,
           and the choices you have.
         </p>
       }

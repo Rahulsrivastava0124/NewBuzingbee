@@ -13,6 +13,11 @@ const { spawn } = require("child_process");
 process.env.JWT_SECRET = "isolation-check-secret-that-is-long-enough-0123456789";
 for (const k of ["AUTHKEY_API_KEY", "FIREBASE_PROJECT_ID", "SMTP_HOST", "SMTP_USER", "SMTP_PASS", "R2_ACCESS_KEY_ID", "AWS_ACCESS_KEY_ID"]) process.env[k] = "";
 
+// TEST_TWO_DATABASES=1: the same, with the CRM in a database of its own (utils/databases.js)
+const TWO = process.env.TEST_TWO_DATABASES === "1";
+if (TWO) process.env.CRM_MONGO_URI = "set below"; // before the models are read
+else delete process.env.CRM_MONGO_URI;
+
 const express = require("express");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
@@ -28,6 +33,7 @@ const Recording = require("../models/Recording");
 const Role = require("../models/Role");
 const TelecallerDocument = require("../models/TelecallerDocument");
 const { HOME_ID, inCompany, acrossCompanies } = require("../utils/tenant");
+const { crmDb, connect } = require("../utils/databases");
 const { forgetEveryone } = require("../middleware/authMiddleware");
 const HR = ["telecallers.update", "leaves.update", "salary.update", "papers.read"];
 const TEAM = ["team.create", "team.update", "team.delete", "roles.create", "roles.update", "roles.delete"];
@@ -310,7 +316,7 @@ const main = async () => {
 
   // a role from before permissions keeps what its switches gave
   const switches = async (access) => {
-    await Role.collection.updateOne({ _id: new mongoose.Types.ObjectId(String(a.role)) }, { $unset: { permissions: 1 }, $set: { access } });
+    await crmDb.collection("roles").updateOne({ _id: new mongoose.Types.ObjectId(String(a.role)) }, { $unset: { permissions: 1 }, $set: { access } });
     forgetEveryone();
   };
   await switches({ hr: true });
@@ -338,6 +344,52 @@ const main = async () => {
   assert.strictEqual((await call(b.owner, "PUT", `/api/leads/${b.lead._id}`, { stage: "demo-done" })).status, 400, "B doesn't have A's stage");
   good(await call(b.owner, "PUT", `/api/leads/${b.lead._id}`, { stage: "contacted" }), "B's own stages");
   good(await call(a.owner, "PUT", `/api/leads/${a.lead._id}`, { stage: "demo-done" }), "A still has it");
+
+  // Taking a used choice off a list moves A's leads to another one, and only A's
+  const listsOf = async (w) => good(await call(w.owner, "GET", "/api/leads/options"), "lists").options;
+  const dropping = async (list, value, to) =>
+    call(a.owner, "PUT", "/api/leads/options", { [list]: (await listsOf(a))[list].filter((o) => o.value !== value), ...(to !== undefined && { moved: { [list]: { [value]: to } } }) });
+  for (const w of [a, b]) {
+    good(await call(w.owner, "PUT", "/api/leads/options", { fields: [{ label: "Floor", type: "text" }], products: [...(w.products = (await listsOf(w)).products), { label: "Seo" }, { label: "Branding" }] }), "own field");
+    w.seo = good(await call(w.owner, "POST", "/api/leads", { businessName: "Two services", services: ["seo", "branding"], custom: { floor: "2" } }), "with services").lead;
+  }
+  const seoOf = async (w) => good(await call(w.owner, "GET", `/api/leads/${w.seo._id}`), "that lead").lead;
+  assert.strictEqual((await dropping("products", "seo")).status, 400, "used, and nobody said what to do");
+  assert.strictEqual((await dropping("products", "seo", "nope")).status, 400);
+  assert.strictEqual((await dropping("stages", "demo-done", "won")).status, 400, "a lead isn't won this way");
+  assert.strictEqual((await dropping("sources", "website", "")).status, 200, "the CRM's own one just stays");
+  good(await dropping("products", "seo", "branding"), "to another");
+  assert.deepStrictEqual((await seoOf(a)).services, ["branding"], "once, not twice");
+  good(await dropping("products", "branding", ""), "to none");
+  good(await dropping("fields", "floor", ""), "a field with what was in it");
+  assert.deepStrictEqual([(await seoOf(a)).services, (await seoOf(a)).custom?.floor], [[], undefined]);
+  assert.deepStrictEqual([(await seoOf(b)).services, (await seoOf(b)).custom], [["seo", "branding"], { floor: "2" }], "B's lead is as it was");
+
+  // New leads go to the people of their service, in turn; only to this company's own
+  const seoFor = (people) => call(a.owner, "PUT", "/api/leads/options", { products: [...a.products, { label: "Seo" }].map((p) => (p.label === "Seo" ? { ...p, people } : p)) });
+  const kept = good(await seoFor([a.tele, a.ownerId, b.tele, "junk"]), "people of a service").options.products.find((p) => p.value === "seo").people;
+  assert.deepStrictEqual(kept, [a.tele, a.ownerId], "B's telecaller is not A's to choose");
+  const asked = [];
+  const add = async (body) => {
+    const { lead } = good(await call(a.owner, "POST", "/api/leads", { businessName: "By service", ...body }), "by service");
+    asked.push(lead._id);
+    return String(lead.owner?._id || lead.owner);
+  };
+  const turns = [await add({ services: ["seo"] }), await add({ services: ["seo"] }), await add({ services: ["seo"] })];
+  assert.deepStrictEqual([turns[0] !== turns[1], turns[0] === turns[2], [...turns.slice(0, 2)].sort()], [true, true, [a.tele, a.ownerId].sort()], "in turn");
+  assert.strictEqual(await add({ services: ["seo"], owner: turns[2] }), turns[2], "a chosen person wins");
+  assert.strictEqual(await add({}), a.ownerId, "no service: whoever adds it");
+  good(await call(a.owner, "POST", "/api/leads/import", { rows: [1, 2, 3, 4].map((n) => ({ Company: `Row ${n}`, Services: "Seo" })) }), "import");
+  const rows = await inCompany(ids.AAA, () => Lead.find({ businessName: /^Row / }).lean());
+  assert.deepStrictEqual([a.tele, a.ownerId].map((id) => rows.filter((l) => String(l.owner) === id).length), [2, 2], "an import is shared out");
+  // nobody's, until its service is filled in
+  await inCompany(ids.AAA, () => Lead.updateOne({ _id: asked[4] }, { $unset: { owner: "" } }));
+  const picked = good(await call(a.owner, "PUT", `/api/leads/${asked[4]}`, { services: ["seo"] }), "service filled in").lead;
+  assert.ok([a.tele, a.ownerId].includes(String(picked.owner?._id)));
+  for (const id of [...asked, ...rows.map((l) => l._id)]) good(await call(a.owner, "DELETE", `/api/leads/${id}`), "gone again");
+  good(await call(a.owner, "PUT", "/api/leads/options", { products: a.products }), "as it was");
+  for (const w of [a, b]) good(await call(w.owner, "DELETE", `/api/leads/${w.seo._id}`), "gone again");
+  good(await call(b.owner, "PUT", "/api/leads/options", { fields: [], products: b.products }), "as it was");
 
   // A telecaller on the website (the CRM): their own leads and nothing else
   const teleWeb = (method, url, body) => call({ token: tokenFor(a.tele) }, method, url, body, { "X-App": "crm" });
@@ -623,9 +675,43 @@ const main = async () => {
   assert.deepStrictEqual(theirBills.map((x) => Number(x.number.slice(-4))), theirBills.map((_, i) => i + theirBills[0].number.slice(-4) * 1), "one after the other, oldest first");
   assert.deepStrictEqual(myPlan.invoices.map((x) => x.id), (await billsOf(ids.AAA)).map((x) => x.id), "all of theirs and nobody else's");
   assert.ok(!/byName|paidByName|"notes"|"own"|-SECRET/.test(JSON.stringify([myPlan.invoices, myPlan.company])), "nothing BuzingBee keeps to itself");
-  const first3 = myPlan.terms.find((t) => t.months === 3);
+  // what an invoice prints adds up, line by line, and says which months it is for
+  for (const x of myPlan.invoices) {
+    assert.ok(x.lines.every((l) => l.qty >= 1 && l.qty * l.rate === l.amount), JSON.stringify(x.lines));
+    if (x.months) assert.ok(new Date(x.from) < new Date(x.until), "its months");
+  }
+  assert.strictEqual(String(myPlan.invoices.find((x) => x.months).until), String(myPlan.company.endsAt), "the newest one runs until the plan ends");
+  const { priced } = require("../services/crmPlans");
+  assert.deepStrictEqual(
+    [["Startup plan, 3 months", 5400, 3], ["Start plan, 3 months", 5400, 3], ["2 extra telecallers, 3 months", 3000, 3], ["Telecaller setup", 1800, 0], ["3 WhatsApp templates", 6000, 0]].map(([label, amount, months]) => priced({ label, amount }, months)).map((l) => [l.qty, l.rate]),
+    [[3, 1800], [3, 1800], [2, 1500], [1, 1800], [3, 2000]],
+  );
+  const first3 = myPlan.plans.find((p) => p.key === "start").terms.find((t) => t.months === 3);
   const asked3 = good(await call(boss, "POST", "/api/companies/quote", { months: 3, extraTelecallers: myPlan.extra.count }), "a quote").quote;
   assert.deepStrictEqual([first3.total, new Date(first3.until) > new Date(myPlan.company.endsAt)], [asked3.total, true], "the price BuzingBee would bill");
+  // a bigger plan: what they see is what they are billed, from today, and nobody else's plan moves
+  {
+    const up = (body) => call(boss, "POST", `/api/companies/${ids.AAA}/purchase`, { plan: "boost", months: 6, ...body });
+    const planRow = async () => Company.findById(ids.AAA).lean();
+    const owed = await CompanyBill.find({ company: ids.AAA, months: { $gt: 0 }, paidOn: null }).distinct("_id");
+    if (owed.length) {
+      assert.strictEqual((await up()).status, 400, "not while the running plan isn't paid");
+      await CompanyBill.updateMany({ _id: owed }, { paidOn: new Date(), method: "cash" });
+    }
+    const before = await planRow();
+    const offer = (await planOf(a.owner)).plans.find((p) => p.key === "boost").terms.find((t) => t.months === 6);
+    good(await up({ paid: { method: "cash" } }), "Boost Up");
+    const after = await planRow();
+    const upBill = await CompanyBill.findOne({ company: ids.AAA }).sort({ createdAt: -1 }).lean();
+    assert.ok(offer.bill.total < offer.total && Math.abs(upBill.total - offer.bill.total) <= 2, "the days left came off");
+    assert.deepStrictEqual([after.plan, after.telecallers, after.officeLogins, after.startsAt > before.startsAt], ["boost", 10, 5, true]);
+    assert.strictEqual((await up({ plan: "start" })).status, 400, "a smaller plan waits");
+    assert.strictEqual((await up({ plan: "gold" })).status, 400);
+    assert.strictEqual((await Company.findById(ids.BBB).lean()).plan, "start");
+    await Company.replaceOne({ _id: ids.AAA }, before);
+    await CompanyBill.deleteOne({ _id: upBill._id });
+    if (owed.length) await CompanyBill.updateMany({ _id: owed }, { paidOn: null, method: "" });
+  }
   const given = theirBills.map((x) => x.number);
   await planOf(a.owner);
   assert.deepStrictEqual((await CompanyBill.find().sort({ createdAt: 1 }).lean()).map((x) => x.number), given, "a number never changes");
@@ -679,12 +765,51 @@ const main = async () => {
   await assert.rejects(async () => inCompany(ids.AAA, () => theirs.save()), /another company/);
   assert.strictEqual(await acrossCompanies(() => Lead.countDocuments({ company: HOME_ID })), 1, "BuzingBee's own lead is untouched");
 
+  // ---- 9a. Each side is in its own database ----
+  if (TWO) {
+    const count = (db, name, which) => db.collection(name).countDocuments(which);
+    const clients = { company: { $nin: [HOME_ID, null] } };
+    for (const name of ["leads", "callrecords", "devices", "recordings", "calltasks", "telecallerdocuments", "companies", "companybills"]) {
+      assert.strictEqual(await count(mongoose.connection, name, {}), 0, `${name} are the CRM's only`);
+    }
+    for (const name of ["admins", "roles", "auditlogs"]) assert.strictEqual(await count(mongoose.connection, name, clients), 0, `no client's ${name} in BuzingBee's`);
+    assert.strictEqual(await count(crmDb, "admins", { company: { $in: [HOME_ID, null] } }), 0, "none of BuzingBee's people in the CRM's");
+    assert.deepStrictEqual([await count(mongoose.connection, "settings", { key: /:/ }), await count(crmDb, "settings", { key: "main" })], [0, 0]);
+    assert.ok((await count(crmDb, "admins", {})) > 4 && (await count(crmDb, "settings", {})) > 1 && (await count(mongoose.connection, "admins", {})) > 1, "and both have theirs");
+    // one address, one account, whichever side it is on; and each signs in to its own
+    const { inEither } = require("../utils/tenant");
+    assert.strictEqual(await inCompany(HOME_ID, () => Admin.taken({ username: "New", email: "owner@aaa.test" })), "This email already has an account");
+    assert.strictEqual(await inCompany(ids.AAA, () => Admin.taken({ username: "New", email: Admin.SUPER_EMAIL })), "This email already has an account");
+    assert.deepStrictEqual((await inEither(() => Admin.find({ email: { $in: ["owner@aaa.test", Admin.SUPER_EMAIL] } }))).map((p) => p.email), [Admin.SUPER_EMAIL, "owner@aaa.test"]);
+    server.close();
+    console.log(`companyIsolation.check, two databases: ok (${tried} requests with another company's ids)`);
+    return;
+  }
+
+  // The move from one database to two: all of the clients', nothing of BuzingBee's, and again later
+  const { copy } = require("../utils/moveCrm");
+  const target = mongoose.connection.useDb(`${mongoose.connection.name}_moved`);
+  await target.dropDatabase();
+  const planned = await copy(mongoose.connection, target, { apply: false });
+  assert.strictEqual(await target.collection("leads").countDocuments(), 0, "counting changes nothing");
+  assert.deepStrictEqual(await copy(mongoose.connection, target, { apply: true }), planned);
+  assert.ok(planned.leads.clients > 1 && planned.admins.clients > 4 && planned.companies.clients > 2 && planned.settings.clients > 1 && planned.counters.clients > 1);
+  assert.ok(!/HOME-SECRET|home\.test/.test(JSON.stringify(await Promise.all(["leads", "admins"].map((c) => target.collection(c).find().toArray())))), "nobody of the back office");
+  const left = async () => Object.values(await copy(mongoose.connection, target, { apply: true })).reduce((n, r) => n + r.toCopy, 0);
+  assert.strictEqual(await left(), 0, "all there");
+  await target.collection("leads").updateOne({ leadId: "L001" }, { $set: { businessName: "Changed in the CRM", updatedAt: new Date() } });
+  assert.strictEqual(await left(), 0, "a newer one in the CRM is kept");
+  await inCompany(ids.BBB, () => Lead.updateOne({ leadId: "L001" }, { $set: { city: "Dhanbad" } }));
+  assert.strictEqual(await left(), 1, "what changed since comes along");
+  await target.dropDatabase();
+
   // ---- 9b. What the back office had goes to BuzingBee's own CRM, whole ----
   const { createLeadFromEnquiry } = require("../services/enquiryToLead");
   const move = require("../utils/leadsToOwnCrm").run;
   await inCompany(ids.BBB, () => Lead.updateOne({ _id: theirs._id }, { $set: { phone: "+91 90000 77777" } })); // the same person at another client
   const asking = (n) => createLeadFromEnquiry({ _id: new mongoose.Types.ObjectId(), name: `Web ${n}`, email: "w@x.test", phone: `900007777${n}`, service: "seo", message: "Hello" });
   const web1 = await asking(7);
+  assert.deepStrictEqual([...web1.services], ["other"], "a service that isn't on their list");
   assert.deepStrictEqual([String(web1.company), web1.leadId, web1.owner ?? null], [String(oursId), "L001", null], "a new enquiry is a lead there already");
   await Lead.collection.insertOne({ leadId: "BB009", businessName: "Office's", stage: "new", dealStatus: "open", owner: superId, source: "ads", activities: [], updatedAt: old.updatedAt, company: HOME_ID });
   await mongoose.connection.collection("settings").updateOne({ key: "main" }, { $set: { "leadOptions.sources": [{ value: "website", label: "Website" }, { value: "ads", label: "Ads" }] } }, { upsert: true });
@@ -711,7 +836,7 @@ const main = async () => {
   // ---- 10. Nothing in the code goes round the separation ----
   const root = path.join(__dirname, "..");
   const files = ["controllers", "services", "middleware", "routes", "models", "utils"].flatMap((d) => fs.readdirSync(path.join(root, d)).map((f) => path.join(d, f)));
-  for (const f of files.filter((x) => x.endsWith(".js") && !x.endsWith(".check.js") && !/utils\/(tenant|setUpHome|leadsToOwnCrm)\.js$/.test(x))) {
+  for (const f of files.filter((x) => x.endsWith(".js") && !x.endsWith(".check.js") && !/utils\/(tenant|setUpHome|leadsToOwnCrm|moveCrm)\.js$/.test(x))) {
     const code = fs.readFileSync(path.join(root, f), "utf8");
     assert.ok(!/\b(insertMany|bulkWrite|bulkSave|estimatedDocumentCount)\(|\.collection\.|connection\.db\b/.test(code), `${f} goes round utils/tenant.js`);
   }
@@ -724,9 +849,12 @@ const main = async () => {
   const mongo = await startMongo();
   const dbName = `beeleads_check_${process.pid}`;
   try {
-    await mongoose.connect(mongo.uri, { dbName });
+    process.env.MONGO_URI = `${mongo.uri}/${dbName}`;
+    if (TWO) process.env.CRM_MONGO_URI = `${mongo.uri}/${dbName}_crm`;
+    await connect();
     await main();
     await mongoose.connection.dropDatabase();
+    if (TWO) await crmDb.dropDatabase();
   } finally {
     await mongoose.disconnect();
     await mongo.stop();

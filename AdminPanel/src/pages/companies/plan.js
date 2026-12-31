@@ -10,7 +10,7 @@ export const timeUsed = (from, to, now = Date.now()) => Math.min(100, Math.max(0
 export const inDays = (n) => new Date(Date.now() + n * DAY);
 export const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // Whole rupees, as the prices are
-export const rupees = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
+export const rupees = (n) => `${n < 0 ? "-" : ""}₹${Math.abs(n || 0).toLocaleString("en-IN")}`;
 export const ago = (date) => {
   if (!date) return "Never";
   const d = Math.floor((Date.now() - new Date(date)) / DAY);
@@ -61,18 +61,18 @@ export const STATES = {
 };
 export const planText = (c) => {
   if (c.plan === "trial") return "Free trial";
-  return `Start plan, ${count(c.months, "month")}`;
+  return `${c.planName} plan, ${count(c.months, "month")}`;
 };
 
 export const sum = (list, get) => list.reduce((s, x) => s + get(x), 0);
 const total = (b) => b.total;
 // How the CRM is doing as a business: a SummaryCard for each
 export const figures = ({ companies: clients, bills, plans }) => {
-  const paying = clients.filter((c) => c.plan === "start" && ["active", "due"].includes(c.state));
+  const paying = clients.filter((c) => c.plan !== "trial" && ["active", "due"].includes(c.state));
   const trials = clients.filter((c) => c.state === "trial").length;
   const unpaid = bills.filter((b) => !b.paidOn);
   const month = new Date().toISOString().slice(0, 7);
-  const monthly = (c) => c.perMonth + Math.max(0, c.limits.telecallers - plans.start.telecallers) * plans.start.extraTelecaller;
+  const monthly = (c) => c.perMonth + c.extra * plans.extraTelecaller;
   return [
     { label: "Paying clients", value: paying.length, sub: !clients.length ? "No client yet" : trials ? `And ${trials} on free trial` : "No free trial running", tone: "violet", Icon: Building2 },
     { label: "Plan income a month", value: rupees(sum(paying, monthly)), sub: "Without GST", tone: "blue", Icon: CalendarSync },

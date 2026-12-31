@@ -13,6 +13,32 @@ const OUTCOME_GROUPS = ["connected", "not-connected"];
 const OUTCOME_ACTIONS = ["", "follow-up", "meeting"]; // what the call desk asks for next
 const FIELD_TYPES = ["text", "number", "date", "dropdown", "email", "phone", "url"];
 
+// The fields every lead comes with. A client can rename one, ask for it on every lead, hide it (it
+// stays on the leads that have it) or remove it (it shows nowhere; what is filled in is kept).
+// NEEDED: the CRM works with these, so they stay. FILLED: never empty, so nothing to ask for
+const BUILTINS = [
+  ["businessName", "Business name"],
+  ["contactPerson", "Contact person"],
+  ["phone", "Phone"],
+  ["email", "Email"],
+  ["source", "Lead source"],
+  ["industry", "Industry"],
+  ["services", "Services"],
+  ["temperature", "Temperature"],
+  ["stage", "Stage"],
+  ["interest", "Interest"],
+  ["budget", "Budget"],
+  ["proposalValue", "Proposal value"],
+  ["nextFollowUpAt", "Next follow-up"],
+  ["meetingAt", "Meeting"],
+  ["nextAction", "Next action"],
+  ["currentMarketing", "Current marketing"],
+  ["mainProblem", "Main problem"],
+  ["decisionMaker", "Decision maker"],
+];
+const FILLED = ["businessName", "source", "temperature", "stage", "nextFollowUpAt"];
+const NEEDED = [...FILLED, "phone"];
+
 const LISTS = {
   sources: {
     field: "source",
@@ -75,7 +101,8 @@ const LISTS = {
     }),
   },
   // What we sell; a lead's "services" are picked from here. Retired products stay on
-  // the leads that have them but can't be picked again.
+  // the leads that have them but can't be picked again. people: who new leads for it go to, in
+  // turn (services/leadAssign.js).
   products: {
     field: "services",
     defaults: [
@@ -91,7 +118,7 @@ const LISTS = {
       ["other", "Other"],
     ].map(([value, label]) => ({ value, label, archived: false })),
     locked: ["other"], // fallback for imports
-    extra: (item) => ({ archived: Boolean(item?.archived) }),
+    extra: (item) => ({ archived: Boolean(item?.archived), people: [...new Set((Array.isArray(item?.people) ? item.people : []).filter((id) => /^[0-9a-f]{24}$/.test(id)))].slice(0, 50) }),
   },
   // Extra fields on every lead, stored in lead.custom[value]. The type is fixed once
   // the field exists, so saved values keep their meaning.
@@ -106,7 +133,17 @@ const LISTS = {
         type === "dropdown"
           ? [...new Set((Array.isArray(item?.options) ? item.options : []).map((o) => String(o).trim().slice(0, 60)).filter(Boolean))].slice(0, 50)
           : [];
-      return { type, options: choices, archived: Boolean(item?.archived) };
+      return { type, options: choices, archived: Boolean(item?.archived), required: Boolean(item?.required) };
+    },
+  },
+  builtins: {
+    field: null,
+    defaults: BUILTINS.map(([value, label]) => ({ value, label })),
+    locked: NEEDED,
+    fixed: true, // always these, none added
+    extra: (item, prev) => {
+      const free = !NEEDED.includes(prev.value);
+      return { required: FILLED.includes(prev.value) || Boolean(item?.required), archived: free && Boolean(item?.archived), removed: free && Boolean(item?.removed) };
     },
   },
 };
@@ -125,7 +162,10 @@ const getLeadOptions = async () => {
   const doc = await Settings.findOne({ key: companyKey("main") }).select("leadOptions").lean();
   const saved = doc?.leadOptions || {};
   const options = {};
-  for (const [name, { defaults }] of Object.entries(LISTS)) options[name] = withExtra(name, saved[name] || defaults);
+  for (const [name, { defaults, fixed }] of Object.entries(LISTS)) {
+    const list = fixed ? defaults.map((d) => ({ ...d, ...saved[name]?.find((o) => o.value === d.value) })) : saved[name] || defaults;
+    options[name] = withExtra(name, list);
+  }
   // Industry was free text before the list existed: until the list is first saved,
   // offer the industries already typed on leads
   if (!saved.industries) {
@@ -149,12 +189,16 @@ const orderStages = (list) => {
 
 // Replaces the lists that are given. Every option needs a name of its own (an empty or repeated
 // one is refused, never dropped: that would remove the option); new options get a value from
-// their label; locked options stay; an option can only be removed once no lead uses it.
+// their label; locked options stay. An option that leads use can only be removed with
+// `moved: { list: { value: what those leads get instead } }`: another of the list, or "" for
+// nothing where a lead can do without (for a field: "", what was filled in is deleted).
+const CAN_BE_EMPTY = ["industries", "products", "fields"];
 const saveLeadOptions = async (input = {}) => {
   const current = await getLeadOptions();
   const next = {};
+  const moves = [];
   for (const name of NAMES) {
-    const { field, locked, extra, valueIsLabel, defaults } = LISTS[name];
+    const { field, locked, extra, valueIsLabel, defaults, fixed } = LISTS[name];
     if (!Array.isArray(input[name])) {
       next[name] = current[name];
       continue;
@@ -166,6 +210,7 @@ const saveLeadOptions = async (input = {}) => {
     for (const item of input[name]) {
       const label = String(item?.label ?? "").trim().slice(0, 60);
       const prev = byValue.get(item?.value);
+      if (fixed && !prev) continue;
       if (!label) throw new OptionsError(prev ? `"${prev.label}" needs a name` : "Give the new one a name, or remove it");
       if (labels.has(label.toLowerCase())) throw new OptionsError(`"${label}" is in the list twice`);
       labels.add(label.toLowerCase());
@@ -178,16 +223,21 @@ const saveLeadOptions = async (input = {}) => {
       list.push({ value, label, ...(extra ? extra(item, prev) : {}) });
     }
     const kept = new Set(list.map((o) => o.value));
-    for (const value of locked) {
+    for (const value of fixed ? defaults.map((o) => o.value) : locked) {
       if (!kept.has(value)) list.push(byValue.get(value) || defaults.find((o) => o.value === value));
     }
     if (field) {
       for (const removed of current[name].filter((o) => !kept.has(o.value) && !locked.includes(o.value))) {
         const path = typeof field === "function" ? field(removed.value) : field;
         const used = await Lead.countDocuments({ [path]: typeof field === "function" ? { $exists: true } : removed.value });
-        if (used) {
+        if (!used) continue;
+        const to = input.moved?.[name]?.[removed.value];
+        if (to === undefined) {
           throw new OptionsError(`"${removed.label}" is used by ${used} lead${used === 1 ? "" : "s"}; change those leads first`);
         }
+        const fits = to === "" ? CAN_BE_EMPTY.includes(name) : name !== "fields" && kept.has(to) && !(name === "stages" && ["new", "won", "lost"].includes(to));
+        if (!fits) throw new OptionsError(`Choose what the leads with "${removed.label}" get instead`);
+        moves.push({ name, path, from: removed.value, to });
       }
     }
     next[name] = list;
@@ -198,6 +248,26 @@ const saveLeadOptions = async (input = {}) => {
   if (new Set(marked).size !== marked.length) throw new OptionsError("Each weekly target can count only one stage");
   if (!next.callOutcomes.some((o) => !o.archived)) throw new OptionsError("Keep at least one call outcome");
 
+  if (input.products) {
+    // only this company's own people, and only who can open leads
+    const able = await require("./leadAssign").takers([...new Set(next.products.flatMap((p) => p.people))]);
+    next.products = next.products.map((p) => ({ ...p, people: p.people.filter((id) => able.includes(id)) }));
+  }
+  if (input.fields || input.builtins) {
+    const taken = new Set(next.builtins.map((o) => o.label.toLowerCase()));
+    const twice = next.fields.find((f) => taken.has(f.label.toLowerCase()));
+    if (twice) throw new OptionsError(`There is already a field called "${twice.label}"`);
+  }
+
+  // the leads first: if this stops halfway the old option is still there, and saving again finishes it
+  for (const { name, path, from, to } of moves) {
+    const quiet = { timestamps: false };
+    if (name === "fields") await Lead.updateMany({ [path]: { $exists: true } }, { $unset: { [path]: "" } }, quiet);
+    else if (name === "products") {
+      if (to) await Lead.updateMany({ services: from }, { $addToSet: { services: to } }, quiet);
+      await Lead.updateMany({ services: from }, { $pull: { services: from } }, quiet);
+    } else await Lead.updateMany({ [path]: from }, { $set: { [path]: to } }, quiet);
+  }
   await Settings.updateOne({ key: companyKey("main") }, { $set: { leadOptions: next } }, { upsert: true });
   stageCache.delete(companyKey("main"));
   return next;
@@ -229,6 +299,19 @@ const checkLeadOptions = (lead, options) => {
   const products = new Set(options.products.map((o) => o.value));
   if ((lead.services || []).some((s) => !products.has(s))) return "Choose services from the products list";
   return null;
+};
+
+const EMPTY = (v) => v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length);
+const valueOf = (lead, key) => (key === "budget" ? lead.budget?.amount : lead[key]);
+// Message for a lead without a field the client asks for, or null. A new lead needs them all; a
+// saved one only keeps what it had (`before`: its values until now), so an older lead can still be
+// worked. Only for what is typed in the CRM: calls, enquiries, the app and imports never wait for it
+const checkRequired = (lead, options, before) => {
+  const lost = (now, was) => EMPTY(now) && (!before || !EMPTY(was));
+  const missing =
+    options.builtins.find((f) => f.required && !FILLED.includes(f.value) && !f.archived && !f.removed && lost(valueOf(lead, f.value), valueOf(before || {}, f.value))) ||
+    options.fields.find((f) => f.required && !f.archived && lost(lead.custom?.[f.value], before?.custom?.[f.value]));
+  return missing ? `Fill in ${missing.label}` : null;
 };
 
 // Body custom values -> clean { key: value } for the defined fields (unknown keys
@@ -269,6 +352,7 @@ module.exports = {
   getLeadOptions,
   saveLeadOptions,
   checkLeadOptions,
+  checkRequired,
   cleanCustom,
   getStages,
   OptionsError,

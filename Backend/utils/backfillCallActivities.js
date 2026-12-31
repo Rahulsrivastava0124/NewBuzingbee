@@ -7,6 +7,7 @@
 //   node utils/backfillCallActivities.js --apply  writes the activities
 //
 // Uses MONGO_URI from .env.
+if (require.main === module) require("dotenv").config({ path: require("path").join(__dirname, "..", ".env"), quiet: true }); // before the models
 const Lead = require("../models/Lead");
 const CallRecord = require("../models/CallRecord");
 const { acrossCompanies } = require("./tenant");
@@ -54,18 +55,16 @@ const backfill = async ({ apply }) => {
 module.exports = { missingActivities, backfill };
 
 if (require.main === module) {
-  const path = require("path");
-  require("dotenv").config({ path: path.join(__dirname, "..", ".env"), quiet: true });
-  const mongoose = require("mongoose");
+  const { connect, disconnect } = require("./databases");
   const apply = process.argv.includes("--apply");
   (async () => {
-    await mongoose.connect(process.env.MONGO_URI);
+    await connect();
     const r = await acrossCompanies(() => backfill({ apply }));
     console.log(
       `${apply ? "Added" : "Would add"} ${r.added} call activit${r.added === 1 ? "y" : "ies"} to ${r.leadsChanged} of ${r.leads} lead(s) with synced calls.` +
         (apply ? "" : " Run with --apply to write them."),
     );
-    await mongoose.disconnect();
+    await disconnect();
   })().catch((err) => {
     console.error(err);
     process.exit(1);

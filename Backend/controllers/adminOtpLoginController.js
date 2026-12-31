@@ -11,7 +11,7 @@ const { sendMail } = require("../services/mailService");
 const jwt = require("jsonwebtoken");
 const { getJwtSecret } = require("../config");
 const Company = require("../models/Company");
-const { HOME_ID, isHomeId, acrossCompanies } = require("../utils/tenant");
+const { HOME_ID, isHomeId, acrossCompanies, inEither } = require("../utils/tenant");
 const {
   OTP_TTL_MS,
   widFor,
@@ -67,7 +67,7 @@ const isShared = (admins, portal) =>
 // must never get an office account with it. Someone's own number always comes first.
 const findAccounts = async (phone, portal) => {
   const filled = { $nin: ["", null] };
-  const admins = await Admin.find({ $or: [{ phone: filled }, { "telecaller.callingNumber": filled }] });
+  const admins = await inEither(() => Admin.find({ $or: [{ phone: filled }, { "telecaller.callingNumber": filled }] }));
   const own = admins.filter((a) => normalizeIndianMobile(a.phone) === phone);
   if (portal === "app" && !own.some((a) => Admin.canSignInAt(a, portal))) {
     const bySim = admins.filter((a) => Admin.isTelecaller(a) && normalizeIndianMobile(a.telecaller.callingNumber) === phone);
@@ -257,7 +257,7 @@ const chooseCompany = async (req, res) => {
   try {
     const { choose = [], portal } = jwt.verify(String(req.body?.ticket || ""), getJwtSecret(), { algorithms: ["HS256"] });
     const id = String(req.body?.id || "");
-    const admin = choose.includes(id) ? await Admin.findById(id) : null;
+    const admin = choose.includes(id) ? await inEither(() => Admin.findById(id)) : null;
     if (!admin) return res.status(401).json({ success: false, message: "Please sign in again." });
     req.body.portal = portal; // where the code was asked for, not where this request says
     return await finishLogin(req, res, admin);
@@ -329,7 +329,7 @@ const sendEmailLoginOtp = async (req, res) => {
       resendAfterSeconds: RESEND_COOLDOWN_MS / 1000,
     };
 
-    const admin = await Admin.findOne({ email });
+    const admin = await inEither(() => Admin.findOne({ email }));
     if (!admin || (req.body.portal === "crm" && isHomeId(admin.company))) {
       console.warn(`[admin-otp] email sign-in: no account uses ${maskEmail(email)}, so no code was sent`);
       logAuthEvent(req, { action: "login_failed", username: email, success: false });
@@ -398,7 +398,7 @@ const verifyEmailLoginOtp = async (req, res) => {
 
     await OtpCode.deleteMany({ phone: key });
 
-    const admin = await Admin.findOne({ email });
+    const admin = await inEither(() => Admin.findOne({ email }));
     if (!admin) {
       return res.status(401).json({ success: false, message: "This email is not linked to an account." });
     }

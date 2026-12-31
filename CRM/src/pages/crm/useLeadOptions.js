@@ -10,6 +10,9 @@ import { callerStages, stageColor } from "./pipelineStages";
 // outcome groups and colours, archived flags, custom field types).
 // A telecaller gets six stages of their own (callerStages): compare a lead's stage with the
 // list through `stageOf`. `words`: how closing a deal is said to them.
+// `builtin(key)`: a field every lead comes with, as the company has it (its name, if it must be
+// filled in). `shows(key, value)`: not one they removed, and a hidden one only where it has a value.
+// `byService`: new leads go to the people of their service (Settings → Products).
 
 // Shown until the lists load (and if they cannot load): the built-in options
 const opt = (pairs, extra = {}) => pairs.map(([value, label]) => ({ value, label, ...extra }));
@@ -65,15 +68,47 @@ const DEFAULT_LISTS = {
     { archived: false },
   ),
   fields: [],
+  builtins: opt(
+    [
+      ["businessName", "Business name"],
+      ["contactPerson", "Contact person"],
+      ["phone", "Phone"],
+      ["email", "Email"],
+      ["source", "Lead source"],
+      ["industry", "Industry"],
+      ["services", "Services"],
+      ["temperature", "Temperature"],
+      ["stage", "Stage"],
+      ["interest", "Interest"],
+      ["budget", "Budget"],
+      ["proposalValue", "Proposal value"],
+      ["nextFollowUpAt", "Next follow-up"],
+      ["meetingAt", "Meeting"],
+      ["nextAction", "Next action"],
+      ["currentMarketing", "Current marketing"],
+      ["mainProblem", "Main problem"],
+      ["decisionMaker", "Decision maker"],
+    ],
+    { required: false, archived: false, removed: false },
+  ),
 };
+// Is there anything in it? 0 is something, an empty list is not
+export const isFilled = (v) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length);
+// The CRM fills these in itself when nobody does
+const FILLED = ["source", "temperature", "stage", "nextFollowUpAt"];
 const MAPPED = ["sources", "industries", "stages", "lostReasons", "products"];
 
 const toMaps = (options) => {
   const lists = Object.fromEntries(Object.keys(DEFAULT_LISTS).map((name) => [name, options?.[name] || DEFAULT_LISTS[name]]));
   lists.stages = lists.stages.map((s, i) => ({ ...s, color: stageColor(s.value, i) }));
+  const byKey = Object.fromEntries(lists.builtins.map((f) => [f.value, { ...f, required: f.value === "businessName" || (f.required && !FILLED.includes(f.value)) }]));
+  const builtin = (key) => byKey[key];
   const maps = {
     ...Object.fromEntries(MAPPED.map((name) => [name, Object.fromEntries(lists[name].map((o) => [o.value, o.label]))])),
     lists,
+    builtin,
+    byService: lists.products.some((p) => p.people?.length),
+    shows: (key, value) => !builtin(key).removed && (!builtin(key).archived || isFilled(value)),
     stageOf: (stage) => stage,
     words: { won: "Closed Won", lose: "Mark lost", why: "Why was it lost?", reason: "Lost reason", done: "Marked as lost" },
   };

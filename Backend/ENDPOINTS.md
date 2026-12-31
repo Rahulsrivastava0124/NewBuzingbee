@@ -193,7 +193,9 @@ All routes need `Authorization: Bearer <token>` and live under `/api/finance`.
 
 ## 6b) Sales CRM (`/api/leads`)
 
-The people of a CRM client, each by their role's permissions (`leads.*`). BuzingBee's own office has no leads: its accounts get 403 here, whatever was saved on them before. A verified website enquiry becomes a lead in BuzingBee's own CRM account.
+The people of a CRM client, each by their role's permissions (`leads.*`). BuzingBee's own office has no leads: its accounts get 403 here, whatever was saved on them before. A website enquiry becomes a lead in BuzingBee's own CRM account.
+
+Who gets a new lead: the person chosen for it; else, in turn, the people of its services (`products[].people` in `PUT /api/leads/options`); else whoever added it (a website enquiry: nobody). A telecaller's own additions stay theirs. Fields marked `required` are asked for in `POST /api/leads` only from the CRM's own forms, never in imports, the app or enquiries.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -204,6 +206,64 @@ The people of a CRM client, each by their role's permissions (`leads.*`). Buzing
 | DELETE | `/:id` | Delete (super admin and admins) |
 | POST | `/:id/activities` | Log a call/message/email/conversation/meeting/note; moves the follow-up along the cadence |
 | DELETE | `/:id/activities/:activityId` | Remove an entry (its author or an admin) |
+
+## 6c) A client's own WhatsApp (`/api/crm/whatsapp`)
+
+Each client joins their own number through Meta's window (Embedded Signup) and makes their own templates. Meta's
+token is kept encrypted and never returned. Needs the `META_*` settings of `.env.example`; without them `GET /` says `available: false`.
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET / DELETE | `/` | `whatsapp.read` / `.update` | The number, its quality and limit / disconnect |
+| POST | `/connect` | `whatsapp.update` | `{ code, wabaId, phoneNumberId }` from Meta's window |
+| POST | `/finish` | `whatsapp.update` | Registers the number again; `{ pin }` when it already has a two-step PIN |
+| GET / POST | `/templates` | `templates.read` / `.create` | List / send a new one to Meta for approval |
+| DELETE | `/templates/:id` | `templates.delete` | Deletes it at Meta too |
+| PUT | `/welcome` | `whatsapp.update` | The message a new lead gets by itself: `{ on, templateId, sources, fills: [{ part, name, from, text }] }`, `from` is `name`, `product`, `person` or `text` |
+| GET | `/chats` | `messages.read` | Everyone they talk with, the latest first. Not those who only got an offer |
+| GET | `/chats/:phone` | `messages.read` | One chat, its lead, and `openUntil`: until when it can be answered in their own words |
+| POST | `/messages` | `messages.create` | Send a template `{ phone, templateId, header, body }`, or words `{ phone, text }` within 24 hours of the customer's last message |
+
+The automatic message (`welcomeLead`, `services/whatsappSend.js`) goes once to each number, when a lead is added in the CRM, in the
+app or from the website, on Boost Up and Grow (after its code, where one is asked for). Not to a file's leads, ones over an hour old, closed ones or "do not
+contact". A new way for leads to come in calls `welcomeLead(lead)` after saving.
+
+### Campaigns (`/api/crm/campaigns`)
+
+One template to many leads, in the Grow plan (`needsPlan`, `services/crmPlans.js`). Those already made can be seen, stopped and deleted on any plan.
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `/` | `campaigns.read` | `{ included, connected, campaigns }`, each with its counts |
+| GET | `/:id` | `campaigns.read` | One, with what became of each message |
+| POST | `/count` | `campaigns.create` or `.update` | `{ audience }` → how many get it, and who is left out and why |
+| POST / PUT | `/`, `/:id` | `campaigns.create` / `.update` | `{ name, templateId, audience: { stages, sources, products, days }, fills, when: "draft" \| "now" \| "later", sendAt }` |
+| POST | `/:id/stop`, `/:id/resume` | `campaigns.update` | Stop (a scheduled one becomes a draft) / send to the rest |
+| DELETE | `/:id` | `campaigns.delete` | Delete |
+
+Sent by the minute timer (`services/whatsappCampaigns.js`), 9 am to 8 pm India time. The rules no client can switch off are in
+`services/whatsappOffers.js`: only leads with `offers.yes` (`PUT /api/leads/:id` with `{ offers: { yes, how } }`), never after they
+wrote STOP, and at most 2 in 7 days for one number.
+
+`GET|POST /api/hooks/whatsapp` is for Meta only: message statuses, replies and account news, checked by Meta's signature.
+
+## 6d) Facebook and Instagram ad leads (`/api/crm/facebook`)
+
+A client joins their Facebook Pages through Meta's window; each form filled in on their ads becomes a lead
+(`services/facebookLeads.js`). Needs `META_APP_ID`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN` and `META_LEADS_CONFIG_ID`;
+without them `GET /` says `signup: null`.
+
+| Method | Path | Permission | Purpose |
+| --- | --- | --- | --- |
+| GET | `/` | `leadAds.read` | The Pages, their state and how many leads each brought. Asks Meta whether they still work |
+| POST | `/connect` | `leadAds.update` | `{ code }` from Meta's window: every Page ticked there. Again = a new key, and the leads missed meanwhile |
+| PUT | `/:id` | `leadAds.update` | `{ service }`: the product its leads want when the form doesn't say; it decides whose they are |
+| DELETE | `/:id` | `leadAds.update` | Disconnect; the leads stay |
+
+`GET|POST /api/hooks/facebook` is for Meta only (Webhooks > Page > `leadgen`), checked by Meta's signature. One of Meta's leads comes in
+once, also after it was deleted here. Someone with an open lead gets a note on it, not a second lead. A question named like one of the
+client's own fields fills it; every answer is in the note. The source is "Facebook ads". `checkPages` (every minute, `index.js`) looks at
+each Page once a day for missed leads, hourly while something is wrong; the owner gets a push when a Page stops.
 
 ## 7) Email and company settings (admin only)
 
@@ -236,6 +296,12 @@ There are no built-in credentials. Registering further admins
 See `.env.example` for every setting. In production (`NODE_ENV=production`)
 the server refuses to start without `MONGO_URI` and a `JWT_SECRET` of at least
 32 characters, and hides internal error details from API responses.
+
+**Two databases.** `MONGO_URI` is BuzingBee's own (website, finance, office people). `CRM_MONGO_URI`
+is the CRM's: every client's people, leads, calls, phones, settings and bills. Without it both are
+in the first one. `utils/databases.js` opens them and `utils/tenant.js` picks one per request
+(`crmModel`, `sharedModel`). `node utils/moveCrm.js` counts what is not in the CRM's yet, `--apply`
+copies it; it deletes nothing and can run again.
 
 ## Security behaviour
 

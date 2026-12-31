@@ -21,7 +21,7 @@ import { useFeedback } from "../../components/Feedback";
 import LogoField from "../../components/LogoField";
 import { LoadingState, Panel, WhatsAppIcon } from "../../components/common";
 import { fmtDate } from "../finance/format";
-import { Bill, ExtraTelecallers, FormDialog, MarkPaid, MonthChoices, OneTime, Page, Paid, PaidInCash, Payment, Resumes, StateChip, Used } from "./parts";
+import { Bill, ExtraTelecallers, FormDialog, MarkPaid, MonthChoices, OneTime, Page, Paid, PaidInCash, Payment, PlanChoices, Resumes, StateChip, Used } from "./parts";
 import { ago, androidText, count, crmUrl, daysLeft, EMPTY_ORDER, paymentToApi, PHONE_STATUS, planText, rupees, timeAgo, timeUsed, useQuote, waLink, welcome } from "./plan";
 import UseAnalytics from "./UseAnalytics";
 
@@ -43,17 +43,20 @@ function TimeBar({ from, to, over }) {
 }
 
 function Order({ company, plans, onClose, onDone }) {
-  const running = company.plan === "start" && ["active", "due"].includes(company.state);
-  const extraNow = Math.max(0, (company.limits.telecallers || 0) - plans.start.telecallers);
-  const [order, setOrder] = useState({ ...EMPTY_ORDER, months: company.plan === "start" ? company.months : 3, extraTelecallers: extraNow });
+  const running = company.plan !== "trial" && ["active", "due"].includes(company.state);
+  const first = company.plan === "trial" ? "start" : company.plan;
+  const has = (key) => plans.list.find((p) => p.key === key).telecallers;
+  // A renewal carries on with the extra telecallers they have; another plan only needs room for the ones at work
+  const extraFor = (key) => (key === company.plan ? company.extra : Math.max(0, company.usage.telecallers - has(key)));
+  const [order, setOrder] = useState({ ...EMPTY_ORDER, plan: first, months: company.plan === "trial" ? 3 : company.months, extraTelecallers: extraFor(first) });
   const [payment, setPayment] = useState(null); // null: they pay later
   const { quote, error } = useQuote(order, company.id);
   const paid = company.own || payment;
-  // A renewal carries on with the telecallers they have; without months the number is what is added
-  const setMonths = (months) => setOrder({ ...order, months, extraTelecallers: months ? extraNow : 0 });
+  // without months the number is what is added
+  const setMonths = (months) => setOrder({ ...order, months, extraTelecallers: months ? extraFor(order.plan) : 0 });
   return (
     <FormDialog
-      title={running ? "Renew or add" : "Start a plan"}
+      title={running ? "Renew, change or add" : "Start a plan"}
       save={quote ? (paid ? `Save, ${rupees(quote.total)} received` : `Make bill of ${rupees(quote.total)}`) : "Make bill"}
       busyLabel="Making the bill..."
       disabled={!quote}
@@ -67,8 +70,14 @@ function Order({ company, plans, onClose, onDone }) {
       <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { md: "minmax(0, 1fr) 280px" }, alignItems: "start" }}>
         <Box>
           <Box sx={{ mb: 2.5 }}>
+            {order.months > 0 && (
+              <Box sx={{ mb: 1.5 }}>
+                <PlanChoices plans={plans} value={order.plan} onChange={(plan) => setOrder({ ...order, plan, extraTelecallers: extraFor(plan) })} />
+              </Box>
+            )}
             <MonthChoices
               plans={plans}
+              plan={order.plan}
               value={order.months}
               onChange={setMonths}
               none={{ title: "No new months", text: running ? "Only more telecallers or setup work" : "Only setup work" }}
@@ -79,7 +88,7 @@ function Order({ company, plans, onClose, onDone }) {
               plans={plans}
               order={order}
               onChange={setOrder}
-              included={order.months ? `${plans.start.telecallers} are included.` : `They have ${company.limits.telecallers} now. Charged for the months left.`}
+              included={order.months ? `${has(order.plan)} are included.` : `They have ${company.limits.telecallers} now. Charged for the months left.`}
             />
           )}
           <OneTime plans={plans} order={order} onChange={setOrder} />
@@ -274,7 +283,7 @@ export default function CompanyPage() {
       action={
         <Stack direction="row" spacing={1}>
           <Button variant="contained" onClick={() => setDialog("order")} sx={{ flex: 1 }}>
-            {c.plan === "start" ? "Renew or add" : "Start a plan"}
+            {c.plan === "trial" ? "Start a plan" : "Renew, change or add"}
           </Button>
           <IconButton onClick={(e) => setMenu(e.currentTarget)} aria-label="More" aria-haspopup="menu" sx={{ width: 40, height: 40, border: 1, borderColor: "divider", bgcolor: "#fff" }}>
             <Ellipsis size={18} />
@@ -304,7 +313,7 @@ export default function CompanyPage() {
     >
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 340px" }, alignItems: "start" }}>
         <Stack spacing={1.5}>
-          <Panel title={planText(c)} hint={c.plan === "start" ? `${rupees(c.perMonth)} a month` : undefined}>
+          <Panel title={planText(c)} hint={c.plan !== "trial" ? `${rupees(c.perMonth)} a month` : undefined}>
             <Stack spacing={3}>
               {c.endsAt && (
                 <Box>
@@ -329,7 +338,7 @@ export default function CompanyPage() {
                 <Box sx={{ minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 600 }}>{rupees(b.total)}</Typography>
                   <Typography color="textSecondary" sx={{ fontSize: 14 }}>
-                    {[b.number, b.lines.map((l) => l.label).join(" + ")].filter(Boolean).join(", ")}
+                    {[b.number, b.lines.filter((l) => l.amount > 0).map((l) => l.label).join(" + ")].filter(Boolean).join(", ")}
                   </Typography>
                 </Box>
                 {b.paidOn ? (

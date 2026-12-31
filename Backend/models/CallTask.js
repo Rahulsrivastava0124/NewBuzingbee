@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { companyScoped } = require("../utils/tenant");
+const { companyScoped, crmModel } = require("../utils/tenant");
 
 const STATUSES = ["open", "seen", "done", "cancelled"];
 
@@ -26,6 +26,6 @@ callTaskSchema.index({ assignee: 1, status: 1, dueAt: 1 });
 
 callTaskSchema.plugin(companyScoped);
 
-module.exports = mongoose.model("CallTask", callTaskSchema);
+module.exports = crmModel("CallTask", callTaskSchema);
 module.exports.STATUSES = STATUSES;
 module.exports.OPEN = ["open", "seen"];

@@ -2,6 +2,7 @@ const { errorDetail } = require("../utils/errors");
 const Enquiry = require("../models/Enquiry");
 const Lead = require("../models/Lead");
 const { createLeadFromEnquiry } = require("../services/enquiryToLead");
+const { welcomeLead } = require("../services/whatsappSend");
 const { alertTeam } = require("../services/leadAlert");
 const { escapeRegex, readText, EMAIL_RE } = require("../utils/validate");
 const { verifyTurnstile } = require("../utils/turnstile");
@@ -90,15 +91,18 @@ const submitEnquiry = async (req, res) => {
     });
 
     await enquiry.save();
-    // Every enquiry is a lead in the CRM at once. Not awaited, like the alert below.
-    createLeadFromEnquiry(enquiry).catch((error) => console.error("[enquiry] CRM lead creation failed:", error.message));
+    const otpSite = otpRequiredFor(site);
+    const canVerify = Boolean(mobile) && otpSite;
+    // Every enquiry is a lead in the CRM at once. Not awaited, like the alert below. Someone who is
+    // asked for a code gets their WhatsApp message after it (otpController.verifyOtp).
+    createLeadFromEnquiry(enquiry)
+      .then((lead) => void (canVerify || welcomeLead(lead)))
+      .catch((error) => console.error("[enquiry] CRM lead creation failed:", error.message));
     // The team is told about a lead (email + WhatsApp) only once its phone is
     // verified (see otpController.verifyOtp). Sites without phone verification
     // are alerted straight away. Not awaited: an alert problem must not fail the submission.
-    const otpSite = otpRequiredFor(site);
     if (!otpSite) alertTeam(enquiry);
 
-    const canVerify = Boolean(mobile) && otpSite;
     return res.status(201).json({
       success: true,
       message: "Thank you! We'll get back to you within 24 hours.",

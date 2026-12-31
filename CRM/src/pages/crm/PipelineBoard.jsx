@@ -59,7 +59,7 @@ const keepFromDrag = {
 };
 
 function LeadCard({ lead, overlay }) {
-  const { words } = useLeadOptions();
+  const { words, shows } = useLeadOptions();
   const dial = useDialOnPhone();
   const temp = TEMP_TONES[lead.temperature];
   const late = lead.nextFollowUpAt && new Date(lead.nextFollowUpAt) < new Date();
@@ -91,7 +91,7 @@ function LeadCard({ lead, overlay }) {
             </Typography>
             <LeadMarks lead={lead} size={15} />
           </Stack>
-          {lead.industry && (
+          {lead.industry && shows("industry", lead.industry) && (
             <Box sx={meta}>
               <Building2 size={13} />
               <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

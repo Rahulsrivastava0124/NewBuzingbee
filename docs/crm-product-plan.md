@@ -27,14 +27,36 @@ Baaki sab faisle hissa 13 mein hain.
 |---|---|
 | Naam | Abhi sirf **CRM** (BuzingBee CRM). Pehle socha hua naam 30 December 2026 ko hata diya. Andar client ka apna logo, logo na ho to company ka naam |
 | Naya client | Pehle hum banayenge, BuzingBee ke Super admin se. Khud sign up baad mein |
-| Plan | Abhi ek hi: Start. Baaki plans baad mein |
+| Plan | Teen: Startup, Boost Up, Grow (31 December 2026) |
 | Hisse | HR aur call recording haan. Invoice aur expense nahi |
 
 ---
 
-## 2. Start plan
+## 2. Teen plan
 
-**Shamil:** 5 telecaller (app) aur office ke 3 login (owner + 2 log). Abhi saare features.
+| | Startup | Boost Up | Grow |
+|---|---|---|---|
+| Telecaller | 5 | 10 | 20 |
+| Office login (owner bhi isi mein) | 3 | 5 | 10 |
+| 1 mahina | ₹2,000 | ₹3,000 | ₹6,000 |
+| 3 mahine, har mahine | ₹1,800 | ₹2,700 | ₹5,400 |
+| 6 aur 12 mahine, har mahine | ₹1,500 | ₹2,250 | ₹4,500 |
+| Leads, telecaller web login, app aur recording, leave aur salary, reports aur roles | Haan | Haan | Haan |
+| WhatsApp Web message (lead se ek click, message khud bhejna) | Haan | Haan | Haan |
+| Apna WhatsApp number | Soon | Soon | Soon |
+| Automation | - | Soon | Soon |
+| Campaigns | - | - | Soon |
+
+**"Soon" = abhi bana nahi ya chalu nahi.** Card par bhi yahi likha aata hai. Client se inka paisa ye keh kar mat lena ki ye chal rahe hain. Jab bane: `Backend/services/crmPlans.js` ke `FEATURES` se `soon` hatao, aur server par us plan se neeche walon ke liye band karo (abhi sirf telecaller aur login ki ginti ki rok lagti hai).
+
+**Beech mein plan badalna:**
+
+- Bada plan: aaj se shuru. Purane plan ke bache hue dinon ka paisa naye bill mein se kam ho jaata hai. Purana bill pehle paid hona chahiye.
+- Bache dinon ka paisa naye bill se zyada ho to zyada mahine chunne honge. Paisa wapas nahi jaata.
+- Chhota plan: abhi wala khatam hone par.
+- Free trial Startup ki limit par chalta hai.
+
+### Startup ka poora hisaab
 
 | Kitne samay ka | Har mahine | Ek saath dena | GST (18%) jodkar | Monthly se bachat |
 |---|---|---|---|---|
@@ -52,15 +74,15 @@ Baaki sab faisle hissa 13 mein hain.
 | Telecaller setup (app, telecallers, leads) | ₹1,800 | Ek baar |
 | WhatsApp setup (number jodna) | ₹1,800 | Ek baar, sirf WhatsApp lene par |
 | WhatsApp template | ₹2,000 har template | Jab naya template bane |
-| 5 se upar har telecaller | ₹500 har mahine | Jab tak wo telecaller hai |
+| Plan se upar har telecaller, kisi bhi plan mein | ₹500 har mahine | Jab tak wo telecaller hai |
 
-5 se zyada telecaller hone par client ya to ₹500 har telecaller dega, ya bada plan lega. Bade plan mein kya hoga, baad mein tay karenge.
+Zyada telecaller hone par client ya to ₹500 har telecaller dega, ya bada plan lega. Startup mein 2 log badhane se Boost Up sasta ya barabar pad jaata hai (1 mahina: ₹3,000).
 
 **Misaal, pehla bill** (1 mahina, dono setup, 2 template):
 
 | | |
 |---|---|
-| Start, 1 mahina | ₹2,000 |
+| Startup, 1 mahina | ₹2,000 |
 | Telecaller setup | ₹1,800 |
 | WhatsApp setup | ₹1,800 |
 | 2 template | ₹4,000 |
@@ -211,11 +233,11 @@ Client naya role khud bana sakta hai. Plan aur payment sirf owner dekhta hai.
 
 ### Aage judenge
 
-Ye abhi nahi bane, isliye list mein nahi hain. Jab feature banega tab uski row judegi: Team Leader ("apni team" ki leads), Marketing role, Meta/Google account jodna, WhatsApp chat, template, automation aur campaign, recording delete, activity log.
+Ye abhi nahi bane, isliye list mein nahi hain. Jab feature banega tab uski row judegi: Team Leader ("apni team" ki leads), Marketing role, Meta/Google account jodna, WhatsApp chat, automation aur campaign, recording delete, activity log.
 
-### Start plan mein 3 office login
+### Office login ki ginti
 
-Owner ke baad sirf 2 log web par login kar sakte hain. Yaani Admin, Manager, HR aur Sales mein se **koi 2 log**. Telecaller isme nahi gine jaate.
+Startup mein 3, Boost Up mein 5, Grow mein 10, owner bhi isi mein. Startup mein owner ke baad sirf 2 log web par login kar sakte hain. Yaani Admin, Manager, HR aur Sales mein se **koi 2 log**. Telecaller isme nahi gine jaate.
 
 Chhoti company mein ek hi insaan HR aur leads dono dekhta hai. Uske liye naya role banega jisme dono ki permission on hon.
 
@@ -267,7 +289,7 @@ Aaj wali hi app. Sirf ye badlega: "BuzingBee" ki jagah client ki company ka naam
 
 ### 6.1 Naya client
 
-1. Aap super.buzingbee.com mein company banate ho. Phir ya to free trial dete ho (7 se 30 din), ya Start plan aur samay chunte ho
+1. Aap super.buzingbee.com mein company banate ho. Phir ya to free trial dete ho (7 se 30 din), ya Startup plan aur samay chunte ho
 2. Payment aane par likhte ho (UPI ya bank), setup aur template ka bhi. Trial mein mahine ka paisa nahi. Trial khatam hone tak plan na liya to wahi hoga jo plan khatam hone par hota hai (6.3), bas 7 din ki chhoot nahi milegi
 3. Owner ko WhatsApp/email par login ka link jaata hai
 4. Owner login karta hai. Shuru ki list dikhti hai: logo, lead stages, telecaller jodo, app install karo, Meta/Google jodo, WhatsApp jodo
@@ -324,6 +346,14 @@ Owner leads, calls aur payslip download karta hai → Meta, Google, WhatsApp ka 
 2. Apna Page chunta hai
 3. CRM uske forms dikhata hai: kaunsa form kis product aur kis team ko
 4. Lead aate hi Meta hamein batata hai, hum poori lead utha lete hain
+
+**Ban gaya (31 December 2026):** CRM mein "Facebook leads" page. Code taiyaar hai, asli Meta par abhi test nahi hua. Product Page ke hisaab se chunte hain, har form ke hisaab se nahi. Form mein product ka naam ho to wahi lagta hai.
+
+**Meta par ye karna hai (WhatsApp wali hi app mein):**
+
+1. Facebook Login for Business > Configurations: ek nayi configuration, type General, token System-user (kabhi khatam na hone wala), asset Pages. Permissions: `leads_retrieval`, `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata`, `pages_manage_ads`, `ads_management`. Uska ID server par `META_LEADS_CONFIG_ID` mein
+2. Webhooks > Page: callback `https://api.buzingbee.com/api/hooks/facebook`, verify token `META_WEBHOOK_VERIFY_TOKEN` wala hi, field `leadgen`
+3. App Review mein upar wali permissions maangna. App Live hone se pehle sirf app ke apne logon ki bhari hui leads aati hain
 
 **Shuru mein hi karna hai, kyunki intezaar Meta ka hai:**
 
@@ -384,13 +414,11 @@ Ye kaam aapko khud karne honge, kyunki account aur kaagaz aapke hain. Har step p
 
 ### Chat zaroori hai
 
-Number CRM se judne ke baad customer ke jawab CRM mein aayenge. Isliye **chat ka page banana hi padega**, warna jawab kisi ko dikhenge nahi. Lead ke page par aur app mein dono jagah.
+Number CRM se judne ke baad customer ke jawab CRM mein aayenge. Isliye chat zaroori hai. **CRM mein ban gayi** (31 December 2026): Communications > Messages, haath se text bhejna aur padhna. Asli Meta par jaanchna baaki. Abhi baaki: lead ke page par, phone app mein, photo aur file dekhna ya bhejna, naye message ki ghanti.
 
 ### Template kaun banayega
 
-Shuru mein **BuzingBee ki team**. Client batayega kya likhna hai, hum bana kar Meta se pass karayenge. Isliye "Message template banana" wali permission shuru mein sab clients ke liye band rahegi, baad mein kholenge.
-
-Iske liye hamein client ki leads dekhne ki zaroorat nahi. Super admin mein sirf template ka page hoga.
+**Client khud** (31 December 2026 ko tay hua). CRM ke WhatsApp page par "New template" se banata hai, Meta jaanchta hai, aur status wahi dikhta hai. Role mein "templates" ki permission se tay hota hai ki team mein kaun bana ya hata sakta hai.
 
 ### Zaroori message (utility)
 
@@ -398,7 +426,7 @@ Taiyaar automation, client bas on/off karega aur text chunega:
 
 | Kab | Message |
 |---|---|
-| Nayi lead aayi | Enquiry mil gayi, hum call karenge |
+| Nayi lead aayi (ban gaya, 31 December 2026) | Enquiry mil gayi, hum call karenge |
 | Call nahi uthi | Humne call kiya tha, kab baat karein? |
 | Meeting tay hui | Tareekh, samay, jagah |
 | Meeting se 1 din / 1 ghanta pehle | Yaad dilana |
@@ -408,6 +436,8 @@ Taiyaar automation, client bas on/off karega aur text chunega:
 Pehle yahi list. "Khud ka automation banao" wala bada tool tab banega jab clients maangein.
 
 ### Offer wale message (marketing)
+
+**Ban gaya** (31 December 2026): Communications → Campaigns, sirf Grow plan mein. Asli bhejna BuzingBee ke Meta setup ke baad shuru hoga, tab tak plan mein "Soon". City se chunna aur kharche ka andaaza abhi nahi hai (Meta ka rate pakka nahi pata). Client menu mein **Publishing** bhi dikhta hai, "Soon" ke saath: wo abhi bana nahi hai.
 
 1. Leads chuno: stage, source, city, kab aayi
 2. Meta se pass hua template chuno
@@ -463,7 +493,7 @@ Vakil se banwana hai. Main text ka kachcha roop likh sakta hun, par aakhri baat 
 1. **Client ke saath agreement:** data client ka hai, BuzingBee sirf sambhalta hai. Customer se ijazat lena client ki zimmedari
 2. **Telecaller ki ijazat:** app mein pehle se hai. Usme client ki company ka naam aana chahiye
 3. **Customer ko batana ki call record hoti hai:** client ki zimmedari, agreement mein likha ho
-4. **Privacy policy:** CRM, Meta, Google aur WhatsApp ka hissa
+4. **Privacy policy:** CRM, Meta, Google aur WhatsApp ka hissa. CRM, WhatsApp, Facebook leads aur data delete ka kachcha roop website par likha hai (31 December 2026), Terms mein bhi; vakil ko dikhana baaki. Google leads banne par jodna hai
 5. **Refund ka niyam:** CRM ke liye alag se likhna hai (hissa 2). Website ki Refund Policy abhi kehti hai ki 3 aur 12 mahine wale plans mein bache mahino ka paisa nahi milta. CRM ka niyam usse ulta hai, isliye dono ek saath likhe hone chahiye. Vakil se pakka karein
 6. **DPDP kanoon:** bade niyam kareeb 13 May 2027 se lagenge. Ijazat, data delete aur data leak ki khabar ka intezaam usse pehle hona chahiye
 
@@ -498,7 +528,7 @@ Code likha ja chuka hai aur nakli data par poora chala kar dekha hai. **Live par
 |---|---|
 | **1** | Bana. Do company bana kar 659 baar doosri company ka data maanga, ek baar bhi nahi mila. `npm test` mein juda hai |
 | **2** | Kaafi had tak. Custom role, har page ke Create/Read/Update/Delete ke saath (34 permission), aur BuzingBee ke panel mein bhi (59). Export alag se, number chhupana, Team Leader aur owner badalna baaki |
-| **3** | Bana. Trial, Start plan, bill, paid likhna, rokna |
+| **3** | Bana. Trial, Startup plan, bill, paid likhna, rokna |
 | **4 se 9** | Baaki. Tab tak telecaller ko BuzingBee naam wali app hi milegi |
 
 CRM ka code apne alag folder mein hai: `CRM/`. Ye `AdminPanel/` se koi file nahi leta, sirf API (`Backend/`) dono ki ek hai. Address ek hi hai: `crm.buzingbee.com`. Companies ki onboarding, bills aur unka analytics `AdminPanel/src/pages/companies/` mein hai, sirf Super admin ke liye.
@@ -512,7 +542,7 @@ CRM ka code apne alag folder mein hai: `CRM/`. Ye `AdminPanel/` se koi file nahi
 Jo plan se alag bana:
 
 - Ek email poore CRM mein ek hi baar chalega. Mobile number do company mein ho sakta hai, tab sign-in par company poochhi jaati hai.
-- **BuzingBee khud CRM chalaye to wo bhi client hai** (30 December ko aapne bola). "Own use" plan hata diya. Onboarding mein "This is our own company" tick karo: naya owner login, khaali CRM, aam Start plan ka bill, aur har bill apne aap "Cash se paid". Free trial nahi milta.
+- **BuzingBee khud CRM chalaye to wo bhi client hai** (30 December ko aapne bola). "Own use" plan hata diya. Onboarding mein "This is our own company" tick karo: naya owner login, khaali CRM, aam Startup plan ka bill, aur har bill apne aap "Cash se paid". Free trial nahi milta.
 - BuzingBee ka office (admin panel ke log, website ki leads) kisi client mein nahi gina jaata: na CRM app mein, na Clients ki list, bills ya analytics mein.
 - Pehla client onboard hote hi purana data BuzingBee ke office ke naam hota hai aur database ke do index badalte hain. Isliye live par usse pehle backup.
 - `CompanyPayment` ki jagah `CompanyBill`: ek bill, uspar paid ki tareekh. Refund ka hisaab abhi nahi bana.
@@ -535,10 +565,11 @@ Shuru mein aap UPI ya bank se lenge aur super.buzingbee.com ke Bills mein likhen
 
 | Baat | Faisla |
 |---|---|
-| Office ke login | Owner + 2 log (5 telecaller ke alawa) |
-| 5 se upar telecaller | ₹500 har telecaller, ya bada plan. Bada plan baad mein tay hoga |
+| Plan | Startup, Boost Up, Grow (31 December). Daam aur limit hissa 2 mein |
+| Office ke login | Startup: owner + 2 log. Boost Up 5, Grow 10 |
+| Plan se upar telecaller | ₹500 har telecaller, ya bada plan |
 | GST | Alag se |
-| Start plan mein features | Abhi sab |
+| Plan mein features | Aaj ke sab teeno mein. Automation Boost Up se, Campaigns Grow mein (dono abhi "Soon") |
 | Free trial | 7 din, badha kar 30 din tak |
 | Telecaller setup | ₹1,800 |
 | WhatsApp setup | ₹1,800 |

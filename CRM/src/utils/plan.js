@@ -4,7 +4,7 @@ export const daysLeft = (end, now = Date.now()) => Math.max(0, Math.ceil((new Da
 export const timeUsed = (from, to, now = Date.now()) => Math.min(100, Math.max(0, ((now - new Date(from)) / (new Date(to) - new Date(from))) * 100));
 export const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // Whole rupees, as the prices are
-export const rupees = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
+export const rupees = (n) => `${n < 0 ? "-" : ""}₹${Math.abs(n || 0).toLocaleString("en-IN")}`;
 // What a company's state is called, everywhere it is shown
 export const STATES = {
   active: { label: "Active", color: "success" },
@@ -15,7 +15,7 @@ export const STATES = {
 };
 export const planText = (c) => {
   if (c.plan === "trial") return "Free trial";
-  return `Start plan, ${count(c.months, "month")}`;
+  return `${c.planName} plan, ${count(c.months, "month")}`;
 };
 
 // An invoice's GST as a rate, and how the money came in

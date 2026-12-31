@@ -253,6 +253,49 @@ inCompany(HOME_ID, async () => {
   assert.strictEqual(saved[0].industry, "Real Estate");
   Lead.find = realFind;
 
+  // Fields every lead comes with: renamed, asked for, hidden or removed, never added or lost
+  const builtin = (value, label, more) => ({ value, label, ...more });
+  res = await call(ctrl.updateOptions, {
+    ...boss,
+    body: {
+      builtins: [builtin("email", "Work email", { required: true }), builtin("budget", "Budget", { required: true, removed: true }), builtin("phone", "Phone", { archived: true, removed: true }), builtin("source", "Lead source", { required: false }), { label: "Made up" }],
+      fields: [{ label: "City", type: "text", required: true }],
+    },
+  });
+  assert.strictEqual(res.statusCode, 200, res.body.message);
+  const builtins = Object.fromEntries(res.body.options.builtins.map((o) => [o.value, o]));
+  assert.strictEqual(res.body.options.builtins.length, 18, "always these 18");
+  assert.deepStrictEqual(builtins.email, { value: "email", label: "Work email", required: true, archived: false, removed: false });
+  assert.ok(!builtins.phone.archived && !builtins.phone.removed && builtins.source.required, "what the CRM works with stays");
+  res = await call(ctrl.updateOptions, { ...boss, body: { fields: [{ label: "work email", type: "email" }] } });
+  assert.match(res.body.message, /already a field called/);
+  // a new lead needs them, except a removed one
+  const full = { businessName: "Full Co", email: "a@b.co", custom: { city: "Dhanbad" } };
+  for (const [body, says] of [[{ ...full, email: " " }, /Fill in Work email/], [{ ...full, custom: {} }, /Fill in City/], [full, null]]) {
+    res = await call(ctrl.createLead, { ...team, body });
+    assert.strictEqual(res.statusCode, says ? 400 : 201);
+    if (says) assert.match(res.body.message, says);
+  }
+  // a saved one keeps what it had; one from before they were asked for can still be worked
+  found = new Lead({ businessName: "Older", owner: ownerId });
+  res = await call(ctrl.updateLead, { ...team, params: { id: otherId }, body: { contactPerson: "Asha", email: "" } });
+  assert.strictEqual(res.statusCode, 200, res.body.message);
+  res = await call(ctrl.updateLead, { ...team, params: { id: otherId }, body: { email: "a@b.co", custom: { city: "Ranchi" } } });
+  assert.strictEqual(res.statusCode, 200);
+  for (const body of [{ email: "" }, { custom: { city: "" } }]) {
+    res = await call(ctrl.updateLead, { ...team, params: { id: otherId }, body });
+    assert.strictEqual(res.statusCode, 400, "can't be emptied");
+  }
+  // the import knows the new name, and never waits for a missing one
+  saved.length = 0;
+  Lead.find = () => ({ select: () => ({ lean: async () => [] }) });
+  res = await call(ctrl.importLeads, { ...team, body: { rows: [{ Company: "Q2", "Work email": "q@q.co", Meeting: "Monday" }, { Company: "Q3" }] } });
+  assert.strictEqual(res.body.created, 2);
+  assert.strictEqual(saved[0].email, "q@q.co");
+  assert.strictEqual(saved[0].activities[0].note, "Meeting: Monday");
+  Lead.find = realFind;
+  await call(ctrl.updateOptions, { ...boss, body: { builtins: [builtin("email", "Email")], fields: [] } });
+
   // Bulk: team members may only move stages
   const bulkLeads = [new Lead({ businessName: "B1", owner: ownerId }), new Lead({ businessName: "B2", owner: ownerId })];
   let bulkFilter;

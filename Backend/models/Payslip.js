@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { companyScoped } = require("../utils/tenant");
+const { companyScoped, crmModel } = require("../utils/tenant");
 
 // A telecaller's salary slip for one month: a snapshot of the numbers at the
 // time it was made (made on their salary date, or again by a manager).
@@ -45,4 +45,4 @@ payslipSchema.index({ admin: 1, month: 1 }, { unique: true });
 
 payslipSchema.plugin(companyScoped);
 
-module.exports = mongoose.model("Payslip", payslipSchema);
+module.exports = crmModel("Payslip", payslipSchema);

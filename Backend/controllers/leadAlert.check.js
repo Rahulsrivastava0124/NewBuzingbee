@@ -94,6 +94,7 @@ const enquiry = {
   const Counter = require("../models/Counter");
   const leads = [];
   Counter.findOneAndUpdate = async () => ({ seq: 42 });
+  Lead.distinct = async () => [];
   Lead.findOne = async (q) => leads.find((l) => String(l.enquiry) === String(q.enquiry)) || null;
   Lead.find = (q) => ({ sort: async () => leads.filter((l) => l.dealStatus === q.dealStatus && q.phone.test(l.phone)) });
   Lead.updateOne = async (q, { $push, $set }) => {

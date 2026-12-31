@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useBlocker } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
 import InputBase from "@mui/material/InputBase";
+import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
@@ -13,12 +18,12 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Eye, EyeOff, GripVertical, Lock, Plus, Save, Trash2 } from "lucide-react";
+import { Eye, EyeOff, GripVertical, Lock, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
-import { setLeadOptions } from "../crm/useLeadOptions";
+import { isFilled, setLeadOptions } from "../crm/useLeadOptions";
 
-// What of each list a lead uses, to say "3 leads" and offer to remove only what none has
+// What of each list a lead uses, to say "3 leads" and to ask what those get when it is removed
 const USED = {
   sources: (l) => [l.source],
   industries: (l) => [l.industry],
@@ -26,10 +31,12 @@ const USED = {
   lostReasons: (l) => [l.lostReason],
   products: (l) => l.services || [],
   fields: (l) => Object.keys(l.custom || {}),
+  builtins: (l) => Object.keys(l).filter((k) => isFilled(k === "budget" ? l.budget?.amount : l[k])),
 };
 
 // Loads the CRM lists, lets a page edit some of them (`names`), and saves only those.
-// counts: { list: { value: how many leads have it } }. Leaving with unsaved changes asks first.
+// counts: { list: { value: how many leads have it } }. move(list, value, to): what the leads of a
+// removed one get, on saving. Leaving with unsaved changes asks first.
 // eslint-disable-next-line react-refresh/only-export-components
 export function useCrmLists(names) {
   const { notify, confirm } = useFeedback();
@@ -39,17 +46,9 @@ export function useCrmLists(names) {
   const [counts, setCounts] = useState({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [moved, setMoved] = useState({});
 
-  useEffect(() => {
-    leadAPI
-      .options()
-      .then((res) => {
-        const mine = Object.fromEntries(names.map((n) => [n, res.options[n] || []]));
-        setLists(mine);
-        setSaved(mine);
-        setLocked(res.locked || {});
-      })
-      .catch((e) => setError(e.message || "Could not load the lists"));
+  const count = useCallback(() => {
     const counted = names.filter((n) => USED[n]);
     if (!counted.length) return;
     leadAPI
@@ -62,20 +61,39 @@ export function useCrmLists(names) {
       .catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    leadAPI
+      .options()
+      .then((res) => {
+        const mine = Object.fromEntries(names.map((n) => [n, res.options[n] || []]));
+        setLists(mine);
+        setSaved(mine);
+        setLocked(res.locked || {});
+      })
+      .catch((e) => setError(e.message || "Could not load the lists"));
+    count();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const set = useCallback((name, items) => {
     setError("");
     setLists((l) => ({ ...l, [name]: items }));
+  }, []);
+  const move = useCallback((name, value, to) => {
+    // those already on their way to this one go along
+    setMoved((m) => ({ ...m, [name]: { ...Object.fromEntries(Object.entries(m[name] || {}).map(([from, at]) => [from, at === value ? to : at])), [value]: to } }));
   }, []);
 
   const save = async () => {
     setSaving(true);
     setError("");
     try {
-      const res = await leadAPI.saveOptions(lists);
+      const res = await leadAPI.saveOptions({ ...lists, moved });
       const mine = Object.fromEntries(names.map((n) => [n, res.options[n]]));
       setLists(mine);
       setSaved(mine);
       setLeadOptions(res.options);
+      setMoved({});
+      if (Object.keys(moved).length) count();
       notify("Saved", "success");
     } catch (e) {
       setError(e.message || "Could not save");
@@ -87,6 +105,7 @@ export function useCrmLists(names) {
   const reset = () => {
     setError("");
     setLists(saved);
+    setMoved({});
   };
 
   // another page of the CRM, or the browser's back button
@@ -103,7 +122,7 @@ export function useCrmLists(names) {
     return () => window.removeEventListener("beforeunload", ask);
   }, [dirty]);
 
-  return { lists, set, locked, counts, save, saving, error, dirty, reset };
+  return { lists, set, move, moved, locked, counts, save, saving, error, dirty, reset };
 }
 
 // Until it is saved: the server gives a new one its own
@@ -148,17 +167,19 @@ export function Card({ title, count, help, onToggle, open = true, children }) {
 
 const LINE = { alignItems: "center", minHeight: 56, px: 2, py: 0.75, borderTop: 1, borderColor: "divider" };
 
-// One line of a list. With onLabel its name is typed over right there.
+// One line of a list. With onLabel its name is typed over right there, or after its pencil.
 // icon: before the name; note: under it; extra: a choice beside it (its own line on a phone); children: the buttons
 export function Row({ label, onLabel, icon, note, faded, extra, children, grip, rootProps, sx }) {
+  const name = useRef(null);
   return (
-    <Stack direction="row" {...rootProps} sx={{ ...LINE, bgcolor: "background.paper", flexWrap: { xs: "wrap", sm: "nowrap" }, columnGap: 1.25, ...sx }}>
+    <Stack direction="row" {...rootProps} sx={{ ...LINE, bgcolor: "background.paper", flexWrap: { xs: "wrap", sm: "nowrap" }, columnGap: 1.25, rowGap: 0.75, ...sx }}>
       {grip}
       {icon}
       <Box sx={{ flex: "1 1 0", minWidth: 110, opacity: faded ? 0.55 : 1 }}>
         {onLabel ? (
           <InputBase
             fullWidth
+            inputRef={name}
             autoFocus={!label}
             value={label}
             placeholder="Name"
@@ -177,6 +198,11 @@ export function Row({ label, onLabel, icon, note, faded, extra, children, grip, 
       </Box>
       {extra && <Box sx={{ minWidth: 0, order: { xs: 3, sm: 0 }, flex: { xs: "1 0 100%", sm: "0 0 200px" }, pb: { xs: 0.5, sm: 0 } }}>{extra}</Box>}
       <Stack direction="row" sx={{ alignItems: "center", flexShrink: 0 }}>
+        {onLabel && (
+          <RowButton title={`Edit the name of ${label || "the new one"}`} onClick={() => name.current.select()}>
+            <Pencil size={16} />
+          </RowButton>
+        )}
         {children}
       </Stack>
     </Stack>
@@ -248,15 +274,24 @@ export function SortableRows({ items, onChange, row, fixed }) {
 
 // The lines of one list, named and changed right there, and a box to add one.
 //   items, onChange: the list; add: the empty box's text, `fresh`: what a new one starts with
-//   locked: values the CRM itself needs; counts: { value: leads } where a used one can't go
+//   addLast: a new one goes to the end, where the order says more than what is newest
+//   locked: values the CRM itself needs; counts: { value: leads }, and onMove(value, to): what the
+//   leads of a removed one get, "" where canBeNone; moved: what was chosen so far
 //   canHide: may leave the choices while its leads keep it; icon, extra, note: (item) => shown in its line
 //   listed: also offer what leads have that isn't in the list
-export function OptionRows({ items, onChange, add, fresh, locked = [], counts, canHide, icon, extra, note, listed }) {
+export function OptionRows({ items, onChange, add, addLast, fresh, locked = [], counts, onMove, moved = {}, canBeNone, canHide, icon, extra, note, listed }) {
   const { notify } = useFeedback();
   const [draft, setDraft] = useState("");
+  const [removing, setRemoving] = useState(null);
+  // with the leads that come to it from a removed one
+  const usedBy = (value) => Object.entries(moved).reduce((sum, [from, to]) => sum + (to === value ? counts?.[from] || 0 : 0), counts?.[value] || 0);
+  const drop = (value) => onChange(items.filter((x) => x.value !== value));
   const update = (value, changes) => onChange(items.map((o) => (o.value === value ? { ...o, ...changes } : o)));
   const has = (label) => items.some((o) => o.label.trim().toLowerCase() === label.toLowerCase());
-  const append = (label) => onChange([...items, { value: newValue(), label, ...fresh }]);
+  const append = (label) => {
+    const one = { value: newValue(), label, ...fresh };
+    onChange(addLast ? [...items, one] : [one, ...items]);
+  };
   const submit = (e) => {
     e.preventDefault();
     const label = draft.trim();
@@ -265,14 +300,20 @@ export function OptionRows({ items, onChange, add, fresh, locked = [], counts, c
     append(label);
     setDraft("");
   };
-  const missing = listed && counts ? Object.keys(counts).filter((v) => !items.some((o) => o.value === v) && !has(v)) : [];
+  const missing = listed && counts ? Object.keys(counts).filter((v) => !items.some((o) => o.value === v) && !has(v) && !(v in moved)) : [];
   return (
     <>
+      <Stack component="form" direction="row" spacing={1} onSubmit={submit} sx={LINE}>
+        <TextField placeholder={add} value={draft} onChange={(e) => setDraft(e.target.value)} slotProps={{ htmlInput: { maxLength: 60, "aria-label": add } }} />
+        <Button type="submit" variant="contained" startIcon={<Plus size={16} />} disabled={!draft.trim()} sx={{ height: 40, flexShrink: 0 }}>
+          Add
+        </Button>
+      </Stack>
       <SortableRows
         items={items}
         onChange={onChange}
         row={(o) => {
-          const used = counts?.[o.value] || 0;
+          const used = usedBy(o.value);
           return {
             label: o.label,
             onLabel: (label) => update(o.value, { label }),
@@ -288,9 +329,9 @@ export function OptionRows({ items, onChange, add, fresh, locked = [], counts, c
                   </RowButton>
                 )}
                 {locked.includes(o.value) ? (
-                  <LockedMark />
+                  <LockedMark wide={canHide} />
                 ) : (
-                  <RowButton title={used ? `${leadCount(used)} with this: ${canHide ? "hide it instead" : "change them first"}` : `Remove ${o.label}`} disabled={used > 0} onClick={() => onChange(items.filter((x) => x.value !== o.value))}>
+                  <RowButton title={`Delete ${o.label}`} onClick={() => (used ? setRemoving(o) : drop(o.value))}>
                     <Trash2 size={17} />
                   </RowButton>
                 )}
@@ -311,20 +352,61 @@ export function OptionRows({ items, onChange, add, fresh, locked = [], counts, c
           ))}
         </Stack>
       )}
-      <Stack component="form" direction="row" spacing={1} onSubmit={submit} sx={LINE}>
-        <TextField placeholder={add} value={draft} onChange={(e) => setDraft(e.target.value)} slotProps={{ htmlInput: { maxLength: 60, "aria-label": add } }} />
-        <Button type="submit" variant="outlined" startIcon={<Plus size={16} />} disabled={!draft.trim()} sx={{ height: 40, flexShrink: 0 }}>
-          Add
-        </Button>
-      </Stack>
+      {removing && (
+        <RemoveDialog
+          label={removing.label}
+          used={usedBy(removing.value)}
+          // one that isn't saved yet has no leads to give
+          choices={items.filter((o) => o.value !== removing.value && !o.archived && !o.value.startsWith("tmp-"))}
+          canBeNone={canBeNone}
+          onClose={() => setRemoving(null)}
+          onRemove={(to) => {
+            onMove(removing.value, to);
+            drop(removing.value);
+            setRemoving(null);
+          }}
+        />
+      )}
     </>
   );
 }
 
-// Where the bin would be, on one the CRM can't do without
-export const LockedMark = () => (
+// Leads have the one being deleted: what do they get instead?
+function RemoveDialog({ label, used, choices, canBeNone, onClose, onRemove }) {
+  const [to, setTo] = useState(canBeNone ? "" : choices[0]?.value || "");
+  return (
+    <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
+      <DialogTitle>Delete {label}?</DialogTitle>
+      <DialogContent>
+        <Typography color="text.secondary" sx={{ mb: 2.5, fontSize: 14 }}>
+          {used === 1 ? "1 lead has it. Choose what that lead gets instead." : `${used} leads have it. Choose what those leads get instead.`}
+        </Typography>
+        <TextField select fullWidth label="Change to" value={to} onChange={(e) => setTo(e.target.value)} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
+          {canBeNone && <MenuItem value="">Nothing, leave it empty</MenuItem>}
+          {choices.map((o) => (
+            <MenuItem key={o.value} value={o.value}>
+              {o.label}
+            </MenuItem>
+          ))}
+        </TextField>
+      </DialogContent>
+      <DialogActions>
+        <Button color="inherit" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button variant="contained" color="error" disabled={!canBeNone && !to} onClick={() => onRemove(to)}>
+          Delete
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+// Where the bin would be, on one the CRM can't do without. wide: also the place of the eye, so what
+// is before it stands in line with the others
+export const LockedMark = ({ wide }) => (
   <Tooltip title="The CRM needs this one: it can be renamed, not removed">
-    <Box component="span" tabIndex={0} role="img" aria-label="Can be renamed, not removed" sx={{ width: 36, height: 36, display: "grid", placeItems: "center", color: "text.disabled" }}>
+    <Box component="span" tabIndex={0} role="img" aria-label="Can be renamed, not removed" sx={{ width: 36, height: 36, ml: wide ? 4.5 : 0, display: "grid", placeItems: "center", color: "text.disabled" }}>
       <Lock size={15} />
     </Box>
   </Tooltip>

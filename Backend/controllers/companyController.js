@@ -12,12 +12,12 @@ const Role = require("../models/Role");
 const Settings = require("../models/Settings");
 const { forgetEveryone } = require("../middleware/authMiddleware");
 const { uploadLogoAndGetUrl } = require("../services/storageService");
-const { quote, START, ONE_TIME, GST_PCT, TRIAL_DAYS, GRACE_DAYS } = require("../services/crmPlans");
+const { quote, move, PLANS, isPlan, EXTRA_TELECALLER, ONE_TIME, GST_PCT, TRIAL_DAYS, GRACE_DAYS } = require("../services/crmPlans");
 const { IST_TZ, dayRange } = require("../utils/days");
 const { ok, created, bad, notFound, fail } = require("../utils/respond");
 const { EMAIL_RE } = require("../utils/validate");
 const { normalizeIndianMobile } = require("../utils/whatsappOtp");
-const { HOME_ID, isHomeId, inCompany, acrossCompanies, companyKey } = require("../utils/tenant");
+const { HOME_ID, isHomeId, inCompany, acrossCompanies, inEither, companyKey } = require("../utils/tenant");
 const { setUpHome } = require("../utils/setUpHome");
 const { portalUrl } = require("./adminController");
 const { deviceStatus } = require("./mobileController")._internals;
@@ -35,7 +35,26 @@ const addMonths = (date, n) => {
   return d;
 };
 const monthsLeft = (c, now = new Date()) =>
-  c.plan === "start" && c.endsAt > now ? Math.max(1, Math.round((c.endsAt - now) / (30.44 * DAY_MS))) : 0;
+  c.plan !== "trial" && c.endsAt > now ? Math.max(1, Math.round((c.endsAt - now) / (30.44 * DAY_MS))) : 0;
+
+// The price list, as the forms here use it
+const priceList = () => ({
+  list: Object.entries(PLANS).map(([key, p]) => ({ key, ...p })),
+  extraTelecaller: EXTRA_TELECALLER,
+  oneTime: ONE_TIME,
+  gstPct: GST_PCT,
+  trialDays: TRIAL_DAYS,
+  graceDays: GRACE_DAYS,
+});
+// How this company gets from its plan to that one (services/crmPlans.js move). Days that were never
+// paid for can't come off a bill
+const moveOf = async (c, key, now = new Date()) => {
+  const ended = Company.stateOf({ plan: c.plan, endsAt: c.endsAt }, now) === "ended"; // paused or not
+  const step = move(c, key, ended, now);
+  if (step.credit && (await CompanyBill.exists({ company: c._id, months: { $gt: 0 }, paidOn: null })))
+    return { error: "The bill for the running plan isn't paid yet. The plan can change once it is" };
+  return step;
+};
 
 const CLIENTS = { company: { $nin: [HOME_ID, null] } }; // records of clients, not of BuzingBee's back office
 
@@ -71,6 +90,8 @@ const view = (c, use = NO_USE, bills = []) => ({
   own: c.own === true,
   contact: c.contact,
   plan: c.plan,
+  planName: PLANS[c.plan]?.name || "",
+  extra: PLANS[c.plan] ? Math.max(0, (c.telecallers ?? 0) - PLANS[c.plan].telecallers) : 0, // telecallers over the plan's own
   state: Company.stateOf(c),
   months: c.months,
   perMonth: c.perMonth,
@@ -112,7 +133,7 @@ const listCompanies = async (_req, res) => {
         view(c, use[String(c._id)], bills.filter((b) => String(b.company) === String(c._id))),
       ),
       bills: bills.map(billView),
-      plans: { start: START, oneTime: ONE_TIME, gstPct: GST_PCT, trialDays: TRIAL_DAYS, graceDays: GRACE_DAYS },
+      plans: priceList(),
       signInUrl: signInUrl(),
     });
   } catch (error) {
@@ -194,7 +215,7 @@ const getCompany = async (req, res) => {
       company: { ...view(company, use[String(company._id)], bills), notes: company.notes, logoUrl: company.logoUrl },
       bills: bills.map(billView),
       phones,
-      plans: { start: START, oneTime: ONE_TIME, gstPct: GST_PCT, trialDays: TRIAL_DAYS, graceDays: GRACE_DAYS },
+      plans: priceList(),
       signInUrl: signInUrl(),
     });
   } catch (error) {
@@ -202,12 +223,14 @@ const getCompany = async (req, res) => {
   }
 };
 
-// POST /companies/quote { companyId?, months, ... } — the bill before it is made
+// POST /companies/quote { companyId?, plan, months, ... } — the bill before it is made
 const getQuote = async (req, res) => {
   try {
     const { companyId } = req.body || {};
     const company = mongoose.isValidObjectId(companyId) ? await Company.findById(companyId).lean() : null;
-    const q = quote(req.body, { monthsLeft: company ? monthsLeft(company) : 0 });
+    const step = company && Number(req.body.months) && isPlan(req.body.plan) ? await moveOf(company, req.body.plan) : {};
+    if (step.error) return bad(res, step.error);
+    const q = quote(req.body, { monthsLeft: company ? monthsLeft(company) : 0, credit: step.credit });
     return q.error ? bad(res, q.error) : ok(res, { quote: q });
   } catch (error) {
     return fail(res, "Failed to work out the bill", error);
@@ -226,7 +249,8 @@ const paymentOf = (body, req) => {
 // What a new bill says of its payment: BuzingBee's own company pays in cash, there and then
 const paymentFor = (own, body, req) => (own ? paymentOf({ method: "cash" }, req) : body ? paymentOf(body, req) : {});
 
-const saveBill = async (company, q, req, paid) => {
+// from: when the months it pays for start; they last until the plan ends
+const saveBill = async (company, q, req, paid, from) => {
   await CompanyBill.create({
     ...paid,
     company: company._id,
@@ -235,6 +259,7 @@ const saveBill = async (company, q, req, paid) => {
     gst: q.gst,
     total: q.total,
     months: q.months,
+    ...(q.months && { from, until: company.endsAt }),
     byName: req.admin.username,
   });
   await CompanyBill.giveNumbers();
@@ -261,7 +286,7 @@ const onboard = async (req, res) => {
     if (!Admin.validName(owner.name)) fields.ownerName = "Enter the owner's name (letters, numbers, spaces)";
     if (!normalizeIndianMobile(owner.phone)) fields.ownerPhone = "Enter a 10-digit mobile number";
     if (!EMAIL_RE.test(owner.email)) fields.ownerEmail = "Enter a valid email address";
-    else if (await acrossCompanies(() => Admin.exists({ email: owner.email }))) fields.ownerEmail = "This email already has an account";
+    else if (await inEither(() => Admin.exists({ email: owner.email }))) fields.ownerEmail = "This email already has an account";
     if (Object.keys(fields).length) return bad(res, Object.values(fields)[0], fields);
 
     const company = new Company({
@@ -270,8 +295,9 @@ const onboard = async (req, res) => {
       contact: owner,
       plan: b.plan,
       startsAt: now,
-      telecallers: START.telecallers,
-      officeLogins: START.officeLogins,
+      // a free trial is of the smallest plan
+      telecallers: (isPlan(b.plan) ? PLANS[b.plan] : PLANS.start).telecallers,
+      officeLogins: (isPlan(b.plan) ? PLANS[b.plan] : PLANS.start).officeLogins,
     });
     let bill = null;
     if (b.plan === "trial" && own) return bad(res, "Your own company takes a plan, not a free trial");
@@ -283,14 +309,14 @@ const onboard = async (req, res) => {
       if (b.telecallerSetup || b.whatsappSetup || Number(b.templates)) {
         bill = quote({ telecallerSetup: b.telecallerSetup, whatsappSetup: b.whatsappSetup, templates: b.templates });
       }
-    } else if (b.plan === "start") {
+    } else if (isPlan(b.plan)) {
       if (!Number(b.months)) return bad(res, "Choose 1, 3, 6 or 12 months");
       bill = quote(b);
       if (!bill.error) {
         Object.assign(company, {
           months: bill.months,
           perMonth: bill.perMonth,
-          telecallers: START.telecallers + bill.extra,
+          telecallers: PLANS[b.plan].telecallers + bill.extra,
           endsAt: addMonths(now, bill.months),
         });
       }
@@ -322,7 +348,7 @@ const onboard = async (req, res) => {
       for (const role of Role.STARTERS) await new Role(role).save();
     });
     await company.save();
-    if (bill) await saveBill(company, bill, req, paid);
+    if (bill) await saveBill(company, bill, req, paid, now);
     forgetEveryone();
     return created(res, { id: String(company._id), signInUrl: signInUrl() });
   } catch (error) {
@@ -369,33 +395,36 @@ const setLogo = async (req, res) => {
   }
 };
 
-// POST /companies/:id/purchase { months, extraTelecallers, telecallerSetup, whatsappSetup, templates, paid? }
-// A plan (new or renewed), extra telecallers for the running one, or one-time work.
+// POST /companies/:id/purchase { plan, months, extraTelecallers, telecallerSetup, whatsappSetup, templates, paid? }
+// A plan (new, renewed or a bigger one), extra telecallers for the running one, or one-time work.
 const purchase = async (req, res) => {
   try {
     const company = await loadCompany(req, res);
     if (!company) return undefined;
     const now = new Date();
-    const q = quote(req.body, { monthsLeft: monthsLeft(company, now) });
+    const { plan = PLANS[company.plan] ? company.plan : "start" } = req.body || {};
+    // New months follow on from the time they have, and from the week of grace if they used it;
+    // a bigger plan starts now
+    const step = Number(req.body?.months) && isPlan(plan) ? await moveOf(company, plan, now) : {};
+    if (step.error) return bad(res, step.error);
+    const q = quote({ ...req.body, plan }, { monthsLeft: monthsLeft(company, now), credit: step.credit });
     if (q.error) return bad(res, q.error);
     const { paid, error: payError } = paymentFor(company.own, req.body.paid, req);
     if (payError) return bad(res, payError);
     if (q.months) {
-      // Follows on from the time they have, and from the week of grace if they used it
-      const goesOn = Company.stateOf({ plan: company.plan, endsAt: company.endsAt }, now) !== "ended"; // paused or not
-      const from = goesOn ? company.endsAt : now;
       Object.assign(company, {
-        plan: "start",
+        plan,
+        ...(step.credit && { startsAt: now }),
         months: q.months,
         perMonth: q.perMonth,
-        telecallers: START.telecallers + q.extra,
-        officeLogins: START.officeLogins,
-        endsAt: addMonths(from, q.months),
+        telecallers: PLANS[plan].telecallers + q.extra,
+        officeLogins: PLANS[plan].officeLogins,
+        endsAt: addMonths(step.from, q.months),
       });
       if (paid) company.paused = false; // paid for new months: everyone there can work again
     } else if (q.extra) company.telecallers += q.extra;
     await company.save();
-    await saveBill(company, q, req, paid);
+    await saveBill(company, q, req, paid, step.from);
     forgetEveryone();
     return created(res, { id: String(company._id) });
   } catch (error) {
@@ -442,4 +471,4 @@ const markPaid = async (req, res) => {
   }
 };
 
-module.exports = { listCompanies, getUse, getCompany, getQuote, onboard, updateCompany, setLogo, purchase, extendTrial, markPaid, _internals: { addMonths, monthsLeft } };
+module.exports = { listCompanies, getUse, getCompany, getQuote, onboard, updateCompany, setLogo, purchase, extendTrial, markPaid, _internals: { addMonths, monthsLeft, moveOf } };

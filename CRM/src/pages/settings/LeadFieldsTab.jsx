@@ -8,9 +8,11 @@ import DialogTitle from "@mui/material/DialogTitle";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { Calendar, Eye, EyeOff, Hash, Link, List, Mail, Pencil, Phone, Plus, Trash2, Type } from "lucide-react";
+import { useFeedback } from "../../components/Feedback";
 import { LoadingState, SearchField } from "../../components/common";
-import { Card, Row, RowButton, SaveBar, SortableRows, leadCount, useCrmLists } from "./crmShared";
+import { Card, LockedMark, Row, RowButton, SaveBar, SortableRows, leadCount, useCrmLists } from "./crmShared";
 
 const TYPES = {
   text: ["Text", Type, { fg: "#475569", bg: "#f1f5f9" }],
@@ -21,27 +23,34 @@ const TYPES = {
   phone: ["Phone", Phone, { fg: "#047857", bg: "#d1fae5" }],
   url: ["Link", Link, { fg: "#be185d", bg: "#fce7f3" }],
 };
-// Built-in lead fields: always there, listed so the full set is visible in one place
-const SYSTEM = [
-  ["Business name", "text", "every lead needs one"],
-  ["Contact person", "text"],
-  ["Phone", "phone"],
-  ["Email", "email"],
-  ["Lead source", "dropdown", "its choices are in Sources & industries"],
-  ["Industry", "dropdown", "its choices are in Sources & industries"],
-  ["Required services", "dropdown", "its choices are in Products"],
-  ["Temperature", "dropdown"],
-  ["Stage", "dropdown", "its choices are in Lead stages"],
-  ["Budget", "number"],
-  ["Proposal value", "number"],
-  ["Next follow-up", "date"],
-  ["Meeting", "date"],
-  ["Next action", "text"],
-  ["Current marketing", "text"],
-  ["Main problem", "text"],
-  ["Decision maker", "text"],
-  ["Interest level", "dropdown"],
-];
+// The type of each field a lead comes with, and where its choices are.
+// filled: the CRM never leaves it empty, so there is nothing to ask for
+const BUILTIN = {
+  businessName: { type: "text", filled: true },
+  contactPerson: { type: "text" },
+  phone: { type: "phone" },
+  email: { type: "email" },
+  source: { type: "dropdown", filled: true, note: "choices in Sources & industries" },
+  industry: { type: "dropdown", note: "choices in Sources & industries" },
+  services: { type: "dropdown", note: "choices in Products" },
+  temperature: { type: "dropdown", filled: true },
+  stage: { type: "dropdown", filled: true, note: "choices in Lead stages" },
+  interest: { type: "dropdown" },
+  budget: { type: "number" },
+  proposalValue: { type: "number" },
+  nextFollowUpAt: { type: "date", filled: true },
+  meetingAt: { type: "date" },
+  nextAction: { type: "text" },
+  currentMarketing: { type: "text" },
+  mainProblem: { type: "text" },
+  decisionMaker: { type: "text" },
+};
+const NEEDS = { optional: "Optional", required: "Required" };
+const needsItems = Object.entries(NEEDS).map(([v, l]) => (
+  <MenuItem key={v} value={v} dense>
+    {l}
+  </MenuItem>
+));
 
 function TypeIcon({ type }) {
   const [, Icon, tone] = TYPES[type] || TYPES.text;
@@ -51,46 +60,67 @@ function TypeIcon({ type }) {
     </Box>
   );
 }
-// Create or edit one field. The type can't change once the field exists. taken: the names in use
-function FieldDialog({ field, taken, onClose, onSave }) {
-  const isNew = !field.value || field.value.startsWith("tmp-");
+
+// Must it be filled in? Chosen right in its line
+const Needed = ({ field, filled, onChange }) => (
+  <TextField
+    select
+    value={field.required ? "required" : "optional"}
+    disabled={filled}
+    title={filled ? "The CRM always fills this one in" : undefined}
+    onChange={(e) => onChange({ required: e.target.value === "required" })}
+    slotProps={{ select: { inputProps: { "aria-label": `Is ${field.label} required?` } } }}
+    sx={{ "& .MuiSelect-select": { fontSize: 14, color: field.required ? "text.primary" : "text.secondary" } }}
+  >
+    {needsItems}
+  </TextField>
+);
+
+// Create or edit one field. The type can't change once the field exists. taken: the names in use;
+// builtin: its line of BUILTIN, on one that every lead comes with
+function FieldDialog({ field, builtin, taken, onClose, onSave }) {
+  const isNew = field.value.startsWith("tmp-") && !field.label;
+  const fixedType = !field.value.startsWith("tmp-");
   const [label, setLabel] = useState(field.label || "");
-  const [type, setType] = useState(field.type || "text");
+  const [type, setType] = useState(builtin?.type || field.type || "text");
+  const [required, setRequired] = useState(Boolean(field.required));
   const [options, setOptions] = useState((field.options || []).join("\n"));
   const choices = options.split("\n").map((o) => o.trim()).filter(Boolean);
   const twice = taken.some((t) => t.toLowerCase() === label.trim().toLowerCase());
-  const ok = label.trim() && !twice && (type !== "dropdown" || choices.length);
+  const ok = label.trim() && !twice && (builtin || type !== "dropdown" || choices.length);
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
       <Box
         component="form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (ok) onSave({ ...field, label: label.trim(), type, options: type === "dropdown" ? choices : [] });
+          if (ok) onSave({ ...field, label: label.trim(), required, ...(!builtin && { type, options: type === "dropdown" ? choices : [] }) });
         }}
       >
         <DialogTitle>{isNew ? "New lead field" : `Edit ${field.label}`}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField label="Field name" required autoFocus value={label} onChange={(e) => setLabel(e.target.value)} error={twice} helperText={twice ? "There is already a field with this name" : undefined} slotProps={{ htmlInput: { maxLength: 60 } }} />
-            <TextField select label="Type" value={type} onChange={(e) => setType(e.target.value)} disabled={!isNew} helperText={isNew ? " " : "The type can't change once the field exists"}>
+            <TextField select label="Type" value={type} onChange={(e) => setType(e.target.value)} disabled={fixedType} helperText={builtin?.note ? `Its ${builtin.note}` : fixedType ? "The type can't change once the field exists" : undefined}>
               {Object.entries(TYPES).map(([v, [l]]) => (
                 <MenuItem key={v} value={v}>
                   {l}
                 </MenuItem>
               ))}
             </TextField>
-            {type === "dropdown" && (
-              <TextField
-                label="Options"
-                required
-                multiline
-                minRows={3}
-                value={options}
-                onChange={(e) => setOptions(e.target.value)}
-                helperText="One per line"
-              />
+            {type === "dropdown" && !builtin && (
+              <TextField label="Choices" required multiline minRows={3} value={options} onChange={(e) => setOptions(e.target.value)} helperText="One per line" />
             )}
+            <TextField
+              select
+              label="Required or not"
+              value={required ? "required" : "optional"}
+              onChange={(e) => setRequired(e.target.value === "required")}
+              disabled={builtin?.filled}
+              helperText={builtin?.filled ? "The CRM always fills this one in" : required ? "A new lead can't be added without it" : "It can be left empty"}
+            >
+              {needsItems}
+            </TextField>
           </Stack>
         </DialogContent>
         <DialogActions>
@@ -106,25 +136,70 @@ function FieldDialog({ field, taken, onClose, onSave }) {
   );
 }
 
-// CRM settings → Lead fields: the company's own fields, and the built-in ones on every lead
+// CRM settings → Lead fields: the company's own fields, and the ones every lead comes with. Each
+// can be renamed, required, hidden or taken away; what the CRM works with only the first two
 export default function LeadFieldsTab() {
-  const { lists, set, counts, save, ...bar } = useCrmLists(["fields"]);
-  const [editing, setEditing] = useState(null);
+  const { lists, set, move, locked, counts, save, ...bar } = useCrmLists(["fields", "builtins"]);
+  const { confirm } = useFeedback();
+  const [editing, setEditing] = useState(null); // { list, field }
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   if (!lists) return bar.error ? <SaveBar error={bar.error} /> : <LoadingState />;
 
   const q = query.trim().toLowerCase();
-  const matches = (label) => label.toLowerCase().includes(q);
-  const mine = lists.fields.filter((f) => matches(f.label));
-  const system = SYSTEM.filter(([label]) => matches(label));
-  const used = counts.fields || {};
+  const matches = (f) => f.label.toLowerCase().includes(q);
+  const mine = lists.fields.filter(matches);
+  const builtins = lists.builtins.filter((f) => !f.removed && matches(f));
+  const removed = lists.builtins.filter((f) => f.removed && matches(f));
+  const change = (list, value, changes) => set(list, lists[list].map((x) => (x.value === value ? { ...x, ...changes } : x)));
+
+  const remove = async (list, f, used) => {
+    const own = list === "fields";
+    const message = own
+      ? `${leadCount(used)} ${used === 1 ? "has" : "have"} it. What is filled in there is deleted for good when you save. To keep it, hide the field instead.`
+      : `${leadCount(used)} ${used === 1 ? "has" : "have"} it. What is filled in is kept, and comes back when you add the field again.`;
+    if (used && !(await confirm({ title: `Delete ${f.label}?`, message, confirmLabel: "Delete" }))) return;
+    if (!own) return change(list, f.value, { removed: true });
+    if (used) move(list, f.value, "");
+    set(list, lists[list].filter((x) => x.value !== f.value));
+  };
+
+  const line = (list, f) => {
+    const { type, note, filled } = list === "fields" ? f : BUILTIN[f.value];
+    const used = counts[list]?.[f.value] || 0;
+    return {
+      label: f.label,
+      icon: <TypeIcon type={type} />,
+      faded: f.archived,
+      note: [f.archived && "Hidden", TYPES[type][0], !filled && leadCount(used), list === "fields" && type === "dropdown" ? f.options.join(" / ") : note].filter(Boolean).join(", "),
+      extra: <Needed field={f} filled={filled} onChange={(changes) => change(list, f.value, changes)} />,
+      children: (
+        <>
+          <RowButton title={`Edit ${f.label}`} onClick={() => setEditing({ list, field: f })}>
+            <Pencil size={16} />
+          </RowButton>
+          {locked[list]?.includes(f.value) ? (
+            <LockedMark wide />
+          ) : (
+            <>
+              <RowButton title={f.archived ? `Show ${f.label} again` : `Hide ${f.label}`} onClick={() => change(list, f.value, { archived: !f.archived })}>
+                {f.archived ? <Eye size={17} /> : <EyeOff size={17} />}
+              </RowButton>
+              <RowButton title={`Delete ${f.label}`} onClick={() => remove(list, f, used)}>
+                <Trash2 size={17} />
+              </RowButton>
+            </>
+          )}
+        </>
+      ),
+    };
+  };
 
   return (
     <Box>
       <Stack direction="row" spacing={1} sx={{ mb: 1.5 }}>
         <SearchField value={query} onChange={setQuery} placeholder="Search fields" sx={{ flex: 1, maxWidth: 360 }} />
-        <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => setEditing({ value: `tmp-${Date.now()}`, label: "", type: "text", options: [], archived: false })} sx={{ ml: "auto !important", flexShrink: 0 }}>
+        <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => setEditing({ list: "fields", field: { value: `tmp-${Date.now()}`, label: "", type: "text", options: [], archived: false, required: false } })} sx={{ ml: "auto !important", flexShrink: 0 }}>
           New field
         </Button>
       </Stack>
@@ -132,39 +207,28 @@ export default function LeadFieldsTab() {
       <Stack spacing={1.5}>
         <Card title="Your fields" count={mine.length} help="On every lead, in this order. A hidden one shows only on the leads that have it.">
           {mine.length ? (
-            <SortableRows
-              items={mine}
-              fixed={Boolean(q)}
-              onChange={(items) => set("fields", items)}
-              row={(f) => ({
-                label: f.label,
-                icon: <TypeIcon type={f.type} />,
-                faded: f.archived,
-                note: [f.archived && "Hidden", TYPES[f.type][0], leadCount(used[f.value]), f.type === "dropdown" && f.options.join(" / ")].filter(Boolean).join(", "),
-                children: (
-                  <>
-                    <RowButton title={`Edit ${f.label}`} onClick={() => setEditing(f)}>
-                      <Pencil size={16} />
-                    </RowButton>
-                    <RowButton title={f.archived ? `Show ${f.label} again` : `Hide ${f.label}`} onClick={() => set("fields", lists.fields.map((x) => (x.value === f.value ? { ...x, archived: !x.archived } : x)))}>
-                      {f.archived ? <Eye size={17} /> : <EyeOff size={17} />}
-                    </RowButton>
-                    <RowButton title={used[f.value] ? `${leadCount(used[f.value])} with this: hide it instead` : `Remove ${f.label}`} disabled={Boolean(used[f.value])} onClick={() => set("fields", lists.fields.filter((x) => x.value !== f.value))}>
-                      <Trash2 size={17} />
-                    </RowButton>
-                  </>
-                ),
-              })}
-            />
+            <SortableRows items={mine} fixed={Boolean(q)} onChange={(items) => set("fields", items)} row={(f) => line("fields", f)} />
           ) : (
             <Row label={q ? "No field with this name" : "None yet"} note={q ? "" : "Add one for anything the built-in fields don't cover, such as a budget month or a shop size."} />
           )}
         </Card>
 
-        <Card title="Built-in fields" count={system.length} help="Always on every lead" open={open || Boolean(q)} onToggle={() => setOpen(!open)}>
-          {system.map(([label, type, note]) => (
-            <Row key={label} label={label} icon={<TypeIcon type={type} />} note={[TYPES[type][0], note].filter(Boolean).join(", ")} />
+        <Card title="Built-in fields" count={builtins.length} help="Every lead comes with these. Rename them, or take away what you don't use." open={open || Boolean(q)} onToggle={() => setOpen(!open)}>
+          {builtins.map((f) => (
+            <Row key={f.value} {...line("builtins", f)} />
           ))}
+          {removed.length > 0 && (
+            <Stack direction="row" sx={{ alignItems: "center", flexWrap: "wrap", gap: 1, px: 2, py: 1.5, borderTop: 1, borderColor: "divider" }}>
+              <Typography color="text.secondary" sx={{ fontSize: 13 }}>
+                Deleted, add again:
+              </Typography>
+              {removed.map((f) => (
+                <Button key={f.value} size="small" variant="outlined" startIcon={<Plus size={14} />} onClick={() => change("builtins", f.value, { removed: false, archived: false })}>
+                  {f.label}
+                </Button>
+              ))}
+            </Stack>
+          )}
         </Card>
       </Stack>
 
@@ -172,11 +236,14 @@ export default function LeadFieldsTab() {
 
       {editing && (
         <FieldDialog
-          field={editing}
-          taken={[...SYSTEM.map(([label]) => label), ...lists.fields.filter((f) => f.value !== editing.value).map((f) => f.label)]}
+          field={editing.field}
+          builtin={editing.list === "builtins" ? BUILTIN[editing.field.value] : undefined}
+          taken={[...lists.builtins, ...lists.fields].filter((f) => f !== editing.field).map((f) => f.label)}
           onClose={() => setEditing(null)}
           onSave={(f) => {
-            set("fields", lists.fields.some((x) => x.value === f.value) ? lists.fields.map((x) => (x.value === f.value ? f : x)) : [...lists.fields, f]);
+            const { list } = editing;
+            // a new one on top, under the button that made it
+            set(list, lists[list].some((x) => x.value === f.value) ? lists[list].map((x) => (x.value === f.value ? f : x)) : [f, ...lists[list]]);
             setEditing(null);
           }}
         />

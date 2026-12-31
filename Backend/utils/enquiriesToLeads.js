@@ -3,6 +3,7 @@
 // a lead that was in the CRM already only gets a note. Run it once:
 //   node utils/enquiriesToLeads.js           counts only, changes nothing
 //   node utils/enquiriesToLeads.js --apply
+if (require.main === module) require("dotenv").config({ path: require("path").join(__dirname, "..", ".env"), quiet: true }); // before the models
 const Enquiry = require("../models/Enquiry");
 const Lead = require("../models/Lead");
 const { createLeadFromEnquiry, leadsCompany } = require("../services/enquiryToLead");
@@ -54,11 +55,10 @@ const run = async ({ apply }) => {
 module.exports = { run };
 
 if (require.main === module) {
-  require("dotenv").config({ path: require("path").join(__dirname, "..", ".env"), quiet: true });
-  const mongoose = require("mongoose");
+  const { connect, disconnect } = require("./databases");
   const apply = process.argv.includes("--apply");
   (async () => {
-    await mongoose.connect(process.env.MONGO_URI, { autoIndex: false, autoCreate: false }); // counting changes nothing at all
+    await connect({ autoIndex: false, autoCreate: false }); // counting changes nothing at all
     const r = await run({ apply });
     console.log(
       apply
@@ -66,7 +66,7 @@ if (require.main === module) {
         : `${r.waiting} enquiries are not in the CRM. Run with --apply to add them.`,
     );
     r.failed.forEach((f) => console.error("Failed", f));
-    await mongoose.disconnect();
+    await disconnect();
   })().catch((err) => {
     console.error(err);
     process.exit(1);

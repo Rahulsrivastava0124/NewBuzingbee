@@ -6,6 +6,7 @@
 // remember to. A query made with no company set FAILS; it never runs unfiltered.
 const { AsyncLocalStorage } = require("node:async_hooks");
 const mongoose = require("mongoose");
+const { apart, crmDb } = require("./databases");
 
 // BuzingBee's own back office (AdminPanel). It is no client: the CRM app, the client list and the
 // bills never include it. The id is fixed, so records from before companies existed (they have no
@@ -26,8 +27,17 @@ const run = (value, fn) =>
 
 // Everything `fn` does (and awaits) is for this one company
 const inCompany = (id, fn) => run(isHomeId(id) ? HOME_ID : new mongoose.Types.ObjectId(String(id)), fn);
-// Only for sign-in, BuzingBee's list of companies and background jobs: `fn` sees every company
+// Only for sign-in, BuzingBee's list of companies and background jobs: `fn` sees every client
+// (and BuzingBee's own people too, while everything is in one database)
 const acrossCompanies = (fn) => run(ALL, fn);
+// For looking an account up when nobody knows yet whose it is: BuzingBee's own people, then the
+// clients'. A list is both together, anything else the first one found.
+const inEither = async (fn) => {
+  if (!apart) return acrossCompanies(fn);
+  const own = await inCompany(HOME_ID, fn);
+  if (Array.isArray(own)) return [...own, ...(await acrossCompanies(fn))];
+  return own || acrossCompanies(fn);
+};
 
 const scope = (what) => {
   const value = storage.getStore();
@@ -53,6 +63,25 @@ const QUERIES = [
 ];
 // These reach other collections, or skip the filter
 const OUTSIDE = ["$lookup", "$graphLookup", "$unionWith", "$out", "$merge"];
+
+// Which database a model is in (utils/databases.js).
+// crmModel: the CRM's only. sharedModel: in both, each side its own records. Which one is used
+// goes by whose request it is: a client's (or acrossCompanies) the CRM's, anyone else BuzingBee's.
+const crmModel = (name, schema) => (apart ? crmDb : mongoose).model(name, schema);
+const sharedModel = (name, schema) => {
+  const own = mongoose.model(name, schema);
+  if (!apart) return own;
+  const crm = crmDb.model(name, schema);
+  const now = () => (isHomeId(storage.getStore()) ? own : crm);
+  return new Proxy(function shared() {}, {
+    get: (_, key) => {
+      const model = now();
+      return typeof model[key] === "function" ? model[key].bind(model) : model[key];
+    },
+    set: (_, key, value) => Boolean((own[key] = crm[key] = value)) || true,
+    construct: (_, args) => new (now())(...args),
+  });
+};
 
 const companyScoped = (schema) => {
   schema.add({ company: { type: mongoose.Schema.Types.ObjectId, ref: "Company", index: true } });
@@ -101,4 +130,4 @@ const companyScoped = (schema) => {
 // Wrap the parser so what comes after it still knows the company.
 const keepCompany = (middleware) => (req, res, next) => middleware(req, res, AsyncLocalStorage.bind(next));
 
-module.exports = { HOME_ID, isHomeId, inCompany, acrossCompanies, currentCompany, companyKey, companyScoped, keepCompany };
+module.exports = { HOME_ID, isHomeId, inCompany, acrossCompanies, inEither, crmModel, sharedModel, currentCompany, companyKey, companyScoped, keepCompany };
