@@ -7,8 +7,8 @@ export const dealValue = (lead) => Number(lead.proposalValue) || 0;
 
 // One colour per stage, everywhere it shows (board, stage bar, labels, funnel): new, won and lost
 // are fixed, the stages in between take the next colour by their place in the whole stage list
-const FIXED_COLORS = { new: "#5b6477", won: "#16a34a", lost: "#dc2626" };
-const STAGE_COLORS = ["#1d8ae8", "#7c3aed", "#4f46e5", "#ca9a04", "#d9580f", "#0891b2", "#be185d", "#0f766e"];
+const FIXED_COLORS = { new: "#2563eb", won: "#16a34a", lost: "#dc2626" };
+const STAGE_COLORS = ["#0891b2", "#7c3aed", "#4f46e5", "#ca9a04", "#d9580f", "#1d8ae8", "#be185d", "#0f766e"];
 export const stageColor = (value, index) => FIXED_COLORS[value] || STAGE_COLORS[Math.max(0, index - 1) % STAGE_COLORS.length];
 
 // A telecaller works with six stages, whatever the company's own list is. Every stage falls in
@@ -25,6 +25,16 @@ export const callerStages = (stages) => {
     list: labels.flatMap(([value, label]) => stages.filter((s) => s.value === value).map((s) => ({ ...s, label }))),
     shown: Object.fromEntries(stages.map((s) => [s.value, fixed.includes(s.value) ? s.value : later.includes(s) ? talks : "contacted"])),
   };
+};
+
+// The stages in the order someone dragged them to (`order`: their values). One that isn't in it,
+// such as a stage the company added later, comes right after the stage it follows in the list.
+export const inOrder = (stages, order) => {
+  const out = order.map((v) => stages.find((s) => s.value === v)).filter(Boolean);
+  stages.forEach((s, i) => {
+    if (!out.includes(s)) out.splice(out.indexOf(stages[i - 1]) + 1, 0, s);
+  });
+  return out;
 };
 
 // Chevron shapes for a row of stages: the first has a flat left edge, the rest a notch;

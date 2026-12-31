@@ -45,8 +45,10 @@ Bill aur salary slip (PDF) chhapne wale kaagaz hain, unka apna naap hai.
 - **Stage ka rang ek hi jagah se:** `stageColor()` (`CRM/src/pages/crm/pipelineStages.js`). Board, table,
   funnel, lead panel aur Leads ka stage filter sab wahi lete hain.
 - **Stage hamesha arrow mein dikhta hai:** lead panel (`StageFlow`), Leads page ka filter (`StageFilter`) aur Board, teeno
-  mein ek hi shakal. Filter mein "All leads" ke baad har stage apni ginti ke saath, chuna hua apne stage ke rang mein bhara,
-  baaki grey. Stage ka alag dropdown mat banao; "To call today", "Upcoming" jaise view **Follow-up** filter mein hain.
+  mein ek hi shakal. Filter mein "Leads" (sab) ke baad har stage apni ginti ke saath: stage ka halka rang peeche, usi rang ka naam,
+  aur icon safed chhote dabbe mein (`StageIcon`, Board mein bhi wahi). Chuna hua poora bhara; dobara dabao to saari leads.
+  Har koi arrow ko kheenchkar jagah badal sakta hai ya teen dot se **Remove** kar sakta hai; ye sirf usi ke browser mein
+  badalta hai, stage aur leads wahi rehte hain. Stage ka alag dropdown mat banao; "To call today", "Upcoming" jaise view **Follow-up** filter mein hain.
 - **Aag wala icon** (`LeadMarks`) sirf us lead par jo aaj aayi ho aur jiska Interest level High ho.
 - Rang ke saath hamesha shabd ho, sirf rang se baat mat samjhao.
 

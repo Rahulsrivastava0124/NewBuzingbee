@@ -22,6 +22,7 @@ import { fmtDate } from "../../utils/format";
 import { TEMPERATURES } from "./labels";
 import useDialOnPhone from "./useDialOnPhone";
 import { FIRST_ARROW, LAST_ARROW, NEXT_ARROW, inr } from "./pipelineStages";
+import { StageIcon } from "./StageFilter";
 import LeadMarks from "./LeadMarks";
 import { useLeadOptions } from "./useLeadOptions";
 
@@ -198,9 +199,12 @@ function Column({ column, first, last, children }) {
           color: "#fff",
         }}
       >
-        <Typography sx={{ fontWeight: 700, fontSize: 14.5 }} noWrap>
-          {column.label} ({column.leads.length})
-        </Typography>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <StageIcon stage={column} />
+          <Typography sx={{ fontWeight: 700, fontSize: 14.5 }} noWrap>
+            {column.label} ({column.leads.length})
+          </Typography>
+        </Box>
         <Typography sx={{ fontWeight: 700, fontSize: 14, opacity: 0.95 }}>{inr(column.total)}</Typography>
       </Box>
       <Box

@@ -1,6 +1,6 @@
 // node src/pages/crm/callerStages.check.js: a telecaller's six stages hold every lead once
 import assert from "node:assert";
-import { callerStages } from "./pipelineStages.js";
+import { callerStages, inOrder } from "./pipelineStages.js";
 
 const s = (value, milestone = "") => ({ value, label: value, milestone });
 const look = (...stages) => {
@@ -22,4 +22,11 @@ assert.deepStrictEqual([shown.contacted, shown["site-visit"], shown.quote], ["co
 [labels, shown] = look(...start, s("warm-up"), ...end);
 assert.strictEqual(labels, "New leads, Follow up, Converted, Closed");
 assert.strictEqual(shown["warm-up"], "contacted");
+
+// arrows dragged to another order: kept, a stage added since comes in after its neighbour, a deleted one is dropped
+const order = (stages, saved) => inOrder(stages.map((v) => s(v)), saved).map((x) => x.value).join(" ");
+assert.strictEqual(order(["new", "a", "b", "won"], []), "new a b won");
+assert.strictEqual(order(["new", "a", "b", "won"], ["won", "b", "new", "a"]), "won b new a");
+assert.strictEqual(order(["new", "a", "x", "b", "won"], ["won", "b", "gone", "a", "new"]), "won b a x new");
+assert.strictEqual(order(["first", "new", "won"], ["won", "new"]), "first won new");
 console.log("callerStages.check: ok");

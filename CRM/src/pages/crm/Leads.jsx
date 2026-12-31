@@ -51,6 +51,7 @@ import LeadTable, { DEFAULT_COLUMNS, NAME_SORT, columnsFor } from "./LeadTable";
 import { byKind } from "./people";
 import { filterSelect, ICON_BUTTON, names } from "./filters";
 import StageFilter from "./StageFilter";
+import { store, stored } from "./stored";
 import StagePill from "./StagePill";
 import ImportLeadsDialog from "./LeadImport";
 import { exportLeads } from "./leadCsv";
@@ -62,21 +63,6 @@ import LeadMarks from "./LeadMarks";
 const PER_PAGE = [25, 50, 100];
 const COLUMNS_KEY = "crm.leadColumns.v5"; // v5: contact person off by default
 const PER_PAGE_KEY = "crm.leadsPerPage";
-const stored = (key, fallback, ok) => {
-  try {
-    const v = JSON.parse(localStorage.getItem(key));
-    return ok(v) ? v : fallback;
-  } catch {
-    return fallback;
-  }
-};
-const store = (key, v) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(v));
-  } catch {
-    // private mode: the choice just isn't remembered
-  }
-};
 
 const TEMP_DOT = { hot: "#dc2626", warm: "#f59e0b", cold: "#3b82f6", "not-qualified": "#9ca3af" };
 const TEMP_RANK = { hot: 0, warm: 1, cold: 2, "not-qualified": 3 };
@@ -378,7 +364,7 @@ export default function Leads() {
       leadOptions.lists.stages
         .map((s) => {
           const inStage = sorted.filter((l) => stageOf(l.stage) === s.value);
-          return { value: s.value, label: s.label, color: s.color, leads: inStage, total: inStage.reduce((t, l) => t + dealValue(l), 0) };
+          return { value: s.value, label: s.label, milestone: s.milestone, color: s.color, leads: inStage, total: inStage.reduce((t, l) => t + dealValue(l), 0) };
         })
         .filter((s) => s.value !== "lost"), // marking a lead lost (with its reason) is done in the lead panel
     [sorted, leadOptions.lists.stages, stageOf],
@@ -694,7 +680,7 @@ export default function Leads() {
                 </ListItemIcon>
                 <ListItemText
                   primary={`Export ${rows.length} lead${rows.length === 1 ? "" : "s"}`}
-                  secondary={`${[leadOptions.stages[stage] || "All leads", FOLLOW_UPS[view]?.label].filter(Boolean).join(", ")}, as a CSV file`}
+                  secondary={`${[leadOptions.stages[stage] || "Leads", FOLLOW_UPS[view]?.label].filter(Boolean).join(", ")}, as a CSV file`}
                 />
               </MenuItem>
               {may("import.create") && (
