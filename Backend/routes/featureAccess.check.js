@@ -56,7 +56,7 @@ const ROUTES = {
   "leadAds.read": ["GET /crm/facebook"],
   "leadAds.update": ["POST /crm/facebook/connect", `PUT /crm/facebook/${ID}`, `DELETE /crm/facebook/${ID}`],
   "whatsapp.read": ["GET /crm/whatsapp", `GET /crm/whatsapp/numbers/${ID}/health`, `GET /crm/whatsapp/numbers/${ID}/profile`],
-  "whatsapp.update": ["POST /crm/whatsapp/connect", "POST /crm/whatsapp/finish", `PUT /crm/whatsapp/numbers/${ID}/main`, `PUT /crm/whatsapp/numbers/${ID}/profile`, `DELETE /crm/whatsapp/numbers/${ID}`, "PUT /crm/whatsapp/welcome"],
+  "whatsapp.update": ["POST /crm/whatsapp/connect", "POST /crm/whatsapp/finish", `PUT /crm/whatsapp/numbers/${ID}/main`, `PUT /crm/whatsapp/numbers/${ID}/profile`, `DELETE /crm/whatsapp/numbers/${ID}`, "PUT /crm/whatsapp/welcome", "GET /crm/whatsapp/wallet", "PUT /crm/whatsapp/wallet"],
   "templates.create": ["POST /crm/whatsapp/templates"],
   "templates.read": ["GET /crm/whatsapp/templates"],
   "templates.delete": [`DELETE /crm/whatsapp/templates/${ID}`],

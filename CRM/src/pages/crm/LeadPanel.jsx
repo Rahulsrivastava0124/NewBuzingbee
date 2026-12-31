@@ -76,7 +76,7 @@ const KINDS = [
   ["email", "Email", ["email"]],
 ];
 
-const LABEL = { fontSize: 12, fontWeight: 600, color: "text.secondary" };
+const LABEL = { fontSize: 12, fontWeight: 500, color: "text.secondary" };
 
 // Side panel for one lead: opens over the list, Prev/Next walks the list. Every detail is
 // changed where it stands (LeadFields).
@@ -295,7 +295,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between" }}>
               <Box sx={{ minWidth: 0 }}>
                 <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
-                  <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }} noWrap title={lead.businessName}>
+                  <Typography variant="h5" component="h2" sx={{ fontWeight: 500 }} noWrap title={lead.businessName}>
                     {lead.businessName}
                   </Typography>
                   <LeadMarks lead={lead} size={20} />
@@ -311,7 +311,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                   onClick={(e) => setAssigning(e.currentTarget)}
                   aria-label={`Assigned to ${namesOf(lead) || "nobody"}`}
                   aria-haspopup="menu"
-                  sx={{ gap: 1, height: 36, maxWidth: 300, pl: 0.75, pr: 1.5, border: 1, borderColor: "divider", borderRadius: 1, fontSize: 14, fontWeight: 600, "&:hover, &.Mui-focusVisible": { bgcolor: "action.hover" } }}
+                  sx={{ gap: 1, height: 36, maxWidth: 300, pl: 0.75, pr: 1.5, border: 1, borderColor: "divider", borderRadius: 1, fontSize: 14, fontWeight: 500, "&:hover, &.Mui-focusVisible": { bgcolor: "action.hover" } }}
                 >
                   <PersonIcons lead={lead} size={24} canAdd={may("assign.update")} />
                   <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -345,7 +345,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                   py: 0.5,
                   borderRadius: 0.75, // in a row with badges
                   fontSize: 13,
-                  fontWeight: 600,
+                  fontWeight: 500,
                   border: 1,
                   borderStyle: lead.nextFollowUpAt ? "solid" : "dashed",
                   borderColor: "divider",
@@ -357,18 +357,18 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
               </ButtonBase>
               {/* How late it is, on its own so the date stays readable */}
               {late && (
-                <Box component="span" sx={{ px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 600, color: "error.main", bgcolor: "#fef2f2", border: 1, borderColor: "error.light" }}>
+                <Box component="span" sx={{ px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 500, color: "error.main", bgcolor: "#fef2f2", border: 1, borderColor: "error.light" }}>
                   {due}
                 </Box>
               )}
               {neverCalled && (
-                <Box component="span" sx={{ display: "inline-flex", gap: 0.75, alignItems: "center", px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 600, color: "#b45309", bgcolor: "#fef3c7", border: 1, borderColor: "#fcd34d" }}>
+                <Box component="span" sx={{ display: "inline-flex", gap: 0.75, alignItems: "center", px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 500, color: "#b45309", bgcolor: "#fef3c7", border: 1, borderColor: "#fcd34d" }}>
                   <PhoneOff size={14} />
                   Never called
                 </Box>
               )}
               {lead.doNotContact && (
-                <Box component="span" sx={{ px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 600, color: "error.main", bgcolor: "#fee2e2" }}>
+                <Box component="span" sx={{ px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 500, color: "error.main", bgcolor: "#fee2e2" }}>
                   Do not contact
                 </Box>
               )}
@@ -424,7 +424,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                     borderColor: kind === k ? "primary.main" : "divider",
                     bgcolor: kind === k ? "primary.main" : "background.paper",
                     color: kind === k ? "primary.contrastText" : "text.primary",
-                    fontWeight: kind === k ? 600 : 400,
+                    fontWeight: kind === k ? 500 : 400,
                   }}
                 >
                   {label}
@@ -452,7 +452,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                         </Box>
                         <Box sx={{ minWidth: 0, flex: 1 }}>
                           <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between" }}>
-                            <Typography sx={{ fontWeight: 600, fontSize: 15 }}>{ACTIVITY_TYPES[a.type] || a.type}</Typography>
+                            <Typography sx={{ fontWeight: 500, fontSize: 15 }}>{ACTIVITY_TYPES[a.type] || a.type}</Typography>
                             <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
                               {a.byName ? `${a.byName} · ` : ""}
                               {isToday(a.at) ? time(a.at) : fmtDateTime(a.at)}

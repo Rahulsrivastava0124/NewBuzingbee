@@ -21,6 +21,8 @@ const whatsAppMessageSchema = new mongoose.Schema(
     campaign: { type: mongoose.Schema.Types.ObjectId, ref: "WhatsAppCampaign", default: null }, // it was an offer
     answer: { type: String, enum: ["", "reply", "stop"], default: "" }, // what they wrote back to that offer
     word: { type: String, enum: ["", "stop", "start"], default: "" }, // an incoming one that says only this (services/whatsappOffers.js)
+    chargedAt: { type: Date }, // when Meta charged it; not there for a free one
+    cost: { type: Number }, // rupees with GST (services/whatsappWallet.js); null when it was charged but we have no rate
     at: { type: Date, required: true },
   },
   { timestamps: true },
@@ -29,6 +31,7 @@ whatsAppMessageSchema.plugin(companyScoped);
 whatsAppMessageSchema.index({ company: 1, wamid: 1 }, { unique: true }); // Meta repeats webhooks
 whatsAppMessageSchema.index({ company: 1, at: -1 });
 whatsAppMessageSchema.index({ company: 1, phone: 1 });
+whatsAppMessageSchema.index({ company: 1, chargedAt: 1 }, { partialFilterExpression: { chargedAt: { $type: "date" } } });
 whatsAppMessageSchema.index({ campaign: 1 }, { partialFilterExpression: { campaign: { $type: "objectId" } } });
 whatsAppMessageSchema.index({ company: 1, word: 1 }, { partialFilterExpression: { word: { $in: ["stop", "start"] } } });
 

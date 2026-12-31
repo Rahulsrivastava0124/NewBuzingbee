@@ -66,7 +66,7 @@ function Arrow({ stage: s, on, first, last, onPick, onMenu }) {
           pl: first ? 1.5 : 2.25,
           gap: 0.625,
           fontSize: 13,
-          fontWeight: on ? 700 : 600,
+          fontWeight: 500,
           whiteSpace: "nowrap",
           cursor: isDragging ? "grabbing" : "pointer",
           "&.Mui-focusVisible": { textDecoration: "underline" },
@@ -74,7 +74,7 @@ function Arrow({ stage: s, on, first, last, onPick, onMenu }) {
       >
         <StageIcon stage={s} />
         {s.label}
-        <Box component="span" sx={{ fontWeight: 700, opacity: on ? 1 : 0.75 }}>
+        <Box component="span" sx={{ fontWeight: 500, opacity: on ? 1 : 0.75 }}>
           {s.n}
         </Box>
       </ButtonBase>
@@ -134,7 +134,7 @@ export function StageMenu({ menu, onClose, arrows, shown, hidden, last, onMove, 
             <StageIcon stage={s} />
           </ListItemIcon>
           <ListItemText primary={s.label} sx={{ mr: 3 }} />
-          <Stack component="span" direction="row" sx={{ alignItems: "center", gap: 0.25, fontSize: 13, fontWeight: 600, color: "info.main" }}>
+          <Stack component="span" direction="row" sx={{ alignItems: "center", gap: 0.25, fontSize: 13, fontWeight: 500, color: "info.main" }}>
             <Plus size={15} aria-hidden />
             Add
           </Stack>

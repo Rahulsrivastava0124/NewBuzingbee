@@ -14,10 +14,10 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { CalendarClock, Pencil, Plus, ShieldCheck, Target, Trash2, UsersRound } from "lucide-react";
+import { Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { crmAPI, CRM_HOST, hasAccess } from "../services/api";
 import { useFeedback } from "../components/Feedback";
-import { LoadingState, SummaryCard, SummaryRow, WhatsAppIcon, TableToolbar } from "../components/common";
+import { LoadingState, WhatsAppIcon, TableToolbar } from "../components/common";
 import DataTable from "../components/DataTable";
 import PermissionDialog from "../components/PermissionDialog";
 import { FormDialog } from "../components/parts";
@@ -140,7 +140,6 @@ export default function Team() {
   const may = (permission) => hasAccess(me, permission);
   const left = office.max == null ? null : Math.max(0, office.max - office.used);
   const works = people.some((p) => p.leads); // only for someone who sees everyone's leads
-  const sum = (k) => people.reduce((n, p) => n + p.leads[k], 0);
   const done = async (message) => {
     await load();
     notify(message, "success");
@@ -180,10 +179,10 @@ export default function Team() {
       value: (p) => p.name,
       render: (p) => (
         <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-          <Avatar sx={{ width: 34, height: 34, fontSize: 14, fontWeight: 600, bgcolor: p.isOwner ? "primary.main" : "action.selected", color: "text.primary" }}>
+          <Avatar sx={{ width: 34, height: 34, fontSize: 14, fontWeight: 500, bgcolor: p.isOwner ? "primary.main" : "action.selected", color: "text.primary" }}>
             {p.name.charAt(0).toUpperCase()}
           </Avatar>
-          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+          <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
             {p.name}
             {p.me && (
               <Box component="span" sx={{ fontWeight: 400, color: "text.secondary" }}>
@@ -205,7 +204,7 @@ export default function Team() {
       value: (p) => p.leads.open,
       render: (p) =>
         p.leads.open ? (
-          <Link component={RouterLink} to={`/dashboard/crm/leads?stage=all&view=open&owner=${p.id}`} aria-label={`${p.name}'s ${count(p.leads.open, "open lead")}`} sx={{ fontWeight: 600 }}>
+          <Link component={RouterLink} to={`/dashboard/crm/leads?stage=all&view=open&owner=${p.id}`} aria-label={`${p.name}'s ${count(p.leads.open, "open lead")}`} sx={{ fontWeight: 500 }}>
             {plain(p.leads.open)}
           </Link>
         ) : (
@@ -218,14 +217,14 @@ export default function Team() {
       align: "right",
       value: (p) => p.leads.late,
       render: (p) => (
-        <Box component="span" sx={p.leads.late ? { fontWeight: 600, color: "error.main" } : undefined}>
+        <Box component="span" sx={p.leads.late ? { fontWeight: 500, color: "error.main" } : undefined}>
           {plain(p.leads.late)}
         </Box>
       ),
     },
   ].filter(Boolean);
   const roleColumns = [
-    { key: "name", label: "Role", mobile: "title", value: (r) => r.name, render: (r) => <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{r.name}</Typography> },
+    { key: "name", label: "Role", mobile: "title", value: (r) => r.name, render: (r) => <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>{r.name}</Typography> },
     { key: "permissions", label: "Can use", value: (r) => r.permissions.length, render: (r) => <Covers menu={menu} permissions={r.permissions} /> },
     {
       key: "people",
@@ -241,7 +240,6 @@ export default function Team() {
         ),
     },
   ];
-  const idle = roles.filter((r) => !r.people).length;
   const head = (
     <TableToolbar
       action={
@@ -273,18 +271,6 @@ export default function Team() {
 
   return (
     <Box>
-      <SummaryRow>
-        <SummaryCard
-          tone="violet"
-          icon={<UsersRound />}
-          label="Office logins"
-          value={left == null ? office.used : `${office.used} of ${office.max}`}
-          sub={left == null ? null : left ? `${left} left` : "All in use"}
-        />
-        <SummaryCard tone="blue" icon={<ShieldCheck />} label="Roles" value={roles.length} sub={idle ? `${idle} not in use` : null} />
-        {works && <SummaryCard tone="amber" icon={<Target />} label="Open leads" value={plain(sum("open"))} sub="With office people" />}
-        {works && <SummaryCard tone="red" icon={<CalendarClock />} label="Late follow-ups" value={plain(sum("late"))} sub="Due before today" />}
-      </SummaryRow>
 
       {tab === "people" ? (
         <DataTable

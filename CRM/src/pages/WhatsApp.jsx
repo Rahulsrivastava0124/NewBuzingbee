@@ -8,11 +8,11 @@ import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { CreditCard, FileText, Gauge, HeartPulse, Pencil, Phone, Plus, Send, Trash2, Unplug } from "lucide-react";
+import { CreditCard, FileText, HeartPulse, Pencil, Plus, Send, Star, Trash2, Unplug } from "lucide-react";
 import { crmAPI, hasAccess } from "../services/api";
 import { useKeepFresh } from "../services/useKeepFresh";
 import { useFeedback } from "../components/Feedback";
-import { LoadingState, SummaryCard, SummaryRow, TableToolbar } from "../components/common";
+import { LoadingState, TableToolbar } from "../components/common";
 import DataTable from "../components/DataTable";
 import { Panel } from "../components/parts";
 import { fmtDate } from "../utils/format";
@@ -28,7 +28,7 @@ import TemplateDialog from "./whatsapp/TemplateDialog";
 import { useConnect } from "./whatsapp/useConnect";
 import { CATEGORY, LANGUAGE, limitText, QUALITY, reasonText, templateStatus } from "./whatsapp/words";
 
-// Each is a row of its own in the menu (Shell.jsx, Communications)
+// Each is a row of its own in the menu (Shell.jsx, WhatsApp)
 const TABS = { number: "whatsapp.read", templates: "templates.read", auto: "whatsapp.update", messages: "messages.read" };
 const openTab = (me, asked) => (Object.hasOwn(TABS, asked || "") && hasAccess(me, TABS[asked]) ? asked : "number");
 // what each tab shows a list of
@@ -40,7 +40,7 @@ const two = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vert
 
 function Templates({ rows, onNew, onSend, onDelete }) {
   const columns = [
-    { key: "name", label: "Name", mobile: "title", value: (t) => t.name, render: (t) => <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{t.name}</Typography> },
+    { key: "name", label: "Name", mobile: "title", value: (t) => t.name, render: (t) => <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: "anywhere" }}>{t.name}</Typography> },
     { key: "body", label: "Message", mobile: "subtitle", sortable: false, render: (t) => <Box sx={{ ...two, minWidth: 240 }}>{t.body || "—"}</Box> },
     { key: "category", label: "Type", value: (t) => CATEGORY[t.category] || t.category },
     { key: "language", label: "Language", value: (t) => LANGUAGE[t.language] || t.language },
@@ -114,22 +114,27 @@ const numberStatus = (n) => {
   return n.problem ? { label: "Needs attention", color: "warning" } : { label: "Live", color: "success" };
 };
 
+// Meta's own numbers for it, which Meta's support and other tools ask for
+const metaId = (key, label, of) => ({ key, label, value: of, render: (n) => <Box component="span" sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>{of(n)}</Box> });
+
 function Numbers({ rows, signup, may, onConnected, onEdit, onHealth, onMain, onLeave }) {
   const { connect, can, off, busy, error } = useConnect({ signup, may, onDone: onConnected });
   const columns = [
     {
       key: "phone",
-      label: "Number",
+      label: "Mobile number",
       mobile: "title",
       value: (n) => n.phone,
       render: (n) => (
-        <Stack direction="row" sx={{ alignItems: "center", gap: 1, whiteSpace: "nowrap", fontWeight: 600 }}>
+        <Stack direction="row" sx={{ alignItems: "center", gap: 1, whiteSpace: "nowrap", fontWeight: 500 }}>
           {prettyPhone(n.phone)}
           {rows.length > 1 && n === rows[0] && <Chip size="small" color="info" label="Main" />}
         </Stack>
       ),
     },
-    { key: "name", label: "Name customers see", value: (n) => n.name || "—" },
+    metaId("phoneId", "Number ID", (n) => n.phoneNumberId),
+    { key: "name", label: "Name", value: (n) => n.name || "—" },
+    metaId("accountId", "Account ID", (n) => n.wabaId),
     { key: "status", label: "Status", value: (n) => numberStatus(n).label, render: (n) => <Chip size="small" {...numberStatus(n)} /> },
     {
       key: "health",
@@ -137,17 +142,17 @@ function Numbers({ rows, signup, may, onConnected, onEdit, onHealth, onMain, onL
       sortable: false,
       render: (n) =>
         n.ready && !n.lost ? (
-          <Button size="small" variant="outlined" startIcon={<HeartPulse />} onClick={() => onHealth(n)} sx={{ whiteSpace: "nowrap" }}>
-            Check status
+          <Button size="small" variant="outlined" startIcon={<HeartPulse />} onClick={() => onHealth(n)} aria-label={`Check status of ${prettyPhone(n.phone)}`}>
+            Check
           </Button>
         ) : (
           "—"
         ),
     },
-    { key: "quality", label: "Quality", value: (n) => QUALITY[n.quality]?.label || "Not rated" },
+    { key: "quality", label: "Quality", value: (n) => QUALITY[n.quality] || "Not rated" },
     { key: "limit", label: "Daily limit", value: (n) => limitText(n.limit) || "—" },
     { key: "connected", label: "Connected on", value: (n) => n.connectedAt, render: (n) => <Box component="span" title={n.connectedBy ? `By ${n.connectedBy}` : undefined} sx={{ whiteSpace: "nowrap" }}>{fmtDate(n.connectedAt)}</Box> },
-  ];
+  ].map((c) => ({ ...c, sortable: false })); // a few rows, in our order; the arrows would take the room of a column
   return (
     <>
       {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
@@ -180,14 +185,18 @@ function Numbers({ rows, signup, may, onConnected, onEdit, onHealth, onMain, onL
                 </Button>
               )}
               {!n.lost && n.ready && (
-                <Button size="small" variant="outlined" startIcon={<Pencil />} onClick={() => onEdit(n)}>
-                  Edit
-                </Button>
+                <Tooltip title="Edit">
+                  <IconButton size="small" aria-label={`Edit ${prettyPhone(n.phone)}`} onClick={() => onEdit(n)}>
+                    <Pencil size={16} />
+                  </IconButton>
+                </Tooltip>
               )}
               {!n.lost && n.ready && n !== rows[0] && (
-                <Button size="small" variant="outlined" onClick={() => onMain(n)}>
-                  Make main
-                </Button>
+                <Tooltip title="Make main">
+                  <IconButton size="small" aria-label={`Make ${prettyPhone(n.phone)} the main number`} onClick={() => onMain(n)}>
+                    <Star size={16} />
+                  </IconButton>
+                </Tooltip>
               )}
               <Tooltip title="Add a card in Meta">
                 <IconButton size="small" aria-label={`Add a card for ${prettyPhone(n.phone)} in Meta`} href={n.manager} target="_blank" rel="noopener noreferrer">
@@ -259,10 +268,8 @@ export default function WhatsApp() {
 
   if (tab === "messages") return account.ready ? <Chats me={me} canSend={may("messages.create")} /> : <Finish account={account} may={may("whatsapp.update")} onDone={load} />;
 
-  const quality = QUALITY[account.quality];
   const rows = lists[list];
   const listError = listFailed.list === list && listFailed.message;
-    const waiting = (lists.templates || []).filter((t) => t.status === "PENDING").length;
   const removing = async (options, remove, after) => {
     if (!(await confirm(options))) return;
     try {
@@ -326,12 +333,6 @@ export default function WhatsApp() {
         <Numbers rows={accounts} signup={data.signup} may={may("whatsapp.update")} onConnected={load} onEdit={setEditing} onHealth={setChecking} onMain={makeMain} onLeave={leave} />
       ) : (
         <>
-          <SummaryRow>
-            <SummaryCard tone="green" icon={<Phone />} label="Number" value={prettyPhone(account.phone)} sub={account.name} />
-            <SummaryCard tone={quality?.color || "blue"} icon={<Gauge />} label="Quality" value={quality?.label || "Not rated yet"} sub={quality ? "Meta's rating" : null} />
-            {limitText(account.limit) && <SummaryCard tone="violet" icon={<Send />} label="Limit in 24 hours" value={limitText(account.limit)} sub="You can write first to" />}
-            {lists.templates && <SummaryCard tone="amber" icon={<FileText />} label="Approved templates" value={lists.templates.filter((t) => t.status === "APPROVED").length} sub={waiting ? `${waiting} in review` : null} />}
-          </SummaryRow>
           {listError && <Alert severity="error" sx={{ mb: 1.5 }}>{listError}</Alert>}
           {!rows ? (
             !listError && <LoadingState />

@@ -17,7 +17,7 @@ export const PersonIcon = ({ name, second, size = 28 }) => (
       component="span"
       role="img"
       aria-label={name}
-      sx={{ ...round(size), bgcolor: second ? "#2b1b17" : "primary.main", color: second ? "#fff" : "primary.contrastText", fontSize: size * 0.4, fontWeight: 700 }}
+      sx={{ ...round(size), bgcolor: second ? "#2b1b17" : "primary.main", color: second ? "#fff" : "primary.contrastText", fontSize: size * 0.4, fontWeight: 500 }}
     >
       {initials(name)}
     </Box>

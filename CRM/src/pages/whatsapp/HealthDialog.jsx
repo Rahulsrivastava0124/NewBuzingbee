@@ -32,7 +32,7 @@ export default function HealthDialog({ number, onClose }) {
             <Alert severity={state.color}>{state.text}</Alert>
             {health.problems.map((p, i) => (
               <Box key={i}>
-                <Typography sx={{ fontWeight: 600 }}>{HEALTH_OF[p.of] || "WhatsApp"}</Typography>
+                <Typography sx={{ fontWeight: 500 }}>{HEALTH_OF[p.of] || "WhatsApp"}</Typography>
                 <Typography sx={{ fontSize: 14.5, overflowWrap: "anywhere" }}>{p.text}</Typography>
                 {p.fix && <Typography color="textSecondary" sx={{ fontSize: 14, overflowWrap: "anywhere" }}>{p.fix}</Typography>}
               </Box>

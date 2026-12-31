@@ -235,6 +235,9 @@ export const crmAPI = {
   deleteTemplate: (id) => crmRequest(`/whatsapp/templates/${id}`, { method: "DELETE" }),
   // the message a new lead gets by itself
   saveWelcome: (body) => crmRequest("/whatsapp/welcome", { method: "PUT", body }),
+  // about what is left in their Meta wallet
+  whatsappWallet: () => crmRequest("/whatsapp/wallet"),
+  saveWhatsappWallet: (amount) => crmRequest("/whatsapp/wallet", { method: "PUT", body: { amount } }),
   chats: () => crmRequest("/whatsapp/chats"),
   chat: (phone) => crmRequest(`/whatsapp/chats/${encodeURIComponent(phone)}`),
   sendWhatsApp: (body) => crmRequest("/whatsapp/messages", { method: "POST", body }),

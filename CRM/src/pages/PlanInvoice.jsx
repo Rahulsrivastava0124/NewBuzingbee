@@ -28,7 +28,7 @@ const Label = ({ children }) => <Typography sx={{ fontSize: 11.5, color: MUTED, 
 const Party = ({ label, name, lines }) => (
   <Box sx={{ minWidth: 0 }}>
     <Label>{label}</Label>
-    <Typography sx={{ fontSize: 15, fontWeight: 700, mb: 0.25 }}>{name}</Typography>
+    <Typography sx={{ fontSize: 15, fontWeight: 500, mb: 0.25 }}>{name}</Typography>
     {lines.filter(Boolean).map((l) => (
       <Typography key={l} sx={{ fontSize: 12.5, lineHeight: 1.6, color: MUTED, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>
         {l}
@@ -38,7 +38,7 @@ const Party = ({ label, name, lines }) => (
 );
 
 const Sum = ({ label, value, strong, sx }) => (
-  <Stack direction="row" sx={{ justifyContent: "space-between", gap: 3, px: 1.5, py: 0.6, fontSize: strong ? 15.5 : 13, fontWeight: strong ? 700 : 400, ...sx }}>
+  <Stack direction="row" sx={{ justifyContent: "space-between", gap: 3, px: 1.5, py: 0.6, fontSize: strong ? 15.5 : 13, fontWeight: strong ? 500 : 400, ...sx }}>
     <span>{label}</span>
     <Box component="span" sx={num}>
       {value}
@@ -122,22 +122,22 @@ export default function PlanInvoice({ invoice: b, seller, buyer, contact, onClos
     : payDetails(seller);
   const wide = { display: { xs: "none", sm: "block" } }; // the columns a phone has no room for
   const cell = { py: 1.25, px: 1.5, fontSize: 13 };
-  const head = { ...cell, py: 1, fontSize: 12, fontWeight: 600 };
+  const head = { ...cell, py: 1, fontSize: 12, fontWeight: 500 };
   const site = seller.website.replace(/^https?:\/\/|\/$/g, "");
 
   return (
     <Modal wide title={`Invoice ${b.number}`} onClose={onClose} busy={busy}>
       <Box ref={sheet} sx={{ bgcolor: "#fff", color: INK, width: "100%", maxWidth: 794, mx: "auto", p: { xs: 0, sm: 5 }, border: { sm: `1px solid ${LINE}` }, borderRadius: { sm: 1 }, display: "flex", flexDirection: "column" }}>
         <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 2, pb: 2, borderBottom: `3px solid ${HONEY}` }}>
-          {logo ? <Box component="img" src={logo} alt="BuzingBee" sx={{ height: { xs: 36, sm: 50 }, maxWidth: "55%", objectFit: "contain", objectPosition: "left", mixBlendMode: "multiply" }} /> : <Typography sx={{ fontSize: 20, fontWeight: 700 }}>{seller.name}</Typography>}
-          <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: "-0.01em" }}>{kind}</Typography>
+          {logo ? <Box component="img" src={logo} alt="BuzingBee" sx={{ height: { xs: 36, sm: 50 }, maxWidth: "55%", objectFit: "contain", objectPosition: "left", mixBlendMode: "multiply" }} /> : <Typography sx={{ fontSize: 20, fontWeight: 500 }}>{seller.name}</Typography>}
+          <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.2, letterSpacing: "-0.01em" }}>{kind}</Typography>
         </Stack>
 
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: facts.length > 4 ? "repeat(3, auto)" : `repeat(${facts.length}, auto)` }, justifyContent: { sm: "space-between" }, columnGap: 3, rowGap: 1.5, mt: 2.5, px: 2, py: 1.5, bgcolor: TINT, borderRadius: "8px" }}>
           {facts.map(([label, value]) => (
             <Box key={label}>
               <Label>{label}</Label>
-              <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{value}</Typography>
+              <Typography sx={{ fontSize: 13, fontWeight: 500 }}>{value}</Typography>
             </Box>
           ))}
         </Box>
@@ -179,13 +179,13 @@ export default function PlanInvoice({ invoice: b, seller, buyer, contact, onClos
               <Box key={l.label} sx={{ display: "contents" }}>
                 <Box sx={{ ...c, ...wide, color: MUTED }}>{i + 1}</Box>
                 <Box sx={{ ...c, minWidth: 0 }}>
-                  <Box sx={{ fontWeight: 600 }}>{l.label}</Box>
+                  <Box sx={{ fontWeight: 500 }}>{l.label}</Box>
                   {l.plan && <Box sx={{ mt: 0.25, fontSize: 12, color: MUTED }}>CRM subscription</Box>}
                   {l.qty > 1 && <Box sx={{ display: { sm: "none" }, fontSize: 12, color: MUTED }}>{`${l.qty} x ${money(l.rate)}`}</Box>}
                 </Box>
                 <Box sx={{ ...c, ...num, ...wide }}>{l.plan ? count(l.qty, "month") : l.qty}</Box>
                 <Box sx={{ ...c, ...num, ...wide }}>{money(l.rate)}</Box>
-                <Box sx={{ ...c, ...num, fontWeight: 600 }}>{money(l.amount)}</Box>
+                <Box sx={{ ...c, ...num, fontWeight: 500 }}>{money(l.amount)}</Box>
               </Box>
             );
           })}
@@ -194,17 +194,17 @@ export default function PlanInvoice({ invoice: b, seller, buyer, contact, onClos
         <Stack direction={{ xs: "column-reverse", sm: "row" }} sx={{ justifyContent: "space-between", gap: 4, mt: 2.5 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Label>Amount in words</Label>
-            <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{rupeesInWords(b.total)}</Typography>
+            <Typography sx={{ fontSize: 13, fontWeight: 500 }}>{rupeesInWords(b.total)}</Typography>
             {pay.length > 0 && (
               <Stack direction="row" sx={{ gap: 2, justifyContent: "space-between", mt: 2.5, p: 2, border: `1px solid ${LINE}`, borderRadius: "8px" }}>
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.75, color: b.paidOn ? "#047857" : INK }}>{b.paidOn ? "Payment received" : "How to pay"}</Typography>
+                  <Typography sx={{ fontSize: 13, fontWeight: 500, mb: 0.75, color: b.paidOn ? "#047857" : INK }}>{b.paidOn ? "Payment received" : "How to pay"}</Typography>
                   <Box sx={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 2, rowGap: 0.4, fontSize: 12.5 }}>
                     {pay.flatMap(([label, value]) => [
                       <Box key={label} sx={{ color: MUTED }}>
                         {label}
                       </Box>,
-                      <Box key={`${label} is`} sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
+                      <Box key={`${label} is`} sx={{ fontWeight: 500, overflowWrap: "anywhere" }}>
                         {value}
                       </Box>,
                     ])}
@@ -228,7 +228,7 @@ export default function PlanInvoice({ invoice: b, seller, buyer, contact, onClos
             <Sum label="Paid" value={money(b.paidOn ? b.total : 0)} />
             <Sum strong label="Balance due" value={money(b.paidOn ? 0 : b.total)} sx={{ mt: 1, py: 1.1, borderRadius: "8px", ...(b.paidOn ? { color: "#047857", bgcolor: "#ecfdf5" } : { bgcolor: HONEY }) }} />
             <Box sx={{ width: 200, ml: "auto", mt: 3.5, textAlign: "center" }}>
-              <Typography sx={{ fontSize: 12.5, fontWeight: 600 }}>For {seller.legalName || seller.name}</Typography>
+              <Typography sx={{ fontSize: 12.5, fontWeight: 500 }}>For {seller.legalName || seller.name}</Typography>
               <Box component="img" src={stamp} alt="" sx={{ display: "block", width: 84, height: 84, mx: "auto", my: 0.75, transform: "rotate(-8deg)", mixBlendMode: "multiply", opacity: 0.9 }} />
               <Typography sx={{ pt: 0.5, borderTop: `1px solid ${INK}`, fontSize: 12, color: MUTED }}>Authorised signatory</Typography>
             </Box>

@@ -7,12 +7,12 @@ import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { AlertTriangle, CheckCircle2, CircleOff, MapPin, Smartphone, Trash2, WifiOff } from "lucide-react";
+import { CircleOff, MapPin, Smartphone, Trash2 } from "lucide-react";
 import { mobileAPI } from "../../services/api";
 import { useKeepFresh } from "../../services/useKeepFresh";
 import { useFeedback } from "../../components/Feedback";
 import useMay from "../../utils/useMay";
-import { LoadingState, SummaryCard, SummaryRow } from "../../components/common";
+import { LoadingState } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { androidText, fmtDateTime, prettyPhone } from "./labels";
 
@@ -107,7 +107,6 @@ export default function Devices() {
 
   if (!devices) return <LoadingState text="Loading phones..." />;
 
-  const tally = (s) => devices.filter((d) => d.status === s).length;
   const rows = [...devices].sort((a, b) => RANK[a.status] - RANK[b.status]);
 
   const columns = [
@@ -117,7 +116,7 @@ export default function Devices() {
       mobile: "title",
       value: (d) => d.owner?.username || "",
       render: (d) => (
-        <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+        <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
           {d.owner?.username || "Unknown"}
         </Typography>
       ),
@@ -238,12 +237,6 @@ export default function Devices() {
 
   return (
     <Box>
-      <SummaryRow>
-        <SummaryCard label="OK" value={tally("ok")} icon={<CheckCircle2 />} tone="green" />
-        <SummaryCard label="Needs attention" value={tally("attention")} icon={<AlertTriangle />} tone="amber" />
-        <SummaryCard label="Offline" value={tally("offline")} icon={<WifiOff />} tone="red" />
-        <SummaryCard label="Not reporting" value={tally("never")} icon={<Smartphone />} tone="blue" />
-      </SummaryRow>
 
       <DataTable
         rows={rows}

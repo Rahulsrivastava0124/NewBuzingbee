@@ -50,7 +50,7 @@ function Table({ menu, value, may, onToggle }) {
     <Box role="table" aria-label="Permissions" sx={{ border: 1, borderColor: "divider", borderRadius: 1.5 }}>
       <Box
         role="row"
-        sx={{ ...GRID, position: "sticky", top: 0, zIndex: 1, bgcolor: "background.paper", borderBottom: 1, borderColor: "divider", borderRadius: "12px 12px 0 0", px: 1, py: 1.25, fontSize: 14, fontWeight: 600 }}
+        sx={{ ...GRID, position: "sticky", top: 0, zIndex: 1, bgcolor: "background.paper", borderBottom: 1, borderColor: "divider", borderRadius: "12px 12px 0 0", px: 1, py: 1.25, fontSize: 14, fontWeight: 500 }}
       >
         <Box role="columnheader" sx={{ pl: 1, display: { xs: "none", sm: "block" } }}>
           Menu
@@ -71,7 +71,7 @@ function Table({ menu, value, may, onToggle }) {
                 role="rowheader"
                 aria-expanded={open}
                 onClick={() => setClosed(open ? [...closed, g.label] : closed.filter((l) => l !== g.label))}
-                sx={{ gridColumn: { xs: "1 / span 4", sm: "1 / span 5" }, justifyContent: "flex-start", gap: 1, minHeight: 44, px: 1, borderRadius: 1, fontSize: 15, fontWeight: 600 }}
+                sx={{ gridColumn: { xs: "1 / span 4", sm: "1 / span 5" }, justifyContent: "flex-start", gap: 1, minHeight: 44, px: 1, borderRadius: 1, fontSize: 15, fontWeight: 500 }}
               >
                 <Box component={ChevronDown} size={18} sx={{ transition: "transform 160ms", transform: open ? "none" : "rotate(-90deg)" }} />
                 {g.label}
@@ -176,7 +176,7 @@ export default function PermissionDialog({ title, text, role, named, menu, may =
           />
         )}
         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 1 }}>
-          <Typography component="h2" sx={{ fontSize: 16, fontWeight: 600 }}>
+          <Typography component="h2" sx={{ fontSize: 16, fontWeight: 500 }}>
             Permissions ({count}/{total.length})
           </Typography>
           {count > 0 && (

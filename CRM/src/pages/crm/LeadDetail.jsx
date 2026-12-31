@@ -170,7 +170,7 @@ function Tag_({ tone, icon: Icon, children }) {
         py: 0.5,
         borderRadius: 0.75,
         fontSize: 13,
-        fontWeight: 600,
+        fontWeight: 500,
         color: tone.fg,
         bgcolor: tone.bg,
         whiteSpace: "nowrap",
@@ -534,7 +534,7 @@ export default function LeadDetail() {
             {lead.contactPerson ? `Ask for ${lead.contactPerson}` : "Contact name not added"}
           </Typography>
           <Typography
-            sx={{ fontSize: { xs: 30, md: 38 }, fontWeight: 700, letterSpacing: "0.01em", lineHeight: 1.2, mt: 0.25 }}
+            sx={{ fontSize: { xs: 30, md: 38 }, fontWeight: 500, letterSpacing: "0.01em", lineHeight: 1.2, mt: 0.25 }}
           >
             {lead.phone ? prettyPhone(lead.phone) : "No phone number"}
           </Typography>
@@ -596,16 +596,16 @@ export default function LeadDetail() {
             {lead.doNotContact ? "Follow-ups stopped" : "Next follow-up"}
           </Typography>
           {lead.doNotContact ? (
-            <Typography sx={{ fontSize: 20, fontWeight: 700, mt: 0.5 }}>Do not contact</Typography>
+            <Typography sx={{ fontSize: 20, fontWeight: 500, mt: 0.5 }}>Do not contact</Typography>
           ) : lead.nextFollowUpAt ? (
             <>
-              <Typography sx={{ fontSize: 22, fontWeight: 700, mt: 0.5 }}>
+              <Typography sx={{ fontSize: 22, fontWeight: 500, mt: 0.5 }}>
                 {new Date(lead.nextFollowUpAt).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
               </Typography>
-              <Typography sx={{ fontSize: 14, fontWeight: 600, color: late ? "#fca5a5" : "#fcd34d" }}>{due}</Typography>
+              <Typography sx={{ fontSize: 14, fontWeight: 500, color: late ? "#fca5a5" : "#fcd34d" }}>{due}</Typography>
             </>
           ) : (
-            <Typography sx={{ fontSize: 20, fontWeight: 700, mt: 0.5 }}>{closed ? "Closed" : "Not set"}</Typography>
+            <Typography sx={{ fontSize: 20, fontWeight: 500, mt: 0.5 }}>{closed ? "Closed" : "Not set"}</Typography>
           )}
           <Typography sx={{ color: "rgba(255,255,255,0.65)", fontSize: 13, mt: 1.5 }}>
             {lead.lastContactAt ? `Last contact ${ago(lead.lastContactAt)}` : "Not contacted yet"}
@@ -645,7 +645,7 @@ export default function LeadDetail() {
                 py: 1.25,
                 gap: 0.75,
                 fontSize: 14,
-                fontWeight: current ? 700 : 500,
+                fontWeight: 500,
                 whiteSpace: "nowrap",
                 borderLeft: i ? 1 : 0,
                 borderColor: "divider",
@@ -705,7 +705,7 @@ export default function LeadDetail() {
                           bgcolor: selected ? o.tone.bg : "background.paper",
                           borderRadius: 1.5,
                           fontSize: 14,
-                          fontWeight: 600,
+                          fontWeight: 500,
                           color: selected ? o.tone.fg : INK,
                           boxShadow: selected ? `inset 0 0 0 1px ${o.tone.fg}` : "none",
                           transition: "border-color .15s, background-color .15s",
@@ -820,7 +820,7 @@ export default function LeadDetail() {
                       {i < activities.length - 1 && <Box sx={{ flex: 1, width: "1px", bgcolor: "divider", my: 0.5 }} />}
                     </Box>
                     <Box sx={{ pb: 2.5, minWidth: 0 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: "pre-wrap" }}>
+                      <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: "pre-wrap" }}>
                         {a.note || ACTIVITY_TYPES[a.type]}
                       </Typography>
                       <Tooltip title={fmtDateTime(a.at)} placement="bottom-start">
@@ -865,7 +865,7 @@ export default function LeadDetail() {
                   key={v}
                   value={v}
                   sx={{
-                    fontWeight: 600,
+                    fontWeight: 500,
                     textTransform: "none",
                     gap: 0.75,
                     "&.Mui-selected, &.Mui-selected:hover": { color: TEMP_TONES[v].fg, bgcolor: TEMP_TONES[v].bg },

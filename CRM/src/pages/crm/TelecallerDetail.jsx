@@ -19,11 +19,11 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { CalendarClock, CalendarOff, CircleX, Clock, Download, FileText, IndianRupee, Pencil, PhoneCall, PhoneOutgoing, Trash2, Trophy, UserMinus, UsersRound } from "lucide-react";
+import { Download, FileText, IndianRupee, Pencil, Trash2, UserMinus } from "lucide-react";
 import { CRM_HOST, mobileAPI, settingsAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import useMay from "../../utils/useMay";
-import { LoadingState, PageHeader, SummaryCard, SummaryRow } from "../../components/common";
+import { LoadingState, PageHeader, Totals } from "../../components/common";
 import { Modal } from "../../components/Modal";
 import { money, rupeesInWords } from "../../utils/format";
 import { simText, thisMonth } from "./labels";
@@ -65,7 +65,7 @@ function Section({ id, title, subtitle, action, children }) {
     <Paper id={id} variant="outlined" sx={{ p: { xs: 2, sm: 3 }, mb: 1.5, overflowX: "auto", scrollMarginTop: 80 }}>
       <Stack direction={{ xs: "column", sm: "row" }} sx={{ justifyContent: "space-between", alignItems: "flex-start", mb: 2.5, gap: { xs: 1.5, sm: 2 } }}>
         <Box>
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>
+          <Typography variant="h6" sx={{ fontWeight: 500 }}>
             {title}
           </Typography>
           {subtitle && (
@@ -347,30 +347,15 @@ export default function TelecallerDetail() {
       )}
 
       {viewing && may("salary.read") && (
-        <SummaryRow>
-          <SummaryCard label="Salary" value={money(t.salary)} icon={<IndianRupee />} tone="violet" />
-          <SummaryCard
-            label="Leave cut"
-            value={money(t.leaveDeduction)}
-            sub={`${t.leaveDays} leave day(s), ${t.paidLeaves} free`}
-            icon={<CalendarOff />}
-            tone="red"
-          />
-          <SummaryCard
-            label="Incentive"
-            value={money(t.incentive)}
-            sub={`${t.converted.length} converted · ${money(t.wonValue)}`}
-            icon={<Trophy />}
-            tone="green"
-          />
-          <SummaryCard
-            label="Net pay"
-            value={money(t.net)}
-            sub={monthName(month)}
-            icon={<IndianRupee />}
-            tone="blue"
-          />
-        </SummaryRow>
+        <Totals
+          sx={{ px: 0 }}
+          items={[
+            [`Net pay for ${monthName(month)}`, money(t.net)],
+            ["Salary", money(t.salary)],
+            ["Leave cut", money(t.leaveDeduction), `${t.leaveDays} leave day(s), ${t.paidLeaves} free`],
+            ["Incentive", money(t.incentive)],
+          ]}
+        />
       )}
 
       {!viewing && (
@@ -462,7 +447,7 @@ export default function TelecallerDetail() {
             </>
           )}
           <Box sx={FULL}>
-            <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+            <Typography variant="body2" sx={{ fontWeight: 500, mb: 1 }}>
               Week off
             </Typography>
             <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
@@ -498,7 +483,7 @@ export default function TelecallerDetail() {
             control={<Switch checked={form.bind} onChange={(e) => setForm({ ...form, bind: e.target.checked })} />}
             label={
               <Box>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                <Typography variant="body2" sx={{ fontWeight: 500 }}>
                   Bind to one phone &amp; SIM
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
@@ -558,7 +543,7 @@ export default function TelecallerDetail() {
             }
             label={
               <Box>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                <Typography variant="body2" sx={{ fontWeight: 500 }}>
                   Only calls placed from the BuzingBee app
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
@@ -621,7 +606,7 @@ export default function TelecallerDetail() {
                       onClick={() => navigate(`/dashboard/crm/leads/${c.id}`)}
                     >
                       <TableCell sx={{ color: "text.secondary" }}>{c.leadId}</TableCell>
-                      <TableCell sx={{ fontWeight: 600 }}>{c.businessName}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{c.businessName}</TableCell>
                       <TableCell align="right">{money(c.value)}</TableCell>
                       <TableCell>{new Date(c.wonAt).toLocaleDateString("en-IN")}</TableCell>
                     </TableRow>
@@ -780,11 +765,11 @@ export default function TelecallerDetail() {
                   <TableBody>
                     {data.payslips.map((p) => (
                       <TableRow key={p.id} hover sx={{ cursor: "pointer" }} onClick={() => setSlip(p)}>
-                        <TableCell sx={{ fontWeight: 600 }}>{monthName(p.month)}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{monthName(p.month)}</TableCell>
                         <TableCell align="right">{money(p.salary)}</TableCell>
                         <TableCell align="right">{p.leaveDeduction ? `−${money(p.leaveDeduction)}` : "—"}</TableCell>
                         <TableCell align="right">{money(p.incentive)}</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 700 }}>
+                        <TableCell align="right" sx={{ fontWeight: 500 }}>
                           {money(p.net)}
                         </TableCell>
                         <TableCell>{new Date(p.paidAt || p.generatedAt).toLocaleDateString("en-IN")}</TableCell>
@@ -831,22 +816,30 @@ function CrmOverview({ crm, month, stageNames, stageOrder }) {
   );
   return (
     <Box component="section" sx={{ mb: 3 }}>
-      <Typography variant="h6" sx={{ fontWeight: 700 }}>
+      <Typography variant="h6" sx={{ fontWeight: 500 }}>
         CRM
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
         Calls in {monthName(month)} and all their leads
       </Typography>
-      <SummaryRow>
-        <SummaryCard label="Calls made" value={m.calls} icon={<PhoneCall />} tone="violet" />
-        <SummaryCard label="Connected" value={m.connected} icon={<PhoneOutgoing />} tone="green" />
-        <SummaryCard label="Calling time" value={duration(m.talkSec)} sub={`${duration(m.avgSec)} for each call`} icon={<Clock />} tone="blue" />
-        <SummaryCard label="Leads called" value={m.leadsCalled} sub={`${m.newLeads} new ${m.newLeads === 1 ? "lead" : "leads"}`} icon={<UsersRound />} tone="amber" />
-        <SummaryCard label="All leads" value={crm.leads.total} icon={<UsersRound />} tone="violet" />
-        <SummaryCard label="Open" value={crm.leads.open} sub={`${crm.leads.followUpsDue} ${crm.leads.followUpsDue === 1 ? "follow-up" : "follow-ups"} due`} icon={<CalendarClock />} tone="blue" />
-        <SummaryCard label="Won" value={crm.leads.won} icon={<Trophy />} tone="green" />
-        <SummaryCard label="Lost" value={crm.leads.lost} icon={<CircleX />} tone="red" />
-      </SummaryRow>
+      <Totals
+        sx={{ px: 0 }}
+        items={[
+          ["Calls made", m.calls],
+          ["Connected", m.connected],
+          ["Calling time", duration(m.talkSec), `${duration(m.avgSec)} for each call`],
+          ["Leads called", m.leadsCalled, `${m.newLeads} new`],
+        ]}
+      />
+      <Totals
+        sx={{ px: 0 }}
+        items={[
+          ["All leads", crm.leads.total],
+          ["Open", crm.leads.open, `${crm.leads.followUpsDue} ${crm.leads.followUpsDue === 1 ? "follow-up" : "follow-ups"} due`],
+          ["Won", crm.leads.won],
+          ["Lost", crm.leads.lost],
+        ]}
+      />
       {stages.length > 0 && (
         <Stack direction="row" sx={{ gap: 1, flexWrap: "wrap" }}>
           {stages.map(([stage, n]) => (
@@ -881,7 +874,7 @@ const SlipRow = ({ label, value }) => (
     <Box component="span" sx={{ color: MUTED }}>
       :
     </Box>
-    <Box component="span" sx={{ fontWeight: 600 }}>
+    <Box component="span" sx={{ fontWeight: 500 }}>
       {value}
     </Box>
   </Box>
@@ -917,7 +910,7 @@ function SlipDialog({ slip, person, company, own, onClose }) {
   ];
   const deductions = [[`Loss of Pay (${lopDays} day${lopDays === 1 ? "" : "s"})`, slip.leaveDeduction]];
   const lines = Math.max(earnings.length, deductions.length);
-  const th = { py: 1, px: 1.5, fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", color: MUTED, bgcolor: SOFT };
+  const th = { py: 1, px: 1.5, fontSize: 11, fontWeight: 500, letterSpacing: "0.06em", color: MUTED, bgcolor: SOFT };
   const td = { py: 0.9, px: 1.5, fontSize: 13 };
   const num = { textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
   const amount = (v) => (v == null ? "" : money(v));
@@ -931,7 +924,7 @@ function SlipDialog({ slip, person, company, own, onClose }) {
             <Stack direction="row" sx={{ gap: 2, alignItems: "center" }}>
               {own && <BrandMark size={50} />}
               <Box>
-                <Typography sx={{ fontSize: 16, fontWeight: 700 }}>{company.legalName || company.name || "BuzingBee"}</Typography>
+                <Typography sx={{ fontSize: 16, fontWeight: 500 }}>{company.legalName || company.name || "BuzingBee"}</Typography>
                 <Typography sx={{ fontSize: 11.5, color: MUTED, maxWidth: 340, lineHeight: 1.5 }}>
                   {[company.address, company.city, company.state, company.postalCode].filter(Boolean).join(", ")}
                 </Typography>
@@ -940,7 +933,7 @@ function SlipDialog({ slip, person, company, own, onClose }) {
             </Stack>
             <Box sx={{ textAlign: "right", flexShrink: 0 }}>
               <Typography sx={{ fontSize: 11.5, color: MUTED }}>Payslip for the month</Typography>
-              <Typography sx={{ fontSize: 17, fontWeight: 700 }}>{monthName(slip.month)}</Typography>
+              <Typography sx={{ fontSize: 17, fontWeight: 500 }}>{monthName(slip.month)}</Typography>
             </Box>
           </Stack>
           <Divider sx={{ my: 2.5, borderColor: LINE }} />
@@ -948,7 +941,7 @@ function SlipDialog({ slip, person, company, own, onClose }) {
           {/* Employee summary and net pay */}
           <Stack direction="row" sx={{ justifyContent: "space-between", gap: 3, alignItems: "flex-start" }}>
             <Box sx={{ flex: 1 }}>
-              <Typography sx={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: MUTED, mb: 1 }}>
+              <Typography sx={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.08em", color: MUTED, mb: 1 }}>
                 EMPLOYEE SUMMARY
               </Typography>
               <SlipRow label="Employee Name" value={person.username} />
@@ -960,7 +953,7 @@ function SlipDialog({ slip, person, company, own, onClose }) {
             </Box>
             <Box sx={{ width: 250, border: `1px solid ${LINE}`, borderRadius: "8px", overflow: "hidden" }}>
               <Box sx={{ p: 2, bgcolor: "#f0fdf4", borderLeft: `4px solid ${GREEN}` }}>
-                <Typography sx={{ fontSize: 24, fontWeight: 700, ...num, textAlign: "left" }}>{money(slip.net)}</Typography>
+                <Typography sx={{ fontSize: 24, fontWeight: 500, ...num, textAlign: "left" }}>{money(slip.net)}</Typography>
                 <Typography sx={{ fontSize: 12, color: MUTED }}>Employee Net Pay</Typography>
               </Box>
               <Box sx={{ px: 2, py: 1.25, borderTop: `1px dashed ${LINE}` }}>
@@ -985,12 +978,12 @@ function SlipDialog({ slip, person, company, own, onClose }) {
                   <Box sx={{ ...td, ...num }}>{amount(d?.[1])}</Box>
                 </Box>
               ))}
-              <Box sx={{ ...td, fontWeight: 700, borderTop: `1px solid ${LINE}` }}>Gross Earnings</Box>
-              <Box sx={{ ...td, ...num, fontWeight: 700, borderTop: `1px solid ${LINE}` }}>{money(gross)}</Box>
-              <Box sx={{ ...td, fontWeight: 700, borderTop: `1px solid ${LINE}`, borderLeft: `1px solid ${LINE}` }}>
+              <Box sx={{ ...td, fontWeight: 500, borderTop: `1px solid ${LINE}` }}>Gross Earnings</Box>
+              <Box sx={{ ...td, ...num, fontWeight: 500, borderTop: `1px solid ${LINE}` }}>{money(gross)}</Box>
+              <Box sx={{ ...td, fontWeight: 500, borderTop: `1px solid ${LINE}`, borderLeft: `1px solid ${LINE}` }}>
                 Total Deductions
               </Box>
-              <Box sx={{ ...td, ...num, fontWeight: 700, borderTop: `1px solid ${LINE}` }}>{money(slip.leaveDeduction)}</Box>
+              <Box sx={{ ...td, ...num, fontWeight: 500, borderTop: `1px solid ${LINE}` }}>{money(slip.leaveDeduction)}</Box>
             </Box>
           </Box>
 
@@ -1009,10 +1002,10 @@ function SlipDialog({ slip, person, company, own, onClose }) {
             }}
           >
             <Box>
-              <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.06em" }}>TOTAL NET PAYABLE</Typography>
+              <Typography sx={{ fontSize: 12, fontWeight: 500, letterSpacing: "0.06em" }}>TOTAL NET PAYABLE</Typography>
               <Typography sx={{ fontSize: 11.5, color: MUTED }}>Gross Earnings − Total Deductions</Typography>
             </Box>
-            <Typography sx={{ fontSize: 20, fontWeight: 700, ...num }}>{money(slip.net)}</Typography>
+            <Typography sx={{ fontSize: 20, fontWeight: 500, ...num }}>{money(slip.net)}</Typography>
           </Stack>
           <Typography sx={{ mt: 1.5, textAlign: "right", fontSize: 12.5 }}>
             <Box component="span" sx={{ color: MUTED }}>

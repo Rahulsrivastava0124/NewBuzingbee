@@ -22,6 +22,8 @@ const companySchema = new mongoose.Schema(
       address: { type: String, trim: true, default: "" },
       state: { type: String, trim: true, default: "" },
     },
+    // what Meta showed as their WhatsApp balance, and when they wrote it here (services/whatsappWallet.js)
+    metaWallet: { amount: { type: Number, default: 0 }, at: { type: Date, default: null }, byName: { type: String, default: "" } },
     own: { type: Boolean, default: false }, // BuzingBee's: every bill is marked paid in cash as it is made
     plan: { type: String, enum: ["trial", ...Object.keys(PLANS)], required: true },
     paused: { type: Boolean, default: false }, // stopped by BuzingBee: nobody can sign in

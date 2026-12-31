@@ -6,13 +6,14 @@ import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import { CalendarCheck, Download, FileText, Headset, PhoneCall, PhoneOutgoing, Trophy, UsersRound } from "lucide-react";
+import { Download, Headset, UsersRound } from "lucide-react";
 import { isTelecaller, leadAPI } from "../../services/api";
 import { downloadCsv } from "../../services/csv";
 import DataTable from "../../components/DataTable";
 import { BarPanel, TrendPanel } from "../../components/charts";
-import { LoadingState, SummaryCard, SummaryRow } from "../../components/common";
+import { LoadingState } from "../../components/common";
 import { toInputDate } from "../../utils/format";
+import { count } from "../../utils/plan";
 import { filterSelect, ICON_BUTTON, names } from "./filters";
 import { talkTime } from "./labels";
 
@@ -69,7 +70,7 @@ const columnsFor = (view, steps, withCalls) =>
       mobile: "title",
       value: (r) => (view === "month" || view === "day" ? r.key : r.name),
       render: (r) => (
-        <Box sx={{ fontWeight: 600, whiteSpace: view === "month" || view === "day" ? "nowrap" : "normal" }}>
+        <Box sx={{ fontWeight: 500, whiteSpace: view === "month" || view === "day" ? "nowrap" : "normal" }}>
           {r.name}
           {r.open && <Box sx={{ fontWeight: 400, fontSize: 13, color: "text.secondary" }}>So far</Box>}
         </Box>
@@ -157,6 +158,11 @@ export default function Reports() {
       .slice(0, 10)
       .map((r) => ({ label: r.label, n: r[key], note: note(r) }));
 
+  // the table's totals, under the charts' names
+  const wonText = total.won ? `${count(total.won, "deal")} won${total.wonValue ? `, ${rupees(total.wonValue)}` : ""}` : "";
+  const leadsText = total.leads ? count(total.leads, "new lead") : "";
+  const callsText = total.calls ? `${count(total.calls, "call")}, ${pct(total.answered, total.calls)}% answered${total.seconds ? `, ${talkTime(total.seconds)} of talk` : ""}` : "";
+
   return (
     <Box>
       <Stack direction="row" sx={{ flexWrap: "wrap", alignItems: "center", gap: 1.5, mb: 1.5 }}>
@@ -198,21 +204,6 @@ export default function Reports() {
           // nine columns fit a small laptop only with less room between them
           sx={{ opacity: data.query === query ? 1 : 0.5, transition: "opacity .15s", "@media (max-width: 1400px)": { "& .MuiTableCell-root:not(:first-of-type, :last-of-type)": { px: 0.75 } } }}
         >
-          <SummaryRow sx={{ mb: 0 }}>
-            <SummaryCard tone="amber" icon={<UsersRound />} label="New leads" value={plain(total.leads)} />
-            {withCalls ? (
-              <>
-                <SummaryCard tone="violet" icon={<PhoneCall />} label="Calls made" value={plain(total.calls)} sub={total.seconds ? `${talkTime(total.seconds)} of talk` : null} />
-                <SummaryCard tone="blue" icon={<PhoneOutgoing />} label="Calls answered" value={total.calls ? `${pct(total.answered, total.calls)}%` : "—"} />
-              </>
-            ) : (
-              <>
-                {data.steps.meetings && <SummaryCard tone="violet" icon={<CalendarCheck />} label={data.steps.meetings} value={plain(total.meetings)} />}
-                {data.steps.proposals && <SummaryCard tone="blue" icon={<FileText />} label={data.steps.proposals} value={plain(total.proposals)} />}
-              </>
-            )}
-            <SummaryCard tone="green" icon={<Trophy />} label="Deals won" value={plain(total.won)} sub={total.wonValue ? rupees(total.wonValue) : null} />
-          </SummaryRow>
           <DataTable
             key={view}
             rows={listed}
@@ -229,6 +220,7 @@ export default function Reports() {
               <>
                 <TrendPanel
                   title={`Leads each ${view}`}
+                  hint={[leadsText, wonText].filter(Boolean).join(", ")}
                   first={VIEWS[view].first}
                   data={rows}
                   series={[
@@ -239,6 +231,7 @@ export default function Reports() {
                 />
                 <TrendPanel
                   title={`Calls each ${view}`}
+                  hint={callsText}
                   first={VIEWS[view].first}
                   data={rows}
                   series={[
@@ -251,11 +244,11 @@ export default function Reports() {
             ) : (
               <>
                 {view === "telecaller" ? (
-                  <BarPanel title="Calls made" rows={bars("calls", (r) => (r.calls ? `${pct(r.answered, r.calls)}% answered` : ""))} empty="No calls in this time. Calls made from the mobile app show here." />
+                  <BarPanel title="Calls made" hint={callsText} rows={bars("calls", (r) => (r.calls ? `${pct(r.answered, r.calls)}% answered` : ""))} empty="No calls in this time. Calls made from the mobile app show here." />
                 ) : (
-                  <BarPanel title="New leads" rows={bars("leads", (r) => `${plain(r.won)} won`)} empty="No new leads in this time." />
+                  <BarPanel title="New leads" hint={leadsText} rows={bars("leads", (r) => `${plain(r.won)} won`)} empty="No new leads in this time." />
                 )}
-                <BarPanel title="Deals won" rows={bars("won", (r) => (r.wonValue ? rupees(r.wonValue) : ""))} empty="No deals won in this time." />
+                <BarPanel title="Deals won" hint={wonText} rows={bars("won", (r) => (r.wonValue ? rupees(r.wonValue) : ""))} empty="No deals won in this time." />
               </>
             )}
           </Box>

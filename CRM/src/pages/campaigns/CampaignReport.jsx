@@ -7,16 +7,16 @@ import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { ArrowLeft, CheckCheck, CircleAlert, Download, Eye, Reply, Users } from "lucide-react";
+import { ArrowLeft, Download, Users } from "lucide-react";
 import DataTable from "../../components/DataTable";
-import { LoadingState, SearchField, SummaryCard, SummaryRow } from "../../components/common";
+import { LoadingState, SearchField, Totals } from "../../components/common";
 import { crmAPI } from "../../services/api";
 import { downloadCsv } from "../../services/csv";
 import { useKeepFresh } from "../../services/useKeepFresh";
 import useMay from "../../utils/useMay";
 import { filterSelect, ICON_BUTTON } from "../crm/filters";
 import { fmtDateTime, prettyPhone } from "../crm/labels";
-import { rateOf, STATE, STATUS } from "./words";
+import { STATE, STATUS } from "./words";
 
 const SHOWN = { waiting: "Waiting", sent: "Sent", delivered: "Delivered", read: "Read", replied: "Replied", stop: "Wrote STOP", failed: "Failed", skipped: "Left out" };
 const isIn = (p, key) => (key === "replied" ? Boolean(p.answer) : key === "stop" ? p.answer === "stop" : key === "waiting" ? ["waiting", "sending"].includes(p.state) : p.state === key);
@@ -49,10 +49,10 @@ export default function CampaignReport() {
   const { campaign: c } = data;
   const n = c.counts;
   const gone = n.people - n.waiting;
-  const of = (part) => (gone ? `${Math.round((part / gone) * 100)}% of those sent` : null);
+  const of = (part) => (gone ? `${Math.round((part / gone) * 100)}%` : null);
 
   const columns = [
-    { key: "name", label: "Name", mobile: "title", value: (p) => p.name, render: (p) => <Typography component="span" sx={{ fontSize: 14, fontWeight: 600 }}>{p.name}</Typography> },
+    { key: "name", label: "Name", mobile: "title", value: (p) => p.name, render: (p) => <Typography component="span" sx={{ fontSize: 14, fontWeight: 500 }}>{p.name}</Typography> },
     { key: "phone", label: "Number", mobile: "subtitle", value: (p) => p.phone, render: (p) => prettyPhone(p.phone) },
     {
       key: "state",
@@ -76,21 +76,22 @@ export default function CampaignReport() {
         <Button variant="outlined" aria-label="Back to campaigns" title="Back to campaigns" onClick={() => navigate("/dashboard/campaigns")} sx={ICON_BUTTON}>
           <ArrowLeft size={18} />
         </Button>
-        <Typography sx={{ fontSize: 16, fontWeight: 600, overflowWrap: "anywhere" }}>{c.name}</Typography>
+        <Typography sx={{ fontSize: 16, fontWeight: 500, overflowWrap: "anywhere" }}>{c.name}</Typography>
         <Chip size="small" {...STATUS[c.status]} />
         <Typography color="text.secondary" sx={{ fontSize: 14 }}>
           {[c.template?.name, c.sendAt && fmtDateTime(c.sendAt), c.byName && `by ${c.byName}`].filter(Boolean).join(", ")}
         </Typography>
       </Stack>
       {c.problem && <Alert severity="error" sx={{ mb: 1.5 }}>{`It stopped. ${c.problem}`}</Alert>}
-      {/* five cards: one row on a computer, and no hole after the last one on a phone */}
-      <SummaryRow sx={{ gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(5, minmax(0, 1fr))" }, "& > :last-child": { gridColumn: { xs: "span 2", md: "auto" } } }}>
-        <SummaryCard tone="blue" icon={<Users />} label="Recipients" value={n.people.toLocaleString("en-IN")} sub={n.waiting ? `${n.waiting} waiting` : n.skipped ? `${n.skipped} left out` : null} />
-        <SummaryCard tone="green" icon={<CheckCheck />} label="Delivered" value={n.delivered.toLocaleString("en-IN")} sub={rateOf(n) === null ? null : of(n.delivered)} />
-        <SummaryCard tone="violet" icon={<Eye />} label="Read" value={n.read.toLocaleString("en-IN")} sub={of(n.read)} />
-        <SummaryCard tone="amber" icon={<Reply />} label="Replied" value={n.replied.toLocaleString("en-IN")} sub={n.stops ? `${n.stops} wrote STOP` : of(n.replied)} />
-        <SummaryCard tone="red" icon={<CircleAlert />} label="Failed" value={n.failed.toLocaleString("en-IN")} sub={of(n.failed)} />
-      </SummaryRow>
+      <Totals
+        items={[
+          ["Recipients", n.people.toLocaleString("en-IN"), n.waiting ? `${n.waiting} waiting` : n.skipped ? `${n.skipped} left out` : null],
+          ["Delivered", n.delivered.toLocaleString("en-IN"), of(n.delivered)],
+          ["Read", n.read.toLocaleString("en-IN"), of(n.read)],
+          ["Replied", n.replied.toLocaleString("en-IN"), n.stops ? `${n.stops} wrote STOP` : of(n.replied)],
+          ["Failed", n.failed.toLocaleString("en-IN"), of(n.failed)],
+        ]}
+      />
       <DataTable
         rows={rows}
         columns={columns}

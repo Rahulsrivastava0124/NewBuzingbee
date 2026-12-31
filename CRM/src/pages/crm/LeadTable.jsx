@@ -111,7 +111,7 @@ export const COLUMNS = [
       const days = daysFromToday(l.nextFollowUpAt);
       const due = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days > 1 ? `In ${days}d` : `${-days}d overdue`;
       return (
-        <Box component="span" sx={{ whiteSpace: "nowrap", fontWeight: days <= 0 ? 600 : 400, color: days < 0 ? "error.main" : days === 0 ? "#b45309" : "text.secondary" }}>
+        <Box component="span" sx={{ whiteSpace: "nowrap", fontWeight: days <= 0 ? 500 : 400, color: days < 0 ? "error.main" : days === 0 ? "#b45309" : "text.secondary" }}>
           {due}
         </Box>
       );
@@ -309,7 +309,7 @@ function Grip({ col, label, width, onWidth }) {
   );
 }
 
-const HEAD = { fontSize: 13, fontWeight: 600, color: "text.secondary", whiteSpace: "nowrap", bgcolor: "#fafafa", py: 1.25 };
+const HEAD = { fontSize: 13, fontWeight: 500, color: "text.secondary", whiteSpace: "nowrap", bgcolor: "#fafafa", py: 1.25 };
 
 // Wide screens (lg and up): checkbox, lead name, then the columns the person picked
 // widths: { column: px } for the ones they resized; onWidth(column, px or null for its own width)
@@ -389,7 +389,7 @@ export default function LeadTable({ rows, start = 0, columns, options, sort, onS
                 <TableCell sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums", ...spare }}>#{start + i + 1}</TableCell>
                 <TableCell sx={{ maxWidth: { lg: 180, xl: 260 } }} {...cell("name")}>
                   <Stack direction="row" sx={{ alignItems: "center", gap: 0.75 }}>
-                    <Typography noWrap sx={{ fontWeight: 600, fontSize: 14.5 }} title={l.businessName}>
+                    <Typography noWrap sx={{ fontWeight: 500, fontSize: 14.5 }} title={l.businessName}>
                       {l.businessName}
                     </Typography>
                     <LeadMarks lead={l} />

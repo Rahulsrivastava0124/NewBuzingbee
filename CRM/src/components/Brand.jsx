@@ -30,7 +30,7 @@ export function CompanyMark({ company, small }) {
   const [broken, setBroken] = useState(false);
   if (!company?.logoUrl || broken) {
     return (
-      <Typography noWrap sx={{ minWidth: 0, fontSize: small ? 15 : 17, fontWeight: 600 }}>
+      <Typography noWrap sx={{ minWidth: 0, fontSize: small ? 15 : 17, fontWeight: 500 }}>
         {company?.name}
       </Typography>
     );

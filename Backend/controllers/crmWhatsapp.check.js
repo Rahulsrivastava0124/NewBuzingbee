@@ -355,6 +355,28 @@ const main = async () => {
   await allowMoreNumbers();
   assert.ok(!(await Account.collection.indexes()).some((i) => i.name === "one_per_company"));
 
+  // ---- the Meta wallet: what they wrote, less what Meta charged after
+  const wallet = async (who = a) => (await call(who, "GET", "/wallet")).json;
+  assert.strictEqual((await wallet()).left, null, "no amount until they write one");
+  for (const amount of [undefined, "500", -1, null, { $ne: 1 }, 1e9]) assert.strictEqual((await call(a, "PUT", "/wallet", { amount })).status, 400, JSON.stringify(amount));
+  assert.deepStrictEqual([(await call(a, "PUT", "/wallet", { amount: 500.5 })).json.left, (await wallet(b)).left], [500, null], "each client's own");
+  const charged = (id, status, pricing, { to = "919333333333", later = 60 } = {}) =>
+    hook(news(WABA.AAA, "messages", { statuses: [{ id, status, recipient_id: to, timestamp: String(Math.floor(Date.now() / 1000) + later), pricing }] }));
+  const offer = { type: "regular", category: "marketing" };
+  await charged("w1", "sent", offer);
+  assert.strictEqual((await wallet()).spent, 0, "sent is not charged");
+  for (const s of ["delivered", "read", "delivered"]) await charged("w1", s, offer);
+  assert.deepStrictEqual([(await wallet()).spent, (await wallet()).messages], [1.02, 1], "0.8631 and GST, once");
+  await charged("w2", "read", { type: "regular", category: "utility" }); // its delivered never came
+  await charged("w3", "delivered", { type: "free_customer_service", category: "service" });
+  await charged("w4", "delivered", offer, { later: -3600 }); // before they wrote the balance
+  await charged("w5", "delivered", offer, { to: "971501234567" });
+  const { left: rest, low, spent, messages: paid, unpriced } = await wallet();
+  assert.deepStrictEqual([rest, low, spent, paid, unpriced], [499, false, 1.15, 3, 1]);
+  await call(a, "PUT", "/wallet", { amount: 1 });
+  assert.deepStrictEqual([(await wallet()).left, (await wallet()).low], [0, true], "never under nothing");
+  await inCompany(ids.AAA, () => Message.deleteMany({ wamid: /^w\d$/ }));
+
   // ---- leaving
   await hook(news("77777", "account_update", { event: "PARTNER_REMOVED", waba_info: { waba_id: WABA.BBB } }));
   assert.strictEqual((await call(b, "GET", "/templates")).status, 400, "removed on Meta's side");

@@ -9,12 +9,12 @@ import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { AlertTriangle, ArrowLeft, Clock, Mic, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Smartphone, UserPlus, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, PhoneCall, PhoneIncoming, PhoneMissed, PhoneOutgoing, Smartphone, UserPlus, X } from "lucide-react";
 import { adminAPI, hasAccess, mobileAPI } from "../../services/api";
 import { useKeepFresh } from "../../services/useKeepFresh";
 import { useSlideOut } from "../../services/useSlideOut";
 import useMay from "../../utils/useMay";
-import { LoadingState, SummaryCard, SummaryRow } from "../../components/common";
+import { LoadingState, Totals } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import LeadCalls from "./LeadCalls";
 import LeadPanel from "./LeadPanel";
@@ -38,7 +38,7 @@ const COLUMNS = [
     key: "lead",
     label: "Lead",
     value: (n) => n.lead?.businessName || "",
-    render: (n) => (n.lead ? <Box component="span" sx={{ fontWeight: 600 }}>{n.lead.businessName}</Box> : "—"),
+    render: (n) => (n.lead ? <Box component="span" sx={{ fontWeight: 500 }}>{n.lead.businessName}</Box> : "—"),
   },
   {
     key: "number",
@@ -47,7 +47,7 @@ const COLUMNS = [
     value: (n) => n.number,
     // a real button, so the keyboard opens the row too
     render: (n) => (
-      <Link component="button" type="button" underline="hover" color="inherit" sx={{ font: "inherit", fontWeight: 600, whiteSpace: "nowrap" }}>
+      <Link component="button" type="button" underline="hover" color="inherit" sx={{ font: "inherit", fontWeight: 500, whiteSpace: "nowrap" }}>
         {prettyPhone(n.phone) || "Unknown number"}
       </Link>
     ),
@@ -66,7 +66,7 @@ const COLUMNS = [
       const r = CALL_RESULTS[n.result] || CALL_RESULTS.connected;
       const Icon = ICONS[n.direction] || PhoneOutgoing;
       return (
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: { xs: "flex-end", sm: "flex-start" }, gap: 1, fontWeight: 600, color: r.color, whiteSpace: "nowrap" }}>
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: { xs: "flex-end", sm: "flex-start" }, gap: 1, fontWeight: 500, color: r.color, whiteSpace: "nowrap" }}>
           <Icon size={16} aria-label={n.direction === "outbound" ? "Outgoing" : "Incoming"} />
           {r.label}
         </Box>
@@ -130,7 +130,7 @@ function PhoneCard({ device }) {
           </Box>
           <Box sx={{ minWidth: 0 }}>
             <Stack direction="row" sx={{ gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-              <Typography component="h2" sx={{ fontWeight: 600, fontSize: 18, lineHeight: 1.35 }}>
+              <Typography component="h2" sx={{ fontWeight: 500, fontSize: 18, lineHeight: 1.35 }}>
                 {device.owner?.username || "Unknown user"}
               </Typography>
               <Chip size="small" label={status.label} color={status.color} />
@@ -148,7 +148,7 @@ function PhoneCard({ device }) {
               <Typography component="dt" color="text.secondary" sx={{ fontSize: 13 }}>
                 {label}
               </Typography>
-              <Typography component="dd" sx={{ m: 0, fontSize: 14.5, fontWeight: 600 }}>
+              <Typography component="dd" sx={{ m: 0, fontSize: 14.5, fontWeight: 500 }}>
                 {value}
               </Typography>
             </Box>
@@ -164,7 +164,7 @@ function PhoneCard({ device }) {
               <li key={issue}>
                 <Box component={AlertTriangle} size={18} aria-hidden sx={{ flexShrink: 0, mt: "2px", color: "#d97706" }} />
                 <Box>
-                  <Typography sx={{ fontSize: 14.5, fontWeight: 600 }}>{what}</Typography>
+                  <Typography sx={{ fontSize: 14.5, fontWeight: 500 }}>{what}</Typography>
                   {how.length > 0 && (
                     <Typography color="text.secondary" sx={{ fontSize: 14 }}>
                       {how.join(". ")}
@@ -270,12 +270,14 @@ export default function DeviceDetail() {
       <PhoneCard device={device} />
 
       {/* people, not calls: calling one number four times counts once */}
-      <SummaryRow>
-        <SummaryCard label="Numbers" value={total.numbers} sub={plural(total.calls)} icon={<PhoneCall />} tone="violet" />
-        <SummaryCard label="Connected" value={total.reached} sub={plural(total.connected || 0)} icon={<PhoneOutgoing />} tone="green" />
-        <SummaryCard label="Talk time" value={callDuration(total.seconds)} icon={<Clock />} tone="blue" />
-        <SummaryCard label="Recordings" value={total.recordings} icon={<Mic />} tone="amber" />
-      </SummaryRow>
+      <Totals
+        items={[
+          ["Numbers", total.numbers, plural(total.calls)],
+          ["Connected", total.reached, plural(total.connected || 0)],
+          ["Talk time", callDuration(total.seconds)],
+          ["Recordings", total.recordings],
+        ]}
+      />
 
       {error && (
         <Typography color="error" variant="body2" sx={{ mb: 1 }}>

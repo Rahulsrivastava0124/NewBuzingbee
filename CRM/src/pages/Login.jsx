@@ -265,7 +265,7 @@ export default function Login() {
                 underline="hover"
                 onClick={switchChannel}
                 disabled={loading}
-                sx={{ alignSelf: "flex-start", mt: "10px !important", fontSize: 14, fontWeight: 600 }}
+                sx={{ alignSelf: "flex-start", mt: "10px !important", fontSize: 14, fontWeight: 500 }}
               >
                 {ch.other}
               </Link>
@@ -292,7 +292,7 @@ export default function Login() {
                   component="button"
                   type="button"
                   underline="hover"
-                  sx={{ fontSize: 14, fontWeight: 600 }}
+                  sx={{ fontSize: 14, fontWeight: 500 }}
                   onClick={changeId}
                 >
                   {ch.change}
@@ -303,7 +303,7 @@ export default function Login() {
                   underline="hover"
                   sx={{
                     fontSize: 14,
-                    fontWeight: 600,
+                    fontWeight: 500,
                     fontVariantNumeric: "tabular-nums",
                     ...(resendIn > 0 && { color: "text.disabled", cursor: "default", textDecoration: "none" }),
                   }}
@@ -333,7 +333,7 @@ export default function Login() {
 
   return (
     <Frame>
-      <Typography component="h1" sx={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.02em" }}>
+      <Typography component="h1" sx={{ fontSize: 30, fontWeight: 500, letterSpacing: "-0.02em" }}>
         Sign in
       </Typography>
       <Typography color="text.secondary" sx={{ mt: 0.5, mb: 4 }}>

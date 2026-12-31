@@ -41,7 +41,7 @@ const pill = (tone) => ({
   px: 1,
   borderRadius: 0.75,
   fontSize: 11.5,
-  fontWeight: 700,
+  fontWeight: 500,
   lineHeight: "20px",
   whiteSpace: "nowrap",
   color: tone.fg,
@@ -86,7 +86,7 @@ function LeadCard({ lead, overlay }) {
       <Stack direction="row" sx={{ alignItems: "flex-start", justifyContent: "space-between", gap: 1 }}>
         <Box sx={{ minWidth: 0 }}>
           <Stack direction="row" sx={{ alignItems: "center", gap: 0.75 }}>
-            <Typography sx={{ fontWeight: 700, fontSize: 14.5, lineHeight: 1.3 }} noWrap title={lead.businessName}>
+            <Typography sx={{ fontWeight: 500, fontSize: 14.5, lineHeight: 1.3 }} noWrap title={lead.businessName}>
               {lead.businessName}
             </Typography>
             <LeadMarks lead={lead} size={15} />
@@ -118,13 +118,13 @@ function LeadCard({ lead, overlay }) {
             </Box>
           </Box>
           {lead.stage === "won" ? (
-            <Box sx={{ ...meta, color: "#15803d", fontWeight: 600 }}>
+            <Box sx={{ ...meta, color: "#15803d", fontWeight: 500 }}>
               <CircleCheck size={13} />
               {words.won}
             </Box>
           ) : (
             lead.nextFollowUpAt && lead.stage !== "lost" && (
-              <Box sx={{ ...meta, ...(late && { color: "error.main", fontWeight: 600 }) }}>
+              <Box sx={{ ...meta, ...(late && { color: "error.main", fontWeight: 500 }) }}>
                 <CalendarClock size={13} />
                 Follow-up: {fmtDate(lead.nextFollowUpAt)}
               </Box>
@@ -208,10 +208,10 @@ function ColumnHead({ column, first, last, onMenu, ...props }) {
     >
       <StageIcon stage={column} big />
       <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography sx={{ fontWeight: 700, fontSize: 14.5, lineHeight: "20px" }} noWrap>
+        <Typography sx={{ fontWeight: 500, fontSize: 14.5, lineHeight: "20px" }} noWrap>
           {column.label} ({column.leads.length})
         </Typography>
-        <Typography sx={{ fontWeight: 700, fontSize: 14, lineHeight: "20px", opacity: 0.95 }} noWrap>
+        <Typography sx={{ fontWeight: 500, fontSize: 14, lineHeight: "20px", opacity: 0.95 }} noWrap>
           {inr(column.total)}
         </Typography>
       </Box>

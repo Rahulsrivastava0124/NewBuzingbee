@@ -2,7 +2,7 @@ const DAY = 86400000;
 export const daysLeft = (end, now = Date.now()) => Math.max(0, Math.ceil((new Date(end) - now) / DAY));
 // How much of the time from one day to another is over, 0 to 100
 export const timeUsed = (from, to, now = Date.now()) => Math.min(100, Math.max(0, ((now - new Date(from)) / (new Date(to) - new Date(from))) * 100));
-export const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+export const count = (n, word) => `${n.toLocaleString("en-IN")} ${word}${n === 1 ? "" : "s"}`;
 // Whole rupees, as the prices are
 export const rupees = (n) => `${n < 0 ? "-" : ""}₹${Math.abs(n || 0).toLocaleString("en-IN")}`;
 // What a company's state is called, everywhere it is shown

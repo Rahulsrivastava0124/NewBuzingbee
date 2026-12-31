@@ -59,7 +59,7 @@ export default function AppDownload({ iconOnly, sx }) {
         transformOrigin={{ vertical: "bottom", horizontal: "left" }}
         slotProps={{ paper: { role: "dialog", "aria-label": "App download", sx: { p: 2.5, width: 272, textAlign: "center" } } }}
       >
-        <Typography sx={{ fontWeight: 600 }}>Scan with an Android phone</Typography>
+        <Typography sx={{ fontWeight: 500 }}>Scan with an Android phone</Typography>
         <Box sx={{ width: 180, height: 180, mx: "auto", my: 1.5 }}>
           {qr && <Box component="img" src={qr} alt="QR code of the app link" sx={{ width: 180, height: 180 }} />}
         </Box>

@@ -12,7 +12,7 @@ export default function Bubble({ header, body, footer, buttons = [] }) {
     <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: "#efeae2", alignSelf: "flex-start", width: "100%" }}>
       <Box sx={{ maxWidth: 320, borderRadius: 1, bgcolor: "#fff", overflow: "hidden" }}>
         <Stack spacing={0.75} sx={{ p: 1.5, overflowWrap: "anywhere" }}>
-          {header && <Typography sx={{ fontSize: 15, fontWeight: 600 }}>{header}</Typography>}
+          {header && <Typography sx={{ fontSize: 15, fontWeight: 500 }}>{header}</Typography>}
           <Typography color={body ? "textPrimary" : "textSecondary"} sx={{ fontSize: 14.5, whiteSpace: "pre-wrap" }}>
             {body || "Your message shows here"}
           </Typography>

@@ -138,7 +138,7 @@ export default function LeadAds() {
 
   const ending = pages.find((p) => !p.lost && p.endsAt && daysLeft(p.endsAt) <= 10);
   const columns = [
-    { key: "name", label: "Page", mobile: "title", value: (p) => p.name, render: (p) => <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{p.name}</Typography> },
+    { key: "name", label: "Page", mobile: "title", value: (p) => p.name, render: (p) => <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: "anywhere" }}>{p.name}</Typography> },
     {
       key: "status",
       label: "Status",

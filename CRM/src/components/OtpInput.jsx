@@ -87,7 +87,7 @@ export default function OtpInput({ value, onChange, length = 6, disabled, autoFo
             p: 0,
             textAlign: "center",
             fontSize: 24,
-            fontWeight: 600,
+            fontWeight: 500,
             fontFamily: "inherit",
             fontVariantNumeric: "tabular-nums",
             color: "text.primary",

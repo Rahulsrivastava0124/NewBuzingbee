@@ -63,7 +63,7 @@ function Reach({ found }) {
     <Stack direction="row" sx={{ gap: 1.5, p: 1.5, borderRadius: 1, bgcolor: "action.hover", "& svg": { flex: "none", mt: 0.25 } }}>
       <Users size={18} aria-hidden />
       <Box>
-        <Typography sx={{ fontSize: 14.5, fontWeight: 600 }}>{`${peopleText(found.people)} will get it`}</Typography>
+        <Typography sx={{ fontSize: 14.5, fontWeight: 500 }}>{`${peopleText(found.people)} will get it`}</Typography>
         {left.length > 0 && <Typography color="text.secondary" sx={{ fontSize: 13.5 }}>{`Left out: ${left.join(", ")}.`}</Typography>}
         {found.left.noYes > 0 && <Typography color="text.secondary" sx={{ fontSize: 13.5 }}>When someone says yes, open their lead and fill in WhatsApp offers.</Typography>}
       </Box>

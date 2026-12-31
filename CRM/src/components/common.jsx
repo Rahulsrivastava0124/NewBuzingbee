@@ -53,7 +53,7 @@ export function PageHeader({ title, subtitle, actions }) {
       sx={{ mb: 1.5, columnGap: 2, rowGap: 1.5, justifyContent: "space-between", alignItems: { sm: "center" } }}
     >
       <Box sx={{ minWidth: 0, display: title || subtitle ? "block" : "none" }}>
-        {title && <Typography component="h2" sx={{ fontWeight: 600, lineHeight: 1.35 }}>{title}</Typography>}
+        {title && <Typography component="h2" sx={{ fontWeight: 500, lineHeight: 1.35 }}>{title}</Typography>}
         {subtitle && (
           <Typography component="div" color="text.secondary" sx={{ fontSize: 15 }}>
             {subtitle}
@@ -125,78 +125,18 @@ export function LoadingState({ text = "Loading..." }) {
   );
 }
 
-// One number that matters. The same card on every page: icon, name, value and a line about it,
-// on a soft colour.
-const TONES = {
-  amber: { bg: "#fff9ea", icon: "#e5a800" },
-  violet: { bg: "#f3f1ff", icon: "#7e40fa" },
-  blue: { bg: "#eef3ff", icon: "#2563eb" },
-  green: { bg: "#eef9f2", icon: "#16a34a" },
-  red: { bg: "#fff1f2", icon: "#dc2626" },
-};
-export function SummaryCard({ label, value, sub, icon, tone = "blue" }) {
-  const t = TONES[tone];
-  return (
-    <Stack
-      direction="row"
-      sx={{
-        alignItems: "center",
-        gap: 1.75,
-        py: 1.5,
-        px: 2,
-        // room for the line under the value, so a card without one is as tall
-        minHeight: 104,
-        minWidth: 0,
-        borderRadius: 1.5,
-        bgcolor: t.bg,
-      }}
-    >
-      <Box
-        sx={{
-          width: 48,
-          height: 48,
-          flexShrink: 0,
-          borderRadius: 1,
-          // a quarter of a tablet is narrow: the number gets the room there
-          display: { xs: "none", lg: "grid" },
-          placeItems: "center",
-          color: t.icon,
-          bgcolor: `color-mix(in srgb, ${t.icon} 11%, transparent)`,
-          "& svg": { width: 25, height: 25 },
-        }}
-      >
-        {icon}
-      </Box>
-      {/* in a narrow card the number gets smaller: ₹12,22,000.00 stays on one line */}
-      <Box sx={{ flex: 1, minWidth: 0, containerType: "inline-size" }}>
-        <Typography sx={{ fontSize: 14.5, lineHeight: 1.35 }}>{label}</Typography>
-        <Typography component="div" sx={{ fontWeight: 700, fontSize: { xs: "min(19px, 14cqi)", sm: "min(23px, 14cqi)" }, lineHeight: 1.3, overflowWrap: "anywhere" }}>
-          {value}
-        </Typography>
-        {sub && (
-          <Typography component="div" sx={{ display: "flex", fontSize: 12.5, lineHeight: 1.35 }}>
-            {sub}
-          </Typography>
-        )}
-      </Box>
-    </Stack>
-  );
-}
-// Their row: a card is a quarter of it whether there are two or five, so they are as wide on
-// every page (never under 170px: then fewer to a row; two to a row on phones)
-export const SummaryRow = ({ children, sx }) => (
-  <Box
-    sx={{
-      display: "grid",
-      gap: 1.5,
-      mb: 1.5,
-      gridAutoRows: "1fr",
-      gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(max(170px, (100% - 40px) / 4), 1fr))" },
-      ...sx,
-    }}
-  >
-    {children}
-  </Box>
+// Totals that nothing else on the page says, as one quiet line of text: no card, no colour.
+// items: [[label, value, note?]], falsy ones are left out
+export const Totals = ({ items, sx }) => (
+  <Stack component="dl" direction="row" sx={{ flexWrap: "wrap", columnGap: 3, rowGap: 0.5, m: 0, mb: 1.5, px: 0.5, fontSize: 14.5, ...sx }}>
+    {items.filter(Boolean).map(([label, value, note]) => (
+      <Stack key={label} direction="row" sx={{ columnGap: 0.75, flexWrap: "wrap" }}>
+        <Box component="dt" sx={{ color: "text.secondary" }}>{label}</Box>
+        <Box component="dd" sx={{ m: 0, fontWeight: 500 }}>{value}</Box>
+        {note && <Box component="dd" sx={{ m: 0, color: "text.secondary" }}>({note})</Box>}
+      </Stack>
+    ))}
+  </Stack>
 );
 
 export function SearchField({ value, onChange, placeholder = "Search...", sx }) {
@@ -302,7 +242,7 @@ export const stackOnPhone = (theme) => ({
     "& td[data-primary]": {
       display: "block",
       textAlign: "left !important",
-      fontWeight: 600,
+      fontWeight: 500,
       pb: 0.75,
       "&::before": { content: "none" },
     },

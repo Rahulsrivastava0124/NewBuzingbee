@@ -48,7 +48,7 @@ function SideRow({ item, narrow, onGo }) {
         disableRipple={item.soon}
         aria-label={narrow ? item.label : undefined}
         aria-current={item.selected ? "page" : undefined}
-        sx={[rowSx(narrow), item.soon && { cursor: "default", "&, &:hover": { color: "text.secondary", bgcolor: "transparent" } }, item.selected && { fontWeight: 600, color: CHOSEN.text, bgcolor: CHOSEN.bg, "&:hover": { color: CHOSEN.text, bgcolor: CHOSEN.bg } }]}
+        sx={[rowSx(narrow), item.soon && { cursor: "default", "&, &:hover": { color: "text.secondary", bgcolor: "transparent" } }, item.selected && { fontWeight: 500, color: CHOSEN.text, bgcolor: CHOSEN.bg, "&:hover": { color: CHOSEN.text, bgcolor: CHOSEN.bg } }]}
       >
         <Badge variant="dot" color="secondary" invisible={!narrow || !item.waiting || !item.badge}>
           {item.icon}
@@ -64,7 +64,7 @@ function SideRow({ item, narrow, onGo }) {
                 component="span"
                 sx={
                   item.waiting
-                    ? { minWidth: 24, px: 0.75, borderRadius: 0.75, bgcolor: "secondary.main", color: "#fff", fontSize: 12.5, fontWeight: 600, lineHeight: "20px", textAlign: "center" }
+                    ? { minWidth: 24, px: 0.75, borderRadius: 0.75, bgcolor: "secondary.main", color: "#fff", fontSize: 12.5, fontWeight: 500, lineHeight: "20px", textAlign: "center" }
                     : { fontSize: 13, fontWeight: 400, color: "text.secondary" }
                 }
               >
@@ -87,7 +87,7 @@ function FoldedGroup({ group, narrow, onGo }) {
   return (
     <>
       <Tooltip title={narrow ? group.label : ""} placement="right">
-        <ButtonBase onClick={() => setChosen(!shown)} aria-label={narrow ? group.label : undefined} aria-expanded={shown} sx={[rowSx(narrow), inside && !shown && { fontWeight: 600, color: CHOSEN.text }]}>
+        <ButtonBase onClick={() => setChosen(!shown)} aria-label={narrow ? group.label : undefined} aria-expanded={shown} sx={[rowSx(narrow), inside && !shown && { fontWeight: 500, color: CHOSEN.text }]}>
           {group.icon}
           {!narrow && (
             <>

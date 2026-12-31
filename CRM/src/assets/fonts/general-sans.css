@@ -1,5 +1,3 @@
-/* BuzingBee's own font */
+/* BuzingBee's own font. Nothing in the CRM is bold: Medium is the heaviest, whatever weight is asked for */
 @font-face { font-family: "General Sans"; font-weight: 400; font-display: swap; src: url("./GeneralSans-Regular.woff2") format("woff2"); }
-@font-face { font-family: "General Sans"; font-weight: 500; font-display: swap; src: url("./GeneralSans-Medium.woff2") format("woff2"); }
-@font-face { font-family: "General Sans"; font-weight: 600; font-display: swap; src: url("./GeneralSans-Semibold.woff2") format("woff2"); }
-@font-face { font-family: "General Sans"; font-weight: 700; font-display: swap; src: url("./GeneralSans-Bold.woff2") format("woff2"); }
+@font-face { font-family: "General Sans"; font-weight: 500 700; font-display: swap; src: url("./GeneralSans-Medium.woff2") format("woff2"); }

@@ -213,7 +213,7 @@ export default function Campaigns() {
       render: (c) => (
         <Stack direction="row" sx={{ alignItems: "center", gap: 1.25, minWidth: 180 }}>
           <WhatsAppIcon size={18} style={{ flex: "none", color: "#16a34a" }} />
-          <Typography component="span" sx={{ fontSize: 14, fontWeight: 600, overflowWrap: "anywhere" }}>{c.name}</Typography>
+          <Typography component="span" sx={{ fontSize: 14, fontWeight: 500, overflowWrap: "anywhere" }}>{c.name}</Typography>
         </Stack>
       ),
     },

@@ -16,7 +16,7 @@ const tomorrowAt9 = () => {
   d.setHours(9, 0, 0, 0);
   return d;
 };
-const LABEL = { fontSize: 11, fontWeight: 600, color: "text.secondary" };
+const LABEL = { fontSize: 11, fontWeight: 500, color: "text.secondary" };
 
 // Schedule the next follow-up in one click: in 1 hour, in 3 hours, tomorrow 9 am,
 // or a custom date and time; an optional note is logged with it.
@@ -55,7 +55,7 @@ export default function FollowUpPicker({ anchorEl, onClose, onSave, onClear, bus
       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 1 }}>
         {quick.map(([label, when]) => (
           <ButtonBase key={label} sx={tile} disabled={busy} onClick={() => save(when)}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
               {label}
             </Typography>
             <Typography variant="caption" color="text.secondary">
@@ -68,7 +68,7 @@ export default function FollowUpPicker({ anchorEl, onClose, onSave, onClear, bus
           onClick={() => setCustom((c) => (c === null ? "" : null))}
           aria-expanded={custom !== null}
         >
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          <Typography variant="body2" sx={{ fontWeight: 500 }}>
             Custom
           </Typography>
           <Typography variant="caption" color="text.secondary">

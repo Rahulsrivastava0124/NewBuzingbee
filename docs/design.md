@@ -35,9 +35,8 @@ Bill aur salary slip (PDF) chhapne wale kaagaz hain, unka apna naap hai.
 - Andar ki jagah 16px (`p: 2`). Lambe form mein 24px (`p: 3`).
 - Do card ke beech 12px (`gap: 1.5`).
 - Heading 18px, neeche ek chhoti line 14px, daayin taraf ek hi kaam ka button.
-- **Number wale card** har jagah `SummaryCard` + `SummaryRow`: ek hi chaudai aur oonchai, halka rang.
-  Card patla ho to number khud chhota hota hai, do line mein nahi tootta.
-  Apna alag card mat banao. Likhavat har card mein gehri hoti hai, rang sirf icon aur peeche.
+- **CRM mein number wale rangeen card nahi** (31 December 2026 ko hataye; AdminPanel mein `SummaryCard` + `SummaryRow` hi rahenge). Jo number table ya chart mein dikhta hai use dobara mat dikhao.
+  Poore samay ka jod chart ke naam ke neeche (`hint`); jo aur kahin nahi hai wo `Totals` se ek saadi line mein (`components/common.jsx`).
   Pehle se tulna aise likho: "2 before".
 
 ## 3. Badge
@@ -75,6 +74,9 @@ Bill aur salary slip (PDF) chhapne wale kaagaz hain, unka apna naap hai.
 | Page | `#fcfbfe` | `#fbfaf9` |
 | Font | Roboto | General Sans |
 
+**CRM mein bold kahin nahi** (premium look): heading, number, button, bill, salary slip, sab zyada se zyada `fontWeight: 500`.
+600 ya 700 mat likho. Bada-chhota naap se dikhao, motai se nahi.
+
 Hara `#059669` = achha, laal `#dc2626` = galat ya der, narangi `#d97706` = dhyan do. Dono mein ek hi.
 
 Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
@@ -105,9 +107,10 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
   un leads par ab kya lage. Field ki line mein hi Required / Optional.
 - **Product ke log** gol icon mein, jaise Leads table mein. Dabao to list, jitne chaho tick karo; us product ki nayi lead unhe baari-baari jati hai.
   Kuch badle tabhi neeche **Save bar** aata hai; bina save kiye page chhodo to poochta hai.
-- **Communications** group (CRM): Meta leads, Channels, Publishing, Campaigns, Templates, Automation, Messages. Jo page abhi bana nahi uski row halki, chhote "Soon" badge ke saath (`soon: true`), dabane par kuch nahi khulta.
+- **WhatsApp ka apna group** (CRM), "CRM settings" ki tarah band rehta hai (`folded`), uska koi page khula ho to khud khulta hai: Channels, Messages, Templates, Campaigns, Automation. **Communications** mein sirf Meta leads aur Publishing. Jo page abhi bana nahi uski row halki, chhote "Soon" badge ke saath (`soon: true`), dabane par kuch nahi khulta.
 - Sidebar mein neeche: App download aur Settings (apna profile), har role ke liye. Sidebar band ho sakta hai, tab sirf icon.
 - Profile upar header mein, sidebar mein nahi.
+- **Meta wallet** (CRM ke header mein, `whatsapp.update` wale ko): "About ₹850 left", phone par "~₹850". Meta asli balance kisi app ko nahi batata, isliye ye andaza hai: "About" kabhi mat hatao. ₹100 se kam par laal.
 - **BuzingBee ka logo har panel mein.** Sidebar band ho to bee.
 - CRM ke header mein client ka logo. Na ho to company ka naam. Logo sirf Super admin daalta hai.
 
@@ -128,8 +131,8 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
   - Leads par sirf **Telecaller** ka filter hai, Owner ka nahi. Team page se kisi office wale ki leads kholo to uske naam ka chip aata hai, × se hatta hai.
   - Lead dene wali har list mein do heading: **Office** aur **Telecallers** (`byKind()`, `pages/crm/people.jsx`).
   - Naam mein kam se kam ek akshar zaroori hai, phone number naam nahi ban sakta.
-- **Call ki list mein ek number ki ek hi line** (`DeviceDetail.jsx`): number ke saath kitni call hui. Card bhi number ginte hain,
-  call ki ginti neeche chhoti line mein. Line dabane par lead ka panel khulta hai, sabse upar call timeline (`LeadCalls.jsx`).
+- **Call ki list mein ek number ki ek hi line** (`DeviceDetail.jsx`): number ke saath kitni call hui. Upar ki line bhi number ginti hai,
+  call ki ginti bracket mein. Line dabane par lead ka panel khulta hai, sabse upar call timeline (`LeadCalls.jsx`).
 - **Phone ka page** (`DeviceDetail.jsx`): upar ek card (`PhoneCard`): kiska phone, status, details, aur neeche har kami ki ek line: kya galat hai,
   kaise theek hoga. Wajah server se "Kya galat hai. Kaise theek karein" likhkar aati hai (`deviceStatus`); list mein sirf pehla vaakya.
 - **Team page** (`CRM/src/pages/Team.jsx`): do tab, **People** aur **Roles**, dono table. Har insaan ke saath uski khuli leads aur late
@@ -156,13 +159,13 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
   par us plan ka bill. Kitne mein se kitne = har ek ka ek dash (`Used`, `parts.jsx`). Invoice `PlanInvoice.jsx` mein: kaagaz jaisa, PDF usi se
   banta hai (`utils/sheetPdf.js`: hamesha ek A4 page, text copy aur search hota hai). "Tax invoice", CGST/SGST/IGST aur Reverse charge tabhi
   aate hain jab BuzingBee ka GSTIN bhara ho.
-- **WhatsApp page** (`CRM/src/pages/WhatsApp.jsx`): number juda na ho to sirf ek card aur ek button (`Connect`). Juda ho to chaar hisse, har ek ki menu mein (Communications) apni row: **Templates**,
-  **Automation** (nayi lead ko apne aap jaane wala, ek form aur saath mein preview), **Messages** (chat), **Channels** (saare number ek table mein: upar "Connect a number", har line mein Check status (Meta se poochta hai, wajah ek popup mein), Edit (photo aur details, saath mein customer wala preview), Make main, aur icon se card jodna aur Disconnect; number, quality, limit ke card yahan nahi). Template banate aur bhejte waqt message waisa hi dikhta hai jaisa customer ke phone par (`Bubble`). Meta ke shabd
+- **WhatsApp page** (`CRM/src/pages/WhatsApp.jsx`): number juda na ho to sirf ek card aur ek button (`Connect`). Juda ho to chaar hisse, har ek ki menu mein (WhatsApp group) apni row: **Templates**,
+  **Automation** (nayi lead ko apne aap jaane wala, ek form aur saath mein preview), **Messages** (chat), **Channels** (saare number ek table mein: upar "Connect a number", har line mein Check (Meta se poochta hai, wajah ek popup mein), aur icon se Edit (photo aur details, saath mein customer wala preview), Make main (star), card jodna aur Disconnect; Mobile number, Number ID, Name aur Account ID alag-alag column; number, quality, limit sirf isi table mein; kisi tab par inke card nahi). Template banate aur bhejte waqt message waisa hi dikhta hai jaisa customer ke phone par (`Bubble`). Meta ke shabd
   (APPROVED, UTILITY) seedhe mat dikhao, `whatsapp/words.js` se lo.
 - **Chat** (`CRM/src/pages/whatsapp/Chats.jsx`): WhatsApp Web jaisa, poori jagah mein (`flush`): baayein log, daayein baatcheet; phone par ek waqt mein ek. Hara dot = customer ne aakhri baar likha, jawab baaki.
   24 ghante nikal jaayein to likhne ke box ki jagah wajah aur "Send a template".
 - **Campaigns page** (`CRM/src/pages/Campaigns.jsx`): upar tab ginti ke saath aur "New campaign", phir filter, search, table. Mila hua hissa hari patti se (`Rate`). Plan mein na ho ya number juda na ho
-  to wajah aur button usi jagah jahan "New campaign" hota, poori chaudai wali patti nahi. Form mein hamesha dikhao kitne log payenge aur kaun kyu chhoota. Report ke paanch card ek row mein.
+  to wajah aur button usi jagah jahan "New campaign" hota, poori chaudai wali patti nahi. Form mein hamesha dikhao kitne log payenge aur kaun kyu chhoota. Report ke paanch number ek line mein (`Totals`).
 - **Meta leads page** (`CRM/src/pages/LeadAds.jsx`): Page juda na ho to ek card aur ek button. Juda ho to Pages ki list: haalat, kitni leads, kaunsa product. Kuch ruka ho to wajah status ke neeche.
 - Plan ki limit poori ho to button band mat karo: dabane par batao ki kyu, aur plan ka raasta do.
 - Phone number har jagah `prettyPhone()` se: 98765 43210.
@@ -170,7 +173,7 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
 - Chart: `components/charts.jsx`. Pehle line, button dabane par bar, phir table.
 - Chart mein do line tak, naam upar dot ke saath.
 - **Reports** (`CRM/src/pages/crm/Reports.jsx`): upar tab (Monthly, Daily, Telecallers, Office, Sources) aur filter,
-  phir card, table, aur chart. Card ki ginti hamesha neeche ki table ka jod hoti hai. Mahina abhi chal raha ho to "So far" likho.
+  phir table aur chart. Chart ke naam ke neeche table ka jod. Mahina abhi chal raha ho to "So far" likho.
   Rupaye bina paise ke. File download sirf icon.
 
 ## 9. Shabd

@@ -44,7 +44,7 @@ export function Used({ label, used, max }) {
     <Box>
       <Stack direction="row" sx={{ justifyContent: "space-between", mb: 0.75 }}>
         <Typography sx={{ fontSize: 14.5 }}>{label}</Typography>
-        <Typography sx={{ fontSize: 14.5, fontWeight: 600 }}>{max == null ? used : `${used} of ${max}`}</Typography>
+        <Typography sx={{ fontSize: 14.5, fontWeight: 500 }}>{max == null ? used : `${used} of ${max}`}</Typography>
       </Stack>
       {dashes && (
         <Box aria-hidden sx={{ display: "flex", gap: max > 12 ? 0.5 : 0.75 }}>

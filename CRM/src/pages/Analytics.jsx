@@ -5,10 +5,10 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { CalendarClock, ChevronRight, PhoneCall, PhoneOutgoing, Trophy, UsersRound } from "lucide-react";
+import { CalendarClock, ChevronRight, UsersRound } from "lucide-react";
 import { crmAPI } from "../services/api";
 import DataTable from "../components/DataTable";
-import { LoadingState, SummaryCard, SummaryRow } from "../components/common";
+import { LoadingState } from "../components/common";
 import { BarPanel, Change, Funnel, RangeToggle, TrendPanel } from "../components/charts";
 import { Panel } from "../components/parts";
 import { byTime, eachText } from "../utils/format";
@@ -54,6 +54,18 @@ function BestTime({ hours }) {
   );
 }
 
+// The whole time's numbers, under a chart's name. items: [[text, now, before, format?]]
+const InAll = ({ items }) => (
+  <Stack direction="row" component="span" sx={{ columnGap: 2, flexWrap: "wrap" }}>
+    {items.map(([text, now, before, format]) => (
+      <Stack key={text} direction="row" component="span" sx={{ columnGap: 0.75 }}>
+        <Box component="span" sx={{ color: "text.primary" }}>{text}</Box>
+        <Change now={now} before={before} format={format} />
+      </Stack>
+    ))}
+  </Stack>
+);
+
 export default function Analytics() {
   const navigate = useNavigate();
   const [days, setDays] = useState(30);
@@ -97,33 +109,30 @@ export default function Analytics() {
       </Stack>
       <Stack spacing={1.5} aria-busy={loading} sx={{ opacity: loading ? 0.5 : 1, transition: "opacity .15s" }}>
         {error && <Alert severity="error">{error}</Alert>}
-        <SummaryRow sx={{ mb: 0 }}>
-          <SummaryCard tone="amber" icon={<UsersRound />} label="New leads" value={now.leads.toLocaleString("en-IN")} sub={<Change now={now.leads} before={before.leads} />} />
-          <SummaryCard tone="violet" icon={<PhoneCall />} label="Calls made" value={now.calls.toLocaleString("en-IN")} sub={<Change now={now.calls} before={before.calls} />} />
-          <SummaryCard
-            tone="blue"
-            icon={<PhoneOutgoing />}
-            label="Calls answered"
-            value={now.calls ? `${answered.now}%` : "—"}
-            sub={before.calls && now.calls ? <Change now={answered.now} before={answered.before} format={(n) => `${n}%`} /> : null}
-          />
-          <SummaryCard
-            tone="green"
-            icon={<Trophy />}
-            label="Deals won"
-            value={now.won.toLocaleString("en-IN")}
-            sub={
-              <Stack direction="row" component="span" sx={{ columnGap: 1, flexWrap: "wrap" }}>
-                <Change now={now.won} before={before.won} />
-                {now.wonValue > 0 && <span>{rupees(now.wonValue)}</span>}
-              </Stack>
-            }
-          />
-        </SummaryRow>
         <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" } }}>
-          <TrendPanel title={`New leads ${each}`} data={time} series={[{ key: "leads", name: "New leads" }]} empty="No new leads in this time." />
+          <TrendPanel
+            title={`New leads ${each}`}
+            hint={
+              <InAll
+                items={[
+                  [count(now.leads, "new lead"), now.leads, before.leads],
+                  [`${count(now.won, "deal")} won${now.wonValue > 0 ? `, ${rupees(now.wonValue)}` : ""}`, now.won, before.won],
+                ]}
+              />
+            }
+            data={time} series={[{ key: "leads", name: "New leads" }]}
+            empty="No new leads in this time."
+          />
           <TrendPanel
             title={`Calls made ${each}`}
+            hint={
+              <InAll
+                items={[
+                  [count(now.calls, "call"), now.calls, before.calls],
+                  ...(now.calls && before.calls ? [[`${answered.now}% answered`, answered.now, answered.before, (n) => `${n}%`]] : []),
+                ]}
+              />
+            }
             data={time}
             series={[
               { key: "calls", name: "Calls made" },
@@ -145,7 +154,7 @@ export default function Analytics() {
           {everyone && (
             <DataTable
               toolbar={
-                <Typography component="h2" sx={{ fontSize: 17, fontWeight: 600, px: 1.75 }}>
+                <Typography component="h2" sx={{ fontSize: 17, fontWeight: 500, px: 1.75 }}>
                   Who did what
                 </Typography>
               }

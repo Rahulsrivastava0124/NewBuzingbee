@@ -224,6 +224,7 @@ token is kept encrypted and never returned. Needs the `META_*` settings of `.env
 | GET / POST | `/templates` | `templates.read` / `.create` | List / send a new one to Meta for approval |
 | DELETE | `/templates/:id` | `templates.delete` | Deletes it at Meta too |
 | PUT | `/welcome` | `whatsapp.update` | The message a new lead gets by itself: `{ on, templateId, sources, fills: [{ part, name, from, text }] }`, `from` is `name`, `product`, `person` or `text` |
+| GET / PUT | `/wallet` | `whatsapp.update` | About what is `left` in their Meta wallet (`null` until they write it). PUT `{ amount }`: what Meta shows now; each charged message after it is taken off (`services/whatsappWallet.js`, where Meta's rates are) |
 | GET | `/chats` | `messages.read` | Everyone they talk with, the latest first. Not those who only got an offer |
 | GET | `/chats/:phone` | `messages.read` | One chat, its lead, and `openUntil`: until when it can be answered in their own words |
 | POST | `/messages` | `messages.create` | Send a template `{ phone, templateId, header, body }`, or words `{ phone, text }` within 24 hours of the customer's last message |

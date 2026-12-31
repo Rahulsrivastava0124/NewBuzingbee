@@ -414,7 +414,7 @@ Ye kaam aapko khud karne honge, kyunki account aur kaagaz aapke hain. Har step p
 
 ### Chat zaroori hai
 
-Number CRM se judne ke baad customer ke jawab CRM mein aayenge. Isliye chat zaroori hai. **CRM mein ban gayi** (31 December 2026): Communications > Messages, haath se text bhejna aur padhna. Asli Meta par jaanchna baaki. Abhi baaki: lead ke page par, phone app mein, photo aur file dekhna ya bhejna, naye message ki ghanti.
+Number CRM se judne ke baad customer ke jawab CRM mein aayenge. Isliye chat zaroori hai. **CRM mein ban gayi** (31 December 2026): WhatsApp > Messages, haath se text bhejna aur padhna. Asli Meta par jaanchna baaki. Abhi baaki: lead ke page par, phone app mein, photo aur file dekhna ya bhejna, naye message ki ghanti.
 
 ### Template kaun banayega
 
@@ -437,7 +437,7 @@ Pehle yahi list. "Khud ka automation banao" wala bada tool tab banega jab client
 
 ### Offer wale message (marketing)
 
-**Ban gaya** (31 December 2026): Communications → Campaigns, sirf Grow plan mein. Asli bhejna BuzingBee ke Meta setup ke baad shuru hoga, tab tak plan mein "Soon". City se chunna aur kharche ka andaaza abhi nahi hai (Meta ka rate pakka nahi pata). Client menu mein **Publishing** bhi dikhta hai, "Soon" ke saath: wo abhi bana nahi hai.
+**Ban gaya** (31 December 2026): WhatsApp → Campaigns, sirf Grow plan mein. Asli bhejna BuzingBee ke Meta setup ke baad shuru hoga, tab tak plan mein "Soon". City se chunna aur kharche ka andaaza abhi nahi hai (Meta ka rate pakka nahi pata). Client menu mein **Publishing** bhi dikhta hai, "Soon" ke saath: wo abhi bana nahi hai.
 
 1. Leads chuno: stage, source, city, kab aayi
 2. Meta se pass hua template chuno
@@ -633,6 +633,7 @@ Shuru mein aap UPI ya bank se lenge aur super.buzingbee.com ke Bills mein likhen
 - `POST /api/hooks/google/:id`: `google_key` jaanchna, `lead_id` se do baar rokna, `is_test` alag, theek hone par 200 aur `{}`.
 - `POST /api/hooks/meta`: Meta ka signature jaanchna, `page_id` se company dhoondhna, pehle save phir jawab, lead baad mein uthana.
 - WhatsApp: Embedded Signup v4 (v2 aur v3 15 October 2026 ko band ho gaye). Facebook Login for Business ki configuration, sirf HTTPS domain `crm.buzingbee.com`. Browser se `code` milta hai jo 5 minute chalta hai. Server: code se business token, phir `POST /<WABA_ID>/subscribed_apps`, phir `POST /<PHONE_NUMBER_ID>/register` (6 ank ka PIN). Token lock karke rakhna, uski expiry par nazar aur owner ko dobara jodne ki khabar.
+- **Meta wallet** (header, 31 December 2026): Meta balance API se nahi deta, isliye client Meta wala balance likhta hai aur har charged message ka daam GST ke saath ghatta hai. India ke rate `Backend/services/whatsappWallet.js` mein haath se likhe hain; Meta badle to wahan badalna. Doosre deshon ke message sirf gine jaate hain.
 - Business app wala number: `whatsapp_business_app_onboarding`. Purani chat aur contacts 24 ghante ke andar aur ek hi baar aate hain.
 - `WaTemplate`, `WaRule`, `WaMessage`, `WaCampaign`. Bhejne ki line database mein, aaj ka har minute wala scheduler chalayega. Do server hue to ek message do baar na jaye, isliye pehle claim phir bhejna.
 - Lead baantna: aaj ka `pickOwner` (sabse kam khuli leads), usme leave ki jaanch jodna.

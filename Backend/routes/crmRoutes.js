@@ -42,6 +42,8 @@ router.get("/whatsapp/numbers/:id/health", requireAccess("whatsapp.read"), w.get
 router.get("/whatsapp/numbers/:id/profile", requireAccess("whatsapp.read"), w.getProfile);
 router.put("/whatsapp/numbers/:id/profile", requireAccess("whatsapp.update"), uploadBlogImage.single("photo"), w.setProfile);
 router.delete("/whatsapp/numbers/:id", requireAccess("whatsapp.update"), w.disconnect);
+router.get("/whatsapp/wallet", requireAccess("whatsapp.update"), w.getWallet);
+router.put("/whatsapp/wallet", requireAccess("whatsapp.update"), w.setWallet);
 router.put("/whatsapp/welcome", requireAccess("whatsapp.update"), c.needsPlan("Automation"), w.saveWelcome);
 router.get("/whatsapp/templates", requireAccess("templates.read"), w.listTemplates);
 router.post("/whatsapp/templates", requireAccess("templates.create"), w.createTemplate);

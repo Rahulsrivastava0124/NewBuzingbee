@@ -135,7 +135,7 @@ export const leadCount = (n) => (n ? `${n} lead${n === 1 ? "" : "s"}` : "Not use
 export function Card({ title, count, help, onToggle, open = true, children }) {
   const head = (
     <Box sx={{ minWidth: 0 }}>
-      <Typography component="h2" sx={{ fontSize: 16, fontWeight: 600 }}>
+      <Typography component="h2" sx={{ fontSize: 16, fontWeight: 500 }}>
         {title}
         <Box component="span" sx={{ ml: 1, color: "text.secondary", fontWeight: 400, fontSize: 14 }}>
           {count}
@@ -153,7 +153,7 @@ export function Card({ title, count, help, onToggle, open = true, children }) {
       {onToggle ? (
         <ButtonBase onClick={onToggle} aria-expanded={open} sx={{ width: "100%", px: 2, py: 1.5, justifyContent: "space-between", textAlign: "left", "&.Mui-focusVisible": { bgcolor: "action.hover" } }}>
           {head}
-          <Box component="span" sx={{ fontSize: 14, fontWeight: 600, color: "info.main" }}>
+          <Box component="span" sx={{ fontSize: 14, fontWeight: 500, color: "info.main" }}>
             {open ? "Close" : "Show"}
           </Box>
         </ButtonBase>

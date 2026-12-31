@@ -59,7 +59,7 @@ export default function LoginSlides() {
                 sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", mixBlendMode: "lighten" }}
               />
             </Box>
-            <Typography component="p" sx={{ fontSize: "clamp(30px, 3vw, 46px)", fontWeight: 600, lineHeight: 1.14, letterSpacing: "-0.03em", maxWidth: "15ch", textWrap: "balance", minHeight: "3.42em", display: "flex", alignItems: "flex-end" }}>
+            <Typography component="p" sx={{ fontSize: "clamp(30px, 3vw, 46px)", fontWeight: 500, lineHeight: 1.14, letterSpacing: "-0.03em", maxWidth: "15ch", textWrap: "balance", minHeight: "3.42em", display: "flex", alignItems: "flex-end" }}>
               {s.title}
             </Typography>
             <Typography sx={{ mt: 1.5, fontSize: 16, color: "rgba(255,255,255,.72)", maxWidth: 440, minHeight: "3em" }}>{s.text}</Typography>

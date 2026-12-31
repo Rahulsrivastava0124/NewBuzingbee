@@ -13,7 +13,7 @@ import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { ChartColumn, ChevronDown, CreditCard, Database, FileChartColumn, FileText, GitBranch, Headset, ListChecks, ListTodo, LogOut, Megaphone, Menu as MenuIcon, MessagesSquare, Package, Settings, Share2, ShieldCheck, SlidersHorizontal, Smartphone, Target, UserRound, UsersRound, Zap } from "lucide-react";
+import { ChartColumn, ChevronDown, CreditCard, Database, FileChartColumn, FileText, GitBranch, Headset, ListChecks, ListTodo, LogOut, Megaphone, Menu as MenuIcon, MessagesSquare, Package, Phone, Settings, Share2, ShieldCheck, SlidersHorizontal, Smartphone, Target, UserRound, UsersRound, Zap } from "lucide-react";
 import { FaMeta } from "react-icons/fa6";
 import { adminAPI, authHelper, hasAccess, isTelecaller } from "../services/api";
 import { CHOSEN, STRIPE } from "../theme";
@@ -21,6 +21,7 @@ import { fmtDate } from "../utils/format";
 import { daysLeft } from "../utils/plan";
 import { LEGAL, LoadingState, WhatsAppIcon } from "./common";
 import BrandMark, { CompanyMark } from "./Brand";
+import MetaWallet from "./MetaWallet";
 import Sidebar from "./Sidebar";
 
 const CLOSED_KEY = "crmSidebarClosed";
@@ -47,17 +48,22 @@ const groupsFor = (admin) =>
       label: "Communications",
       items: [
         hasAccess(admin, "leadAds.read") && { to: "/dashboard/lead-ads", label: "Meta leads", icon: <FaMeta size={18} /> },
-        ...(hasAccess(admin, "whatsapp.read")
-          ? [
-              { to: "/dashboard/whatsapp?tab=number", label: "Channels", icon: <WhatsAppIcon /> },
-              { to: "/dashboard/publishing", label: "Publishing", icon: <Share2 />, soon: true },
-              hasAccess(admin, "campaigns.read") && { to: "/dashboard/campaigns", label: "Campaigns", icon: <Megaphone /> },
-              hasAccess(admin, "templates.read") && { to: "/dashboard/whatsapp?tab=templates", label: "Templates", icon: <FileText /> },
-              hasAccess(admin, "whatsapp.update") && { to: "/dashboard/whatsapp?tab=auto", label: "Automation", icon: <Zap /> },
-              hasAccess(admin, "messages.read") && { to: "/dashboard/whatsapp?tab=messages", label: "Messages", icon: <MessagesSquare /> },
-            ]
-          : []),
+        hasAccess(admin, "whatsapp.read") && { to: "/dashboard/publishing", label: "Publishing", icon: <Share2 />, soon: true },
       ],
+    },
+    {
+      label: "WhatsApp",
+      icon: <WhatsAppIcon />,
+      folded: true,
+      items: hasAccess(admin, "whatsapp.read")
+        ? [
+            { to: "/dashboard/whatsapp?tab=number", label: "Channels", icon: <Phone /> },
+            hasAccess(admin, "messages.read") && { to: "/dashboard/whatsapp?tab=messages", label: "Messages", icon: <MessagesSquare /> },
+            hasAccess(admin, "templates.read") && { to: "/dashboard/whatsapp?tab=templates", label: "Templates", icon: <FileText /> },
+            hasAccess(admin, "campaigns.read") && { to: "/dashboard/campaigns", label: "Campaigns", icon: <Megaphone /> },
+            hasAccess(admin, "whatsapp.update") && { to: "/dashboard/whatsapp?tab=auto", label: "Automation", icon: <Zap /> },
+          ]
+        : [],
     },
     {
       // what the CRM offers on every lead (pages/SettingsPage.jsx)
@@ -156,7 +162,7 @@ export default function Shell() {
       <Box sx={{ minHeight: "100dvh", display: "grid", placeItems: "center", p: 3 }}>
         <Stack spacing={2.5} sx={{ alignItems: "center", textAlign: "center", maxWidth: 420 }}>
           <Box component="img" src="/android-chrome-192x192.png" alt="" sx={{ width: 72 }} />
-          <Typography sx={{ fontSize: 18, fontWeight: 600 }}>{error}</Typography>
+          <Typography sx={{ fontSize: 18, fontWeight: 500 }}>{error}</Typography>
           <Stack direction="row" spacing={1.5}>
             <Button variant="contained" onClick={() => window.location.reload()}>
               Try again
@@ -194,11 +200,11 @@ export default function Shell() {
         aria-expanded={Boolean(anchor)}
         sx={{ gap: 1.25, px: 0.75, minHeight: 44, borderRadius: 1, textAlign: "left", "&:hover": { bgcolor: { md: "action.hover" } }, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main" } }}
       >
-        <Avatar sx={{ width: 34, height: 34, fontSize: 15, fontWeight: 600, bgcolor: "primary.main", color: STRIPE }}>{admin.username.charAt(0).toUpperCase()}</Avatar>
+        <Avatar sx={{ width: 34, height: 34, fontSize: 15, fontWeight: 500, bgcolor: "primary.main", color: STRIPE }}>{admin.username.charAt(0).toUpperCase()}</Avatar>
         {isDesktop && (
           <>
             <Box sx={{ minWidth: 0, maxWidth: 200 }}>
-              <Typography noWrap sx={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.3 }}>
+              <Typography noWrap sx={{ fontSize: 14.5, fontWeight: 500, lineHeight: 1.3 }}>
                 {admin.username}
               </Typography>
               <Typography noWrap color="text.secondary" sx={{ fontSize: 13, lineHeight: 1.3 }}>
@@ -250,7 +256,7 @@ export default function Shell() {
           ) : (
             <Stack direction="row" sx={{ alignItems: "center", gap: 1.25 }}>
               <BrandMark size={46} />
-              <Typography sx={{ fontSize: 17, fontWeight: 600 }}>CRM</Typography>
+              <Typography sx={{ fontSize: 17, fontWeight: 500 }}>CRM</Typography>
             </Stack>
           )
         }
@@ -297,7 +303,8 @@ export default function Shell() {
               </Box>
             </Stack>
           )}
-          <Stack direction="row" sx={{ flexShrink: 0, alignItems: "center" }}>
+          <Stack direction="row" sx={{ flexShrink: 0, alignItems: "center", gap: { md: 1 } }}>
+            {hasAccess(admin, "whatsapp.update") && <MetaWallet small={!isDesktop} />}
             {account}
             {!isDesktop && (
               <IconButton onClick={() => setOpen(true)} aria-label="Open menu" sx={{ width: 44, height: 44 }}>

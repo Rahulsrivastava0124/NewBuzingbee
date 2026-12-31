@@ -117,7 +117,7 @@ export default function DataTable({
               onClick={onRowClick ? () => onRowClick(row) : undefined}
               sx={{ p: 2, cursor: onRowClick ? "pointer" : "default" }}
             >
-              <Box sx={{ fontWeight: 600 }}>{cell(titleCol, row)}</Box>
+              <Box sx={{ fontWeight: 500 }}>{cell(titleCol, row)}</Box>
               {subtitleCol && (
                 <Typography variant="body2" color="text.secondary" component="div">
                   {cell(subtitleCol, row)}

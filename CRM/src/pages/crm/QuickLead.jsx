@@ -16,7 +16,7 @@ import { CustomInput, LeadInput } from "./LeadInputs";
 import { toForm, toLead } from "./leadFormData";
 import { byKind } from "./people";
 
-const LABEL = { fontSize: 12, fontWeight: 600, color: "text.secondary" };
+const LABEL = { fontSize: 12, fontWeight: 500, color: "text.secondary" };
 
 const ESSENTIALS = ["businessName", "contactPerson", "email", "phone", "source"];
 

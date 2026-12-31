@@ -54,7 +54,7 @@ export function Change({ now, before, format = (n) => n.toLocaleString("en-IN") 
 // What a chart says about the place under the pointer. rows: [name, value, colour?]
 const ChartTip = ({ title, rows }) => (
   <Paper sx={{ px: 1.5, py: 1, fontSize: 13.5, boxShadow: "0 6px 20px rgba(46, 26, 96, 0.12)" }}>
-    <Box sx={{ fontWeight: 600 }}>{title}</Box>
+    <Box sx={{ fontWeight: 500 }}>{title}</Box>
     {rows.map(([name, value, color]) => (
       <Stack key={name} direction="row" sx={{ alignItems: "center", gap: 0.75 }}>
         {color && <Swatch color={color} />}
@@ -157,7 +157,7 @@ function TrendTable({ data, series, first, format }) {
             <TableRow key={i}>
               <TableCell>{d.title || d.label}</TableCell>
               {series.map((s) => (
-                <TableCell key={s.key} align="right" sx={{ fontWeight: 600 }}>
+                <TableCell key={s.key} align="right" sx={{ fontWeight: 500 }}>
                   {d[s.key] == null ? "—" : (s.format || format)(d[s.key])}
                 </TableCell>
               ))}
@@ -262,7 +262,7 @@ export function BarPanel({ title, hint, rows, empty }) {
               <Box aria-hidden sx={{ height: 12 }}>
                 <Box sx={{ height: "100%", width: `${(r.n / max) * 100}%`, minWidth: r.n ? 3 : 0, bgcolor: HONEY, borderRadius: "0 4px 4px 0" }} />
               </Box>
-              <Box component="dd" sx={{ m: 0, textAlign: "right", fontWeight: 600 }}>
+              <Box component="dd" sx={{ m: 0, textAlign: "right", fontWeight: 500 }}>
                 {plain(r.n)}
               </Box>
               <Box component="dd" sx={{ m: 0, textAlign: "right", color: "text.secondary", whiteSpace: "nowrap" }}>
@@ -295,7 +295,7 @@ export function Funnel({ steps }) {
             <Box component="svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden sx={{ position: "absolute", inset: "5px 0", width: "100%", height: "calc(100% - 10px)", overflow: "visible" }}>
               <polygon points={`${top},0 ${100 - top},0 ${100 - bottom},100 ${bottom},100`} fill={color} stroke={color} strokeWidth="10" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             </Box>
-            <Stack direction="row" sx={{ position: "relative", color: "#fff", fontWeight: 600, alignItems: "center", gap: { xs: 0.75, sm: 1.5 }, fontSize: { xs: 13, sm: 14.5 }, whiteSpace: "nowrap" }}>
+            <Stack direction="row" sx={{ position: "relative", color: "#fff", fontWeight: 500, alignItems: "center", gap: { xs: 0.75, sm: 1.5 }, fontSize: { xs: 13, sm: 14.5 }, whiteSpace: "nowrap" }}>
               <Box component="b" sx={{ fontSize: { xs: 16, sm: 20 }, letterSpacing: "-0.02em" }}>
                 {plain(s.n)}
               </Box>

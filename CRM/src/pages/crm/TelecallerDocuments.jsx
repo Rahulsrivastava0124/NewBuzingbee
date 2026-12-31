@@ -80,7 +80,7 @@ export default function TelecallerDocuments({ id, documents = [], onDocuments, p
         ];
         return (
           <Box key={k.kind} role="group" aria-label={k.label} sx={{ minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 600, fontSize: 15 }}>{k.label}</Typography>
+            <Typography sx={{ fontWeight: 500, fontSize: 15 }}>{k.label}</Typography>
             <Typography color="text.secondary" sx={{ fontSize: 14, mb: 1.25 }}>
               {k.hint}
             </Typography>

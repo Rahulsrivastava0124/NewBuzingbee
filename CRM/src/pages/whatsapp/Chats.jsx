@@ -49,7 +49,7 @@ function ChatRow({ chat: c, open, onOpen }) {
       sx={{ display: "block", width: "100%", textAlign: "left", px: 2, py: 1.25, borderBottom: 1, borderColor: "divider", bgcolor: open ? CHOSEN.bg : undefined, "&:hover": { bgcolor: open ? CHOSEN.bg : "action.hover" } }}
     >
       <Stack direction="row" sx={{ alignItems: "baseline", justifyContent: "space-between", gap: 1 }}>
-        <Typography noWrap sx={{ fontSize: 15, fontWeight: 600 }}>{c.name || numberOf(c.phone)}</Typography>
+        <Typography noWrap sx={{ fontSize: 15, fontWeight: 500 }}>{c.name || numberOf(c.phone)}</Typography>
         <Typography color="textSecondary" sx={{ flexShrink: 0, fontSize: 12.5 }}>{day === "Today" ? timeOf(c.at) : day}</Typography>
       </Stack>
       <Stack direction="row" sx={{ alignItems: "center", gap: 0.75, minWidth: 0 }}>
@@ -150,7 +150,7 @@ function Conversation({ phone, canSend, canOpenLead, onBack, onSent }) {
           <ArrowLeft size={20} />
         </IconButton>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography component="h2" noWrap sx={{ fontSize: 16, fontWeight: 600 }}>{name}</Typography>
+          <Typography component="h2" noWrap sx={{ fontSize: 16, fontWeight: 500 }}>{name}</Typography>
           {(chat?.name || chat?.number) && (
             <Typography noWrap color="textSecondary" sx={{ fontSize: 13 }}>
               {[chat.name && numberOf(phone), chat.number && `Wrote to ${prettyPhone(chat.number)}`].filter(Boolean).join(", ")}

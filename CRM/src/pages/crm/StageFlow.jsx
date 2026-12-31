@@ -55,7 +55,7 @@ export default function StageFlow({ current, onPick, disabled, height, fontSize 
                 height,
                 px: 2.25,
                 fontSize,
-                fontWeight: here ? 800 : reached ? 500 : 600,
+                fontWeight: 500,
                 whiteSpace: "nowrap",
                 color,
                 bgcolor: reached ? s.color : "#fff",

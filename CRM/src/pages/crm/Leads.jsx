@@ -149,7 +149,7 @@ function LeadRow({ lead, onOpen }) {
         </Tooltip>
         <Box sx={{ minWidth: 0 }}>
           <Stack direction="row" sx={{ alignItems: "center", gap: 0.75 }}>
-            <Typography sx={{ fontWeight: 600 }} noWrap>
+            <Typography sx={{ fontWeight: 500 }} noWrap>
               {lead.businessName}
             </Typography>
             <LeadMarks lead={lead} />
@@ -166,7 +166,7 @@ function LeadRow({ lead, onOpen }) {
       <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", gridRow: 1, gridColumn: { xs: 2, sm: 3 } }}>
         {lead.phone && !lead.doNotContact ? (
           <>
-            <Typography sx={{ fontWeight: 600, mr: 0.5, display: { xs: "none", sm: "block" }, whiteSpace: "nowrap" }}>
+            <Typography sx={{ fontWeight: 500, mr: 0.5, display: { xs: "none", sm: "block" }, whiteSpace: "nowrap" }}>
               {prettyPhone(lead.phone)}
             </Typography>
             <Tooltip title={`Call ${prettyPhone(lead.phone)} from your phone`}>
@@ -204,7 +204,7 @@ function LeadRow({ lead, onOpen }) {
           <Typography
             variant="body2"
             noWrap
-            sx={{ fontWeight: late || today ? 700 : 400, color: late ? "error.main" : today ? "#b45309" : "text.secondary" }}
+            sx={{ fontWeight: late || today ? 500 : 400, color: late ? "error.main" : today ? "#b45309" : "text.secondary" }}
           >
             {due}
           </Typography>
@@ -666,7 +666,7 @@ export default function Leads() {
                       gap: 0.75,
                       borderRadius: 0.75,
                       fontSize: 13.5,
-                      fontWeight: on ? 700 : 500,
+                      fontWeight: 500,
                       color: on ? "#fff" : "text.secondary",
                       transition: "color 200ms",
                     }}
@@ -740,7 +740,7 @@ export default function Leads() {
             useFlexGap
             sx={{ alignItems: "center", flexWrap: "wrap", px: 2.5, py: 1.25, bgcolor: "#eff6ff", borderBottom: 1, borderColor: "divider" }}
           >
-            <Typography sx={{ fontWeight: 600, mr: 1 }}>{chosen.length} selected</Typography>
+            <Typography sx={{ fontWeight: 500, mr: 1 }}>{chosen.length} selected</Typography>
             {canUpdate && (
               <Button
                 size="small"
@@ -796,7 +796,7 @@ export default function Leads() {
         ) : rows.length === 0 ? (
           <Stack spacing={1.5} sx={{ alignItems: "center", textAlign: "center", py: 8, px: 2 }}>
             <Target size={28} color="#9ca3af" />
-            <Typography sx={{ fontWeight: 600 }}>
+            <Typography sx={{ fontWeight: 500 }}>
               {!leads.length ? (everyone ? "Add your first lead" : "No leads given to you yet") : view === "today" && !stage ? "No calls due today" : narrowed ? "Nothing matches" : "No leads here"}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 360 }}>

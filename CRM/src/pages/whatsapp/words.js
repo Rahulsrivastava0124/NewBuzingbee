@@ -33,9 +33,9 @@ export const MESSAGE_STATUS = {
 const KINDS = { image: "Photo", video: "Video", audio: "Voice message", document: "File", sticker: "Sticker", location: "Location", contacts: "Contact" };
 export const messageText = (text) => (text ? text.replace(/^\[(\w+)\]/, (_, kind) => `[${KINDS[kind] || "Something the CRM can't show"}]`) : "Sent outside the CRM");
 export const QUALITY = {
-  GREEN: { label: "Good", color: "green" },
-  YELLOW: { label: "Medium", color: "amber" },
-  RED: { label: "Low", color: "red" },
+  GREEN: "Good",
+  YELLOW: "Medium",
+  RED: "Low",
 };
 // Can the number send: what Meta answers, and which part of it a problem is about
 export const HEALTH = {

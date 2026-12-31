@@ -7,11 +7,11 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { Eye, Headset, IndianRupee, Pencil, Trophy, UserPlus } from "lucide-react";
+import { Eye, Headset, IndianRupee, Pencil, UserPlus } from "lucide-react";
 import { mobileAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import useMay from "../../utils/useMay";
-import { LoadingState, SummaryCard, SummaryRow, TableToolbar } from "../../components/common";
+import { LoadingState, TableToolbar } from "../../components/common";
 import DataTable from "../../components/DataTable";
 import { money } from "../../utils/format";
 import { thisMonth } from "./labels";
@@ -77,7 +77,7 @@ export default function Telecallers() {
       mobile: "title",
       value: (t) => t.username,
       render: (t) => (
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        <Typography variant="body2" sx={{ fontWeight: 500 }}>
           {t.username}
         </Typography>
       ),
@@ -107,7 +107,7 @@ export default function Telecallers() {
       align: "right",
       value: (t) => t.net,
       render: (t) => (
-        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+        <Typography variant="body2" sx={{ fontWeight: 500 }}>
           {money(t.net)}
         </Typography>
       ),
@@ -116,17 +116,6 @@ export default function Telecallers() {
 
   return (
     <Box>
-      <SummaryRow>
-        <SummaryCard label="Telecallers" value={rows.length} icon={<Headset />} tone="violet" />
-        <SummaryCard
-          label="Converted clients"
-          value={rows.reduce((s, t) => s + t.converted.length, 0)}
-          icon={<Trophy />}
-          tone="green"
-        />
-        {may("salary.read") && <SummaryCard label="Incentives" value={money(sum("incentive"))} icon={<IndianRupee />} tone="amber" />}
-        {may("salary.read") && <SummaryCard label="Total payout" value={money(sum("net"))} icon={<IndianRupee />} tone="blue" />}
-      </SummaryRow>
 
       <DataTable
         rows={rows}
@@ -159,6 +148,11 @@ export default function Telecallers() {
               slotProps={{ inputLabel: { shrink: true } }}
               sx={{ width: 170 }}
             />
+            {may("salary.read") && (
+              <Typography color="text.secondary" sx={{ fontSize: 14 }}>
+                {`Total payout ${money(sum("net"))}, with ${money(sum("incentive"))} incentive`}
+              </Typography>
+            )}
           </TableToolbar>
         }
         empty={{

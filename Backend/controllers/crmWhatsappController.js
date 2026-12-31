@@ -10,6 +10,7 @@ const { KEY_IS_DEAD, isId, tokenOf, templatesOf, findTemplate, toWhatsApp, sendT
 const { CATEGORIES, LANGUAGES, readTemplate, view } = require("../services/whatsappTemplates");
 const { VERTICALS, profileOf, readProfile, saveProfile, healthOf } = require("../services/whatsappProfile");
 const { wordOf, answered } = require("../services/whatsappOffers");
+const { saveCharge, readWallet, writeWallet } = require("../services/whatsappWallet");
 const { encrypt, decrypt } = require("../utils/secretBox");
 const { currentCompany, inCompany, acrossCompanies } = require("../utils/tenant");
 const { ok, created, bad, notFound, fail } = require("../utils/respond");
@@ -96,6 +97,7 @@ const details = async (account) => {
   return {
     id: String(account._id),
     wabaId: account.wabaId,
+    phoneNumberId: account.phoneNumberId,
     phone: live.display_phone_number || account.phone,
     name: live.verified_name || "",
     quality: live.quality_rating || "",
@@ -362,6 +364,27 @@ const getChat = async (req, res) => {
   }
 };
 
+// ---- about how much is left in their Meta wallet ----
+
+// GET /crm/whatsapp/wallet
+const getWallet = async (_req, res) => {
+  try {
+    return ok(res, await readWallet());
+  } catch (error) {
+    return fail(res, "Failed to load the Meta wallet", error);
+  }
+};
+
+// PUT /crm/whatsapp/wallet — { amount }: what Meta shows now
+const setWallet = async (req, res) => {
+  try {
+    const { error } = await writeWallet(req.body?.amount, req.admin.username);
+    return error ? bad(res, error) : ok(res, await readWallet());
+  } catch (error) {
+    return fail(res, "Failed to save the Meta wallet", error);
+  }
+};
+
 // ---- what Meta tells us (routes/hookRoutes.js) ----
 
 // GET /hooks/whatsapp — Meta checks the address once, when it is typed into the app's settings
@@ -413,6 +436,7 @@ const saveStatus = async (s) => {
     { $setOnInsert: { direction: "out", phone: String(s.recipient_id || ""), status: "sent", at: when(s.timestamp) } },
     { upsert: true },
   );
+  await saveCharge(s, when(s.timestamp));
   if (!BEFORE[s.status]) return;
   const e = s.errors?.[0];
   const error = e ? String(e.error_data?.details || e.message || e.title || "").slice(0, 500) : "";
@@ -450,5 +474,6 @@ module.exports = {
   getWhatsApp, connect, tryAgain, chooseMain, disconnect, getHealth, getProfile, setProfile,
   listTemplates, createTemplate, deleteTemplate,
   saveWelcome, listChats, getChat, sendMessage,
+  getWallet, setWallet,
   verifyHook, takeHook,
 };

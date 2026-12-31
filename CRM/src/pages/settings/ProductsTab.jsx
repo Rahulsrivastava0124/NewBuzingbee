@@ -32,7 +32,7 @@ function People({ product, team, onChange }) {
           <PersonIcon key={u._id} name={u.username} />
         ))}
         {people.length > MOST && (
-          <Box component="span" title={names} sx={{ px: 0.5, fontSize: 13, fontWeight: 600, color: "text.secondary" }}>
+          <Box component="span" title={names} sx={{ px: 0.5, fontSize: 13, fontWeight: 500, color: "text.secondary" }}>
             +{people.length - MOST}
           </Box>
         )}

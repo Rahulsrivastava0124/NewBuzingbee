@@ -41,12 +41,12 @@ const theme = createTheme({
   spacing: 8,
   typography: {
     fontFamily: '"General Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    h4: { fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.25 },
-    h5: { fontWeight: 700, letterSpacing: "-0.01em" },
-    h6: { fontWeight: 700, fontSize: "1.0625rem" },
-    subtitle1: { fontWeight: 600 },
-    overline: { textTransform: "none", letterSpacing: 0, fontSize: "0.8125rem", fontWeight: 600 },
-    button: { textTransform: "none", fontWeight: 600, letterSpacing: 0 },
+    h4: { fontWeight: 500, letterSpacing: "-0.02em", lineHeight: 1.25 },
+    h5: { fontWeight: 500, letterSpacing: "-0.01em" },
+    h6: { fontWeight: 500, fontSize: "1.0625rem" },
+    subtitle1: { fontWeight: 500 },
+    overline: { textTransform: "none", letterSpacing: 0, fontSize: "0.8125rem", fontWeight: 500 },
+    button: { textTransform: "none", fontWeight: 500, letterSpacing: 0 },
     body2: { lineHeight: 1.55 },
   },
   components: {
@@ -55,6 +55,7 @@ const theme = createTheme({
         "html, body, #root": { height: "100%" },
         // fixed-width numbers so columns of figures line up in tables and stats
         body: { WebkitFontSmoothing: "antialiased", fontVariantNumeric: "tabular-nums" },
+        "b, strong, h1, h2, h3, h4, h5, h6": { fontWeight: 500 },
         // browsers give buttons their own font unless told otherwise
         button: { fontFamily: "inherit" },
         // Lucide icons inherit the colour of their container
@@ -156,7 +157,7 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           textTransform: "none",
-          fontWeight: 600,
+          fontWeight: 500,
           // with the 3px around them: as tall as a filter or an icon button beside them (40)
           minHeight: 34,
           paddingBlock: 4,
@@ -174,7 +175,7 @@ const theme = createTheme({
     },
 
     MuiTabs: { styleOverrides: { indicator: { height: 3, borderRadius: 999 } } },
-    MuiTab: { styleOverrides: { root: { textTransform: "none", fontWeight: 600, minHeight: 44, "&.Mui-selected": { color: ink } } } },
+    MuiTab: { styleOverrides: { root: { textTransform: "none", fontWeight: 500, minHeight: 44, "&.Mui-selected": { color: ink } } } },
 
     // Quiet tables
     MuiTableContainer: { styleOverrides: { root: { borderRadius: CARD_RADIUS } } },
@@ -190,7 +191,7 @@ const theme = createTheme({
         },
         head: {
           fontSize: 12,
-          fontWeight: 600,
+          fontWeight: 500,
           color: muted,
           whiteSpace: "nowrap",
           backgroundColor: "#fafafa",
@@ -213,7 +214,7 @@ const theme = createTheme({
       styleOverrides: {
         root: ({ ownerState }) => ({
           borderRadius: BADGE_RADIUS,
-          fontWeight: 600,
+          fontWeight: 500,
           fontSize: 12,
           height: 24,
           ...(ownerState.variant !== "outlined" &&
@@ -235,7 +236,7 @@ const theme = createTheme({
     },
     // the buttons end where the fields above them end
     MuiDialogActions: { styleOverrides: { root: { padding: "4px 24px 20px" } } },
-    MuiDialogTitle: { styleOverrides: { root: { fontSize: "1.125rem", fontWeight: 700 } } },
+    MuiDialogTitle: { styleOverrides: { root: { fontSize: "1.125rem", fontWeight: 500 } } },
     MuiMenu: {
       styleOverrides: {
         paper: { borderRadius: CARD_RADIUS, boxShadow: "0 12px 32px -8px rgba(17, 24, 39, 0.16)" },

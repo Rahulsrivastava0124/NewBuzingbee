@@ -17,7 +17,7 @@ export default function StagePill({ stage, sx }) {
         py: 0.25,
         borderRadius: 0.75,
         fontSize: 13,
-        fontWeight: 600,
+        fontWeight: 500,
         lineHeight: "22px",
         whiteSpace: "nowrap",
         color: `color-mix(in srgb, ${color} 68%, #000)`,

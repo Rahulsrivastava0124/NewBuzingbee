@@ -93,7 +93,7 @@ export default function LeadCalls({ leadId, number, device }) {
               <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography variant="body2" color="text.secondary">
-                    <Box component="span" sx={{ fontWeight: 600, color: r.color }}>
+                    <Box component="span" sx={{ fontWeight: 500, color: r.color }}>
                       {r.label}
                     </Box>
                     , {detail(c)}

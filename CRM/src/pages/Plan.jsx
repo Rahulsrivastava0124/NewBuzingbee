@@ -53,7 +53,7 @@ const isOver = (c) => ["due", "ended"].includes(c.state);
 const Section = ({ title, action, onAction, main, children }) => (
   <Box component="section" sx={{ mb: 3 }}>
     <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 2, mb: 1, minHeight: 32 }}>
-      <Typography component="h2" sx={{ fontSize: 18, fontWeight: 600 }}>
+      <Typography component="h2" sx={{ fontSize: 18, fontWeight: 500 }}>
         {title}
       </Typography>
       {action && (
@@ -89,7 +89,7 @@ function YourPlan({ c, extra }) {
     <Paper sx={{ p: { xs: 2, sm: 2.5 } }}>
       <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
         <Stack direction="row" sx={{ alignItems: "center", gap: 1.25 }}>
-          <Typography sx={{ fontSize: 16, fontWeight: 600 }}>{planText(c)}</Typography>
+          <Typography sx={{ fontSize: 16, fontWeight: 500 }}>{planText(c)}</Typography>
           <StateChip state={c.state} />
         </Stack>
         <Stack direction="row" sx={{ alignItems: "center", gap: 1, fontSize: 14.5, color: "text.secondary" }}>
@@ -103,13 +103,13 @@ function YourPlan({ c, extra }) {
           <CircularProgress variant="determinate" value={over ? 0 : 100 - timeUsed(c.startsAt, c.endsAt)} size={64} thickness={4.5} sx={ring} />
         </Box>
         <Box sx={{ flex: "1 1 160px" }}>
-          <Typography sx={{ fontSize: { xs: 26, sm: 32 }, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.2 }}>{over ? "No days left" : `${count(left, "day")} left`}</Typography>
+          <Typography sx={{ fontSize: { xs: 26, sm: 32 }, fontWeight: 500, letterSpacing: "-0.02em", lineHeight: 1.2 }}>{over ? "No days left" : `${count(left, "day")} left`}</Typography>
           <Typography color="text.secondary" sx={{ fontSize: 14, mt: 0.25 }}>
             Started on {fmtDate(c.startsAt)}
           </Typography>
         </Box>
         <Box sx={{ textAlign: { sm: "right" } }}>
-          <Typography sx={{ fontSize: { xs: 26, sm: 32 }, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+          <Typography sx={{ fontSize: { xs: 26, sm: 32 }, fontWeight: 500, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
             {c.plan === "trial" ? "Free" : rupees(c.perMonth + extra.count * extra.price)}
           </Typography>
           {c.plan !== "trial" && (
@@ -143,7 +143,7 @@ function Notice({ title, text, button, onClick }) {
   return (
     <Paper sx={{ px: { xs: 2, sm: 2.5 }, py: 2, mt: 1.5, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
       <Box sx={{ flex: "1 1 0", minWidth: 180 }}>
-        <Typography sx={{ fontSize: 16, fontWeight: 600 }}>{title}</Typography>
+        <Typography sx={{ fontSize: 16, fontWeight: 500 }}>{title}</Typography>
         <Typography color="text.secondary" sx={{ fontSize: 14 }}>
           {text}
         </Typography>
@@ -168,13 +168,13 @@ function PlanCard({ p, t, on, current, action, onChoose }) {
         <Box sx={{ width: 40, height: 40, borderRadius: 1, display: "grid", placeItems: "center", flexShrink: 0, bgcolor: look.bg, color: look.color }}>
           <look.icon size={20} aria-hidden />
         </Box>
-        <Typography component="h3" sx={{ flex: 1, fontSize: 16, fontWeight: 600, whiteSpace: "nowrap" }}>
+        <Typography component="h3" sx={{ flex: 1, fontSize: 16, fontWeight: 500, whiteSpace: "nowrap" }}>
           {p.name}
         </Typography>
         {current ? <Chip size="small" label="Current plan" /> : t.saves > 0 && <Chip size="small" color="success" label={`Save ${rupees(t.saves)}`} />}
       </Stack>
       <Box sx={{ p: 2 }}>
-        <Typography sx={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+        <Typography sx={{ fontSize: 28, fontWeight: 500, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
           {rupees(year ? t.subtotal : t.subtotal / t.months)}
           <Box component="span" sx={{ ml: 0.75, fontSize: 15, fontWeight: 500, letterSpacing: 0 }}>
             / {year ? "year" : "month"}
@@ -263,7 +263,7 @@ function PlanBill({ c, p, t, onClose }) {
             <BillLine key={l.label} label={l.label} value={rupees(l.amount)} />
           ))}
           <BillLine label={`GST ${gstRate(bill)}%`} value={rupees(bill.gst)} sx={{ color: "text.secondary" }} />
-          <BillLine label="Total" value={rupees(bill.total)} sx={{ fontSize: 20, fontWeight: 600, borderTop: 1, borderColor: "divider", mt: 0.75, pt: 1.25 }} />
+          <BillLine label="Total" value={rupees(bill.total)} sx={{ fontSize: 20, fontWeight: 500, borderTop: 1, borderColor: "divider", mt: 0.75, pt: 1.25 }} />
           <BillLine label="Works until" value={fmtDate(t.until)} sx={{ color: "text.secondary" }} />
         </>
       ) : (

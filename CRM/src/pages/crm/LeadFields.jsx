@@ -33,7 +33,7 @@ function Cell({ icon, label, id, required, sx, children }) {
     <Box sx={{ minWidth: 0, ...sx }}>
       <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mb: 0.75 }}>
         <Icon size={14} color="#6b7280" />
-        <Typography component="label" id={`${id}-label`} htmlFor={id} noWrap sx={{ fontSize: 12, fontWeight: 600, color: "text.secondary" }}>
+        <Typography component="label" id={`${id}-label`} htmlFor={id} noWrap sx={{ fontSize: 12, fontWeight: 500, color: "text.secondary" }}>
           {label}
           {required && (
             <Box component="span" aria-hidden sx={{ color: "error.main" }}>

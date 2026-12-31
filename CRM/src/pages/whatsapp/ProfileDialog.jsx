@@ -44,7 +44,7 @@ function Preview({ number, form, photo }) {
         <Avatar src={photo || undefined} alt="" sx={{ width: 96, height: 96, bgcolor: "#dfe3e7", color: "text.secondary" }}>
           <Store size={36} />
         </Avatar>
-        <Typography sx={{ mt: 1.5, fontSize: 18, fontWeight: 600, overflowWrap: "anywhere" }}>{number.name || prettyPhone(number.phone)}</Typography>
+        <Typography sx={{ mt: 1.5, fontSize: 18, fontWeight: 500, overflowWrap: "anywhere" }}>{number.name || prettyPhone(number.phone)}</Typography>
         <Typography color="textSecondary" sx={{ fontSize: 14 }}>{number.phone}</Typography>
         {form.about && <Typography sx={{ mt: 1, fontSize: 14, overflowWrap: "anywhere" }}>{form.about}</Typography>}
       </Stack>
