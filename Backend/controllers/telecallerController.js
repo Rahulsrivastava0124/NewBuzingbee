@@ -7,6 +7,7 @@ const Admin = require("../models/Admin");
 const Device = require("../models/Device");
 const CallRecord = require("../models/CallRecord");
 const Leave = require("../models/Leave");
+const { tell, shortDay } = require("../services/notices");
 const Payslip = require("../models/Payslip");
 const Lead = require("../models/Lead");
 const TelecallerDocument = require("../models/TelecallerDocument");
@@ -25,7 +26,8 @@ const {
 } = require("../services/payslips");
 const { nextSequence } = require("../models/Counter");
 const Company = require("../models/Company");
-const { companyKey } = require("../utils/tenant");
+const { companyKey, inEither } = require("../utils/tenant");
+const { normalizeIndianMobile } = require("../utils/whatsappOtp");
 const { isWeekOff } = require("../services/payslips");
 const { cleanFilename, sendPrivateFile } = require("../utils/privateFile");
 
@@ -330,6 +332,12 @@ const applyPerson = async (user, b) => {
   if (phone && !(/^\+?[\d\s-]+$/.test(phone) && digits >= 7 && digits <= 15)) return "Enter a valid phone number";
   const taken = await Admin.taken({ id: user._id, username, email });
   if (taken) return taken;
+  // The app signs in by number alone: two telecallers on one, in any company, locks both out
+  const mobile = normalizeIndianMobile(phone);
+  if (mobile && (!user.telecaller?.enabled || phone !== user.phone)) {
+    const others = await inEither(() => Admin.find({ _id: { $ne: user._id }, "telecaller.enabled": true, phone: { $nin: ["", null] } }).select("phone").lean());
+    if (others.some((o) => normalizeIndianMobile(o.phone) === mobile)) return "Another telecaller already uses this number. Give each one their own.";
+  }
   Object.assign(user, { username, email, phone });
   return null;
 };
@@ -507,6 +515,7 @@ const setLeaveStatus = async (req, res) => {
       { new: true },
     );
     if (!leave) return notFound(res, "Leave");
+    tell(user._id, { title: `Leave ${status}`, body: `Your leave on ${shortDay(leave.date)}`, data: { type: "leave" } });
     return ok(res, { id: String(leave._id), status });
   } catch (error) {
     return fail(res, "Failed to update leave", error);

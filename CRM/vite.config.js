@@ -49,7 +49,11 @@ function lucideDirectImports() {
   };
 }
 
-const PDF_ONLY = /node_modules\/(jspdf|html2canvas-pro|canvg|dompurify|fflate|fast-png|iobuffer|pako|core-js|@babel\/runtime\/helpers\/(typeof|defineProperty|asyncToGenerator))/;
+// React, MUI, Emotion and their shared helpers import each other in a cycle: split apart, the app
+// crashes on load ("Cannot set properties of undefined (setting 'Activity')"), so they stay in one
+// long-lived chunk. Everything else goes with the pages that use it, so charts, PDF tools and the
+// like are not downloaded to sign in.
+const CORE = /[\\/]node_modules[\\/](react|react-dom|react-is|scheduler|react-router|react-router-dom|react-transition-group|@mui[\\/](material|system|utils|styled-engine|private-theming)|@emotion|@popperjs|@babel|stylis|clsx|prop-types|hoist-non-react-statics|dom-helpers)[\\/]/;
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -66,10 +70,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
     rollupOptions: {
       output: {
-        // One long-lived vendor chunk caches well across deployments. React, MUI, Emotion and
-        // their shared helpers import each other in a cycle, so they must stay together.
-        // The PDF tools (salary slips only) are left out, so they load when a slip is opened.
-        manualChunks: (id) => (id.includes("node_modules") && !PDF_ONLY.test(id) ? "vendor" : undefined),
+        manualChunks: (id) => (CORE.test(id) ? "vendor" : undefined),
       },
     },
   },

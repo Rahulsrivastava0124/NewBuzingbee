@@ -1,5 +1,5 @@
 // What customers see when they open a client's number on WhatsApp, and whether the number can send.
-const { setup, graph } = require("./whatsappCloud");
+const { graph, uploadSample } = require("./whatsappCloud");
 const { tokenOf } = require("./whatsappSend");
 
 const FIELDS = "about,address,description,email,profile_picture_url,websites,vertical";
@@ -53,15 +53,9 @@ const readProfile = (input = {}, now) => {
   return Object.keys(fields).length ? { fields } : { change };
 };
 
-// Meta keeps the photo first, and gives a handle for it
-const savePhoto = async (token, { buffer, mimetype }) => {
-  const { id } = await graph(`${setup().appId}/uploads`, { method: "POST", token, params: { file_name: `photo.${mimetype.split("/")[1]}`, file_length: buffer.length, file_type: mimetype } });
-  return (await graph(id, { method: "POST", token, file: buffer })).h;
-};
-
 const saveProfile = async (account, change, photo) => {
   const token = tokenOf(account);
-  const body = { ...change, ...(photo && { profile_picture_handle: await savePhoto(token, photo) }) };
+  const body = { ...change, ...(photo && { profile_picture_handle: await uploadSample(token, photo) }) };
   if (Object.keys(body).length) await graph(`${account.phoneNumberId}/whatsapp_business_profile`, { method: "POST", token, body: { messaging_product: "whatsapp", ...body } });
 };
 

@@ -10,7 +10,6 @@ import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Tooltip from "@mui/material/Tooltip";
@@ -50,6 +49,7 @@ import {
   Undo2,
   MessageCircle,
 } from "lucide-react";
+import TextField from "../../components/TextField";
 import { adminAPI, hasAccess, leadAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import useMay from "../../utils/useMay";

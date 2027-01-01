@@ -7,12 +7,13 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { Calendar, Eye, EyeOff, Hash, Link, List, Mail, Pencil, Phone, Plus, Trash2, Type } from "lucide-react";
+import TextField from "../../components/TextField";
 import { useFeedback } from "../../components/Feedback";
 import { LoadingState, SearchField } from "../../components/common";
 import { Card, LockedMark, Row, RowButton, SaveBar, SortableRows, leadCount, useCrmLists } from "./crmShared";
+import { splitChoices } from "../../utils/choices";
 
 const TYPES = {
   text: ["Text", Type, { fg: "#475569", bg: "#f1f5f9" }],
@@ -85,7 +86,7 @@ function FieldDialog({ field, builtin, taken, onClose, onSave }) {
   const [type, setType] = useState(builtin?.type || field.type || "text");
   const [required, setRequired] = useState(Boolean(field.required));
   const [options, setOptions] = useState((field.options || []).join("\n"));
-  const choices = options.split("\n").map((o) => o.trim()).filter(Boolean);
+  const choices = splitChoices(options);
   const twice = taken.some((t) => t.toLowerCase() === label.trim().toLowerCase());
   const ok = label.trim() && !twice && (builtin || type !== "dropdown" || choices.length);
   return (
@@ -109,7 +110,7 @@ function FieldDialog({ field, builtin, taken, onClose, onSave }) {
               ))}
             </TextField>
             {type === "dropdown" && !builtin && (
-              <TextField label="Choices" required multiline minRows={3} value={options} onChange={(e) => setOptions(e.target.value)} helperText="One per line" />
+              <TextField label="Choices" required multiline minRows={3} value={options} onChange={(e) => setOptions(e.target.value)} helperText="With a comma or a new line between them" />
             )}
             <TextField
               select

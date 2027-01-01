@@ -1,13 +1,15 @@
 const express = require("express");
 const { protectAdmin, requireCrm, requireAccess } = require("../middleware/authMiddleware");
-const { uploadBlogImage } = require("../middleware/uploadMiddleware");
+const { uploadBlogImage, uploadTemplateFiles, uploadChatFile } = require("../middleware/uploadMiddleware");
 const t = require("../controllers/crmTeamController");
 const { getMyCompany, saveBilling } = require("../controllers/crmPlanController");
 const w = require("../controllers/crmWhatsappController");
 const c = require("../controllers/crmCampaignController");
 const f = require("../controllers/crmFacebookController");
-const { getAnalytics, getReport } = require("../controllers/crmAnalyticsController");
+const { getNotices, readNotices } = require("../controllers/crmNoticeController");
+const { getAnalytics, getReport, getDashboard } = require("../controllers/crmAnalyticsController");
 
+const forms = require("../controllers/crmFormController");
 const router = express.Router();
 
 router.use(protectAdmin, requireCrm);
@@ -19,6 +21,12 @@ router.get("/reports", requireAccess("reports.read"), getReport);
 router.use((req, res, next) =>
   req.admin.crmOnly ? next() : res.status(403).json({ success: false, message: "Only a CRM client has this" }),
 );
+
+router.get("/dashboard", requireAccess("leads.read"), getDashboard);
+
+// Everyone's own bell; what is in it goes by their role (services/notices.js)
+router.get("/notices", getNotices);
+router.put("/notices/read", readNotices);
 
 const ownerOnly = (req, res, next) =>
   req.admin.isOwner ? next() : res.status(403).json({ success: false, message: "Only the owner can see the plan" });
@@ -44,13 +52,25 @@ router.put("/whatsapp/numbers/:id/profile", requireAccess("whatsapp.update"), up
 router.delete("/whatsapp/numbers/:id", requireAccess("whatsapp.update"), w.disconnect);
 router.get("/whatsapp/wallet", requireAccess("whatsapp.update"), w.getWallet);
 router.put("/whatsapp/wallet", requireAccess("whatsapp.update"), w.setWallet);
+router.get("/forms", requireAccess("crmSettings.update"), forms.listForms);
+router.post("/forms", requireAccess("crmSettings.update"), forms.createForm);
+router.put("/forms/:id", requireAccess("crmSettings.update"), forms.updateForm);
+router.delete("/forms/:id", requireAccess("crmSettings.update"), forms.deleteForm);
+router.get("/whatsapp/spend", requireAccess("whatsapp.update"), w.getSpend);
 router.put("/whatsapp/welcome", requireAccess("whatsapp.update"), c.needsPlan("Automation"), w.saveWelcome);
+router.put("/whatsapp/follow-up", requireAccess("whatsapp.update"), c.needsPlan("Automation"), w.saveFollowUp);
 router.get("/whatsapp/templates", requireAccess("templates.read"), w.listTemplates);
-router.post("/whatsapp/templates", requireAccess("templates.create"), w.createTemplate);
+router.post("/whatsapp/templates", requireAccess("templates.create"), uploadTemplateFiles, w.createTemplate);
+router.post("/whatsapp/templates/check", requireAccess("templates.create"), w.checkTemplate);
+router.get("/whatsapp/library", requireAccess("templates.create"), w.listReady);
+router.post("/whatsapp/library", requireAccess("templates.create"), w.createReady);
+// changing one is making it again, for Meta and for a role
+router.put("/whatsapp/templates/:id", requireAccess("templates.create"), uploadTemplateFiles, w.updateTemplate);
 router.delete("/whatsapp/templates/:id", requireAccess("templates.delete"), w.deleteTemplate);
 router.get("/whatsapp/chats", requireAccess("messages.read"), w.listChats);
 router.get("/whatsapp/chats/:phone", requireAccess("messages.read"), w.getChat);
-router.post("/whatsapp/messages", requireAccess("messages.create"), w.sendMessage);
+router.get("/whatsapp/messages/:id/file", requireAccess("messages.read"), w.getFile);
+router.post("/whatsapp/messages", requireAccess("messages.create"), uploadChatFile, w.sendMessage);
 
 // Offers to many leads. Making and sending them is in the Grow plan
 router.get("/campaigns", requireAccess("campaigns.read"), c.listCampaigns);

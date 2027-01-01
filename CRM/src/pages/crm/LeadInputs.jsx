@@ -3,7 +3,7 @@ import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
 import ListItemText from "@mui/material/ListItemText";
 import MenuItem from "@mui/material/MenuItem";
-import TextField from "@mui/material/TextField";
+import TextField from "../../components/TextField";
 import DateField from "../../components/DateField";
 import { toInputDate } from "../../utils/format";
 import { INTEREST_LEVELS, TEMPERATURES } from "./labels";

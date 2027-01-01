@@ -10,7 +10,7 @@ const { HOME_ID, inCompany } = require("../utils/tenant");
 const { SERVICE_LABELS, SITE_LABELS } = require("./leadAlert");
 const { getLeadOptions } = require("./leadOptions");
 const { leadGiver } = require("./leadAssign");
-const { notifyInBackground } = require("./pushService");
+const { tellNewLead } = require("./notices");
 
 // Website budget ranges, as the most the visitor said they would spend
 const BUDGET_AMOUNTS = {
@@ -91,7 +91,7 @@ const createLeadFromEnquiry = async (enquiry) => {
   await lead.validate(); // reject before using up a lead number
   lead.leadId = await nextLeadId();
   await lead.save();
-  if (owner) notifyInBackground(owner, { title: "New lead assigned", body: `${lead.businessName} (${lead.leadId})`, data: { type: "lead", leadId: lead._id } });
+  tellNewLead(lead, "the website");
   return lead;
 };
 

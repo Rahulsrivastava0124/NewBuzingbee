@@ -208,9 +208,19 @@ export const mobileAPI = {
 
 // The signed-in user's own company
 const crmRequest = (path, opts) => request(path, { ...opts, base: "/crm" });
+const withFiles = (template, files) => {
+  if (!files.length) return template;
+  const body = new FormData();
+  body.append("template", JSON.stringify(template));
+  for (const file of files) body.append("files", file);
+  return body;
+};
 export const crmAPI = {
+  notices: () => crmRequest("/notices"),
+  readNotices: (upTo) => crmRequest("/notices/read", { method: "PUT", body: { upTo } }),
   company: () => crmRequest("/company"),
   saveBilling: (body) => crmRequest("/company/billing", { method: "PUT", body }),
+  dashboard: () => crmRequest("/dashboard"),
   analytics: (days) => crmRequest("/analytics", { params: { days } }),
   team: () => crmRequest("/team"),
   savePerson: (id, body) => crmRequest(id ? `/team/${id}` : "/team", { method: id ? "PUT" : "POST", body }),
@@ -231,16 +241,29 @@ export const crmAPI = {
   },
   disconnectWhatsApp: (id) => crmRequest(`/whatsapp/numbers/${id}`, { method: "DELETE" }),
   templates: () => crmRequest("/whatsapp/templates"),
-  createTemplate: (body) => crmRequest("/whatsapp/templates", { method: "POST", body }),
+  // files: the photo, video or PDF on top, or the one of each card
+  createTemplate: (template, files) => crmRequest("/whatsapp/templates", { method: "POST", body: withFiles(template, files) }),
+  // template.kept: which of its files stay (services/whatsappTemplates on the server)
+  updateTemplate: (id, template, files) => crmRequest(`/whatsapp/templates/${id}`, { method: "PUT", body: withFiles(template, files) }),
+  checkTemplate: (body) => crmRequest("/whatsapp/templates/check", { method: "POST", body }),
+  readyTemplates: (language) => crmRequest(`/whatsapp/library?language=${encodeURIComponent(language)}`),
+  createReady: (body) => crmRequest("/whatsapp/library", { method: "POST", body }),
   deleteTemplate: (id) => crmRequest(`/whatsapp/templates/${id}`, { method: "DELETE" }),
   // the message a new lead gets by itself
   saveWelcome: (body) => crmRequest("/whatsapp/welcome", { method: "PUT", body }),
+  saveFollowUp: (body) => crmRequest("/whatsapp/follow-up", { method: "PUT", body }),
   // about what is left in their Meta wallet
   whatsappWallet: () => crmRequest("/whatsapp/wallet"),
+  forms: () => crmRequest("/forms"),
+  createForm: (body) => crmRequest("/forms", { method: "POST", body }),
+  updateForm: (id, body) => crmRequest(`/forms/${id}`, { method: "PUT", body }),
+  deleteForm: (id) => crmRequest(`/forms/${id}`, { method: "DELETE" }),
+  whatsappSpend: (month) => crmRequest("/whatsapp/spend", { params: { month } }),
   saveWhatsappWallet: (amount) => crmRequest("/whatsapp/wallet", { method: "PUT", body: { amount } }),
   chats: () => crmRequest("/whatsapp/chats"),
   chat: (phone) => crmRequest(`/whatsapp/chats/${encodeURIComponent(phone)}`),
   sendWhatsApp: (body) => crmRequest("/whatsapp/messages", { method: "POST", body }),
+  chatFile: (id) => crmRequest(`/whatsapp/messages/${id}/file`, { as: "blob" }),
   // their Facebook Pages, whose ads bring leads
   facebook: () => crmRequest("/facebook"),
   connectFacebook: (body) => crmRequest("/facebook/connect", { method: "POST", body }),

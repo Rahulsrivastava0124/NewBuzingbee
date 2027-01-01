@@ -4,10 +4,10 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { Eye, Headset, IndianRupee, Pencil, UserPlus } from "lucide-react";
+import TextField from "../../components/TextField";
 import { mobileAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import useMay from "../../utils/useMay";
@@ -71,6 +71,7 @@ export default function Telecallers() {
 
   // The essentials; everything else is on the telecaller's page
   const columns = [
+    { key: "empId", label: "Employee ID", value: (t) => t.empId, render: (t) => <Typography component="span" variant="body2" color="textSecondary" sx={{ whiteSpace: "nowrap" }}>{t.empId || "—"}</Typography> },
     {
       key: "username",
       label: "Telecaller",

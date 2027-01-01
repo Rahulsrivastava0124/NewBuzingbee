@@ -47,4 +47,31 @@ const writeWallet = async (amount, byName) => {
   return {};
 };
 
-module.exports = { chargeOf, saveCharge, readWallet, writeWallet };
+// One month's messages day by day (India time), by the day each was sent. month: "2027-01", this one without it
+const readSpend = async (month, now = new Date()) => {
+  const of = /^20\d\d-(0[1-9]|1[0-2])$/.test(month) ? month : new Date(now.getTime() + 19800000).toISOString().slice(0, 7);
+  const from = new Date(`${of}-01T00:00:00+05:30`);
+  const [year, m] = of.split("-").map(Number);
+  const until = new Date(Date.UTC(year, m, 1) - 19800000);
+  const rupee = (paise) => Math.round(paise * 100) / 100;
+  const charged = { $ne: [{ $ifNull: ["$chargedAt", null] }, null] };
+  const rows = await WhatsAppMessage.aggregate([
+    { $match: { at: { $gte: from, $lt: until }, direction: "out", status: { $ne: "failed" } } },
+    {
+      $group: {
+        _id: { $dateToString: { format: "%Y-%m-%d", date: "$at", timezone: "+05:30" } },
+        sent: { $sum: 1 },
+        charged: { $sum: { $cond: [charged, 1, 0] } },
+        spent: { $sum: "$cost" },
+        campaigns: { $sum: { $cond: [{ $ne: [{ $ifNull: ["$campaign", null] }, null] }, "$cost", 0] } },
+        unpriced: { $sum: { $cond: [{ $and: [charged, { $eq: [{ $ifNull: ["$cost", null] }, null] }] }, 1, 0] } },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ]);
+  const days = rows.map(({ _id, spent, campaigns, ...day }) => ({ day: _id, ...day, spent: rupee(spent), campaigns: rupee(campaigns) }));
+  const total = Object.fromEntries(["sent", "charged", "spent", "campaigns", "unpriced"].map((k) => [k, rupee(days.reduce((sum, d) => sum + d[k], 0))]));
+  return { month: of, days, total };
+};
+
+module.exports = { chargeOf, saveCharge, readWallet, writeWallet, readSpend };

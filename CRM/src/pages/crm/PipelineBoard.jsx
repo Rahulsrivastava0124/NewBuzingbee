@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import IconButton from "@mui/material/IconButton";
@@ -29,6 +29,7 @@ import LeadMarks from "./LeadMarks";
 import { namesOf } from "./people";
 import { useLeadOptions } from "./useLeadOptions";
 import useStageArrows from "./useStageArrows";
+import useWheelSlide from "./useWheelSlide";
 
 const TEMP_TONES = {
   hot: { fg: "#dc2626", bg: "#fee2e2" },
@@ -343,29 +344,14 @@ const slideBoard = (e) => {
   for (const end of ["pointerup", "pointercancel", "blur"]) window.addEventListener(end, () => stop.abort(), { signal });
 };
 
-// Mouse wheel: slides the board left and right. Over a column with more cards than fit it scrolls
-// those. A sideways swipe already slides it, Ctrl+wheel is the zoom
-const wheelBoard = (e) => {
-  const board = e.currentTarget;
-  const cards = e.target.closest("[data-cards]");
-  if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || (cards && cards.scrollHeight > cards.clientHeight + 1)) return;
-  e.preventDefault(); // at its end too, or the browser pulls the whole board up or down
-  board.scrollLeft += e.deltaY * (e.deltaMode ? 32 : 1); // some browsers count in lines
-};
-
 // columns: [{ value, label, color, leads, total }]; onMove(lead, stage) when a card
 // is dropped on another column. The columns stand in each person's own order, without the ones
 // they took away, see useStageArrows
 export default function PipelineBoard({ columns: given, onMove, onOpen }) {
   const [active, setActive] = useState(null); // { lead } or { column }
   const [menu, setMenu] = useState(null); // { el, stage }
-  // not onWheel: React's can't stop the page from scrolling along
   const board = useRef(null);
-  useEffect(() => {
-    const el = board.current;
-    el.addEventListener("wheel", wheelBoard, { passive: false });
-    return () => el.removeEventListener("wheel", wheelBoard);
-  }, []);
+  useWheelSlide(board);
   const arrows = useStageArrows(true);
   const all = arrows.stages.flatMap((s) => given.filter((c) => c.value === s.value));
   const hidden = all.filter((c) => arrows.hidden.includes(c.value));

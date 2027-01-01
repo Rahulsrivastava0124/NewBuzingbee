@@ -1,13 +1,8 @@
 const Loan = require("../models/Loan");
 const LedgerEntry = require("../models/LedgerEntry");
+const { bad, fail, notFound } = require("../utils/respond");
 
 const { round2 } = Loan;
-
-const fail = (res, message, error, code = 500) =>
-  res.status(code).json({ success: false, message, error: error?.message });
-const bad = (res, message) => res.status(400).json({ success: false, message });
-const notFound = (res, what = "Loan") =>
-  res.status(404).json({ success: false, message: `${what} not found` });
 
 // Wallet entry for the loan itself: borrowing brings money in, lending sends it out
 const ledgerForLoan = (loan) => ({
@@ -90,7 +85,7 @@ const createLoan = async (req, res) => {
 const updateLoan = async (req, res) => {
   try {
     const loan = await Loan.findById(req.params.id);
-    if (!loan) return notFound(res);
+    if (!loan) return notFound(res, "Loan");
 
     ["party", "method", "note", "startDate"].forEach((k) => {
       if (req.body[k] !== undefined) loan[k] = req.body[k];
@@ -122,7 +117,7 @@ const updateLoan = async (req, res) => {
 const deleteLoan = async (req, res) => {
   try {
     const loan = await Loan.findByIdAndDelete(req.params.id);
-    if (!loan) return notFound(res);
+    if (!loan) return notFound(res, "Loan");
     await LedgerEntry.deleteMany({
       $or: [
         { refType: "loan", refId: loan._id },
@@ -138,7 +133,7 @@ const deleteLoan = async (req, res) => {
 const addRepayment = async (req, res) => {
   try {
     const loan = await Loan.findById(req.params.id);
-    if (!loan) return notFound(res);
+    if (!loan) return notFound(res, "Loan");
 
     const amount = round2(req.body.amount);
     if (!(amount > 0)) return bad(res, "Enter a valid amount");
@@ -162,7 +157,7 @@ const addRepayment = async (req, res) => {
 const deleteRepayment = async (req, res) => {
   try {
     const loan = await Loan.findById(req.params.id);
-    if (!loan) return notFound(res);
+    if (!loan) return notFound(res, "Loan");
     const repayment = loan.repayments.id(req.params.repaymentId);
     if (!repayment) return notFound(res, "Repayment");
 

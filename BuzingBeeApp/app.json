@@ -10,6 +10,7 @@
     ],
     "android": {
       "package": "com.buzingbee",
+      "allowBackup": false,
       "versionCode": 5,
       "adaptiveIcon": {
         "backgroundColor": "#FDF3E7",

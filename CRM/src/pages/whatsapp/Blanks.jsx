@@ -1,6 +1,6 @@
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
+import TextField from "../../components/TextField";
 import { blanksOf, fillFor, FROM } from "./fills";
 
 // What goes in each blank of a template: something of the lead (and the words for when it has none),

@@ -20,7 +20,6 @@
     "jspdf": "^4.2.1",
     "lucide-react": "^1.55.0",
     "qrcode": "^1.5.4",
-    "quill": "^2.0.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-pdf": "^11.1.0",

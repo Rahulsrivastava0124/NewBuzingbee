@@ -32,13 +32,13 @@ for (const [at, file] of [["/blog", "blog"], ["/cs", "caseStudy"], ["/enquiries"
 const T = `/mobile/admin/telecallers/${ID}`;
 const ROUTES = {
   "leads.create": ["POST /leads", "POST /mobile/leads", "POST /mobile/leads/from-call"],
-  "leads.read": ["GET /leads", `GET /leads/${ID}`, "GET /leads/stats/weekly", "GET /mobile/leads", `GET /mobile/leads/${ID}`],
+  "leads.read": ["GET /crm/dashboard", "GET /leads", `GET /leads/${ID}`, "GET /leads/stats/weekly", "GET /mobile/leads", `GET /mobile/leads/${ID}`],
   "leads.update": [`PUT /leads/${ID}`, `POST /leads/${ID}/activities`, `DELETE /leads/${ID}/activities/${ID}`, `POST /mobile/leads/${ID}/outcome`],
   "leads.delete": [`DELETE /leads/${ID}`],
   "assign.update": ["GET /mobile/admin/tasks", "POST /mobile/admin/tasks", `POST /mobile/admin/tasks/${ID}/cancel`],
   "import.create": ["POST /leads/import"],
   "reports.read": ["GET /crm/analytics", "GET /crm/reports"],
-  "crmSettings.update": ["PUT /leads/options"],
+  "crmSettings.update": ["PUT /leads/options", "GET /crm/forms", "POST /crm/forms", `PUT /crm/forms/${ID}`, `DELETE /crm/forms/${ID}`],
   "telecallers.create": ["POST /mobile/admin/telecallers"],
   "telecallers.read": ["GET /mobile/admin/telecallers", `GET ${T}`],
   "telecallers.update": [`PUT ${T}`],
@@ -56,12 +56,12 @@ const ROUTES = {
   "leadAds.read": ["GET /crm/facebook"],
   "leadAds.update": ["POST /crm/facebook/connect", `PUT /crm/facebook/${ID}`, `DELETE /crm/facebook/${ID}`],
   "whatsapp.read": ["GET /crm/whatsapp", `GET /crm/whatsapp/numbers/${ID}/health`, `GET /crm/whatsapp/numbers/${ID}/profile`],
-  "whatsapp.update": ["POST /crm/whatsapp/connect", "POST /crm/whatsapp/finish", `PUT /crm/whatsapp/numbers/${ID}/main`, `PUT /crm/whatsapp/numbers/${ID}/profile`, `DELETE /crm/whatsapp/numbers/${ID}`, "PUT /crm/whatsapp/welcome", "GET /crm/whatsapp/wallet", "PUT /crm/whatsapp/wallet"],
-  "templates.create": ["POST /crm/whatsapp/templates"],
+  "whatsapp.update": ["POST /crm/whatsapp/connect", "POST /crm/whatsapp/finish", `PUT /crm/whatsapp/numbers/${ID}/main`, `PUT /crm/whatsapp/numbers/${ID}/profile`, `DELETE /crm/whatsapp/numbers/${ID}`, "PUT /crm/whatsapp/welcome", "PUT /crm/whatsapp/follow-up", "GET /crm/whatsapp/wallet", "GET /crm/whatsapp/spend", "PUT /crm/whatsapp/wallet"],
+  "templates.create": ["POST /crm/whatsapp/templates", "POST /crm/whatsapp/templates/check", `PUT /crm/whatsapp/templates/${ID}`, "GET /crm/whatsapp/library", "POST /crm/whatsapp/library"],
   "templates.read": ["GET /crm/whatsapp/templates"],
   "templates.delete": [`DELETE /crm/whatsapp/templates/${ID}`],
   "messages.create": ["POST /crm/whatsapp/messages"],
-  "messages.read": ["GET /crm/whatsapp/chats", "GET /crm/whatsapp/chats/:phone"],
+  "messages.read": ["GET /crm/whatsapp/chats", "GET /crm/whatsapp/chats/:phone", `GET /crm/whatsapp/messages/${ID}/file`],
   "campaigns.create": ["POST /crm/campaigns"],
   "campaigns.read": ["GET /crm/campaigns", `GET /crm/campaigns/${ID}`],
   "campaigns.update": [`PUT /crm/campaigns/${ID}`, `POST /crm/campaigns/${ID}/stop`, `POST /crm/campaigns/${ID}/resume`],
@@ -79,7 +79,7 @@ const ROUTES = {
   "enquiries.read": ["GET /enquiries", "GET /enquiries/stats", `GET /enquiries/${ID}`],
   "enquiries.update": [`PUT /enquiries/${ID}`],
   "enquiries.delete": [`DELETE /enquiries/${ID}`],
-  "blogs.create": ["POST /blog", "POST /blog/add", "POST /blog/upload-image"],
+  "blogs.create": ["POST /blog", "POST /blog/add"],
   "blogs.read": ["GET /blog/stats", "GET /blog/views/daily"],
   "blogs.update": [`PUT /blog/${ID}`],
   "blogs.delete": [`DELETE /blog/${ID}`],
@@ -157,15 +157,16 @@ const INSIDE = ["everyone.read", "calls.read", "leaves.read", "salary.read", "sa
     return (await fetch(base + path, { method, headers: { "x-may": JSON.stringify(may) } })).status;
   };
   try {
-    await Promise.all(
-      Object.entries(ROUTES).flatMap(([permission, routes]) =>
-        routes.flatMap(async (route) => {
+    // one permission's routes at a time: a Mac refuses more than 128 new connections at once
+    for (const [permission, routes] of Object.entries(ROUTES)) {
+      await Promise.all(
+        routes.map(async (route) => {
           const without = EVERYTHING.filter((p) => !(ROUTES[p] || []).includes(route));
           assert.strictEqual(await call(route, without), 403, `${route} is open without ${permission}`);
           assert.notStrictEqual(await call(route, clean([permission], CLIENT.includes(permission) ? "client" : "office")), 403, `${route} is closed with ${permission}`);
         }),
-      ),
-    );
+      );
+    }
     // only the super admin: roles, loans, approvals
     for (const route of ["GET /admin/roles", "POST /admin/roles", `PATCH /admin/users/${ID}`, `DELETE /admin/users/${ID}`, "GET /finance/loans", `POST /finance/expenses/${ID}/approve`, "POST /finance/wallet"]) {
       assert.strictEqual(await call(route, EVERYTHING), 403, `${route} is for the super admin`);

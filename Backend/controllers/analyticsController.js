@@ -5,22 +5,12 @@ const { SERVICE_LABELS } = require("../services/leadAlert");
 const { DAY_MS, IST_TZ, dayOf, dayRange } = require("../utils/days");
 const { siteFilter } = require("../utils/site");
 const { readText } = require("../utils/validate");
+const { getClientIP } = require("../utils/clientIp");
 
 const normalizeDevice = (device = "") => {
   const d = String(device).toLowerCase();
   if (["mobile", "tablet", "desktop"].includes(d)) return d;
   return "other";
-};
-
-const getClientIP = (req) => {
-  return (
-    req.headers["x-forwarded-for"]?.split(",")[0].trim() ||
-    req.headers["x-real-ip"] ||
-    req.connection.remoteAddress ||
-    req.socket.remoteAddress ||
-    req.ip ||
-    "unknown"
-  );
 };
 
 const parseDateInput = (value) => {

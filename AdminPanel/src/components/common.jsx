@@ -323,7 +323,7 @@ export const stackOnPhone = (theme) => ({
     minWidth: "0 !important",
     "&, & tbody, & tfoot, & tr, & td, & th": { display: "block" },
     "& thead": { display: "none" },
-    "& tr": { px: 2, py: 1.25, borderBottom: `1px solid ${theme.palette.divider}` },
+    "& tr": { display: "flex", flexDirection: "column", px: 2, py: 1.25, borderBottom: `1px solid ${theme.palette.divider}` },
     "& tr:last-of-type": { borderBottom: 0 },
     "& td, & th": {
       display: "flex",
@@ -350,6 +350,7 @@ export const stackOnPhone = (theme) => ({
     },
     "& td[data-primary]": {
       display: "block",
+      order: -1,
       textAlign: "left !important",
       fontWeight: 600,
       pb: 0.75,

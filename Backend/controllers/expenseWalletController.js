@@ -5,19 +5,16 @@ const ExpensePayout = require("../models/ExpensePayout");
 const Client = require("../models/Client");
 const Payment = require("../models/Payment");
 const LedgerEntry = require("../models/LedgerEntry");
-const { errorDetail } = require("../utils/errors");
+const { fail } = require("../utils/respond");
+const { round2 } = require("../utils/money");
 
 // Each admin/team member has an expense wallet:
 //   paid    = what the super admin has paid them (advances + reimbursements)
 //   spent   = their own expenses the super admin approved
 //   balance = paid - spent  (positive: advance in hand, negative: the company owes them)
 
-const fail = (res, message, error, code = 500) =>
-  res.status(code).json({ success: false, message, error: errorDetail(error) });
-
 const bad = (res, message, code = 400) => res.status(code).json({ success: false, message });
 
-const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
 const walletSummary = (spent = 0, paid = 0) => ({
   spent: round2(spent),

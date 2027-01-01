@@ -203,15 +203,14 @@ const verifyLoginOtp = async (req, res) => {
     if (!record || record.expiresAt.getTime() < Date.now()) {
       return res.status(400).json({ success: false, message: "This code has expired. Please request a new one." });
     }
-    if (record.attempts >= MAX_ATTEMPTS) {
+    const tries = await OtpCode.takeTry(record, MAX_ATTEMPTS); // before comparing
+    if (!tries) {
       return res.status(429).json({ success: false, message: "Too many wrong attempts. Please request a new code." });
     }
 
     if (!codesMatch(key, code, record.codeHash)) {
-      record.attempts += 1;
-      await record.save();
       logAuthEvent(req, { action: "login_failed", username: `phone:${phone}`, success: false });
-      const left = MAX_ATTEMPTS - record.attempts;
+      const left = MAX_ATTEMPTS - tries;
       return res.status(400).json({
         success: false,
         message:
@@ -380,15 +379,14 @@ const verifyEmailLoginOtp = async (req, res) => {
     if (!record || record.expiresAt.getTime() < Date.now()) {
       return res.status(400).json({ success: false, message: "This code has expired. Please request a new one." });
     }
-    if (record.attempts >= MAX_ATTEMPTS) {
+    const tries = await OtpCode.takeTry(record, MAX_ATTEMPTS); // before comparing
+    if (!tries) {
       return res.status(429).json({ success: false, message: "Too many wrong attempts. Please request a new code." });
     }
 
     if (!codesMatch(key, code, record.codeHash)) {
-      record.attempts += 1;
-      await record.save();
       logAuthEvent(req, { action: "login_failed", username: email, success: false });
-      const left = MAX_ATTEMPTS - record.attempts;
+      const left = MAX_ATTEMPTS - tries;
       return res.status(400).json({
         success: false,
         message:

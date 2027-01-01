@@ -21,7 +21,6 @@ Notes:
 - `npm run dev` — start development server on port 3000
 - `npm run build` — generate sitemap, compile Tailwind CSS, and build production bundle
 - `npm run start` — run the production server
-- `npm run test` — run Jest tests
 - `npm run lint` — run Next.js lint checks
 
 ## Routes

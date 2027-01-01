@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const { round2 } = require("../utils/money");
 
 const METHODS = ["upi", "bank-transfer", "cash", "card", "cheque", "other"];
 

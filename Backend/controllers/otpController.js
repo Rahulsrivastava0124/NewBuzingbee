@@ -137,16 +137,15 @@ const verifyOtp = async (req, res) => {
         .status(400)
         .json({ success: false, message: "This code has expired. Please request a new one." });
     }
-    if (record.attempts >= MAX_ATTEMPTS) {
+    const tries = await OtpCode.takeTry(record, MAX_ATTEMPTS); // before comparing
+    if (!tries) {
       return res
         .status(429)
         .json({ success: false, message: "Too many wrong attempts. Please request a new code." });
     }
 
     if (!codesMatch(phone, code, record.codeHash)) {
-      record.attempts += 1;
-      await record.save();
-      const left = MAX_ATTEMPTS - record.attempts;
+      const left = MAX_ATTEMPTS - tries;
       return res.status(400).json({
         success: false,
         message:

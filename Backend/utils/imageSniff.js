@@ -28,4 +28,11 @@ const sniffInvoiceType = (buffer) => {
   return image && image !== "image/gif" ? image : null;
 };
 
-module.exports = { sniffImageType, sniffInvoiceType };
+// What the top of a WhatsApp template can hold: a JPG, PNG, PDF or MP4 video
+const sniffTemplateFile = (buffer) => {
+  if (buffer?.length >= 12 && buffer.toString("ascii", 4, 8) === "ftyp" && buffer.toString("ascii", 8, 10) !== "qt") return "video/mp4";
+  const type = sniffInvoiceType(buffer);
+  return type === "image/webp" ? null : type;
+};
+
+module.exports = { sniffImageType, sniffInvoiceType, sniffTemplateFile };

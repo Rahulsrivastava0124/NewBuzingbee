@@ -51,15 +51,6 @@ export interface Page<T> {
   items: T[];
 }
 
-export interface CallLogRow {
-  sourceCallId: string;
-  phone: string;
-  direction: CallDirection;
-  startedAt: string; // ISO
-  durationSec: number;
-  simId?: string;
-}
-
 // "Call this lead" assigned by a manager (GET /mobile/tasks).
 export interface CallTask {
   id: string;

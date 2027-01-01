@@ -5,10 +5,10 @@ import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { Search } from "lucide-react";
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaXTwitter } from "react-icons/fa6";
+import TextField from "./TextField";
 
 // WhatsApp logo (lucide has no brand icons); takes the colour of its container
 export const WhatsAppIcon = ({ size = 18, ...props }) => (

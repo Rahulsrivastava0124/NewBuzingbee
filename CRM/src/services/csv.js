@@ -1,7 +1,10 @@
 // Small CSV helpers for exports and imports (RFC 4180 quoting; Excel-friendly).
 
 const BOM = String.fromCharCode(0xfeff); // byte-order mark
-const cell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+// Excel runs a cell starting with = + - @ as a formula, and names come from public forms: an ' keeps
+// it as text. Plain numbers and phones (+91 ...) are left as they are
+const safe = (text) => (/^[=+\-@\t\r]/.test(text) && !/^[+-]?[\d\s.()-]+$/.test(text) ? `'${text}` : text);
+const cell = (value) => `"${safe(String(value ?? "")).replace(/"/g, '""')}"`;
 
 // Downloads rows (first row = headers) as a .csv file. The BOM makes Excel read UTF-8 (₹, names).
 export function downloadCsv(filename, rows) {

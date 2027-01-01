@@ -9,12 +9,12 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { Send, Users } from "lucide-react";
+import TextField from "../../components/TextField";
 import DateField from "../../components/DateField";
 import { useFeedback } from "../../components/Feedback";
 import { crmAPI } from "../../services/api";
@@ -93,7 +93,7 @@ export default function CampaignDialog({ start, onClose, onDone }) {
   const [test, setTest] = useState(null); // the number to try it on, once asked for
 
   useEffect(() => {
-    crmAPI.templates().then((r) => setTemplates(r.templates.filter((t) => !t.cannotSend)), (e) => (setTemplates([]), setProblem(e.message)));
+    crmAPI.templates().then((r) => setTemplates(r.templates.filter((t) => t.main && !t.cannotSendAlone)), (e) => (setTemplates([]), setProblem(e.message)));
   }, []);
   const { audience } = form;
   useEffect(() => {
@@ -172,7 +172,7 @@ export default function CampaignDialog({ start, onClose, onDone }) {
               value={template ? form.templateId : ""}
               onChange={(e) => put({ templateId: e.target.value, fills: [] })}
               disabled={!templates}
-              error={Boolean(fields.templateId)}
+              error={Boolean(fields.templateId) || templates?.length === 0}
               helperText={fields.templateId || (templates && !templates.length ? "No approved template yet. Make one in Templates first" : undefined)}
             >
               {(templates || []).map((t) => (
@@ -202,16 +202,18 @@ export default function CampaignDialog({ start, onClose, onDone }) {
                 <ToggleButton value="now">Send now</ToggleButton>
                 <ToggleButton value="later">Pick a time</ToggleButton>
               </ToggleButtonGroup>
-              {form.when === "later" && <DateField time label="Day and time" required disablePast value={form.sendAt} onChange={(e) => put({ sendAt: e.target.value })} helperText={fields.sendAt || "From 9 am to 8 pm"} />}
+              {form.when === "later" && <DateField time label="Day and time" required disablePast value={form.sendAt} onChange={(e) => put({ sendAt: e.target.value })} error={fields.sendAt} helperText="From 9 am to 8 pm" />}
             </Stack>
           </Stack>
 
           <Stack spacing={1.5}>
             <Bubble
+              media={template?.media}
               header={template && fill(template.header, sampleOf(template, form.fills, "header"))}
               body={template && fill(template.body, sampleOf(template, form.fills, "body"))}
               footer={template?.footer}
               buttons={template?.buttons}
+              cards={template?.cards}
             />
             {template && may("messages.create") &&
               (test === null ? (

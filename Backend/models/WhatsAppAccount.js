@@ -26,6 +26,14 @@ const whatsAppAccountSchema = new mongoose.Schema(
       fills: { type: [{ _id: false, part: String, name: String, from: String, text: String }], default: [] },
       problem: { type: String, default: "" }, // why the last one didn't go
     },
+    // the message a lead gets by itself when its follow-up is due
+    followUp: {
+      on: { type: Boolean, default: false },
+      since: { type: Date, default: null }, // turned on then: nothing due before it
+      templateId: { type: String, default: "" },
+      fills: { type: [{ _id: false, part: String, name: String, from: String, text: String }], default: [] },
+      problem: { type: String, default: "" },
+    },
   },
   { timestamps: true },
 );

@@ -24,6 +24,7 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      'no-restricted-imports': ['error', { paths: [{ name: '@mui/material/TextField', message: 'Use components/TextField: it puts the hint behind a red i (docs/design.md).' }] }],
       // The corners of docs/design.md, and no others
       'no-restricted-syntax': ['error', {
         selector: "Property[key.name='borderRadius'] > Literal:not(:matches([value=0], [value=0.75], [value=1], [value=1.5], [value=999], [value=/^(50%|((0|4px|6px|8px|12px) ?)+)$/]))",

@@ -105,18 +105,21 @@ export default function ActivityTab() {
             <Table size="small" sx={[{ minWidth: 960 }, stackOnPhone]}>
               <TableHead>
                 <TableRow>
+                  <TableCell>ID</TableCell>
                   <TableCell>When</TableCell>
                   <TableCell>Who</TableCell>
                   <TableCell>Action</TableCell>
                   <TableCell>Result</TableCell>
                   <TableCell>What</TableCell>
-                  <TableCell>ID</TableCell>
                   <TableCell>From</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {data.entries.map((e) => (
                   <TableRow key={e._id} hover>
+                    <TableCell data-label="ID" sx={{ fontFamily: "monospace", fontSize: 12.5 }}>
+                      {e.resourceId || "—"}
+                    </TableCell>
                     <TableCell data-primary sx={{ whiteSpace: "nowrap" }}>
                       {fmt(e.createdAt)}
                     </TableCell>
@@ -144,9 +147,6 @@ export default function ActivityTab() {
                       <Box component="code" sx={{ fontSize: 12.5 }}>
                         {e.resource || e.path}
                       </Box>
-                    </TableCell>
-                    <TableCell data-label="ID" sx={{ fontFamily: "monospace", fontSize: 12.5 }}>
-                      {e.resourceId || "—"}
                     </TableCell>
                     <TableCell data-label="From" sx={{ fontFamily: "monospace", fontSize: 12.5 }}>
                       {e.ip || "—"}

@@ -140,7 +140,7 @@ const saveCampaign = async (req, res) => {
       const template = await findTemplate(account, body.templateId);
       if (!template) return bad(res, "Choose a template", { templateId: "This template is no longer there" });
       const t = view(template);
-      if (t.cannotSend) return bad(res, t.cannotSend, { templateId: t.cannotSend });
+      if (t.cannotSendAlone) return bad(res, t.cannotSendAlone, { templateId: t.cannotSendAlone });
       const { fills, fields } = readFills(body.fills, t);
       if (fields && !draft) return bad(res, Object.values(fields)[0], fields);
       values.template = { id: t.id, name: t.name, category: t.category, language: t.language };

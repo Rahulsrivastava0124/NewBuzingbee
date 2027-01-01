@@ -1,12 +1,9 @@
 const mongoose = require("mongoose");
 const Service = require("../models/Service");
-const { errorDetail } = require("../utils/errors");
 const { BILLING } = require("../utils/billingCycle");
+const { fail } = require("../utils/respond");
+const { escapeRegex } = require("../utils/validate");
 
-const fail = (res, message, error, code = 500) =>
-  res.status(code).json({ success: false, message, error: errorDetail(error) });
-
-const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Cleans the fields a service may have; returns { data } or { error }
 const read = (body, creating) => {

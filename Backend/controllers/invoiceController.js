@@ -6,25 +6,16 @@ const Admin = require("../models/Admin");
 const LedgerEntry = require("../models/LedgerEntry");
 const { nextSequence } = require("../models/Counter");
 const { invoiceScope, isScoped, clientScope } = require("../utils/billingScope");
-const { errorDetail } = require("../utils/errors");
 const { syncClientPayments } = require("../utils/paymentLedger");
 const { uploadSharedFile } = require("../services/storageService");
 const { widFor, normalizeIndianMobile, sendWhatsAppDocument } = require("../utils/whatsappOtp");
 const { rupees, dayMonthYear } = require("../utils/invoiceText");
 const { BILLING } = require("../utils/billingCycle");
+const { bad, fail, notFound } = require("../utils/respond");
+const { escapeRegex } = require("../utils/validate");
+const { round2 } = require("../utils/money");
 
-const fail = (res, message, error, code = 500) =>
-  res.status(code).json({ success: false, message, error: errorDetail(error) });
 
-const notFound = (res, what = "Invoice") =>
-  res.status(404).json({ success: false, message: `${what} not found` });
-
-const bad = (res, message) =>
-  res.status(400).json({ success: false, message });
-
-const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
-
-const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const formatNumber = (seq, date = new Date()) =>
   `INV-${date.getFullYear()}-${String(seq).padStart(4, "0")}`;
@@ -141,7 +132,7 @@ const getInvoiceById = async (req, res) => {
     const invoice = await Invoice.findOne({ _id: req.params.id, ...(await invoiceScope(req)) })
       .populate("client")
       .populate("billedBy", "username email");
-    if (!invoice) return notFound(res);
+    if (!invoice) return notFound(res, "Invoice");
     const payments = await Payment.find({ invoice: invoice._id }).sort({
       paidAt: -1,
     });
@@ -203,7 +194,7 @@ const createInvoice = async (req, res) => {
 const updateInvoice = async (req, res) => {
   try {
     const invoice = await Invoice.findOne({ _id: req.params.id, ...(await invoiceScope(req)) });
-    if (!invoice) return notFound(res);
+    if (!invoice) return notFound(res, "Invoice");
 
     const { client, issueDate, dueDate, taxRate, discount, notes, terms } =
       req.body;
@@ -274,7 +265,7 @@ const updateInvoice = async (req, res) => {
 const stopRepeatBilling = async (req, res) => {
   try {
     const invoice = await Invoice.findOne({ _id: req.params.id, ...(await invoiceScope(req)) });
-    if (!invoice) return notFound(res);
+    if (!invoice) return notFound(res, "Invoice");
     const repeating = invoice.items.filter((item) => item.nextBillAt);
     if (!repeating.length) return bad(res, "Nothing on this invoice bills again");
     repeating.forEach((item) => {
@@ -290,7 +281,7 @@ const stopRepeatBilling = async (req, res) => {
 const deleteInvoice = async (req, res) => {
   try {
     const invoice = await Invoice.findOne({ _id: req.params.id, ...(await invoiceScope(req)) });
-    if (!invoice) return notFound(res);
+    if (!invoice) return notFound(res, "Invoice");
 
     const payments = await Payment.find({ invoice: invoice._id }, "_id");
     const ids = payments.map((p) => p._id);
@@ -312,7 +303,7 @@ const addPayment = async (req, res) => {
       _id: req.params.id,
       ...(await invoiceScope(req)),
     }).populate("client", "name");
-    if (!invoice) return notFound(res);
+    if (!invoice) return notFound(res, "Invoice");
     if (invoice.status === "cancelled") return bad(res, "Invoice is cancelled");
 
     const amount = round2(req.body.amount);
@@ -471,7 +462,7 @@ const sendInvoiceWhatsApp = async (req, res) => {
       "client",
       "name company phone",
     );
-    if (!invoice) return notFound(res);
+    if (!invoice) return notFound(res, "Invoice");
     if (invoice.status === "cancelled") return bad(res, "This invoice is cancelled");
     const phone = normalizeIndianMobile(invoice.client?.phone || "");
     if (!phone) return bad(res, "Add a valid mobile number to this client first");

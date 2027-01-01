@@ -1,21 +1,8 @@
 const { errorDetail } = require("../utils/errors");
 const CaseStudy = require("../models/CaseStudy");
-const { uploadBlogImageAndGetUrl } = require("../services/storageService");
 const { sanitizeRichText } = require("../utils/sanitize");
 const { escapeRegex } = require("../utils/validate");
-
-const normalizeTags = (tags) => {
-  if (!tags) return [];
-  if (Array.isArray(tags))
-    return tags.map((t) => String(t).trim()).filter(Boolean);
-  if (typeof tags === "string") {
-    return tags
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
-  }
-  return [];
-};
+const { normalizeTags, buildImageUrlFromFile } = require("../utils/post");
 
 const parseMetrics = (metrics) => {
   if (!metrics) return [];
@@ -29,11 +16,6 @@ const parseMetrics = (metrics) => {
 
 // Visitors see the published content only, never which admin wrote it
 const publicFields = (req) => (req.admin ? "" : "-createdBy");
-
-const buildImageUrlFromFile = async (req) => {
-  if (!req.file) return "";
-  return uploadBlogImageAndGetUrl(req, req.file);
-};
 
 // CREATE
 const addCaseStudy = async (req, res) => {

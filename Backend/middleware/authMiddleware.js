@@ -91,8 +91,8 @@ const companyBlock = (req) => {
   if (!CRM_PATHS.test(path)) return null;
   if (admin.companyState === "paused") return [403, "Your company's account is paused. Please contact BuzingBee."];
   // Plan over: everything can be seen, nothing changed. Phones may still report in (a
-  // refusal there would sign the telecaller's phone out).
-  if (admin.companyState === "ended" && req.method !== "GET" && !path.startsWith("/api/mobile/devices/")) {
+  // refusal there would sign the telecaller's phone out), and a notification can be seen.
+  if (admin.companyState === "ended" && req.method !== "GET" && !path.startsWith("/api/mobile/devices/") && path !== "/api/crm/notices/read") {
     return [402, "Your CRM plan has ended. You can see everything; renew to make changes."];
   }
   return null;

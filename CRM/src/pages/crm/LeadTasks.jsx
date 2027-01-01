@@ -5,9 +5,9 @@ import Chip from "@mui/material/Chip";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { PhoneForwarded } from "lucide-react";
+import TextField from "../../components/TextField";
 import { mobileAPI } from "../../services/api";
 import { useFeedback } from "../../components/Feedback";
 import { fmtDateTime } from "./labels";
@@ -93,6 +93,7 @@ export default function LeadTasks({ leadId, ownerId, owners }) {
           value={assignee}
           onChange={(e) => setAssignee(e.target.value)}
           disabled={!callers.length}
+          error={!callers.length}
           helperText={callers.length ? undefined : "Add a telecaller first, on the Telecallers page"}
         >
           {callers.map((o) => (

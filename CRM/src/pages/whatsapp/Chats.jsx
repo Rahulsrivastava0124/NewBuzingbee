@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -7,16 +7,17 @@ import ButtonBase from "@mui/material/ButtonBase";
 import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { ArrowLeft, Check, CheckCheck, CircleAlert, MessageCirclePlus, MessagesSquare, Search, Send, UserRound } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, CircleAlert, MessageCirclePlus, MessagesSquare, Paperclip, Plus, Search, Send, SquareMousePointer, UserRound, X } from "lucide-react";
+import TextField from "../../components/TextField";
 import { crmAPI, hasAccess } from "../../services/api";
 import { useKeepFresh } from "../../services/useKeepFresh";
 import { LoadingState } from "../../components/common";
 import { CHOSEN } from "../../theme";
 import { fmtDate } from "../../utils/format";
 import { prettyPhone } from "../crm/labels";
+import ChatFile from "./ChatFile";
 import SendDialog from "./SendDialog";
 import { MESSAGE_STATUS, messageText } from "./words";
 
@@ -28,6 +29,8 @@ const dayOf = (at) => {
 };
 const timeOf = (at) => new Date(at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
+const FILE_TYPES = ["image/jpeg", "image/png", "application/pdf"];
+const MAX_CAPTION = 1024;
 const TICK = { sent: Check, delivered: CheckCheck, read: CheckCheck, failed: CircleAlert };
 function Tick({ status }) {
   const Icon = TICK[status];
@@ -67,7 +70,16 @@ function Message({ message: m }) {
   const mine = m.direction === "out";
   return (
     <Box sx={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: { xs: "86%", md: "68%" }, px: 1.5, py: 1, borderRadius: 1, bgcolor: mine ? "#d9fdd3" : "#fff" }}>
-      <Typography sx={{ fontSize: 14.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{messageText(m.text)}</Typography>
+      {m.file && <ChatFile id={m.id} file={m.file} />}
+      {/* with a file, what is written is only the words under it */}
+      {(!m.file || /^\[\w+\] /.test(m.text)) && (
+        <Typography sx={{ fontSize: 14.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere", mt: m.file ? 0.75 : 0 }}>{m.file ? m.text.replace(/^\[\w+\] /, "") : messageText(m.text)}</Typography>
+      )}
+      {m.options?.map((o) => (
+        <Typography key={o} sx={{ mt: 0.5, py: 0.5, borderRadius: 0.75, bgcolor: "#fff", color: "#027eb5", fontSize: 14, textAlign: "center", minWidth: 200 }}>
+          {o}
+        </Typography>
+      ))}
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "flex-end", gap: 0.5, mt: 0.25 }}>
         <Typography color="textSecondary" sx={{ fontSize: 12 }}>{[mine && m.byName, timeOf(m.at)].filter(Boolean).join(", ")}</Typography>
         {mine && <Tick status={m.status} />}
@@ -80,8 +92,21 @@ function Message({ message: m }) {
 // Meta takes our own words only for 24 hours after they last wrote; then a template
 function Composer({ phone, open, onTemplate, onSent }) {
   const [text, setText] = useState("");
+  const [file, setFile] = useState(null);
+  const [options, setOptions] = useState(null); // answers to press under the message; null: none
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const picker = useRef(null);
+  const attach = (picked) => {
+    if (!picked) return;
+    const max = picked.type === "application/pdf" ? 16 : 5;
+    if (!FILE_TYPES.includes(picked.type)) return setError("Only a JPG or PNG photo, or a PDF, can be sent");
+    if (picked.size > max * 1024 * 1024) return setError(`${max === 16 ? "A PDF" : "A photo"} must be ${max} MB or smaller`);
+    setError("");
+    setFile(picked);
+  };
+  const ready = file ? text.trim().length <= MAX_CAPTION : Boolean(text.trim()) && (!options || (options.every((o) => o.trim()) && text.trim().length <= MAX_CAPTION));
+  const putOption = (i, value) => setOptions(options.map((o, at) => (at === i ? value : o)));
   if (!open)
     return (
       <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1.5 }}>
@@ -90,12 +115,19 @@ function Composer({ phone, open, onTemplate, onSent }) {
       </Stack>
     );
   const send = async () => {
-    if (busy || !text.trim()) return;
+    if (busy || !ready) return;
     setBusy(true);
     setError("");
     try {
-      await crmAPI.sendWhatsApp({ phone, text });
+      let body = { phone, text, ...(options && { options }) };
+      if (file) {
+        body = new FormData();
+        for (const [key, value] of Object.entries({ phone, text, file })) body.append(key, value);
+      }
+      await crmAPI.sendWhatsApp(body);
       setText("");
+      setFile(null);
+      setOptions(null);
       await onSent();
     } catch (e) {
       setError(e.message);
@@ -106,14 +138,69 @@ function Composer({ phone, open, onTemplate, onSent }) {
   return (
     <>
       {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
+      {options && (
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1, mb: 1, maxHeight: "40dvh", overflowY: "auto", pt: 0.75 }}>
+          {options.map((o, i) => (
+            <Stack key={i} direction="row" sx={{ alignItems: "center", gap: 0.5 }}>
+              <TextField
+                size="small"
+                fullWidth
+                autoFocus={i === options.length - 1}
+                label={`Button ${i + 1}`}
+                helperText={i === 0 ? "What they can answer with, 20 letters at most. More than 3 show as a list" : undefined}
+                value={o}
+                onChange={(e) => putOption(i, e.target.value)}
+                slotProps={{ htmlInput: { maxLength: 20 } }}
+              />
+              <IconButton size="small" onClick={() => setOptions(options.length > 1 ? options.filter((_, at) => at !== i) : null)} disabled={busy} aria-label={`Remove button ${i + 1}`}>
+                <X size={16} />
+              </IconButton>
+            </Stack>
+          ))}
+          {options.length < 10 && (
+            <Button startIcon={<Plus size={16} />} onClick={() => setOptions([...options, ""])} disabled={busy} sx={{ justifySelf: "start" }}>
+              Add button
+            </Button>
+          )}
+        </Box>
+      )}
+      {file && (
+        <Stack direction="row" sx={{ alignItems: "center", gap: 1, mb: 1, pl: 1.25, pr: 0.5, py: 0.25, borderRadius: 1, bgcolor: "action.hover" }}>
+          <Paperclip size={16} style={{ flexShrink: 0 }} />
+          <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: 14 }}>{file.name}</Typography>
+          <IconButton size="small" onClick={() => setFile(null)} disabled={busy} aria-label="Remove the file">
+            <X size={16} />
+          </IconButton>
+        </Stack>
+      )}
       <Stack component="form" direction="row" onSubmit={(e) => (e.preventDefault(), send())} sx={{ alignItems: "flex-end", gap: 1 }}>
+        <input
+          ref={picker}
+          type="file"
+          accept={FILE_TYPES.join()}
+          hidden
+          onChange={(e) => {
+            attach(e.target.files[0]);
+            e.target.value = ""; // the same file can be picked again
+          }}
+        />
+        <Tooltip title="Photo or PDF">
+          <IconButton onClick={() => picker.current.click()} disabled={busy || Boolean(options)} aria-label="Attach a photo or PDF" sx={{ width: 40, height: 40 }}>
+            <Paperclip size={20} />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="Buttons to answer with">
+          <IconButton onClick={() => setOptions(options ? null : [""])} disabled={busy || Boolean(file)} aria-label="Add buttons to answer with" aria-pressed={Boolean(options)} sx={{ width: 40, height: 40 }}>
+            <SquareMousePointer size={20} />
+          </IconButton>
+        </Tooltip>
         <TextField
           multiline
           maxRows={5}
           size="small"
           fullWidth
           autoFocus={window.matchMedia("(pointer: fine)").matches} // on a phone the keyboard would hide the chat
-          placeholder="Write a message"
+          placeholder={file ? "Add a caption" : "Write a message"}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
@@ -122,9 +209,9 @@ function Composer({ phone, open, onTemplate, onSent }) {
             e.preventDefault();
             send();
           }}
-          slotProps={{ htmlInput: { maxLength: 4096, "aria-label": "Write a message" } }}
+          slotProps={{ htmlInput: { maxLength: file || options ? MAX_CAPTION : 4096, "aria-label": "Write a message" } }}
         />
-        <Button type="submit" variant="contained" startIcon={<Send />} disabled={busy || !text.trim()} sx={{ flexShrink: 0, height: 40 }}>
+        <Button type="submit" variant="contained" startIcon={<Send />} disabled={busy || !ready} sx={{ flexShrink: 0, height: 40 }}>
           Send
         </Button>
       </Stack>

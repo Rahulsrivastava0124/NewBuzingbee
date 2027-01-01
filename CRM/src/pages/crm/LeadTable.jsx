@@ -23,6 +23,7 @@ import { WhatsAppIcon } from "../../components/common";
 import LeadMarks from "./LeadMarks";
 import { AssignMenu, PersonIcons } from "./Assigned";
 import { namesOf } from "./people";
+import { isClosed } from "./pipelineStages";
 
 const digits = (phone = "") => phone.replace(/\D/g, "");
 const whatsappLink = (phone = "") => {
@@ -34,7 +35,6 @@ const daysFromToday = (date) => {
   const day = (d) => new Date(d).setHours(0, 0, 0, 0);
   return Math.round((day(date) - day(new Date())) / 86400000);
 };
-const isClosed = (l) => l.stage === "won" || l.stage === "lost" || l.temperature === "not-qualified" || l.doNotContact;
 const TEMP_ORDER = ["hot", "warm", "cold", "not-qualified"];
 const TEMP_DOT = { hot: "#dc2626", warm: "#f59e0b", cold: "#3b82f6", "not-qualified": "#9ca3af" };
 const muted = (text) => (
@@ -66,8 +66,8 @@ function AssignCell({ lead: l, owners, onAssign, canAssign, busy }) {
 // `options` are the lead master lists (source labels, ...).
 // eslint-disable-next-line react-refresh/only-export-components
 export const COLUMNS = [
-  { key: "contact", label: "Contact person", sort: (l) => l.contactPerson?.toLowerCase() || "~", render: (l) => l.contactPerson || muted("—") },
   { key: "leadId", label: "Lead ID", sort: (l) => l.leadId || "~", render: (l) => l.leadId || muted("—") },
+  { key: "contact", label: "Contact person", sort: (l) => l.contactPerson?.toLowerCase() || "~", render: (l) => l.contactPerson || muted("—") },
   {
     key: "assigned",
     label: "Assigned to",
@@ -181,7 +181,7 @@ export const columnsFor = (options) => [
     })),
 ];
 // eslint-disable-next-line react-refresh/only-export-components
-export const DEFAULT_COLUMNS = ["assigned", "phone", "stage", "temperature", "followUpDue", "lastActivity"];
+export const DEFAULT_COLUMNS = ["leadId", "assigned", "phone", "stage", "temperature", "followUpDue", "lastActivity"];
 
 export const NAME_SORT = (l) => l.businessName?.toLowerCase() || "";
 
@@ -315,7 +315,9 @@ const HEAD = { fontSize: 13, fontWeight: 500, color: "text.secondary", whiteSpac
 // widths: { column: px } for the ones they resized; onWidth(column, px or null for its own width)
 // start: how many rows come before this page, so the serial numbers carry on across pages
 export default function LeadTable({ rows, start = 0, columns, options, sort, onSort, selected, onToggle, onToggleAll, onOpen, openId, onReschedule, assign, widths, onWidth }) {
-  const shown = columnsFor(options).filter((c) => columns.includes(c.key));
+  // the ID comes before the name, where the serial number is for someone who hid it
+  const withId = columns.includes("leadId");
+  const shown = columnsFor(options).filter((c) => c.key !== "leadId" && columns.includes(c.key));
   // On a small laptop the usual six columns fit without the serial number and the note. With
   // more the table scrolls sideways anyway, so every ticked column is there
   const spare = shown.length === 6 && { "@media (max-width: 1399px)": { display: "none" } };
@@ -355,7 +357,14 @@ export default function LeadTable({ rows, start = 0, columns, options, sort, onS
               </TableCell>
             )}
             {/* "1px" = as narrow as the text; a bare 1 means 100% in sx */}
-            <TableCell sx={{ ...HEAD, width: "1px", ...spare }}>S.No.</TableCell>
+            {withId ? (
+              <TableCell sx={{ ...HEAD, width: "1px" }} {...cell("leadId")}>
+                {sortLabel("leadId", "Lead ID")}
+                <Grip col="leadId" label="Lead ID" width={widths.leadId} onWidth={onWidth} />
+              </TableCell>
+            ) : (
+              <TableCell sx={{ ...HEAD, width: "1px", ...spare }}>S.No.</TableCell>
+            )}
             <TableCell sx={HEAD} {...cell("name")}>
               {sortLabel("name", "Name")}
               <Grip col="name" label="Name" width={widths.name} onWidth={onWidth} />
@@ -386,7 +395,11 @@ export default function LeadTable({ rows, start = 0, columns, options, sort, onS
                     <Checkbox size="small" checked={on} onChange={() => onToggle(l._id)} slotProps={{ input: { "aria-label": `Select ${l.businessName}` } }} />
                   </TableCell>
                 )}
-                <TableCell sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums", ...spare }}>#{start + i + 1}</TableCell>
+                {withId ? (
+                  <TableCell sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums" }} {...cell("leadId")}>{l.leadId || "—"}</TableCell>
+                ) : (
+                  <TableCell sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums", ...spare }}>#{start + i + 1}</TableCell>
+                )}
                 <TableCell sx={{ maxWidth: { lg: 180, xl: 260 } }} {...cell("name")}>
                   <Stack direction="row" sx={{ alignItems: "center", gap: 0.75 }}>
                     <Typography noWrap sx={{ fontWeight: 500, fontSize: 14.5 }} title={l.businessName}>

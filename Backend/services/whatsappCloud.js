@@ -13,16 +13,16 @@ const isReady = () => {
   return Boolean(s.appId && s.secret && s.configId);
 };
 
-// Meta's answer, or an error with its own words (`meta: true`) and code. `file`: bytes in place of a body
-const graph = async (path, { method = "GET", token, params, body, file } = {}) => {
+// Meta's answer, or an error with its own words (`meta: true`) and code. In place of a body, `file`: bytes, or `form`: a FormData
+const graph = async (path, { method = "GET", token, params, body, file, form } = {}) => {
   const query = params ? `?${new URLSearchParams(params)}` : "";
   let res;
   try {
     res = await fetch(`https://graph.facebook.com/${setup().version}/${path}${query}`, {
       method,
       headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(body && { "Content-Type": "application/json" }), ...(file && { file_offset: "0" }) },
-      body: file || (body && JSON.stringify(body)),
-      signal: AbortSignal.timeout(20000),
+      body: file || form || (body && JSON.stringify(body)),
+      signal: AbortSignal.timeout(file || form ? 90000 : 20000),
     });
   } catch {
     throw Object.assign(new Error("Meta did not answer. Please try again."), { meta: true });
@@ -48,6 +48,12 @@ const graphAll = async (path, { params, ...rest }) => {
   return out;
 };
 
+// A picture or file Meta keeps first, for a profile or a new template: gives the handle for it
+const uploadSample = async (token, { buffer, mimetype }) => {
+  const { id } = await graph(`${setup().appId}/uploads`, { method: "POST", token, params: { file_name: `file.${mimetype.split("/")[1]}`, file_length: buffer.length, file_type: mimetype } });
+  return (await graph(id, { method: "POST", token, file: buffer })).h;
+};
+
 // The one-time code of Meta's window for a key to that client's account
 const tokenFor = async (code) => {
   const { appId, secret } = setup();
@@ -66,4 +72,4 @@ const isFromMeta = (raw, header) => {
   return ours.length === theirs.length && crypto.timingSafeEqual(ours, theirs);
 };
 
-module.exports = { setup, isReady, graph, graphAll, tokenFor, isFromMeta };
+module.exports = { setup, isReady, graph, graphAll, uploadSample, tokenFor, isFromMeta };

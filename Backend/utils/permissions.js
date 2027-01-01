@@ -45,7 +45,7 @@ const GROUPS = [
     only: "client",
     rows: [
       { key: "whatsapp", label: "WhatsApp number", hint: "Update is connect or disconnect it, and the message new leads get", can: "ru", was: (s) => s.crmSettings },
-      { key: "templates", label: "Templates", hint: "Messages Meta has to approve first", can: "crd", needs: always("whatsapp.read"), was: (s) => s.crmSettings },
+      { key: "templates", label: "Templates", hint: "Messages Meta has to approve first. Create is change too", can: "crd", needs: always("whatsapp.read"), was: (s) => s.crmSettings },
       {
         key: "messages",
         label: "Messages",

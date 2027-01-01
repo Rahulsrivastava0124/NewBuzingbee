@@ -6,13 +6,11 @@ const Payment = require("../models/Payment");
 const Admin = require("../models/Admin");
 const mongoose = require("mongoose");
 const { invoiceScope, clientScope } = require("../utils/billingScope");
-const { errorDetail } = require("../utils/errors");
 const { syncClientPayments } = require("../utils/paymentLedger");
-const { GSTIN_RE } = require("../utils/validate");
+const { escapeRegex, GSTIN_RE } = require("../utils/validate");
 const { normalizeIndianMobile } = require("../utils/whatsappOtp");
-
-const fail = (res, message, error, code = 500) =>
-  res.status(code).json({ success: false, message, error: errorDetail(error) });
+const { fail } = require("../utils/respond");
+const { round2 } = require("../utils/money");
 
 const FIELDS = [
   "name",
@@ -116,7 +114,6 @@ const validateManager = async (managedBy, req, current = null) => {
   return null;
 };
 
-const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const getClients = async (req, res) => {
   try {
@@ -378,7 +375,6 @@ const deleteDocument = async (req, res) => {
   }
 };
 
-const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
 // Statement of account: every invoice is a debit, every payment a credit.
 const getClientLedger = async (req, res) => {

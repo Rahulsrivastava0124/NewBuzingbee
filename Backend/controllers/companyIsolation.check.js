@@ -154,8 +154,10 @@ const main = async () => {
     const as = (m, u, b) => call(w.owner, m, u, b).then((r) => good(r, `${tag} ${m} ${u}`));
     w.ownerId = String(owner._id);
     w.tele = (await as("POST", "/api/mobile/admin/telecallers", {
-      username: "Priya", email: `priya@${tag.toLowerCase()}.test`, phone: "9222222222", callingNumber: "9333333333", salary: 10000,
+      username: "Priya", email: `priya@${tag.toLowerCase()}.test`, phone: tag === "AAA" ? "9222222222" : "9222222223", callingNumber: "9333333333", salary: 10000,
     })).id;
+    // another company's telecaller number would lock that telecaller out of the app
+    if (tag === "BBB") assert.strictEqual((await call(w.owner, "POST", "/api/mobile/admin/telecallers", { username: "Decoy", email: "decoy@bbb.test", phone: "+91 92222 22222", salary: 1 })).status, 400, "a number in use elsewhere");
     w.lead = (await as("POST", "/api/leads", { businessName: `${tag}-SECRET Shop`, phone: "9444444444", source: "google", owner: w.tele })).lead;
     w.activity = (await as("POST", `/api/leads/${w.lead._id}/activities`, { type: "note", note: `${tag}-SECRET note` })).lead.activities[0]._id;
     w.leave = (await as("POST", `/api/mobile/admin/telecallers/${w.tele}/leaves`, { date: "2026-12-08", reason: `${tag}-SECRET` })).id;

@@ -8,6 +8,7 @@ const { nextLeadId } = require("../models/Counter");
 const { openLeadOf } = require("./enquiryToLead");
 const { leadGiver } = require("./leadAssign");
 const { getLeadOptions, saveLeadOptions, cleanCustom, OptionsError } = require("./leadOptions");
+const { tellNewLead } = require("./notices");
 const { notifyInBackground } = require("./pushService");
 const { setup, graph, graphAll } = require("./whatsappCloud");
 const { KEY_IS_DEAD, isId, tokenOf, welcomeLead } = require("./whatsappSend");
@@ -131,9 +132,7 @@ const makeLead = async (page, got, at) => {
   await lead.validate(); // reject before using up a lead number
   lead.leadId = await nextLeadId();
   await lead.save();
-  // nobody's yet: the client's owner is told, to give it to someone
-  const tell = owner || (await ownerId());
-  if (tell) notifyInBackground(tell, { title: owner ? "New lead assigned" : "New lead from Meta", body: `${lead.businessName} (${lead.leadId})`, data: { type: "lead", leadId: lead._id } });
+  tellNewLead(lead, "Meta");
   welcomeLead(lead);
   return lead;
 };
@@ -163,7 +162,7 @@ const saveLead = async (page, got) => {
   }
 };
 
-// What Meta said no with, kept on the Page; the owner is told once. Its leads are looked for again from `seenTo`
+// What Meta said no with, kept on the Page; the owner is told once, on the phone (the bell shows it until it is put right). Its leads are looked for again from `seenTo`
 const keepProblem = async (page, error) => {
   const before = await FacebookPage.findOneAndUpdate(
     { _id: page._id },

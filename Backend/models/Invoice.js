@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const { BILLING, nextPeriod } = require("../utils/billingCycle");
 
-const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const { round2 } = require("../utils/money");
 
 const itemSchema = new mongoose.Schema(
   {

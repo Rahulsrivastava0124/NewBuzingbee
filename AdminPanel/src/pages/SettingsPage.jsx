@@ -9,7 +9,7 @@ import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { adminAPI } from "../services/api";
+import { adminAPI, authHelper } from "../services/api";
 import { IconTile, LoadingState, WhatsAppIcon } from "../components/common";
 import CompanyTab from "./settings/CompanyTab";
 import EmailTab from "./settings/EmailTab";
@@ -90,6 +90,7 @@ function ProfileSettings() {
     setProfileSaving(true);
     try {
       const response = await adminAPI.updateProfile(payload);
+      if (response?.token) authHelper.saveToken(response.token, response.expiresAt); // a new email ended the old one
       const updatedAdmin = response?.admin || null;
       setProfile((prev) => ({ ...prev, ...updatedAdmin }));
       setForm({

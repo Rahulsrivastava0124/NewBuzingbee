@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Divider from "@mui/material/Divider";
@@ -10,10 +10,11 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
-import { ArrowLeft, ArrowRight, BadgeCheck, CalendarCheck, CalendarDays, CircleX, EllipsisVertical, FileText, Flag, Handshake, ListFilter, ListPlus, Pencil, PhoneCall, Plus, RotateCcw, Trash2, Trophy, UserCheck, UserPlus, UsersRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, CircleX, EllipsisVertical, FileText, Flag, Handshake, ListFilter, ListPlus, Pencil, PhoneCall, Plus, RotateCcw, Trash2, Trophy, UserCheck, UserPlus, UsersRound } from "lucide-react";
 import ArrowDialog from "./ArrowDialog";
 import { FIRST_ARROW, LAST_ARROW, NEXT_ARROW, arrowTest } from "./pipelineStages";
 import { useLeadOptions } from "./useLeadOptions";
+import useWheelSlide from "./useWheelSlide";
 
 const ICONS = { "": UsersRound, new: UserPlus, contacted: PhoneCall, negotiation: Handshake, won: Trophy, lost: CircleX };
 const MILESTONE_ICONS = { qualified: BadgeCheck, meeting: CalendarCheck, proposal: FileText };
@@ -25,6 +26,19 @@ export function StageIcon({ stage, big }) {
   return (
     <Box component="span" sx={{ flex: "none", width: big ? 40 : 24, height: big ? 40 : 24, display: "grid", placeItems: "center", borderRadius: big ? 1 : 0.75, bgcolor: "#fff", color: stage.color }}>
       <Icon size={big ? 22 : 15} aria-hidden />
+    </Box>
+  );
+}
+
+// At an end of the row that has more stages behind it: they fade out, and a press brings them
+function More({ side, onClick }) {
+  const Icon = side === "left" ? ChevronLeft : ChevronRight;
+  return (
+    <Box sx={{ position: "absolute", zIndex: 2, top: 0, bottom: 0, [side]: 0, width: 56, display: "flex", alignItems: "center", justifyContent: side === "left" ? "flex-start" : "flex-end", background: `linear-gradient(to ${side}, transparent, #fff 65%)`, pointerEvents: "none" }}>
+      {/* the keyboard goes through the stages themselves */}
+      <ButtonBase tabIndex={-1} aria-label={side === "left" ? "Stages before" : "More stages"} onClick={onClick} sx={{ width: 32, height: 32, borderRadius: "50%", border: 1, borderColor: "divider", bgcolor: "background.paper", color: "text.primary", pointerEvents: "auto", "&:hover": { bgcolor: "#f4f4f5" } }}>
+        <Icon size={18} />
+      </ButtonBase>
     </Box>
   );
 }
@@ -74,7 +88,8 @@ function Arrow({ stage: s, on, first, last, onPick, onMenu }) {
       >
         <StageIcon stage={s} />
         {s.label}
-        <Box component="span" sx={{ fontWeight: 500, opacity: on ? 1 : 0.75 }}>
+        {/* how many, on a white tile like the icon's */}
+        <Box component="span" sx={{ minWidth: 20, px: 0.625, borderRadius: 0.75, bgcolor: "#fff", color: `color-mix(in srgb, ${s.color} 68%, #000)`, fontSize: 12, lineHeight: "20px", textAlign: "center" }}>
           {s.n}
         </Box>
       </ButtonBase>
@@ -179,12 +194,32 @@ export default function StageFilter({ value, onChange, leads, arrows }) {
     useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 6 } }),
   );
 
-  // where the row is wider than the screen it scrolls: keep the chosen one in view
+  // where the row is wider than the screen it scrolls, by wheel, swipe or the buttons at its ends
   const row = useRef(null);
-  useEffect(() => {
+  const [more, setMore] = useState({ left: false, right: false });
+  const look = useCallback(() => {
+    const { scrollLeft, clientWidth, scrollWidth } = row.current;
+    const now = { left: scrollLeft > 2, right: scrollLeft + clientWidth < scrollWidth - 2 };
+    setMore((was) => (was.left === now.left && was.right === now.right ? was : now));
+  }, []);
+  const slide = (way) => row.current.scrollBy({ left: way * row.current.clientWidth * 0.6, behavior: "smooth" });
+  useWheelSlide(row, more.left || more.right);
+  // the chosen one in view: once it is chosen, once the counts are in, and when the screen changes its width
+  const showChosen = useCallback(() => {
     const on = row.current.querySelector("[aria-selected=true]")?.parentElement;
-    if (on) row.current.scrollLeft = on.offsetLeft - (row.current.clientWidth - on.offsetWidth) / 2;
-  }, [value]);
+    if (on) row.current.scrollTo({ left: on.offsetLeft - (row.current.clientWidth - on.offsetWidth) / 2, behavior: "instant" });
+    look();
+  }, [look]);
+  const counted = leads.length > 0;
+  useEffect(showChosen, [showChosen, value, counted]);
+  useEffect(() => {
+    const watch = new ResizeObserver(showChosen);
+    watch.observe(row.current);
+    return () => watch.disconnect();
+  }, [showChosen]);
+  // an arrow added, renamed or taken away makes the row longer or shorter, but doesn't move it
+  const names = items.map((s) => s.label).join();
+  useEffect(look, [look, names]);
 
   return (
     <DndContext
@@ -195,20 +230,24 @@ export default function StageFilter({ value, onChange, leads, arrows }) {
         if (to >= 0 && from !== to) reorder(from, to);
       }}
     >
-      <Box ref={row} role="tablist" aria-label="Stages" sx={{ position: "relative", display: "flex", flex: 1, minWidth: 0, overflowX: "auto", scrollbarWidth: "none" }}>
-        <SortableContext items={items.map((s) => s.value || "all")} strategy={horizontalListSortingStrategy}>
-          {items.map((s, i) => (
-            <Arrow
-              key={s.value}
-              stage={s}
-              on={s.value === value}
-              first={i === 0}
-              last={i === items.length - 1}
-              onPick={(v) => onChange(v === value ? "" : v)}
-              onMenu={(el) => setMenu({ el, stage: s })}
-            />
-          ))}
-        </SortableContext>
+      <Box sx={{ position: "relative", display: "flex", flex: 1, minWidth: 0 }}>
+        <Box ref={row} role="tablist" aria-label="Stages" onScroll={look} sx={{ position: "relative", display: "flex", flex: 1, minWidth: 0, overflowX: "auto", scrollbarWidth: "none" }}>
+          <SortableContext items={items.map((s) => s.value || "all")} strategy={horizontalListSortingStrategy}>
+            {items.map((s, i) => (
+              <Arrow
+                key={s.value}
+                stage={s}
+                on={s.value === value}
+                first={i === 0}
+                last={i === items.length - 1}
+                onPick={(v) => onChange(v === value ? "" : v)}
+                onMenu={(el) => setMenu({ el, stage: s })}
+              />
+            ))}
+          </SortableContext>
+        </Box>
+        {more.left && <More side="left" onClick={() => slide(-1)} />}
+        {more.right && <More side="right" onClick={() => slide(1)} />}
       </Box>
       <StageMenu
         menu={menu}

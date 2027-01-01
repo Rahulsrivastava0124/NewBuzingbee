@@ -78,7 +78,7 @@ List aur board dono sirf side panel kholte hain. Poore page ka link kahin nahi h
 **Theek:** ye teen cheezein side panel mein laana, ya panel mein "Open full page" dena.
 **Mila:** chala kar. `CRM/src/pages/crm/LeadPanel.jsx`
 
-### 10. Client ke CRM mein koi notification nahi
+### 10. Client ke CRM mein koi notification nahi (1 January 2027 ko theek hua: header mein ghanti)
 Nayi lead, leave request ya phone band hone ka web par pata nahi chalta. Leave request telecaller ki list mein bhi nahi dikhti, sirf uske page ke andar.
 **Theek:** upar ek ghanti: nayi lead, leave request, late follow-up, phone offline.
 **Mila:** chala kar.

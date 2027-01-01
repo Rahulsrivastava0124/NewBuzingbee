@@ -49,6 +49,12 @@ function lucideDirectImports() {
   };
 }
 
+// React, MUI, Emotion and their shared helpers import each other in a cycle: split apart, the app
+// crashes on load ("Cannot set properties of undefined (setting 'Activity')"), so they stay in one
+// long-lived chunk. Everything else goes with the pages that use it, so charts, PDF tools and the
+// like are not downloaded to sign in.
+const CORE = /[\\/]node_modules[\\/](react|react-dom|react-is|scheduler|react-router|react-router-dom|react-transition-group|@mui[\\/](material|system|utils|styled-engine|private-theming)|@emotion|@popperjs|@babel|stylis|clsx|prop-types|hoist-non-react-statics|dom-helpers)[\\/]/;
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [lucideDirectImports(), react()],
@@ -69,17 +75,7 @@ export default defineConfig({
         // worker, and PDF previews fail
         assetFileNames: (asset) =>
           (asset.names?.[0] || asset.name || "").endsWith(".mjs") ? "assets/[name]-[hash].js" : "assets/[name]-[hash][extname]",
-        // Long-lived vendor chunks cache well across deployments.
-        // React, MUI, Emotion and their shared helpers must share one chunk:
-        // split apart, they import each other in a cycle and the app crashes
-        // on load ("Cannot set properties of undefined (setting 'Activity')").
-        // Charts and the editor only depend on that chunk, never the reverse.
-        manualChunks(id) {
-          if (!id.includes("node_modules")) return undefined;
-          if (/[\\/]node_modules[\\/](recharts|victory-vendor|d3-[^\\/]+)[\\/]/.test(id)) return "charts";
-          if (/[\\/]node_modules[\\/](react-quill-new|quill|parchment|quill-delta)[\\/]/.test(id)) return "editor";
-          return "vendor";
-        },
+        manualChunks: (id) => (CORE.test(id) ? "vendor" : undefined),
       },
     },
   },

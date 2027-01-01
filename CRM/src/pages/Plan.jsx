@@ -10,11 +10,11 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { ArrowUpRight, Check, Crown, Ellipsis, Phone, ReceiptText, Rocket, X, Zap } from "lucide-react";
+import TextField from "../components/TextField";
 import { crmAPI } from "../services/api";
 import { useFeedback } from "../components/Feedback";
 import DataTable from "../components/DataTable";
@@ -434,19 +434,13 @@ export default function Plan() {
           onRowClick={setOpen}
           countLabel="invoices"
           columns={[
+            { key: "number", label: "Invoice", value: (x) => x.number, render: (x) => <Box component="span" sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>{x.number}</Box> },
             {
               key: "for",
-              label: "Invoice",
+              label: "For",
               mobile: "title",
-              value: (x) => x.number,
-              render: (x) => (
-                <>
-                  <Typography sx={{ fontWeight: 500, fontSize: 14.5 }}>{x.lines.filter((l) => l.amount > 0).map((l) => l.label).join(" + ")}</Typography>
-                  <Typography color="text.secondary" sx={{ fontSize: 13 }}>
-                    {x.number}
-                  </Typography>
-                </>
-              ),
+              value: (x) => x.lines.filter((l) => l.amount > 0).map((l) => l.label).join(" + "),
+              render: (x) => <Typography sx={{ fontWeight: 500, fontSize: 14.5 }}>{x.lines.filter((l) => l.amount > 0).map((l) => l.label).join(" + ")}</Typography>,
             },
             { key: "date", label: "Date", value: (x) => x.date, render: (x) => fmtDate(x.date) },
             { key: "total", label: "Total with GST", align: "right", value: (x) => x.total, render: (x) => rupees(x.total) },

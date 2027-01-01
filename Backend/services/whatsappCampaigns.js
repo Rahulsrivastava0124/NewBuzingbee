@@ -8,7 +8,7 @@ const Person = require("../models/WhatsAppCampaignPerson");
 const { hasFeature } = require("./crmPlans");
 const { istClock } = require("./followUpDigest")._internals;
 const { stopped, hadEnough } = require("./whatsappOffers");
-const { KEY_IS_DEAD, findTemplate, sendTemplate, toWhatsApp, valuesFor } = require("./whatsappSend");
+const { KEY_IS_DEAD, filesFor, findTemplate, sendTemplate, toWhatsApp, valuesFor } = require("./whatsappSend");
 const { view } = require("./whatsappTemplates");
 const { acrossCompanies, inCompany } = require("../utils/tenant");
 
@@ -89,8 +89,15 @@ const readyToSend = async (campaign) => {
     await WhatsAppAccount.updateMany({ wabaId: account.wabaId }, { $set: { lost: true } });
     return { problem: LOST };
   }
-  const problem = template ? view(template).cannotSend : "Its template is no longer there";
-  return problem ? { problem } : { account, template };
+  const problem = template ? view(template).cannotSendAlone : "Its template is no longer there";
+  if (problem) return { problem };
+  try {
+    await filesFor(account, template); // before the first one, so a file that can't be read fails nobody's message
+  } catch (error) {
+    if (!error.meta) throw error;
+    return { problem: error.message };
+  }
+  return { account, template };
 };
 
 // Everyone it goes to, written down once. Two servers doing this together write the same list

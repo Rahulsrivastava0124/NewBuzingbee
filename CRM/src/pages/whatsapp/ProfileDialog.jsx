@@ -6,15 +6,20 @@ import Button from "@mui/material/Button";
 import Link from "@mui/material/Link";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { Globe, ImagePlus, Mail, MapPin, Store, Tag } from "lucide-react";
-import { LoadingState } from "../../components/common";
+import { ExternalLink, Globe, ImagePlus, Mail, MapPin, Store, Tag } from "lucide-react";
+import { FaInstagram } from "react-icons/fa6";
+import TextField, { Hint } from "../../components/TextField";
+import { FacebookIcon, LoadingState } from "../../components/common";
 import { FormDialog } from "../../components/parts";
 import { crmAPI } from "../../services/api";
 import { prettyPhone } from "../crm/labels";
 import { VERTICAL } from "./words";
 
+const SOCIAL = [
+  ["Connect a Page", <FacebookIcon />],
+  ["Connect Instagram", <FaInstagram />],
+];
 const SIDE = 640; // Meta's own advice for the photo
 // Any picture, as the square JPG WhatsApp shows: the middle of it
 const square = async (file) => {
@@ -123,7 +128,8 @@ export default function ProfileDialog({ number, onClose, onDone }) {
                   {photo || form.photo ? "Change photo" : "Add a photo"}
                   <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={choose} />
                 </Button>
-                <Typography color={fields.photo ? "error" : "textSecondary"} sx={{ mt: 0.5, fontSize: 13 }}>{fields.photo || "Your logo. It is cut to a square"}</Typography>
+                <Hint sx={{ ml: 1 }}>Your logo. It is cut to a square</Hint>
+                {fields.photo && <Typography color="error" sx={{ mt: 0.5, fontSize: 13 }}>{fields.photo}</Typography>}
               </Box>
             </Stack>
             <TextField label="About" {...bind("about", 139)} helperText={fields.about || "One short line under your name"} />
@@ -140,6 +146,17 @@ export default function ProfileDialog({ number, onClose, onDone }) {
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "1fr 1fr" }, gap: 2.5 }}>
               <TextField label="Website" type="url" placeholder="https://" {...bind("website", 256)} />
               <TextField label="Second website (optional)" type="url" placeholder="https://" {...bind("website2", 256)} />
+            </Box>
+            <Box>
+              <Typography sx={{ fontWeight: 500 }}>Facebook and Instagram</Typography>
+              <Typography color="textSecondary" sx={{ fontSize: 14 }}>Needed for ads that open a WhatsApp chat. You connect them on Meta&apos;s page for this number, near the bottom.</Typography>
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "1fr 1fr" }, gap: { xs: 1.25, sm: 2.5 }, mt: 1.5 }}>
+                {SOCIAL.map(([label, icon]) => (
+                  <Button key={label} variant="outlined" startIcon={icon} endIcon={<ExternalLink size={16} />} href={number.social} target="_blank" rel="noopener noreferrer">
+                    {label}
+                  </Button>
+                ))}
+              </Box>
             </Box>
             <Typography color="textSecondary" sx={{ fontSize: 14 }}>
               {"The name is checked by Meta, so change it, or make a username, in "}

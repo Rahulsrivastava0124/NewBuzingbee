@@ -20,11 +20,12 @@ const Admin = require("../models/Admin");
 const Company = require("../models/Company");
 const Lead = require("../models/Lead");
 const Account = require("../models/WhatsAppAccount");
+const Campaign = require("../models/WhatsAppCampaign");
 const Message = require("../models/WhatsAppMessage");
 const { inCompany, acrossCompanies } = require("../utils/tenant");
 const { allowMoreNumbers } = require("../utils/setUpHome");
-const { welcomeLead } = require("../services/whatsappSend");
-const { readTemplate, fillTemplate, view } = require("../services/whatsappTemplates");
+const { welcomeLead, runFollowUps } = require("../services/whatsappSend");
+const { readTemplate, readChange, samplesOf, mediasOf, fillTemplate, view, readyView, readReady } = require("../services/whatsappTemplates");
 
 // ---- the template form, no server needed
 const form = { name: "Order Ready", category: "UTILITY", language: "en", body: "Hi {{ 1 }}, order {{2}} is ready.", examples: ["Asha", "A-12"], buttons: [{ type: "URL", text: "Track", url: "https://a.test/x" }, { type: "QUICK_REPLY", text: "Thanks" }] };
@@ -46,26 +47,131 @@ assert.deepStrictEqual(fillTemplate(approved, { body: { 1: "Asha", 2: "A\n-12" }
 assert.ok(fillTemplate(approved, { body: { 1: "Asha" } }).error, "every blank");
 assert.ok(fillTemplate({ ...approved, status: "PENDING" }, { body: { 1: "a", 2: "b" } }).error, "approved ones only");
 assert.ok(view({ ...approved, components: [{ type: "HEADER", format: "IMAGE" }] }).cannotSend);
+// a photo, video or PDF on top, and a code to copy
+const jpg = { mimetype: "image/jpeg", size: 10 };
+const withPhoto = readTemplate({ ...form, category: "MARKETING", headerType: "IMAGE", header: "not used", buttons: [{ type: "COPY_CODE", code: "NEW10" }, ...form.buttons] }, [jpg]).value;
+samplesOf(withPhoto)[0].push("4::photo");
+assert.deepStrictEqual(withPhoto.components[0], { type: "HEADER", format: "IMAGE", example: { header_handle: ["4::photo"] } });
+assert.deepStrictEqual(withPhoto.components.at(-1).buttons.map((b) => b.type), ["QUICK_REPLY", "COPY_CODE", "URL"]);
+const many = (type, n) => ({ category: "MARKETING", buttons: Array.from({ length: n }, () => ({ type, text: "Go", url: "https://a.test", phone: "9876543210", code: "A1" })) });
+for (const [change, field, file] of [
+  [{ headerType: "IMAGE" }, "file"], [{ headerType: "VIDEO" }, "file", jpg], [{ headerType: "IMAGE" }, "file", { ...jpg, size: 5 * 1024 * 1024 + 1 }],
+  [many("URL", 3), "buttons"], [many("PHONE_NUMBER", 2), "buttons"], [many("COPY_CODE", 2), "buttons"], [many("QUICK_REPLY", 11), "buttons"],
+  [{ buttons: [{ type: "COPY_CODE", code: "NEW10" }] }, "buttons"], [{ ...many("COPY_CODE", 1), buttons: [{ type: "COPY_CODE", code: "NEW 10" }] }, "button0"],
+]) assert.ok(readTemplate({ ...form, ...change }, [file]).fields?.[field], JSON.stringify(change));
+assert.ok(readTemplate({ ...form, ...many("QUICK_REPLY", 10), headerType: "toString" }).value, "ten are fine, and a word that is no kind of file is none");
+const PHOTO = "https://scontent.whatsapp.net/v/photo.jpg?sign=1";
+const photo = { ...withPhoto, id: "70003", status: "APPROVED", components: [{ type: "HEADER", format: "IMAGE", example: { header_handle: [PHOTO] } }, ...withPhoto.components.slice(1)] };
+assert.deepStrictEqual([view(photo).cannotSend, view(photo).media, view(photo).examples], ["", { type: "IMAGE", url: PHOTO }, ["Asha", "A-12"]]);
+const filled = fillTemplate(photo, { body: { 1: "Asha", 2: "A-12" } }, ["555"]);
+assert.strictEqual(filled.text, "[image] Hi Asha, order A-12 is ready.");
+assert.deepStrictEqual(filled.template.components[0], { type: "header", parameters: [{ type: "image", image: { id: "555" } }] });
+assert.deepStrictEqual(filled.template.components.at(-1), { type: "button", sub_type: "copy_code", index: 1, parameters: [{ type: "coupon_code", coupon_code: "NEW10" }] }, "its place among all the buttons");
+
+// cards to swipe: every one built the same
+const cardOf = (text, body = "Nice") => ({ body, buttons: [{ type: "URL", text, url: "https://a.test/x" }] });
+const swipe = { ...form, category: "MARKETING", kind: "CAROUSEL", headerType: "IMAGE", cards: [cardOf("Buy"), cardOf("Look")] };
+const swiped = readTemplate(swipe, [jpg, jpg]).value;
+assert.deepStrictEqual(swiped.components.map((c) => c.type), ["BODY", "CAROUSEL"]);
+samplesOf(swiped).forEach((handle, i) => handle.push(`4::${i}`));
+assert.deepStrictEqual(swiped.components[1].cards[1].components, [
+  { type: "HEADER", format: "IMAGE", example: { header_handle: ["4::1"] } }, { type: "BODY", text: "Nice" }, { type: "BUTTONS", buttons: [{ type: "URL", text: "Look", url: "https://a.test/x" }] },
+]);
+for (const [change, field, pics = [jpg, jpg]] of [
+  [{ cards: [cardOf("Buy")] }, "cards"], [{ cards: Array(11).fill(cardOf("Buy")) }, "cards"], [{}, "card1.file", [jpg]], [{ cards: [cardOf("Buy"), cardOf("Look", "")] }, "card1.body"],
+  [{ cards: [cardOf("Buy"), cardOf("Look", "x".repeat(161))] }, "card1.body"], [{ cards: [cardOf("Buy"), cardOf("Hi {{1}}", "Hi {{1}}")] }, "card1.body"], [{ cards: [cardOf("Buy"), cardOf("x".repeat(26))] }, "card1.button0"],
+  [{ cards: [cardOf("Buy"), { body: "Nice", buttons: [{ type: "QUICK_REPLY", text: "Look" }] }] }, "cards"], [{ cards: [{ body: "" }, { body: "" }] }, "cards"], [{ category: "UTILITY" }, "category"], [{ cards: "no" }, "cards"],
+]) assert.ok(readTemplate({ ...swipe, ...change }, pics).fields?.[field], JSON.stringify(change));
+const swipeable = { ...swiped, id: "70005", status: "APPROVED", components: [swiped.components[0], { type: "CAROUSEL", cards: swiped.components[1].cards.map((c) => ({ components: [{ type: "HEADER", format: "IMAGE", example: { header_handle: [PHOTO] } }, ...c.components.slice(1)] })) }] };
+assert.strictEqual(mediasOf(swipeable).length, 2);
+assert.deepStrictEqual([view(swipeable).kind, view(swipeable).cannotSend, view(swipeable).cards.length], ["CAROUSEL", "", 2]);
+const swipeSent = fillTemplate(swipeable, { body: { 1: "Asha", 2: "A-12" } }, ["5", "6"]);
+assert.deepStrictEqual(swipeSent.template.components.at(-1), { type: "carousel", cards: ["5", "6"].map((id, n) => ({ card_index: n, components: [{ type: "header", parameters: [{ type: "image", image: { id } }] }] })) });
+assert.strictEqual(swipeSent.text, "[carousel] Hi Asha, order A-12 is ready.");
+// their catalogue
+const shop = readTemplate({ ...form, category: "MARKETING", kind: "CATALOG", body: "See our shop" }).value;
+assert.deepStrictEqual(shop.components, [{ type: "BODY", text: "See our shop" }, { type: "BUTTONS", buttons: [{ type: "CATALOG", text: "View catalog" }] }]);
+assert.deepStrictEqual(fillTemplate({ ...shop, status: "APPROVED" }).template.components, [{ type: "button", sub_type: "CATALOG", index: 0 }]);
+// a passcode: Meta's words, by hand only, the code in the words and in the button
+const code = readTemplate({ name: "otp", category: "AUTHENTICATION", kind: "CODE", language: "en", expires: 10, validity: 300 }).value;
+assert.deepStrictEqual(code, { name: "otp", category: "AUTHENTICATION", language: "en", message_send_ttl_seconds: 300, components: [
+  { type: "BODY", add_security_recommendation: true }, { type: "FOOTER", code_expiration_minutes: 10 }, { type: "BUTTONS", buttons: [{ type: "OTP", otp_type: "COPY_CODE" }] },
+] });
+for (const [change, field] of [[{ expires: 91 }, "expires"], [{ validity: 901 }, "validity"], [{ kind: "" }, "category"]]) assert.ok(readTemplate({ name: "otp", category: "AUTHENTICATION", kind: "CODE", language: "en", ...change }).fields?.[field], JSON.stringify(change));
+const codeAt = { id: "70006", name: "otp", language: "en", category: "AUTHENTICATION", status: "APPROVED", components: [{ type: "BODY", text: "*{{1}}* is your verification code." }, { type: "BUTTONS", buttons: [{ type: "URL", text: "Copy code", url: "https://www.whatsapp.com/otp/code/?code=otp{{1}}", example: ["x"] }] }] };
+assert.ok(!view(codeAt).cannotSend && view(codeAt).cannotSendAlone);
+assert.deepStrictEqual(fillTemplate(codeAt, { body: { 1: "482913" } }).template.components, [
+  { type: "body", parameters: [{ type: "text", text: "482913" }] }, { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: "482913" }] },
+]);
+assert.ok(fillTemplate(codeAt, { body: { 1: "1".repeat(16) } }).error);
+// how long Meta keeps trying, and their number asked for
+assert.strictEqual(readTemplate({ ...form, validity: 600 }).value.message_send_ttl_seconds, 600);
+assert.ok(readTemplate({ ...form, validity: 43201 }).fields.validity && readTemplate({ ...form, category: "MARKETING", validity: 600 }).fields.validity);
+assert.deepStrictEqual(readTemplate({ ...form, buttons: [{ type: "REQUEST_CONTACT_INFO", text: "x" }] }).value.components.at(-1).buttons, [{ type: "REQUEST_CONTACT_INFO" }]);
+assert.deepStrictEqual(view({ ...approved, components: [{ type: "BODY", text: "Hi {{1}}.", example: { body_text: "Asha" } }] }).examples, ["Asha"], "one example can come as a word");
+// our ready ones: each is a form that goes through once its website, phone and code are written
+const ready = async () => {
+  const { STARTERS, TOPIC } = await import("../../CRM/src/pages/whatsapp/starters.js");
+  for (const { topic, form: f } of STARTERS) {
+    const { fields } = readTemplate({ ...f, buttons: f.buttons.map((b) => ({ ...b, url: "https://a.test", phone: "9876543210", code: "NEW20" })) });
+    assert.ok(!fields && TOPIC[topic], `${f.name} ${f.language}: ${JSON.stringify(fields)}`);
+    assert.strictEqual(f.examples.length, new Set(f.body.match(/\{\{\d+\}\}/g)).size, `${f.name} ${f.language}: a sample for each blank`);
+  }
+};
+// Meta's ready ones
+const lib = { id: "9", name: "low_balance", language: "en_US", category: "UTILITY", body: "Hi {{1}}.", body_params: ["Jim"], buttons: [{ type: "URL", text: "Pay", url: "https://www.example.com/" }] };
+assert.deepStrictEqual(readyView([lib, { ...lib, buttons: [{ type: "FLOW" }] }, { ...lib, category: "AUTHENTICATION" }]).map((t) => [t.name, t.examples]), [["low_balance", ["Jim"]]]);
+assert.deepStrictEqual(readReady({ name: "My Low", ready: "low_balance", language: "en_US", buttons: [{ type: "URL", url: "https://a.test/p" }, { type: "PHONE_NUMBER", phone: "9876543210" }] }).value, {
+  name: "my_low", language: "en_US", category: "UTILITY", library_template_name: "low_balance", library_template_button_inputs: [{ type: "URL", url: { base_url: "https://a.test/p" } }, { type: "PHONE_NUMBER", phone_number: "+919876543210" }],
+});
+assert.ok(readReady({ name: "x", ready: "../x", language: "en_US" }).fields.ready && readReady({ name: "x", ready: "low", language: "en_US", buttons: [{ type: "URL", url: "no" }] }).fields.button0);
+
 const named = { ...approved, parameter_format: "NAMED", components: [{ type: "BODY", text: "Hi {{first_name}}." }] };
 assert.deepStrictEqual(fillTemplate(named, { body: { first_name: "Asha" } }).template.components[0].parameters, [{ type: "text", parameter_name: "first_name", text: "Asha" }]);
 
+// changing one: not while Meta checks it, and not one the form would lose something of
+const why = (t) => view(t).cannotEdit;
+for (const t of [approved, photo, swipeable, codeAt, { ...shop, status: "PAUSED" }, { ...approved, status: "REJECTED" }]) assert.strictEqual(why(t), "", t.name);
+for (const status of ["PENDING", "IN_APPEAL", "DISABLED"]) assert.ok(why({ ...approved, status }), status);
+const lost = [
+  { parameter_format: "NAMED" }, { language: "fr" }, { components: [...approved.components, { type: "LIMITED_TIME_OFFER" }] }, { components: [{ type: "HEADER", format: "TEXT", text: "Hi {{1}}" }, ...approved.components] },
+  { components: [approved.components[0], { type: "BUTTONS", buttons: [{ type: "URL", text: "Go", url: "https://a.test/{{1}}" }] }] }, { components: [approved.components[0], { type: "BUTTONS", buttons: [{ type: "FLOW", text: "Go" }] }] },
+];
+for (const change of lost) assert.match(why({ ...approved, ...change }), /WhatsApp Manager/, JSON.stringify(change));
+assert.match(why({ ...codeAt, components: [codeAt.components[0], { type: "BUTTONS", buttons: [{ type: "URL", text: "Autofill", url: "https://www.whatsapp.com/otp/code/?otp_type=ONE_TAP&code=otp{{1}}" }] }] }), /WhatsApp Manager/);
+// its name and language stay, and an approved one's category
+const other = { ...form, name: "other", language: "hi", category: "MARKETING" };
+assert.deepStrictEqual(readChange(approved, other), { body: { components: made.components }, blanks: false });
+assert.strictEqual(readChange({ ...approved, status: "REJECTED" }, other).body.category, "MARKETING");
+assert.ok(readChange(approved, { ...form, body: "Hi {{1}}, it is ready." , examples: ["Asha"] }).blanks);
+assert.ok(readChange(approved, { ...form, body: "" }).fields.body);
+// a time to send it in, taken off again
+assert.deepStrictEqual([600, 0].map((validity) => readChange({ ...approved, message_send_ttl_seconds: 300 }, { ...form, validity }).body.message_send_ttl_seconds), [600, -1]);
+
 // ---- Meta's stand-in: each client's key opens only that client's account
-const WABA = { AAA: "11111", BBB: "22222" };
-const meta = { profile: { about: "Old", websites: ["https://old.test/"], vertical: "RETAIL" }, calls: [], second: false, pin: null, dead: false, onApp: false, refuse: "" };
+const WABA = { AAA: "11111", BBB: "22222", CCC: "44444" };
+const meta = { profile: { about: "Old", websites: ["https://old.test/"], vertical: "RETAIL", profile_picture_url: "https://pps.whatsapp.net/a.jpg" }, calls: [], second: false, pin: null, dead: false, onApp: false, refuse: "", noPhoto: false, photoReads: 0 };
 const realFetch = global.fetch;
 global.fetch = async (url, options = {}) => {
+  if (String(url) === PHOTO) return meta.noPhoto ? new Response("", { status: 404 }) : (meta.photoReads += 1, new Response(Buffer.from("photo"), { headers: { "Content-Type": "image/jpeg" } }));
+  if (String(url).startsWith("https://lookaside.fbsbx.com/")) return options.headers?.Authorization ? new Response("%PDF-1.4 made up", { headers: { "content-type": "application/pdf" } }) : new Response("", { status: 401 });
   if (!String(url).startsWith("https://graph.facebook.com/")) return realFetch(url, options);
   const u = new URL(url);
   const at = u.pathname.replace("/v27.0/", "");
   const method = options.method || "GET";
-  const body = Buffer.isBuffer(options.body) ? options.body : options.body ? JSON.parse(options.body) : undefined;
+  const body = Buffer.isBuffer(options.body) || options.body instanceof FormData ? options.body : options.body ? JSON.parse(options.body) : undefined;
   const no = (code, message) => Response.json({ error: { code, message } }, { status: 400 });
   meta.calls.push({ at, method, body, params: Object.fromEntries(u.searchParams) });
   if (at === "oauth/access_token") return u.searchParams.get("client_secret") === "app-secret" && WABA[u.searchParams.get("code")] ? Response.json({ access_token: `key-${u.searchParams.get("code")}` }) : no(100, "bad code");
   if (meta.dead) return no(190, "Key ended");
+  // a photo or PDF of a chat: Meta says where it is, and gives it only with the key
+  if (at === "77700" || at === "77701") return Response.json({ url: `https://lookaside.fbsbx.com/${at}`, file_size: at === "77701" ? 17 * 1024 * 1024 : 20 });
   if (at === "1/uploads") return Response.json({ id: "upload:9" });
   if (at === "upload:9") return options.headers.file_offset === "0" ? Response.json({ h: "4::photo" }) : no(100, "no offset");
+  if (at === "message_template_library") return Response.json({ data: [lib] });
   const tag = String(options.headers?.Authorization || "").replace("Bearer key-", "");
+  if (method === "POST" && at === (tag === "CCC" ? "80001" : "70001")) return Response.json({ success: true });
+  if (method === "POST" && at === "70003") return Response.json({ success: true });
   if (![WABA[tag], `${WABA[tag]}9`, `${WABA[tag]}8`].includes(at.split("/")[0])) return no(200, "Not your account");
   // the latest first by itself; the real one refuses the sort its own docs give
   if (at.endsWith("/phone_numbers") && u.searchParams.has("sort")) return no(100, "(#100) Cannot sort");
@@ -76,9 +182,10 @@ global.fetch = async (url, options = {}) => {
     return Response.json({ health_status: { can_send_message: "LIMITED", entities: [{ entity_type: "PHONE_NUMBER", errors: [calls], additional_info: ["Name not approved"] }, { entity_type: "WABA" }, { entity_type: "BUSINESS", errors: [papers] }] } });
   }
   if (at.endsWith("/register")) return meta.pin && body.pin !== meta.pin ? no(133005, "PIN mismatch") : Response.json({ success: true });
-  if (at.endsWith("/message_templates")) return Response.json(method === "GET" ? { data: [{ ...approved, name: `${tag}_SECRET` }] } : { id: "70002", status: "PENDING", success: true });
+  if (at.endsWith("/message_templates")) return Response.json(method === "GET" ? { data: [{ ...approved, status: meta.status || "APPROVED", ...(tag === "CCC" && { id: "80001" }), name: `${tag}_SECRET` }, ...(meta.withPhoto ? [photo] : [])] } : { id: "70002", status: "PENDING", success: true });
+  if (at.endsWith("/media")) return body.get("messaging_product") === "whatsapp" && ["image/jpeg", "application/pdf"].includes(body.get("file").type) ? Response.json({ id: "555" }) : no(100, "bad file");
   if (at.endsWith("/messages") && meta.refuse) return no(131000, meta.refuse);
-  if (at.endsWith("/messages")) return Response.json({ messages: [{ id: `wamid.${tag}.${body.to}` }] });
+  if (at.endsWith("/messages")) return Response.json({ messages: [{ id: `wamid.${tag}.${body.to}${body.image ? ".photo" : body.document ? ".pdf" : body.interactive ? `.${body.interactive.type}` : ""}` }] });
   if (at.endsWith("/subscribed_apps")) return Response.json({ success: true });
   return Response.json({ display_phone_number: `+91 ${tag}`, verified_name: `${tag} Traders`, quality_rating: "GREEN", platform_type: meta.onApp ? "CLOUD_API" : "NOT_APPLICABLE" });
 };
@@ -100,6 +207,7 @@ const startMongo = async () => {
 };
 
 const main = async () => {
+  await ready();
   const app = express();
   app.use(express.json({ verify: (req, _res, bytes) => { req.rawBody = bytes; } }));
   app.use("/api/hooks", require("../routes/hookRoutes"));
@@ -146,6 +254,7 @@ const main = async () => {
   assert.strictEqual((await call(a, "POST", "/connect", { code: "AAA", wabaId: WABA.AAA, phoneNumberId: "111119" })).json.ready, false);
   const half = (await call(a, "GET", "")).json.account;
   assert.deepStrictEqual([half.ready, half.needsPin, half.problem], [false, true, "PIN mismatch"]);
+  assert.deepStrictEqual([half.name, half.photo], ["AAA Traders", "https://pps.whatsapp.net/a.jpg"], "its name and photo show before that");
   assert.strictEqual((await call(a, "POST", "/messages", { templateId: "70001", phone: "9876543210", body: { 1: "a", 2: "b" } })).status, 400, "not before it is ready");
   assert.strictEqual((await call(a, "POST", "/finish", { id: half.id, pin: "12" })).status, 400);
   for (const id of [undefined, "x", { $ne: 1 }]) assert.strictEqual((await call(a, "POST", "/finish", { id, pin: "123456" })).status, 404);
@@ -153,7 +262,7 @@ const main = async () => {
   meta.pin = null;
   const joined = await call(a, "GET", "");
   const mine = joined.json.account.id;
-  assert.deepStrictEqual([joined.json.account.ready, joined.json.account.name, joined.json.account.quality], [true, "AAA Traders", "GREEN"]);
+  assert.deepStrictEqual([joined.json.account.ready, joined.json.account.name, joined.json.account.photo, joined.json.account.quality], [true, "AAA Traders", "https://pps.whatsapp.net/a.jpg", "GREEN"]);
   const saved = await acrossCompanies(() => Account.findOne({ wabaId: WABA.AAA }).lean());
   assert.ok(!JSON.stringify(saved).includes("key-AAA") && !joined.text.includes(saved.tokenEncrypted), "the key is locked, and never leaves");
   // from the WhatsApp Business app: no number id, and not registered again
@@ -195,6 +304,77 @@ const main = async () => {
   assert.deepStrictEqual([(await call(b, "GET", "/chats")).json.chats, (await call(b, "GET", "/chats/919876543210")).status], [[], 404], "and only theirs");
   assert.strictEqual(await hook(news("33333", "messages", reply.entry[0].changes[0].value)), 200, "one that is nobody's is let go");
 
+  // ---- a template with a photo on top: made from a form with the file, sent with Meta's copy of it
+  const makeWith = (template, ...photos) => formWith("POST", "/templates", template, photos);
+  const formWith = async (method, to, template, photos) => {
+    const data = new FormData();
+    data.append("template", typeof template === "string" ? template : JSON.stringify(template));
+    for (const bytes of photos) data.append("files", new Blob([bytes], { type: "image/jpeg" }), "a.jpg");
+    const res = await fetch(`${base}/crm/whatsapp${to}`, { method, headers: { Authorization: `Bearer ${a}` }, body: data });
+    return { status: res.status, json: await res.json() };
+  };
+  const picture = { ...form, headerType: "IMAGE" };
+  const isJpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(20)]);
+  assert.ok((await makeWith(picture, Buffer.from("<script>not a photo</script>"))).json.fields.file, "looked at, not believed");
+  assert.ok((await makeWith(picture)).json.fields.file);
+  assert.ok((await makeWith(picture, Buffer.alloc(16 * 1024 * 1024 + 1))).json.message.includes("16 MB"));
+  for (const bad of ["{", "null"]) assert.strictEqual((await makeWith(bad)).status, 400);
+  assert.strictEqual((await makeWith(picture, isJpg)).status, 201);
+  assert.deepStrictEqual(meta.calls.at(-1).body.components[0].example, { header_handle: ["4::photo"] });
+  // the form looked at before its last step, without the files; then cards, each with its own photo
+  const look = (body) => call(a, "POST", "/templates/check", body);
+  const calls = meta.calls.length;
+  assert.strictEqual((await look({ ...swipe, files: [jpg, jpg] })).status, 200);
+  assert.ok((await look({ ...swipe, files: [jpg, null] })).json.fields["card1.file"]);
+  assert.ok((await look({ ...form, numberId: "x" })).json.fields.numberId);
+  assert.strictEqual(meta.calls.length, calls, "Meta is not asked");
+  assert.strictEqual((await makeWith(swipe, isJpg, isJpg)).status, 201);
+  assert.deepStrictEqual(meta.calls.at(-1).body.components[1].cards.map((c) => c.components[0].example.header_handle), [["4::photo"], ["4::photo"]]);
+  // Meta's own ready ones
+  assert.deepStrictEqual((await call(a, "GET", "/library?language=en_US")).json.templates.map((t) => t.name), ["low_balance"]);
+  assert.deepStrictEqual(meta.calls.at(-1).params, { limit: "100", language: "en_US" });
+  assert.strictEqual((await call(a, "POST", "/library", { name: "mine", ready: "low_balance", language: "en_US", buttons: [{ type: "URL", url: "https://a.test" }] })).status, 201);
+  assert.strictEqual(meta.calls.at(-1).body.library_template_name, "low_balance");
+  // a number they shared on being asked
+  await hook(news(WABA.AAA, "messages", { messages: [{ id: "wamid.shared", from_user_id: "IN.77", timestamp: "1790000002", type: "contacts", contacts: [{ origin: "contact_request", phones: [{ phone: "+919876500077" }] }] }] }));
+  assert.strictEqual((await chat("IN.77")).messages[0].text, "[contacts] +919876500077");
+  await inCompany(ids.AAA, () => Message.deleteMany({ phone: "IN.77" }));
+  meta.withPhoto = true;
+  const sendPhoto = (phone) => call(a, "POST", "/messages", { ...send, templateId: "70003", phone });
+  const sentBefore = did("/messages", "POST");
+  meta.noPhoto = true;
+  assert.match((await sendPhoto("9876500001")).json.message, /could not be read/);
+  assert.strictEqual(did("/messages", "POST"), sentBefore, "not without its photo");
+  meta.noPhoto = false;
+  for (const phone of ["9876500001", "9876500002"]) assert.strictEqual((await sendPhoto(phone)).status, 201);
+  assert.deepStrictEqual(meta.calls.at(-1).body.template.components[0].parameters, [{ type: "image", image: { id: "555" } }]);
+  assert.deepStrictEqual([meta.photoReads, did("/media", "POST")], [1, 1], "the photo goes up once for both");
+  assert.strictEqual((await chat("919876500001")).messages[0].text, "[image] Hi Asha, order A-12 is ready.");
+  // changed: its own photo stays, or another takes its place
+  const change = (kept, ...photos) => formWith("PUT", "/templates/70003", { ...picture, category: "MARKETING", body: "Hi {{1}}, order {{2}} is here.", kept }, photos);
+  const reads = meta.photoReads;
+  for (const [n, kept, ...photos] of [[1, [0]], [1, [null], isJpg]]) {
+    assert.strictEqual((await change(kept, ...photos)).status, 200);
+    assert.strictEqual(meta.photoReads, reads + n);
+    const { at, body } = meta.calls.at(-1);
+    assert.deepStrictEqual([at, Object.keys(body), body.components[0].example, body.components[1].text], ["70003", ["components"], { header_handle: ["4::photo"] }, "Hi {{1}}, order {{2}} is here."]);
+  }
+  for (const kept of [[], [5], [null], "no"]) assert.ok((await change(kept)).json.fields.file, JSON.stringify(kept));
+  meta.withPhoto = false;
+  const edit = (who, id, more) => call(who, "PUT", `/templates/${id}`, { ...form, ...more });
+  assert.strictEqual((await edit(a, "70001")).status, 200);
+  assert.ok((await edit(a, "70001", { body: "" })).json.fields.body);
+  assert.deepStrictEqual([(await edit(a, "70009")).status, (await edit(a, "x")).status], [404, 404]);
+  const asked = meta.calls.filter((c) => c.method === "POST").length;
+  meta.status = "PENDING";
+  assert.match((await edit(a, "70001")).json.message, /Meta is checking it/);
+  meta.status = "";
+  await inCompany(ids.AAA, () => Campaign.create({ name: "c", template: { id: "70001" }, status: "scheduled" }));
+  assert.match((await edit(a, "70001")).json.message, /A campaign is using/);
+  await inCompany(ids.AAA, () => Campaign.deleteMany({}));
+  assert.strictEqual(meta.calls.filter((c) => c.method === "POST").length, asked, "Meta is not told");
+  await inCompany(ids.AAA, () => Message.deleteMany({ phone: /^9198765000/ }));
+
   // ---- the chat: in their own words, for 24 hours after the customer wrote
   const say = (phone, text) => call(a, "POST", "/messages", { phone, text });
   const wrote = (m) => hook(news(WABA.AAA, "messages", { contacts: [{ profile: { name: "Ravi" } }], messages: [{ timestamp: String(Math.floor(Date.now() / 1000)), type: "text", text: { body: "Hello" }, ...m }] }));
@@ -213,6 +393,63 @@ const main = async () => {
   await wrote({ id: "wamid.hidden", from_user_id: "IN.123abc" });
   assert.strictEqual((await say("IN.123abc", "Hi")).status, 201);
   assert.deepStrictEqual([meta.calls.at(-1).body.recipient, meta.calls.at(-1).body.to], ["IN.123abc", undefined]);
+  // ---- a photo or PDF in the chat
+  const attach = async (phone, bytes, name, text = "") => {
+    const data = new FormData();
+    data.append("phone", phone);
+    data.append("text", text);
+    data.append("file", new Blob([bytes]), name);
+    const res = await fetch(`${base}/crm/whatsapp/messages`, { method: "POST", headers: { Authorization: `Bearer ${a}` }, body: data });
+    return { status: res.status, json: await res.json() };
+  };
+  const pdf = Buffer.from("%PDF-1.4 ours");
+  assert.match((await attach("971501234567", Buffer.from("<script>"), "a.pdf")).json.message, /JPG or PNG/, "looked at, not believed");
+  assert.match((await attach("971501234567", Buffer.concat([isJpg, Buffer.alloc(5 * 1024 * 1024)]), "a.jpg")).json.message, /5 MB/);
+  assert.match((await attach("9000000099", pdf, "a.pdf")).json.message, /24 hours/);
+  assert.strictEqual((await attach("971501234567", pdf, "रेट list.pdf", " Our rates ")).status, 201);
+  assert.deepStrictEqual(meta.calls.at(-1).body.document, { id: "555", caption: "Our rates", filename: "रेट list.pdf" });
+  assert.strictEqual((await attach("971501234567", isJpg, "shop.jpg")).status, 201);
+  assert.deepStrictEqual(meta.calls.at(-1).body.image, { id: "555" });
+  await wrote({ id: "wamid.doc", from: "971501234567", type: "document", text: undefined, document: { id: "77700", mime_type: "application/pdf", filename: "order.pdf", caption: "My order" } });
+  await wrote({ id: "wamid.big", from: "971501234567", type: "document", text: undefined, document: { id: "77701", mime_type: "application/pdf", filename: "big.pdf" } });
+  const withFiles = (await chat("971501234567")).messages.filter((m) => m.file);
+  assert.deepStrictEqual(withFiles.map((m) => [m.direction, m.text, m.file.name]).sort(), [["in", "[document]", "big.pdf"], ["in", "[document] My order", "order.pdf"], ["out", "[document] Our rates", "रेट list.pdf"], ["out", "[image]", "shop.jpg"]].sort());
+  assert.deepStrictEqual(Object.keys(withFiles[0].file).sort(), ["mime", "name"], "neither Meta's id nor our key goes out");
+  const get = (id, who = a) => fetch(`${base}/crm/whatsapp/messages/${id}/file`, { headers: { Authorization: `Bearer ${who}` } });
+  const idOf = (name) => withFiles.find((m) => m.file.name === name).id;
+  const got = await get(idOf("order.pdf"));
+  assert.deepStrictEqual([got.status, got.headers.get("content-type"), got.headers.get("x-content-type-options"), await got.text()], [200, "application/pdf", "nosniff", "%PDF-1.4 made up"]);
+  assert.match((await (await get(idOf("big.pdf"))).json()).message, /16 MB/);
+  assert.strictEqual((await get(idOf("order.pdf"), b)).status, 404, "and only theirs");
+  assert.strictEqual((await get("nope")).status, 404);
+  await inCompany(ids.AAA, () => Message.deleteMany({ phone: "971501234567", file: { $exists: true }, "file.mediaId": { $exists: true } }));
+
+  // ---- answers to press
+  const choose = (options, text = "Which day suits you?") => call(a, "POST", "/messages", { phone: "971501234567", text, options });
+  for (const bad of [[], ["a", "A"], ["x".repeat(21)], [""], Array.from({ length: 11 }, (_, i) => `n${i}`), "Today"]) assert.strictEqual((await choose(bad)).status, 400, JSON.stringify(bad));
+  assert.strictEqual((await choose(["Today"], " ")).status, 400);
+  assert.strictEqual((await choose(["Today", "Tomorrow"])).status, 201);
+  assert.deepStrictEqual(meta.calls.at(-1).body.interactive.action.buttons.map((b) => b.reply.title), ["Today", "Tomorrow"]);
+  assert.strictEqual((await choose(["Mon", "Tue", "Wed", "Thu"])).status, 201);
+  assert.deepStrictEqual([meta.calls.at(-1).body.interactive.type, meta.calls.at(-1).body.interactive.action.sections[0].rows.length], ["list", 4]);
+  assert.deepStrictEqual((await chat("971501234567")).messages.filter((m) => m.options).map((m) => m.options.length).sort(), [2, 4]);
+  await inCompany(ids.AAA, () => Message.deleteMany({ phone: "971501234567", options: { $exists: true } }));
+
+  // ---- what it cost, day by day in India
+  await inCompany(ids.AAA, () => Message.create([
+    { wamid: "spend.1", direction: "out", phone: "919000000090", status: "read", at: new Date("2025-03-01T20:00:00Z"), chargedAt: new Date(), cost: 1.02 },
+    { wamid: "spend.2", direction: "out", phone: "919000000090", status: "sent", at: new Date("2025-03-02T10:00:00Z") },
+    { wamid: "spend.3", direction: "out", phone: "441234567890", status: "delivered", at: new Date("2025-03-02T11:00:00Z"), chargedAt: new Date(), cost: null },
+    { wamid: "spend.4", direction: "out", phone: "919000000090", status: "failed", at: new Date("2025-03-02T12:00:00Z") },
+    { wamid: "spend.5", direction: "out", phone: "919000000090", status: "read", at: new Date("2025-03-31T20:00:00Z"), chargedAt: new Date(), cost: 5 },
+  ]));
+  const spend = (await call(a, "GET", "/spend?month=2025-03")).json;
+  assert.deepStrictEqual(spend.days, [{ day: "2025-03-02", sent: 3, charged: 2, unpriced: 1, spent: 1.02, campaigns: 0 }]);
+  assert.strictEqual(spend.total.spent, 1.02, "half past one at night in India is the next month");
+  assert.strictEqual((await call(b, "GET", "/spend?month=2025-03")).json.days.length, 0, "only their own");
+  assert.match((await call(a, "GET", "/spend?month=x")).json.month, /^\d{4}-\d\d$/);
+  await inCompany(ids.AAA, () => Message.deleteMany({ wamid: /^spend\./ }));
+
   // written on the phone, its status first
   await hook(news(WABA.AAA, "messages", { statuses: [{ id: "wamid.phone", status: "read", recipient_id: "971501234567" }] }));
   await hook(news(WABA.AAA, "smb_message_echoes", { message_echoes: [{ id: "wamid.phone", to: "971501234567", timestamp: String(Math.floor(Date.now() / 1000) + 5), type: "text", text: { body: "Sent from the phone" } }] }));
@@ -287,8 +524,38 @@ const main = async () => {
   meta.refuse = "";
   await add({ phone: "9000000008" });
   assert.strictEqual((await call(a, "GET", "")).json.account.welcome.problem, "");
-  assert.match((await call(a, "DELETE", "/templates/70001")).json.message, /New leads get this template/);
+  assert.match((await call(a, "DELETE", "/templates/70001")).json.message, /goes to leads by itself/);
+  assert.match((await edit(a, "70001", { body: "Hi {{1}}, it is ready.", examples: ["Asha"] })).json.fields.body, /Keep the same blanks/);
+  assert.strictEqual((await edit(a, "70001", { body: "Hello {{1}}, order {{2}} is ready." })).status, 200);
   assert.strictEqual((await call(a, "PUT", "/welcome", { on: false })).status, 200);
+
+  // ---- the follow-up message: at the follow-up's time, once, 9 am to 8 pm
+  const noon = new Date();
+  noon.setUTCHours(6, 30, 0, 0); // 12:00 in India
+  noon.setUTCDate(noon.getUTCDate() + 2);
+  const later = (h) => new Date(noon.getTime() + h * 3600000);
+  const followSetting = { on: true, templateId: setting.templateId, fills: [{ part: "body", name: "1", from: "name", text: "there" }, { part: "body", name: "2", from: "text", text: "your" }] };
+  assert.strictEqual((await call(a, "PUT", "/follow-up", followSetting)).status, 200);
+  const follows = async () => (await inCompany(ids.AAA, () => Message.find({ follow: true }).lean())).map((m) => m.phone).sort();
+  const dueAt = (phone, over = {}) => inCompany(ids.AAA, () => Lead.create({ leadId: `F-${++n}`, businessName: "Due", contactPerson: "Due", phone, source: "website", nextFollowUpAt: later(-1), ...over }));
+  const dueFirst = await dueAt("9000000021");
+  await dueAt("9000000021"); // the same person twice
+  await dueAt("9000000022", { nextFollowUpAt: later(1) });
+  await dueAt("9000000023", { nextFollowUpAt: later(-30) });
+  await dueAt("9000000024", { doNotContact: true });
+  await dueAt("9000000025", { createdAt: later(-1) }); // due the moment it came
+  await runFollowUps(later(11));
+  assert.deepStrictEqual(await follows(), [], "not at night");
+  await runFollowUps(noon);
+  await runFollowUps(later(0.1));
+  assert.deepStrictEqual(await follows(), ["919000000021"]);
+  assert.match((await inCompany(ids.AAA, () => Lead.findById(dueFirst._id).lean())).activities[0].note, /follow-up message sent automatically/);
+  assert.strictEqual((await call(a, "PUT", "/follow-up", { on: false })).status, 200);
+  await dueAt("9000000026");
+  await runFollowUps(noon);
+  assert.strictEqual((await follows()).length, 1, "off");
+  await inCompany(ids.AAA, () => Message.deleteMany({ follow: true }));
+
   await add({ phone: "9000000010" });
   assert.deepStrictEqual([(await autos()).length, (await call(a, "GET", "")).json.account.welcome.fills.length], [4, 2], "off, and the rest is kept");
 
@@ -349,6 +616,23 @@ const main = async () => {
   assert.match((await say("919111111111", "Hi")).json.message, /no longer connected/);
   assert.strictEqual((await chat("919111111111")).openUntil, null);
   await inCompany(ids.AAA, () => Message.deleteMany({ phone: { $in: ["919111111111", "919000000011"] } }));
+  // a second number, on another account: its templates are its own
+  assert.strictEqual((await call(a, "POST", "/connect", { code: "CCC", wabaId: WABA.CCC, phoneNumberId: "444449" })).json.ready, true);
+  const third = (await call(a, "GET", "")).json.accounts[1].id;
+  const ofBoth = (await call(a, "GET", "/templates")).json;
+  assert.deepStrictEqual(ofBoth.templates.map((t) => [t.id, t.numberId, t.main, t.phones.length]), [["70001", mine, true, 1], ["80001", third, false, 1]]);
+  const madeOn = async (who, numberId) => ((await call(who, "POST", "/templates", { ...form, numberId })).status === 201 ? sentFrom() : "no");
+  assert.deepStrictEqual([await madeOn(a, third), await madeOn(a, mine), await madeOn(a), await madeOn(b, third), await madeOn(a, "x")], ["44444/message_templates", "11111/message_templates", "11111/message_templates", "no", "no"]);
+  assert.strictEqual((await call(a, "POST", "/messages", { ...send, templateId: "80001" })).status, 201);
+  assert.strictEqual(sentFrom(), "444449/messages", "from the number it was made for");
+  assert.strictEqual((await call(a, "DELETE", "/templates/80001")).status, 200);
+  assert.strictEqual(sentFrom(), "44444/message_templates");
+  assert.strictEqual((await call(b, "DELETE", "/templates/80001")).status, 404);
+  assert.strictEqual((await edit(b, "80001")).status, 404, "not another client's");
+  assert.ok((await call(a, "PUT", "/welcome", { ...setting, templateId: "80001" })).json.fields.templateId, "the automatic message goes from the main number");
+  assert.strictEqual((await call(a, "DELETE", `/numbers/${third}`)).status, 200);
+  await inCompany(ids.AAA, () => Message.deleteMany({ number: "444449" }));
+  meta.calls = meta.calls.filter((c) => c.at !== "44444/subscribed_apps"); // counted for the others below
   // from when there could be one only
   await Account.collection.createIndex({ company: 1 }, { unique: true, name: "one_per_company" });
   await allowMoreNumbers();

@@ -10,9 +10,9 @@ import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { ChevronDown, X } from "lucide-react";
+import TextField from "./TextField";
 import { useFeedback } from "./Feedback";
 import { allKeys, keysOf, toggle } from "../utils/permissions";
 

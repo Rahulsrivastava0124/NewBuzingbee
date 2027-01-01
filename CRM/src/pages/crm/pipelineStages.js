@@ -5,6 +5,9 @@ export const inr = (n) => new Intl.NumberFormat("en-IN", { style: "currency", cu
 // A lead's deal value is its proposal value; the budget is kept apart (opt-in on cards)
 export const dealValue = (lead) => Number(lead.proposalValue) || 0;
 
+// Nobody has to be called any more
+export const isClosed = (l) => l.stage === "won" || l.stage === "lost" || l.temperature === "not-qualified" || Boolean(l.doNotContact);
+
 // One colour per stage, everywhere it shows (board, stage bar, labels, funnel): new, won and lost
 // are fixed, the stages in between take the next colour by their place in the whole stage list
 const FIXED_COLORS = { new: "#2563eb", won: "#16a34a", lost: "#dc2626" };

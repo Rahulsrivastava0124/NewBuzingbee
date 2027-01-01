@@ -5,7 +5,8 @@ const CallRecord = require("../models/CallRecord");
 const Recording = require("../models/Recording");
 const CallTask = require("../models/CallTask");
 const Admin = require("../models/Admin");
-const { notifyInBackground } = require("../services/pushService");
+const { forgetAdmin } = require("../middleware/authMiddleware");
+const { tell } = require("../services/notices");
 const dialLine = require("../services/dialLine");
 const { nextLeadId } = require("../models/Counter");
 const { getLeadOptions } = require("../services/leadOptions");
@@ -278,6 +279,11 @@ const setDeviceRevoked = (revoked) => async (req, res) => {
       { new: true },
     );
     if (!device) return notFound(res, "Device");
+    // The phone may be lost: its person's sign-ins end too, so the token on it reads nothing
+    if (revoked) {
+      await Admin.updateOne({ _id: device.admin }, { $set: { passwordChangedAt: new Date(Math.floor(Date.now() / 1000) * 1000) } });
+      forgetAdmin(device.admin);
+    }
     return ok(res, { id: String(device._id), revokedAt: device.revokedAt });
   } catch (error) {
     return fail(res, revoked ? "Failed to revoke device" : "Failed to restore device", error);
@@ -415,9 +421,9 @@ const createTask = async (req, res) => {
       note: String(note || "").trim().slice(0, 500),
       dueAt: due,
     });
-    notifyInBackground(assignee._id, {
+    tell(assignee._id, {
       title: "Call request",
-      body: `Call ${lead.businessName}${task.note ? ` — ${task.note}` : ""}`,
+      body: `Call ${lead.businessName}${task.note ? `: ${task.note}` : ""}`,
       data: { type: "task", leadId: lead._id, taskId: task._id },
     });
     await task.populate([

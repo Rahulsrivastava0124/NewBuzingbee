@@ -306,13 +306,15 @@ const updateAdminProfile = async (req, res) => {
     }
 
     await admin.save();
-    // Other sessions end; this one gets a fresh token below
+    forgetAdmin(admin._id);
+    // A new email ends every session (models/Admin.js): this one carries on with a fresh token
 
     const message = "Profile updated";
 
     return res.status(200).json({
       success: true,
       message,
+      ...generateToken(admin),
       admin: {
         id: admin._id,
         username: admin.username,
@@ -362,7 +364,13 @@ const listAdmins = async (req, res) => {
       role: 1,
       username: 1,
     });
-    return res.json({ success: true, admins: admins.map(withAccess) });
+    // Everyone picks people by name; their email and phone are for those who manage them
+    const seesContacts = ["users.read", "team.read", "telecallers.read"].some((p) => Admin.can(req.admin, p));
+    const people = admins.map(withAccess);
+    return res.json({
+      success: true,
+      admins: seesContacts ? people : people.map((p) => (String(p._id) === String(req.admin?.id) ? p : { ...p, email: undefined, phone: undefined })),
+    });
   } catch (_error) {
     return res.status(500).json({ success: false, message: "Server error" });
   }
@@ -438,6 +446,15 @@ const editAdmin = async (req, res) => {
     const nextServices = services === undefined ? admin.services : cleanServices(services);
     if (!nextServices) {
       return res.status(400).json({ success: false, message: "Unknown service selected" });
+    }
+
+    // The sign-in code goes to the email or phone, so whoever sets them owns the account:
+    // not for someone who may do more than you
+    if (req.admin.role !== "super" && (nextEmail !== admin.email || nextPhone !== admin.phone)) {
+      await admin.populate(Admin.ROLE_FIELDS);
+      if (Object.entries(Admin.accessFor(admin)).some(([p, has]) => has && !Admin.can(req.admin, p))) {
+        return res.status(403).json({ success: false, message: "Their access is more than yours: ask the super admin to change their email or phone" });
+      }
     }
 
     const taken = await Admin.taken({ id: admin._id, username: nextUsername, email: nextEmail });

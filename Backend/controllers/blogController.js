@@ -1,12 +1,12 @@
 const { errorDetail } = require("../utils/errors");
 const mongoose = require("mongoose");
 const Blog = require("../models/Blog");
-const { uploadBlogImageAndGetUrl } = require("../services/storageService");
 const { sanitizeRichText } = require("../utils/sanitize");
 const { escapeRegex } = require("../utils/validate");
 const BlogViewDay = require("../models/BlogViewDay");
 const Analytics = require("../models/Analytics");
 const { DEFAULT_SITE, resolveSite, siteFilter, slugify } = require("../utils/site");
+const { normalizeTags, buildImageUrlFromFile } = require("../utils/post");
 
 // Clean slug that is unique within one website's blog (-2, -3 ... on clashes).
 // BuzingBee keeps its blank slugs; other sites always get one from the title.
@@ -101,24 +101,6 @@ const getBlogViewsDaily = async (req, res) => {
   }
 };
 
-const normalizeTags = (tags) => {
-  if (!tags) return [];
-  if (Array.isArray(tags))
-    return tags.map((t) => String(t).trim()).filter(Boolean);
-  if (typeof tags === "string") {
-    return tags
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
-  }
-  return [];
-};
-
-const buildImageUrlFromFile = async (req) => {
-  if (!req.file) return "";
-  return uploadBlogImageAndGetUrl(req, req.file);
-};
-
 const parseScheduledAt = (value) => {
   if (!value || value === "") return null;
   const parsed = new Date(value);
@@ -129,42 +111,6 @@ const validateScheduledTime = (scheduledDate) => {
   if (!scheduledDate) return false;
   const now = new Date();
   return scheduledDate > now;
-};
-
-const getClientIP = (req) => {
-  return (
-    req.headers["x-forwarded-for"]?.split(",")[0].trim() ||
-    req.headers["x-real-ip"] ||
-    req.connection?.remoteAddress ||
-    req.socket?.remoteAddress ||
-    req.ip ||
-    "unknown"
-  );
-};
-
-const traceBlogApiCall = (req, payload = {}) => {
-  // Opt-in in production; on by default while developing.
-  const traceDefault = process.env.NODE_ENV === "production" ? "false" : "true";
-  const traceEnabled =
-    String(process.env.BLOG_TRACE_ENABLED || traceDefault).toLowerCase() ===
-    "true";
-
-  if (!traceEnabled) return;
-
-  const ip = getClientIP(req);
-  const userAgent = req.headers["user-agent"] || "unknown";
-  const referrer = req.headers.referer || req.headers.referrer || "direct";
-
-  console.log("[BLOG_API_TRACE]", {
-    time: new Date().toISOString(),
-    method: req.method,
-    path: req.originalUrl,
-    blogId: req.params?.id || "",
-    ip,
-    referrer,
-    userAgent,
-    ...payload,
-  });
 };
 
 const addBlog = async (req, res) => {
@@ -300,7 +246,6 @@ const getAllBlogs = async (req, res) => {
 };
 
 const getBlogById = async (req, res) => {
-  const startedAt = Date.now();
   try {
     if (!req.admin) {
       // Unpublished content is not public: answer exactly like "not found"
@@ -341,40 +286,17 @@ const getBlogById = async (req, res) => {
     if (blog && shouldTrackView) recordDailyView(blog._id);
 
     if (!blog) {
-      traceBlogApiCall(req, {
-        route: "getBlogById",
-        statusCode: 404,
-        found: false,
-        durationMs: Date.now() - startedAt,
-      });
-
       return res.status(404).json({
         success: false,
         message: "Blog not found",
       });
     }
 
-    traceBlogApiCall(req, {
-      route: "getBlogById",
-      statusCode: 200,
-      found: true,
-      trackView: shouldTrackView,
-      views: blog.views || 0,
-      durationMs: Date.now() - startedAt,
-    });
-
     return res.status(200).json({
       success: true,
       blog,
     });
   } catch (error) {
-    traceBlogApiCall(req, {
-      route: "getBlogById",
-      statusCode: 500,
-      error: errorDetail(error),
-      durationMs: Date.now() - startedAt,
-    });
-
     return res.status(500).json({
       success: false,
       message: "Failed to fetch blog",
@@ -384,7 +306,6 @@ const getBlogById = async (req, res) => {
 };
 
 const getBlogBySlug = async (req, res) => {
-  const startedAt = Date.now();
   try {
     const slug = String(req.params.slug || "").trim();
     const shouldTrackView =
@@ -430,29 +351,11 @@ const getBlogBySlug = async (req, res) => {
     if (blog && shouldTrackView) recordDailyView(blog._id);
 
     if (!blog) {
-      traceBlogApiCall(req, {
-        route: "getBlogBySlug",
-        statusCode: 404,
-        found: false,
-        slug,
-        durationMs: Date.now() - startedAt,
-      });
-
       return res.status(404).json({
         success: false,
         message: "Blog not found",
       });
     }
-
-    traceBlogApiCall(req, {
-      route: "getBlogBySlug",
-      statusCode: 200,
-      found: true,
-      slug,
-      trackView: shouldTrackView,
-      views: blog.views || 0,
-      durationMs: Date.now() - startedAt,
-    });
 
     const [withCount] = await withUniqueVisitors([blog]);
     return res.status(200).json({
@@ -460,14 +363,6 @@ const getBlogBySlug = async (req, res) => {
       blog: withCount,
     });
   } catch (error) {
-    traceBlogApiCall(req, {
-      route: "getBlogBySlug",
-      statusCode: 500,
-      slug: req.params?.slug || "",
-      error: errorDetail(error),
-      durationMs: Date.now() - startedAt,
-    });
-
     return res.status(500).json({
       success: false,
       message: "Failed to fetch blog",

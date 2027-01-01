@@ -27,7 +27,7 @@ Inke alawa:
 `Paper`, `Dialog`, `Menu`, `Button`, `Chip`, `TextField`, `Alert` ko golai `theme.js` se apne aap
 milti hai, wahan `borderRadius` mat likho. Koi aur size likhoge to `npm run lint` rok dega.
 
-Bill aur salary slip (PDF) chhapne wale kaagaz hain, unka apna naap hai.
+Bill aur salary slip (PDF) chhapne wale kaagaz hain, unka apna naap hai. WhatsApp preview ka phone (`PhoneBubble`) ek tasveer hai, uski golai asli phone jaisi hai.
 
 ## 2. Card
 
@@ -56,6 +56,7 @@ Bill aur salary slip (PDF) chhapne wale kaagaz hain, unka apna naap hai.
 
 ## 4. Button aur input
 
+- **CRM mein input ka hint** (kya likhna hai) box ke neeche nahi, box ke andar laal **i** icon mein: `components/TextField.jsx` (MUI ka `TextField` seedha nahi, eslint rokta hai) aur `DateField` ka `helperText`. Button ke paas `Hint`. Neeche sirf galti (`error`) likhi jaati hai.
 - Oonchai: ek row ki har cheez **40px** (button, filter, search, icon button, Table/Board aur tab, stage ke arrow); chhota 32px, bada 46px. Icon 18px, `lucide-react` se; company ka logo (Meta) `react-icons/fa6` se.
 - Ek jagah par ek hi bhara hua button, baaki border wale.
 - Leads ka Table/Board switch alag rang mein hai taaki nazar pade: chuna hua bhara hua, neela `#2563eb`, safed text. Baaki switch (7 days / 30 days jaise) safed hi rahenge.
@@ -99,18 +100,23 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
 
 - **Sidebar dono apps mein ek hi file hai:** `components/Sidebar.jsx`. Ek mein badlo to doosre mein copy karo.
 - Safed sidebar, 240px. Pages group mein, har group ke beech patli line aur chhota grey naam (ek page wale group ka naam nahi). Khula page halke brand rang par.
+- **Ghanti** (`CRM/src/components/NotificationBell.jsx`) header mein profile ke baayein, har role ko. Laal ginti = nayi khabar; sirf laal dot = kuch baaki hai.
+  Andar do hisse: **To do** (abhi jo baaki hai: aaj ke follow-up, kisi ko na di hui lead, chhutti ki request, band phone, WhatsApp/Meta ki dikkat, plan; kaam hote hi khud hat jaata hai)
+  aur **Latest** (nayi lead mili, call karne ko kaha, chhutti ka jawab; 30 din). Kisko kya dikhe wo server role se tay karta hai (`Backend/services/notices.js`): telecaller ko sirf apna.
+  Nayi khabar jodni ho to `tell()` se bhejo, wahi phone app par bhi jaati hai.
 - Band/kholne ka gol button sidebar ke kinare par. Phone par menu button se khulta hai.
-- **CRM ki settings seedhe sidebar mein** hain, "CRM settings" group (Lead fields, Lead stages, Call outcomes, Products, Sources & industries). Ye group **band rehta hai** (`folded`), dabane par khulta hai, aur uska koi page khula ho to apne aap khula. **Account** (Team, Plan & billing) menu ke sabse neeche (`bottom`). Settings page ke andar alag menu nahi.
+- **CRM ki settings seedhe sidebar mein** hain, "CRM settings" group (Lead fields, Lead stages, Call outcomes, Products, Sources & industries). Ye group **band rehta hai** (`folded`), dabane par khulta hai, aur uska koi page khula ho to apne aap khula. **Account** (Team, Plan & billing) menu ke sabse neeche (`bottom`), wo bhi band rehta hai. Settings page ke andar alag menu nahi.
 - **Paanchon CRM settings page ek hi hissaon se bane hain** (`CRM/src/pages/settings/crmShared.jsx`): `Card` aur uske andar line (`Row`, `OptionRows`). Naam wahi line mein
   likhkar badlo (pencil bhi wahi le jati hai), dots se khiskao, aankh = Hide / Show, dustbin = Delete, taala = CRM ko chahiye. "Archive", "Retire" jaise alag shabd nahi.
   **Add wala box list mein sabse upar**, naya bhi sabse upar aata hai (sirf stages mein neeche, kyunki wahan kram chalta hai). Jis par lead ho use delete karo to dialog poochta hai ki
   un leads par ab kya lage. Field ki line mein hi Required / Optional.
 - **Product ke log** gol icon mein, jaise Leads table mein. Dabao to list, jitne chaho tick karo; us product ki nayi lead unhe baari-baari jati hai.
   Kuch badle tabhi neeche **Save bar** aata hai; bina save kiye page chhodo to poochta hai.
-- **WhatsApp ka apna group** (CRM), "CRM settings" ki tarah band rehta hai (`folded`), uska koi page khula ho to khud khulta hai: Channels, Messages, Templates, Campaigns, Automation. **Communications** mein sirf Meta leads aur Publishing. Jo page abhi bana nahi uski row halki, chhote "Soon" badge ke saath (`soon: true`), dabane par kuch nahi khulta.
-- Sidebar mein neeche: App download aur Settings (apna profile), har role ke liye. Sidebar band ho sakta hai, tab sirf icon.
+- **WhatsApp ka apna group** (CRM), "CRM settings" ki tarah band rehta hai (`folded`), uska koi page khula ho to khud khulta hai: Channels, Messages, Templates, Template library, Campaigns, Automation. **Communications** mein sirf Meta leads aur Publishing. Jo page abhi bana nahi uski row halki, chhote "Soon" badge ke saath (`soon: true`), dabane par kuch nahi khulta.
+- **Sidebar ke icon rangeen:** har page ka apna rang (`ICON_COLORS`, `Sidebar.jsx`, dono app mein ek), WhatsApp hara, Meta neela. Naam ka rang nahi badalta; "Soon" wala icon feeka. Naya page jodo to uska rang wahin likho.
+- Sidebar mein neeche: Settings (apna profile), har role ke liye. App download AdminPanel mein sabko, CRM mein sirf telecaller ko (owner aur admin ko nahi). Sidebar band ho sakta hai, tab sirf icon.
 - Profile upar header mein, sidebar mein nahi.
-- **Meta wallet** (CRM ke header mein, `whatsapp.update` wale ko): "About ₹850 left", phone par "~₹850". Meta asli balance kisi app ko nahi batata, isliye ye andaza hai: "About" kabhi mat hatao. ₹100 se kam par laal.
+- **Meta wallet** (1 January 2027 se header se hataya hua hai, abhi ke liye; `MetaWallet.jsx` rakha hai. Header mein tha, `whatsapp.update` wale ko): "About ₹850 left", phone par "~₹850". Meta asli balance kisi app ko nahi batata, isliye ye andaza hai: "About" kabhi mat hatao. ₹100 se kam par laal.
 - **BuzingBee ka logo har panel mein.** Sidebar band ho to bee.
 - CRM ke header mein client ka logo. Na ho to company ka naam. Logo sirf Super admin daalta hai.
 
@@ -121,8 +127,16 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
 - **Lead kiske paas hai:** table mein sirf gol icon (`PersonIcons`, `pages/crm/Assigned.jsx`), naam mouse rakhne par. Ek hi vyakti ho to uske paas "+" (doosra jodne ke liye). Icon mein naam ke do akshar (Ritik modak = RM),
   pehla brand rang, doosra gehra brown. Dene ka menu ek hi hai (`AssignMenu`), table aur lead panel dono mein: ek ya do log, tick karke. Lead dono ko dikhti hai;
   report, won aur incentive ki ginti sirf pehle (Main) ki.
+- **Arrow ki ginti** icon jaise safed chhote dabbe mein. Arrow screen se zyada hon to row khisakti hai: mouse ka wheel (`useWheelSlide`, Board bhi yahi), swipe, ya kinare ka gol button (`More`), jo sirf tab dikhta hai jab us taraf aur stage hon.
+- **Dashboard** (`Dashboard.jsx`, CRM ka pehla page, sidebar mein sabse upar): aaj ke 5 ek jaise number cards (dabane par Leads), phir "Calls to make" aur "Newest leads" tables, phir khuli leads stage ke hisaab se. Analytics alag page hai (samay ke saath).
+- **Integrations** (sidebar category: Forms aur API; `Integrations.jsx`, lead settings badalne wale ko). Dono mein har entry ka lead source aur industry chunte hain; Koi tayyar sawaal nahi: sirf naam aur mobile pehle se, baaki client khud banata hai. API: JSON bhejne ka pata, "How to send" popup. Forms: website forms ki table, "New form" builder (`integrations/FormBuilder.jsx`: apne sawaal aur lead fields jodo, naam badlo, zaroori chuno, drag se order, daayein preview), "Get code" popup (page ke andar iframe, link, apna HTML; har ek ke saath Copy). Website par dikhne wala form Backend ka saada HTML hai (`services/webForms.js`), bina JavaScript, form ke apne button rang ke saath.
+- **Spend** (`Spend.jsx`, `whatsapp.update` wale ko): mahine ki table, din-wise (bheje, Meta ne charge kiye, campaigns par, rakam), upar ek line mein jod, neeche din-wise chart. "About" wali baat hint mein rahe: asli bill Meta ka hai.
+- **Chat mein button:** paperclip ke paas button wala icon; 1 se 10 jawab (20 akshar), 3 tak button, zyada ho to WhatsApp par list. Bubble mein message ke neeche safed line mein. File aur button ek saath nahi.
+- **Chat mein photo aur PDF** (`ChatFile.jsx`): likhne wale dabbe ke baayin taraf paperclip (JPG/PNG 5 MB, PDF 16 MB), chuni file upar ek line mein aur likha hua uska caption. Photo bubble mein 240px chaudi, dabane par badi; PDF naam wali line, dabane par download. File sirf hamare server se milti hai (`/crm/whatsapp/messages/:id/file`), uska R2 ya Meta ka pata browser ko nahi jata.
+- **Automation** (`AutoMessage.jsx`): do card upar-neeche, ek jaise: "naye lead ko message" aur "follow-up ke din message" (sirf Utility template). Har card par On / Off, aur template na ho to taiyar message ka namoona.
 - **Leads ke apne arrow:** stage ke arrow ke teen dot se "Today's leads", "Assigned today" jodo ya "Create your own" se naya banao. Yeh slate `#475569` rang ke hain
   (stage ka rang kabhi nahi), sirf banane wale ko dikhte hain aur uske account mein save hote hain (`leadView`). "Leads" arrow hata do to line ka pehla arrow khud khulta hai.
+- **ID hamesha pehla column** (Lead ID, WID, Number ID, Employee ID, Invoice), halke grey mein, dono apps mein. Phone ke card mein naam upar, ID uske theek neeche. Jis cheez ka apna ID nahi hai uske liye naya ID column mat banao.
 - Table: `DataTable`. Phone par wahi lines card ban jaati hain.
 - Table ke upar: **pehle filter, sabse aakhir mein search.** Uske baad sirf button (Columns, Table/Board, naya jodna).
   **Columns aur Import / Export sirf icon hain**, naam mouse le jaane par dikhta hai (`title` aur `aria-label` dono do).
@@ -145,6 +159,8 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
 - **Board ke column par bhi teen dot** (`StageMenu`, table ke arrow wala hi menu): khiskao, hatao, wapas jodo. Board mein wahi stage hain jo table ke arrows mein (Lost bhi). Board par khud kuch hatao ya jodo, tabhi uski list alag hoti hai; Reset se phir table jaisi.
 - **Lead ko Lost par chhodo to wajah poochhi jaati hai**, tabhi stage badalta hai.
 - **Mouse ka wheel Board ko left-right khiskata hai.** Jis column mein card screen se zyada hon, uske card ke upar wheel usi ke card scroll karta hai.
+- **Leads ka teesra roop Calendar hai** (`LeadCalendar`, `?layout=calendar`; niyam `calendar.js` mein), Table aur Board ke saath, har role ko: telecaller ko sirf apni leads. Mahina, aur daayein (chhoti screen par neeche) chuna hua din:
+  Follow-up honey, Overdue laal, Meeting neela. Din mein 3 naam tak, zyada hon to "+5 more". Chhoti screen par naam ki jagah dot. Din ki list se call aur follow-up badalna. Time tabhi likho jab kisi ne chuna ho. Filter mein Follow-up ki jagah Show (Follow-ups, Meetings).
 - **Board poori screen bharta hai:** leads kam hon tab bhi har column neeche tak. Zyada hon to column ke andar scroll, page nahi.
 - **Telecaller ke 6 stage** (`callerStages()`, `pages/crm/pipelineStages.js`): New leads, Follow up, Meeting booked, Negotiation, Converted,
   Closed. Lead ka asli stage wahi rehta hai jo owner ko dikhta hai, sirf naam aur ginti alag. Lead ka stage list se milana ho to hamesha
@@ -159,8 +175,9 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
   par us plan ka bill. Kitne mein se kitne = har ek ka ek dash (`Used`, `parts.jsx`). Invoice `PlanInvoice.jsx` mein: kaagaz jaisa, PDF usi se
   banta hai (`utils/sheetPdf.js`: hamesha ek A4 page, text copy aur search hota hai). "Tax invoice", CGST/SGST/IGST aur Reverse charge tabhi
   aate hain jab BuzingBee ka GSTIN bhara ho.
-- **WhatsApp page** (`CRM/src/pages/WhatsApp.jsx`): number juda na ho to sirf ek card aur ek button (`Connect`). Juda ho to chaar hisse, har ek ki menu mein (WhatsApp group) apni row: **Templates**,
-  **Automation** (nayi lead ko apne aap jaane wala, ek form aur saath mein preview), **Messages** (chat), **Channels** (saare number ek table mein: upar "Connect a number", har line mein Check (Meta se poochta hai, wajah ek popup mein), aur icon se Edit (photo aur details, saath mein customer wala preview), Make main (star), card jodna aur Disconnect; Mobile number, Number ID, Name aur Account ID alag-alag column; number, quality, limit sirf isi table mein; kisi tab par inke card nahi). Template banate aur bhejte waqt message waisa hi dikhta hai jaisa customer ke phone par (`Bubble`). Meta ke shabd
+- **WhatsApp page** (`CRM/src/pages/WhatsApp.jsx`): number juda na ho to sirf ek card aur ek button (`Connect`). Juda ho to chaar hisse, har ek ki menu mein (WhatsApp group) apni row: **Templates** (table mein WID, yaani Meta ka template id, search bhi usse; filter Category, Status, Language; bhasha category ke neeche),
+  **Template library** (`TemplateLibrary`: ek jaisi unchai ke card, filter Category, Topic, Made by, Language, aakhir mein search; BuzingBee ke likhe `starters.js` mein English aur Hindi dono, "Use" par New template ka form bhara hua khulta hai; Meta ke apne "Use this template" mein, unke shabd nahi badalte),
+  **Automation** (nayi lead ko apne aap jaane wala, ek form aur saath mein preview), **Messages** (chat), **Channels** (saare number ek table mein: upar "Connect a number", har line mein Check (Meta se poochta hai, wajah ek popup mein), aur icon se Edit (photo aur details, Facebook aur Instagram jodne ke button jo Meta ki screen kholte hain kyunki Meta iska API nahi deta, saath mein customer wala preview), Make main (star), card jodna aur Disconnect; Mobile number, Number ID aur Name alag-alag column, Account ID nahi dikhate; number, quality, limit sirf isi table mein; kisi tab par inke card nahi). Template banate aur bhejte waqt message waisa hi dikhta hai jaisa customer ke phone par (`Bubble`). **New template** (`TemplateDialog`) Meta jaise teen step mein hai (upar `Stepper`, neeche baayein Discard, daayein Back aur Next): **Set up template** (`TemplateSetup`: category ke teen tab icon ke saath Marketing, Utility, Authentication; neeche type ke radio card: Default, Catalog, Carousel, One-time passcode; jo abhi nahi bhej sakte, jaise Calling permission request, wo "Soon" aur wajah ke saath; Marketing aur Utility mein "Open template library"), **Edit template** (sirf us type ke hisse) aur **Submit for review** (sab ek nazar mein). Next par server form jaanchta hai (`/templates/check`), Meta ko kuch aakhri button par hi jaata hai. Har type, button aur samay `templateKinds.js` mein likha hai, Meta ki limit server par bhi (`services/whatsappTemplates.js`). Form ke hisse `Part` se (naam, chhota hint, daayein ginti "90 of 1,024" ya switch): WhatsApp number (pehle se main number chuna hua), naam, bhasha; upar kya ho (Nothing, Heading, Photo, Video, PDF); message (emoji, bold, italic, strike, typewriter, "Add a blank", har blank ka sample); chhoti line; button (10 tak, 3 se zyada list mein); Carousel ke 2 se 10 card (`Cards`, ek waqt mein ek khula, sab ek jaise bane); Validity period (Utility aur Authentication). Passcode sirf haath se bhejte hain, Campaigns aur Automation mein nahi (`cannotSendAlone`). Saath mein asli phone jaisa preview (`PhoneBubble`: WhatsApp ki chat, upar us number ka WhatsApp wala asli naam aur photo (Meta se); jo wahan na ho to onboarding wala; photo chunne se pehle demo tasveer `CRM/public/demo` se, "Example" likhkar; Meta par maujood asli photo ki jagah demo kabhi nahi), jo View (`TemplateView`) mein bhi hai: naam ke neeche status, category, bhasha ke chip, phir status ka matlab ek card mein, Details, Blanks aur Buttons ki line wali list, neeche Make a copy, Edit, Send. **Edit** wahi form hai (`editOf`), pehla step nahi; Meta sirf Approved, Rejected aur Paused badalne deta hai, naam aur bhasha kabhi nahi, Approved ki category bhi nahi; purani photo rah sakti hai. Jo na badle uska Edit band, wajah ke saath (`cannotEdit`). Template Meta ke account ka hota hai, number ka nahi: ek se zyada number ho to list mein naam ke neeche likho kis number ka hai; Campaigns aur Automation mein sirf main number ke template (`t.main`). Galti par form wahi pahunchta hai jahan galti hai. Copy purane template se naya form bharta hai, photo ya file dobara chunni padti hai. Meta ke shabd
   (APPROVED, UTILITY) seedhe mat dikhao, `whatsapp/words.js` se lo.
 - **Chat** (`CRM/src/pages/whatsapp/Chats.jsx`): WhatsApp Web jaisa, poori jagah mein (`flush`): baayein log, daayein baatcheet; phone par ek waqt mein ek. Hara dot = customer ne aakhri baar likha, jawab baaki.
   24 ghante nikal jaayein to likhne ke box ki jagah wajah aur "Send a template".

@@ -4,8 +4,7 @@ import { ArrowRight, Briefcase } from "lucide-react";
 import { HOME_PROJECTS } from "@/lib/home";
 import { publicImage } from "@/lib/publicImage";
 
-// Shows the same named client projects as the homepage. The entries in lib/data.ts
-// portfolioItems are samples, so they stay off the page.
+// Shows the same named client projects as the homepage.
 export default function PortfolioPage() {
   return (
     <>

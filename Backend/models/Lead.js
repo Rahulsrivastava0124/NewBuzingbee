@@ -56,6 +56,7 @@ const leadSchema = new mongoose.Schema(
     lastContactAt: { type: Date, default: null },
     contactAttempts: { type: Number, default: 0 },
     nextFollowUpAt: { type: Date, default: null, index: true },
+    followUpSentFor: { type: Date, default: null }, // the follow-up time WhatsApp already wrote for (services/whatsappSend.js)
     meetingAt: { type: Date, default: null },
     proposalValue: { type: Number, min: 0, default: null },
     // Follows the stage: won/lost close the deal, everything else is open

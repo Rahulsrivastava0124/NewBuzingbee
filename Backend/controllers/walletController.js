@@ -6,9 +6,10 @@ const Expense = require("../models/Expense");
 const Payment = require("../models/Payment");
 const ExpensePayout = require("../models/ExpensePayout");
 const { invoiceScope, isScoped, ledgerScope } = require("../utils/billingScope");
-const { errorDetail } = require("../utils/errors");
 const { loadOwnLedger } = require("./expenseWalletController");
 const { ownScope } = require("./expenseController");
+const { fail } = require("../utils/respond");
+const { round2 } = require("../utils/money");
 
 const isSuper = (req) => req.admin?.role === "super";
 
@@ -27,10 +28,6 @@ const totalsOf = (rows) => {
   return { credit, debit };
 };
 
-const fail = (res, message, error, code = 500) =>
-  res.status(code).json({ success: false, message, error: errorDetail(error) });
-
-const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
 const sumByType = async (match = {}) => {
   const rows = await LedgerEntry.aggregate([

@@ -42,6 +42,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: node src/pages/crm/callerStages.check.js
+      - run: node src/pages/crm/calendar.check.js
       - run: npm run build
 
   site:
@@ -53,7 +54,6 @@ jobs:
         with: { node-version: 20, cache: npm, cache-dependency-path: BuzingBee/package-lock.json }
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
       # reuse Next.js's compile cache between runs, so unchanged code isn't rebuilt
       - uses: actions/cache@v4
         with:

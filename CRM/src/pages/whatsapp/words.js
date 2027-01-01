@@ -1,10 +1,10 @@
 // Meta's words, as people say them
-export const CATEGORY = { UTILITY: "Utility", MARKETING: "Marketing", AUTHENTICATION: "Sign-in code" };
+export const CATEGORY = { UTILITY: "Utility", MARKETING: "Marketing", AUTHENTICATION: "Authentication" };
 export const LANGUAGE = {
   en: "English", en_US: "English (US)", en_GB: "English (UK)", hi: "Hindi", bn: "Bengali", gu: "Gujarati", kn: "Kannada", ml: "Malayalam",
   mr: "Marathi", pa: "Punjabi", ta: "Tamil", te: "Telugu", ur: "Urdu",
 };
-const plain = (s = "") => (s.charAt(0) + s.slice(1).toLowerCase()).replace(/_/g, " ");
+export const plain = (s = "") => (s.charAt(0) + s.slice(1).toLowerCase()).replace(/_/g, " ");
 export const TEMPLATE_STATUS = {
   APPROVED: { label: "Approved", color: "success" },
   PENDING: { label: "In review", color: "warning" },
@@ -30,7 +30,7 @@ export const MESSAGE_STATUS = {
   failed: { label: "Failed", color: "error" },
 };
 // The server keeps "[image] caption" for what is not text
-const KINDS = { image: "Photo", video: "Video", audio: "Voice message", document: "File", sticker: "Sticker", location: "Location", contacts: "Contact" };
+const KINDS = { image: "Photo", video: "Video", audio: "Voice message", document: "File", sticker: "Sticker", location: "Location", contacts: "Contact", carousel: "Carousel" };
 export const messageText = (text) => (text ? text.replace(/^\[(\w+)\]/, (_, kind) => `[${KINDS[kind] || "Something the CRM can't show"}]`) : "Sent outside the CRM");
 export const QUALITY = {
   GREEN: "Good",
@@ -62,3 +62,54 @@ export const limitText = (tier) => {
 const VAR = /\{\{\s*([^{}\s]+)\s*\}\}/g;
 export const varsIn = (text) => [...new Set([...text.matchAll(VAR)].map((m) => m[1]))];
 export const fill = (text, values) => text.replace(VAR, (whole, name) => values[name] || whole);
+// Meta wants {{1}}, {{2}}, {{3}} in the order they come. One taken out, and the ones after it numbered again
+export const withoutBlank = (text, taken) => text.replace(VAR, (whole, name) => (name === taken ? "" : Number(name) > Number(taken) ? `{{${name - 1}}}` : whole));
+// One put in at a place: its number, and the words with the ones after it numbered again
+export const withBlank = (text, at) => {
+  const n = Math.max(0, ...varsIn(text.slice(0, at)).map(Number).filter(Boolean)) + 1;
+  const moved = (part) => part.replace(VAR, (whole, name) => (Number(name) >= n ? `{{${Number(name) + 1}}}` : whole));
+  return { n, text: `${moved(text.slice(0, at))}{{${n}}}${moved(text.slice(at))}` };
+};
+// Typewriter words (1), or a mark (2) round other words (3). Not inside a word: visit_reminder_2 is left alone
+export const MARK = /```([^`]+)```|(?<![\p{L}\p{N}])([*_~])(?=\S)([^\n]*?\S)\2(?![\p{L}\p{N}])/gu;
+// What is on top of a template
+export const TOP = { IMAGE: "Photo", VIDEO: "Video", DOCUMENT: "PDF" };
+// The kinds of template that are more than a message with buttons
+export const KIND = { CAROUSEL: "Carousel", CATALOG: "Catalog", CODE: "One-time passcode" };
+// What a button says when Meta writes it
+export const BUTTON_SAYS = { COPY_CODE: "Copy offer code", REQUEST_CONTACT_INFO: "Share contact info", CATALOG: "View catalog", OTP: "Copy code" };
+// Meta's words for a passcode, in English. It writes them in the template's own language
+export const passcode = ({ warn, expires }) => ({
+  body: `*123456* is your verification code.${warn ? " For your security, do not share this code." : ""}`,
+  footer: Number(expires) > 0 ? `This code expires in ${expires} minutes.` : "",
+});
+// A new template that starts as a copy of one. Its photos or file have to be chosen again: Meta wants them each time
+const OURS = ["QUICK_REPLY", "URL", "PHONE_NUMBER", "COPY_CODE", "REQUEST_CONTACT_INFO"];
+export const copyOf = (t) => ({
+  numberId: t.numberId,
+  name: `${t.name}_copy`,
+  category: t.category,
+  kind: t.kind,
+  language: t.language,
+  headerType: t.cards[0]?.media?.type || t.media?.type || (t.header ? "TEXT" : ""),
+  header: t.header,
+  body: t.bodyVars.reduce((body, v, i) => body.replaceAll(`{{${v}}}`, `{{${i + 1}}}`), t.body), // one made in Meta can have names there
+  examples: t.examples,
+  footer: t.footer,
+  buttons: t.buttons.filter((b) => OURS.includes(b.type)),
+  ...(t.cards.length && { cards: t.cards.map(({ body, buttons }) => ({ body, buttons })) }),
+  ...(t.kind === "CODE" && { expires: Number(/\d+/.exec(t.footer)?.[0]) || "", copyText: t.buttons[0].text }),
+});
+// The same one, to be changed. Its photos or file can stay: was, its place among the ones it has
+export const editOf = (t) => {
+  const has = ({ media }, was) => (media ? { url: media.url, name: "The one it has now", was } : null);
+  return {
+    ...copyOf(t),
+    editing: t,
+    name: t.name,
+    validity: t.validity,
+    file: has(t, 0),
+    ...(t.cards.length && { cards: t.cards.map((c, i) => ({ body: c.body, buttons: c.buttons, file: has(c, i) })) }),
+    ...(t.kind === "CODE" && { warn: t.warn }),
+  };
+};

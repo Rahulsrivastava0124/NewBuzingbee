@@ -4,6 +4,7 @@ require("dotenv").config({ path: path.join(__dirname, ".env"), quiet: true });
 
 const express = require("express");
 const cors = require("cors");
+const compression = require("compression");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 const { isProduction, parseList, validateEnv } = require("./config");
@@ -20,6 +21,7 @@ const settingsRoutes = require("./routes/settingsRoutes");
 const leadRoutes = require("./routes/leadRoutes");
 const mobileRoutes = require("./routes/mobileRoutes");
 const crmRoutes = require("./routes/crmRoutes");
+const formRoutes = require("./routes/formRoutes");
 const hookRoutes = require("./routes/hookRoutes");
 const companyRoutes = require("./routes/companyRoutes");
 const appRoutes = require("./routes/appRoutes");
@@ -27,6 +29,7 @@ const { runFollowUpDigest } = require("./services/followUpDigest");
 const { runOverdueReminders } = require("./services/overdueReminders");
 const { runRecurringInvoices } = require("./services/recurringInvoices");
 const { runCampaigns } = require("./services/whatsappCampaigns");
+const { runFollowUps } = require("./services/whatsappSend");
 const { checkPages } = require("./services/facebookLeads");
 const { loadSmtpIntoMailer, loadWhatsAppSettings } = require("./controllers/settingsController");
 const { autoPublishScheduledBlogs } = require("./controllers/blogController");
@@ -62,6 +65,7 @@ if (trustProxy && !["0", "false"].includes(trustProxy.toLowerCase())) {
 
 // Middleware
 app.disable("x-powered-by");
+app.use(compression()); // lists are mostly text: about a fifth of the size
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
@@ -125,6 +129,7 @@ app.use("/api/leads", leadRoutes);
 app.use("/api/mobile", mobileRoutes);
 app.use("/api/crm", crmRoutes); // a company's own team, roles and plan
 app.use("/api/companies", companyRoutes); // the companies using the CRM
+app.use("/api", formRoutes); // website forms and lead APIs of clients: public
 // /app is the short link people share; the panel and the app call it under /api
 app.use(["/app", "/api/app"], appRoutes);
 app.use("/health", healthRoutes);
@@ -259,6 +264,10 @@ connectionPromise
       // The clients' WhatsApp campaigns that are due (9 am to 8 pm)
       runCampaigns().catch((error) => {
         console.error("[campaigns] run failed:", error.message);
+      });
+      // WhatsApp to leads whose follow-up is due, for clients who turned it on
+      runFollowUps().catch((error) => {
+        console.error("[whatsapp] follow-up run failed:", error.message);
       });
       // The clients' Facebook Pages, each once a day: still connected, and no lead missed
       checkPages().catch((error) => {

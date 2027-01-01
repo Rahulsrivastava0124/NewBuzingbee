@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import Button from "@mui/material/Button";
 import InputAdornment from "@mui/material/InputAdornment";
 import Link from "@mui/material/Link";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { Wallet } from "lucide-react";
+import TextField from "./TextField";
 import { crmAPI } from "../services/api";
 import { useKeepFresh } from "../services/useKeepFresh";
 import { fmtDate } from "../utils/format";
@@ -14,6 +14,8 @@ import { FormDialog } from "./parts";
 // Where Meta shows the real balance and takes money by UPI. It tells the balance to no other app
 const META_WALLET = "https://business.facebook.com/billing_hub/accounts/";
 
+// Out of the header for now (1 January 2027). To bring it back, in Shell.jsx before {account}:
+// {hasAccess(admin, "whatsapp.update") && <MetaWallet small={!isDesktop} />}
 // About what is left for WhatsApp messages: what they wrote from Meta, less what was charged since
 export default function MetaWallet({ small }) {
   const [wallet, setWallet] = useState(null);

@@ -99,7 +99,7 @@ export default function UserWallet() {
     <Box>
       <PageHeader
         title={user.username}
-        subtitle={`${titleCase(user.role || "admin")} · ${user.email}`}
+        subtitle={[titleCase(user.role || "admin"), user.email].filter(Boolean).join(" · ")}
       />
 
       {error && (

@@ -3,18 +3,20 @@ const Lead = require("../models/Lead");
 const Admin = require("../models/Admin");
 const Enquiry = require("../models/Enquiry");
 const { nextLeadId } = require("../models/Counter");
-const { notifyInBackground } = require("../services/pushService");
+const { tell } = require("../services/notices");
 
-// Tell a lead's new owner on their phone, unless they assigned it to themselves.
+// Tell a lead's new owner, under the bell and on their phone, unless they assigned it to themselves.
 const pushAssigned = (req, ownerId, body, leadId) => {
   if (!ownerId || String(ownerId) === String(req.admin.id)) return;
-  notifyInBackground(ownerId, { title: "New lead assigned", body, data: { type: "lead", leadId } });
+  tell(ownerId, { title: "New lead assigned", body, data: { type: "lead", leadId } });
 };
 const { LISTS, getLeadOptions, saveLeadOptions, checkLeadOptions, checkRequired, cleanCustom, OptionsError } = require("../services/leadOptions");
 const { leadGiver } = require("../services/leadAssign");
 const { stopped } = require("../services/whatsappOffers");
 const { toWhatsApp, welcomeLead } = require("../services/whatsappSend");
 const { escapeRegex } = require("../utils/validate");
+const { errorDetail } = require("../utils/errors");
+const { last10 } = require("../models/CallRecord");
 
 const fail = (res, message, error) => {
   // a custom field value that doesn't fit its field
@@ -24,7 +26,7 @@ const fail = (res, message, error) => {
     const first = Object.values(error.errors || {})[0];
     return res.status(400).json({ success: false, message: first?.message || error.message });
   }
-  return res.status(500).json({ success: false, message, error: error?.message });
+  return res.status(500).json({ success: false, message, error: errorDetail(error) });
 };
 const bad = (res, message) => res.status(400).json({ success: false, message });
 const notFound = (res) => res.status(404).json({ success: false, message: "Lead not found" });
@@ -411,7 +413,6 @@ const COLUMN_FIELD = Object.fromEntries(
 // "Meeting booked", "meeting_booked" and "meeting-booked" all match the same value
 const pick = (list, value) => list.find((v) => key(v) === key(value));
 const TRUE_WORDS = ["yes", "y", "true", "1"];
-const last10 = (phone) => String(phone || "").replace(/\D/g, "").slice(-10);
 
 // One CSV row -> lead fields, or a message saying what is wrong with it
 // Option from a master list matching the cell by value or label

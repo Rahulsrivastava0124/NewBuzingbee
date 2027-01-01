@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import MenuItem from "@mui/material/MenuItem";
-import TextField from "@mui/material/TextField";
+import TextField from "../../components/TextField";
 import { FormDialog } from "../../components/parts";
 import { crmAPI } from "../../services/api";
+import { prettyPhone } from "../crm/labels";
 import Bubble from "./Bubble";
 import { fill } from "./words";
 
@@ -22,7 +23,7 @@ export default function SendDialog({ template = null, to, onClose, onDone }) {
   }, [template]);
   const full = t && phone.trim() && t.headerVars.every((v) => header[v]?.trim()) && t.bodyVars.every((v) => body[v]?.trim());
   const blanks = (vars, values, set, where) =>
-    vars.map((v) => <TextField key={where + v} label={`What goes in {{${v}}}${where && " of the heading"}`} required value={values[v] || ""} onChange={(e) => set({ ...values, [v]: e.target.value })} slotProps={{ htmlInput: { maxLength: 500 } }} />);
+    vars.map((v) => <TextField key={where + v} label={t.kind === "CODE" ? "The code" : `What goes in {{${v}}}${where && " of the heading"}`} required value={values[v] || ""} onChange={(e) => set({ ...values, [v]: e.target.value })} slotProps={{ htmlInput: { maxLength: t.kind === "CODE" ? 15 : 500 } }} />);
   return (
     <FormDialog
       title={template ? `Send ${template.name}` : to ? `Template to ${to.name}` : "New chat"}
@@ -69,14 +70,15 @@ export default function SendDialog({ template = null, to, onClose, onDone }) {
         >
           {choices.map((x) => (
             <MenuItem key={x.id} value={x.id}>
-              {x.name}
+              {x.main ? x.name : `${x.name} (${prettyPhone(x.phones[0])})`}
             </MenuItem>
           ))}
         </TextField>
       )}
+      {t && !t.main && <Alert severity="info">{`This template goes from ${prettyPhone(t.phones[0])}, not your main number.`}</Alert>}
       {t && blanks(t.headerVars, header, setHeader, "heading")}
       {t && blanks(t.bodyVars, body, setBody, "")}
-      {t && <Bubble header={fill(t.header, header)} body={fill(t.body, body)} footer={t.footer} buttons={t.buttons} />}
+      {t && <Bubble media={t.media} header={fill(t.header, header)} body={fill(t.body, body)} footer={t.footer} buttons={t.buttons} cards={t.cards} />}
       {t?.category === "MARKETING" && <Alert severity="info">Send offers only to people who agreed to get them. If they complain, Meta can stop your number.</Alert>}
     </FormDialog>
   );

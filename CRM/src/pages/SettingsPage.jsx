@@ -5,9 +5,8 @@ import Button from "@mui/material/Button";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { adminAPI, hasAccess } from "../services/api";
+import { adminAPI, authHelper, hasAccess } from "../services/api";
 import { IconTile, WhatsAppIcon } from "../components/common";
 import { useFeedback } from "../components/Feedback";
 import { prettyPhone } from "./crm/labels";
@@ -18,6 +17,7 @@ import CallOutcomesTab from "./settings/CallOutcomesTab";
 import ProductsTab from "./settings/ProductsTab";
 import { KeyRound, Mail, Save, User } from "lucide-react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
+import TextField from "../components/TextField";
 
 function SectionTitle({ icon, title, subtitle }) {
   return (
@@ -52,7 +52,8 @@ function ProfileSettings() {
     setSaving(true);
     setError("");
     try {
-      const { admin: me } = await adminAPI.updateProfile({ username: form.username.trim(), email: form.email.trim() });
+      const { admin: me, token, expiresAt } = await adminAPI.updateProfile({ username: form.username.trim(), email: form.email.trim() });
+      if (token) authHelper.saveToken(token, expiresAt); // a new email ended the old one
       const now = { username: me.username, email: me.email };
       setForm(now);
       setAdmin((a) => ({ ...a, ...now })); // the name at the top of the page too

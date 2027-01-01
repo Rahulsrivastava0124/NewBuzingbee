@@ -194,12 +194,12 @@ export default function ClientLedger() {
           <Table size="small" sx={[{ minWidth: 1040 }, stackOnPhone]}>
             <TableHead>
               <TableRow>
+                <TableCell>Invoice</TableCell>
                 <TableCell>Date</TableCell>
                 <TableCell>Particulars</TableCell>
                 <TableCell>Due date</TableCell>
                 <TableCell>Method</TableCell>
                 <TableCell>Payment ref</TableCell>
-                <TableCell>Invoice</TableCell>
                 <TableCell align="right">Debit</TableCell>
                 <TableCell align="right">Credit</TableCell>
                 <TableCell align="right">Balance</TableCell>
@@ -208,14 +208,7 @@ export default function ClientLedger() {
             <TableBody>
               {entries.map((e, i) => (
                 <TableRow key={`${e.type}-${e.paymentId || e.invoiceId}-${i}`} hover>
-                  <TableCell data-primary sx={{ whiteSpace: "nowrap" }}>{fmtDate(e.date)}</TableCell>
-                  <TableCell data-label="Particulars">{e.description}</TableCell>
-                  <TableCell data-label="Due date" sx={{ whiteSpace: "nowrap" }}>
-                    {e.type === "invoice" && e.dueDate ? fmtDate(e.dueDate) : "—"}
-                  </TableCell>
-                  <TableCell data-label="Method">{e.type === "payment" ? methodLabel(e.method) : "—"}</TableCell>
-                  <TableCell data-label="Payment ref">{(e.type === "payment" && e.reference) || "—"}</TableCell>
-                  <TableCell data-label="Invoice">
+                  <TableCell data-label="Invoice" sx={{ whiteSpace: "nowrap" }}>
                     <Link
                       component="button"
                       underline="hover"
@@ -224,6 +217,13 @@ export default function ClientLedger() {
                       {e.ref}
                     </Link>
                   </TableCell>
+                  <TableCell data-primary sx={{ whiteSpace: "nowrap" }}>{fmtDate(e.date)}</TableCell>
+                  <TableCell data-label="Particulars">{e.description}</TableCell>
+                  <TableCell data-label="Due date" sx={{ whiteSpace: "nowrap" }}>
+                    {e.type === "invoice" && e.dueDate ? fmtDate(e.dueDate) : "—"}
+                  </TableCell>
+                  <TableCell data-label="Method">{e.type === "payment" ? methodLabel(e.method) : "—"}</TableCell>
+                  <TableCell data-label="Payment ref">{(e.type === "payment" && e.reference) || "—"}</TableCell>
                   <TableCell data-label="Debit" align="right">{e.debit ? money(e.debit) : "—"}</TableCell>
                   <TableCell
                     data-label="Credit"

@@ -68,24 +68,6 @@ export const font = {
   label: { fontSize: 12, fontWeight: "700" as const, letterSpacing: 0.3 },
 };
 
-// Soft, single-layer elevation that looks right on both Android and iOS.
-export const shadow = {
-  card: {
-    shadowColor: "#0B1220",
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  floating: {
-    shadowColor: "#0B1220",
-    shadowOpacity: 0.14,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 6,
-  },
-};
-
 // Shared header options for React Navigation, so every screen's top bar matches.
 export const navTheme = {
   headerStyle: { backgroundColor: colors.surface },

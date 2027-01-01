@@ -92,6 +92,60 @@ const summarise = ({ leads, calls, stages, sources, people, range }) => {
   };
 };
 
+// GET /crm/dashboard — today at a glance, for the CRM's first page. Their own leads and calls, or
+// everyone's for who sees all
+const FEW_ROWS = 8;
+const getDashboard = async (req, res) => {
+  try {
+    const { today } = dayRange(1);
+    const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+    const month = new Date(`${dayOf(today).slice(0, 7)}-01T00:00:00+05:30`);
+    const mine = Lead.visibleTo(req.admin);
+    const open = { ...mine, dealStatus: "open" };
+    const calls = { direction: "outbound", startedAt: { $gte: today }, ...(Admin.seesEveryone(req.admin) ? {} : { admin: req.admin.id }) };
+    const rows = (filter, sort) => Lead.find(filter).sort(sort).limit(FEW_ROWS).select("leadId businessName phone stage source nextFollowUpAt createdAt").lean();
+    const [stages, options, newToday, dueToday, late, callsToday, answered, won, toCall, latest] = await Promise.all([
+      getStages(),
+      getLeadOptions(),
+      Lead.countDocuments({ ...mine, createdAt: { $gte: today } }),
+      Lead.countDocuments({ ...open, nextFollowUpAt: { $gte: today, $lt: tomorrow } }),
+      Lead.countDocuments({ ...open, nextFollowUpAt: { $ne: null, $lt: today } }),
+      CallRecord.countDocuments(calls),
+      CallRecord.countDocuments({ ...calls, durationSec: { $gt: 0 } }),
+      Lead.find({ ...mine, dealStatus: "won", wonAt: { $gte: month } }).select("proposalValue").lean(),
+      rows({ ...open, nextFollowUpAt: { $ne: null, $lt: tomorrow } }, { nextFollowUpAt: -1 }), // today's first, then the latest missed
+      rows(mine, { createdAt: -1 }),
+    ]);
+    const openStages = stages.filter((s) => !["won", "lost"].includes(s.value));
+    const counts = await Promise.all(openStages.map((s) => Lead.countDocuments({ ...open, stage: s.value })));
+    const nameOf = (list, value) => list.find((x) => x.value === value)?.label || value || "";
+    const show = (l) => ({
+      id: String(l._id),
+      leadId: l.leadId,
+      name: l.businessName,
+      phone: l.phone,
+      stage: nameOf(stages, l.stage),
+      source: nameOf(options.sources, l.source),
+      due: l.nextFollowUpAt,
+      added: l.createdAt,
+    });
+    return ok(res, {
+      newToday,
+      dueToday,
+      late,
+      calls: callsToday,
+      answered,
+      won: won.length,
+      wonValue: sum(won, (l) => l.proposalValue || 0),
+      toCall: toCall.map(show),
+      latest: latest.map(show),
+      stages: openStages.map((s, i) => ({ label: s.label, n: counts[i] })),
+    });
+  } catch (error) {
+    return fail(res, "Failed to load the dashboard", error);
+  }
+};
+
 const getAnalytics = async (req, res) => {
   try {
     const range = dayRange(req.query.days);
@@ -252,4 +306,4 @@ const getReport = async (req, res) => {
   }
 };
 
-module.exports = { getAnalytics, getReport, _internals: { summarise, tabulate } };
+module.exports = { getDashboard, getAnalytics, getReport, _internals: { summarise, tabulate } };

@@ -13,7 +13,40 @@ import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { ChartColumn, ChevronDown, CreditCard, Database, FileChartColumn, FileText, GitBranch, Headset, ListChecks, ListTodo, LogOut, Megaphone, Menu as MenuIcon, MessagesSquare, Package, Phone, Settings, Share2, ShieldCheck, SlidersHorizontal, Smartphone, Target, UserRound, UsersRound, Zap } from "lucide-react";
+import {
+  ChartColumn,
+  ChevronDown,
+  CircleUserRound,
+  CreditCard,
+  Database,
+  FileChartColumn,
+  FileText,
+  GitBranch,
+  Headset,
+  ListChecks,
+  ListTodo,
+  LibraryBig,
+  LogOut,
+  Megaphone,
+  Menu as MenuIcon,
+  MessagesSquare,
+  Package,
+  Phone,
+  Settings,
+  Share2,
+  ShieldCheck,
+  SlidersHorizontal,
+  Smartphone,
+  Target,
+  UserRound,
+  UsersRound,
+  Zap,
+  IndianRupee,
+  Plug,
+  ClipboardList,
+  LayoutDashboard,
+  Webhook,
+} from "lucide-react";
 import { FaMeta } from "react-icons/fa6";
 import { adminAPI, authHelper, hasAccess, isTelecaller } from "../services/api";
 import { CHOSEN, STRIPE } from "../theme";
@@ -21,7 +54,7 @@ import { fmtDate } from "../utils/format";
 import { daysLeft } from "../utils/plan";
 import { LEGAL, LoadingState, WhatsAppIcon } from "./common";
 import BrandMark, { CompanyMark } from "./Brand";
-import MetaWallet from "./MetaWallet";
+import NotificationBell from "./NotificationBell";
 import Sidebar from "./Sidebar";
 
 const CLOSED_KEY = "crmSidebarClosed";
@@ -32,23 +65,10 @@ const groupsFor = (admin) =>
     {
       label: "Leads",
       items: [
+        hasAccess(admin, "leads.read") && { to: "/dashboard/home", label: "Dashboard", icon: <LayoutDashboard /> },
         hasAccess(admin, "leads.read") && { to: "/dashboard/crm/leads", label: "Leads", icon: <Target /> },
         hasAccess(admin, "reports.read") && { to: "/dashboard/analytics", label: "Analytics", icon: <ChartColumn /> },
         hasAccess(admin, "reports.read") && { to: "/dashboard/crm/reports", label: "Reports", icon: <FileChartColumn /> },
-      ],
-    },
-    {
-      label: "Calling",
-      items: [
-        hasAccess(admin, "telecallers.read") && { to: "/dashboard/crm/telecallers", label: "Telecallers", icon: <Headset /> },
-        hasAccess(admin, "devices.read") && { to: "/dashboard/crm/devices", label: "Phones", icon: <Smartphone /> },
-      ],
-    },
-    {
-      label: "Communications",
-      items: [
-        hasAccess(admin, "leadAds.read") && { to: "/dashboard/lead-ads", label: "Meta leads", icon: <FaMeta size={18} /> },
-        hasAccess(admin, "whatsapp.read") && { to: "/dashboard/publishing", label: "Publishing", icon: <Share2 />, soon: true },
       ],
     },
     {
@@ -60,8 +80,36 @@ const groupsFor = (admin) =>
             { to: "/dashboard/whatsapp?tab=number", label: "Channels", icon: <Phone /> },
             hasAccess(admin, "messages.read") && { to: "/dashboard/whatsapp?tab=messages", label: "Messages", icon: <MessagesSquare /> },
             hasAccess(admin, "templates.read") && { to: "/dashboard/whatsapp?tab=templates", label: "Templates", icon: <FileText /> },
+            hasAccess(admin, "templates.create") && { to: "/dashboard/whatsapp?tab=library", label: "Template library", icon: <LibraryBig /> },
             hasAccess(admin, "campaigns.read") && { to: "/dashboard/campaigns", label: "Campaigns", icon: <Megaphone /> },
             hasAccess(admin, "whatsapp.update") && { to: "/dashboard/whatsapp?tab=auto", label: "Automation", icon: <Zap /> },
+            hasAccess(admin, "whatsapp.update") && { to: "/dashboard/whatsapp?tab=spend", label: "Spend", icon: <IndianRupee /> },
+          ]
+        : [],
+    },
+    {
+      label: "Communications",
+      items: [
+        hasAccess(admin, "leadAds.read") && { to: "/dashboard/lead-ads", label: "Meta leads", icon: <FaMeta size={18} /> },
+        hasAccess(admin, "whatsapp.read") && { to: "/dashboard/publishing", label: "Publishing", icon: <Share2 />, soon: true },
+      ],
+    },
+    {
+      label: "Calling",
+      items: [
+        hasAccess(admin, "telecallers.read") && { to: "/dashboard/crm/telecallers", label: "Telecallers", icon: <Headset /> },
+        hasAccess(admin, "devices.read") && { to: "/dashboard/crm/devices", label: "Phones", icon: <Smartphone /> },
+      ],
+    },
+    {
+      // ways for leads to come in by themselves (pages/Integrations.jsx)
+      label: "Integrations",
+      icon: <Plug />,
+      folded: true,
+      items: hasAccess(admin, "crmSettings.update")
+        ? [
+            { to: "/dashboard/integrations/forms", label: "Forms", icon: <ClipboardList /> },
+            { to: "/dashboard/integrations/api", label: "API", icon: <Webhook /> },
           ]
         : [],
     },
@@ -82,6 +130,8 @@ const groupsFor = (admin) =>
     },
     {
       label: "Account",
+      icon: <CircleUserRound />,
+      folded: true,
       bottom: true,
       items: [
         hasAccess(admin, "team.read") && { to: "/dashboard/team", label: "Team", icon: <UsersRound /> },
@@ -263,6 +313,7 @@ export default function Shell() {
         logoHeight={HEADER}
         groups={groups}
         settings={settings}
+        app={isTelecaller(admin)} // only they work with it
         note={
           trialText && (
             <Tooltip title={narrow ? trialText : ""} placement="right">
@@ -304,7 +355,7 @@ export default function Shell() {
             </Stack>
           )}
           <Stack direction="row" sx={{ flexShrink: 0, alignItems: "center", gap: { md: 1 } }}>
-            {hasAccess(admin, "whatsapp.update") && <MetaWallet small={!isDesktop} />}
+            <NotificationBell />
             {account}
             {!isDesktop && (
               <IconButton onClick={() => setOpen(true)} aria-label="Open menu" sx={{ width: 44, height: 44 }}>

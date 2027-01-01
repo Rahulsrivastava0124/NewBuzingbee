@@ -39,6 +39,12 @@ Admin.prototype.save = async function () {};
 let codes = [];
 OtpCode.findOne = () => ({ sort: async () => codes[codes.length - 1] || null });
 OtpCode.deleteMany = async () => (codes = []);
+OtpCode.findOneAndUpdate = async () => {
+  const record = codes[codes.length - 1];
+  if (record.attempts >= 5) return null;
+  record.attempts += 1;
+  return record;
+};
 OtpCode.create = async (doc) => {
   const row = { ...doc, attempts: 0, createdAt: new Date(Date.now() - 120000), save: async () => {} };
   codes.push(row);

@@ -16,10 +16,10 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import {
+  CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -36,6 +36,7 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
+import TextField from "../../components/TextField";
 import { adminAPI, hasAccess, isTelecaller, leadAPI } from "../../services/api";
 import { useKeepFresh } from "../../services/useKeepFresh";
 import { useFeedback } from "../../components/Feedback";
@@ -46,7 +47,9 @@ import { dueLabel, fmtDate } from "../../utils/format";
 import LeadForm from "./LeadForm";
 import LeadPanel from "./LeadPanel";
 import PipelineBoard from "./PipelineBoard";
-import { arrowTest, dealValue } from "./pipelineStages";
+import { arrowTest, dealValue, isClosed } from "./pipelineStages";
+import LeadCalendar from "./LeadCalendar";
+import { KINDS } from "./calendar";
 import QuickLead from "./QuickLead";
 import LeadTable, { DEFAULT_COLUMNS, NAME_SORT, columnsFor } from "./LeadTable";
 import { byKind, namesOf, worksOn } from "./people";
@@ -62,8 +65,14 @@ import FollowUpPicker from "./FollowUpPicker";
 import { useLeadOptions } from "./useLeadOptions";
 import LeadMarks from "./LeadMarks";
 
+const LAYOUTS = [
+  ["table", "Table", Table2],
+  ["board", "Board", Kanban],
+  ["calendar", "Calendar", CalendarDays],
+];
 const PER_PAGE = [25, 50, 100];
-const COLUMNS_KEY = "crm.leadColumns.v5"; // v5: contact person off by default
+const COLUMNS_KEY = "crm.leadColumns.v6"; // v6: the lead's ID on by default
+const isKeys = (v) => Array.isArray(v) && v.every((k) => typeof k === "string");
 const WIDTHS_KEY = "crm.leadColumnWidths";
 const PER_PAGE_KEY = "crm.leadsPerPage";
 
@@ -82,7 +91,6 @@ const ago = (date) => {
   return days < 30 ? `${days} days ago` : fmtDate(date);
 };
 
-const isClosed = (l) => l.stage === "won" || l.stage === "lost" || l.temperature === "not-qualified" || Boolean(l.doNotContact);
 const endOfToday = () => {
   const d = new Date();
   d.setHours(23, 59, 59, 999);
@@ -257,12 +265,20 @@ export default function Leads() {
     setPage(0);
     setSelected(new Set());
   };
-  const view = FOLLOW_UPS[params.get("view")] ? params.get("view") : "";
+  // Layout: the table (default), the sales pipeline board or the calendar (?layout=), same filters and search.
+  // The board has a column for every stage and the calendar a place for every date, so the stage arrows are
+  // the table's only, and the calendar has no follow-up filter
+  const layout = LAYOUTS.some(([key]) => key === params.get("layout")) ? params.get("layout") : "table";
+  const board = layout === "board";
+  const calendar = layout === "calendar";
+  const view = !calendar && FOLLOW_UPS[params.get("view")] ? params.get("view") : "";
+  const [kind, setKind] = useState(""); // the calendar's own filter
   const ownerId = params.get("owner") || "";
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(() => stored(PER_PAGE_KEY, 25, (v) => PER_PAGE.includes(v)));
   const [columns, setColumns] = useState(() =>
-    stored(COLUMNS_KEY, DEFAULT_COLUMNS, (v) => Array.isArray(v) && v.every((k) => typeof k === "string")),
+    // what someone chose before v6 stays, with the ID added
+    stored(COLUMNS_KEY, [...new Set(["leadId", ...stored("crm.leadColumns.v5", DEFAULT_COLUMNS, isKeys)])], isKeys),
   );
   const [widths, setWidths] = useState(() => stored(WIDTHS_KEY, {}, (v) => v && Object.values(v).every((w) => w > 0)));
   const saveWidths = (next) => {
@@ -292,16 +308,12 @@ export default function Leads() {
   const [importing, setImporting] = useState(Boolean(location.state?.importing));
   const [csvMenu, setCsvMenu] = useState(null);
   const leadOptions = useLeadOptions();
-  // Layout: the table (default) or the sales pipeline board (?layout=board), same filters and
-  // search. The board has a column for every stage, so the stage filter is the table's only
-  const board = params.get("layout") === "board";
-  const setBoard = (on) => setParam("layout", on && "board");
   const { stageOf, words } = leadOptions;
   // Which arrow is open: a stage, one they made, or "" for every lead (?stage=all in links from other
   // pages). With none asked for it is the first in their row
   const arrows = useStageArrows();
   const asked = params.get("stage");
-  const arrow = board || asked === "all" ? undefined : arrows.stages.find((s) => s.value === (leadOptions.stages[asked] ? stageOf(asked) : asked)) || arrows.stages.find((s) => s.value === arrows.first);
+  const arrow = layout !== "table" || asked === "all" ? undefined : arrows.stages.find((s) => s.value === (leadOptions.stages[asked] ? stageOf(asked) : asked)) || arrows.stages.find((s) => s.value === arrows.first);
   const stage = arrow?.value || "";
   const may = useMay();
   const canAssign = may("assign.update");
@@ -356,7 +368,7 @@ export default function Leads() {
       (l) =>
         (!view || FOLLOW_UPS[view].test(l, end)) &&
         (!temperature || l.temperature === temperature) &&
-        (!ownerId || worksOn(l, ownerId)) &&
+        (!ownerId || (ownerId === "none" ? !l.owner : worksOn(l, ownerId))) &&
         (!q ||
           [l.leadId, l.businessName, l.contactPerson, l.email, l.industry].some((v) => v?.toLowerCase().includes(q)) ||
           (qDigits.length >= 3 && digits(l.phone).includes(qDigits))),
@@ -535,7 +547,7 @@ export default function Leads() {
           border: 0,
           borderRadius: 0,
           minHeight: "100%",
-          // the board fills the screen at every width, the table on wide ones
+          // the board fills the screen at every width, the others on wide ones
           "@media screen": {
             display: board ? "flex" : { lg: "flex" },
             flexDirection: "column",
@@ -544,9 +556,8 @@ export default function Leads() {
           },
         }}
       >
-        {/* The stages as arrows, then new lead (above them on small screens). Not on the board:
-            its columns are the stages already */}
-        {!board && (
+        {/* The stages as arrows, then new lead (above them on small screens) */}
+        {layout === "table" && (
           <Box
             sx={{
               display: "flex",
@@ -571,8 +582,9 @@ export default function Leads() {
         {/* Find and narrow down, then choose how the list looks */}
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: { xs: 1.5, lg: 1 }, alignItems: "center", p: 1.5, borderBottom: 1, borderColor: "divider" }}>
           {filterSelect(leadOptions.builtin("temperature").label, temperature, (v) => (setTemperature(v), setPage(0)), TEMPERATURES, 140)}
-          {filterSelect("Follow-up", view, (v) => setParam("view", v), Object.fromEntries(Object.entries(FOLLOW_UPS).filter(([k]) => k !== "closed" || !(me && isTelecaller(me))).map(([k, f]) => [k, f.label])))}
+          {calendar ? filterSelect("Show", kind, setKind, KINDS) : filterSelect("Follow-up", view, (v) => setParam("view", v), Object.fromEntries(Object.entries(FOLLOW_UPS).filter(([k]) => k !== "closed" || !(me && isTelecaller(me))).map(([k, f]) => [k, f.label])))}
           {everyone && owners.some(isTelecaller) && filterSelect("Telecaller", ownerId, (v) => setParam("owner", v), names(owners.filter(isTelecaller)))}
+          {ownerId === "none" && <Chip label="Not given to anyone" onDelete={() => setParam("owner", "")} sx={{ height: 40, borderRadius: 1 }} />}
           {/* opened from someone's count on the Team page: whose leads these are, and the way back to all */}
           {officePerson && <Chip label={`${officePerson.username}'s leads`} onDelete={() => setParam("owner", "")} sx={{ height: 40, borderRadius: 1 }} />}
           <SearchField
@@ -582,7 +594,7 @@ export default function Leads() {
               setPage(0);
             }}
             placeholder="Search leads..."
-            sx={{ flex: { xs: "1 1 100%", sm: "1 1 158px" }, maxWidth: { sm: 380 } }}
+            sx={{ flex: { xs: "1 1 100%", sm: "1 1 140px" }, maxWidth: { sm: 380 } }}
           />
           <Stack
             direction="row"
@@ -602,7 +614,7 @@ export default function Leads() {
             aria-haspopup="menu"
             aria-label="Columns"
             title="Columns"
-            sx={{ ...ICON_BUTTON, display: board ? "none" : { xs: "none", lg: "inline-flex" } }}
+            sx={{ ...ICON_BUTTON, display: layout === "table" ? { xs: "none", lg: "inline-flex" } : "none" }}
           >
             <Columns3 size={18} />
           </Button>
@@ -627,7 +639,7 @@ export default function Leads() {
               <ListItemText primary="Reset to default" slotProps={{ primary: { color: "primary" } }} />
             </MenuItem>
           </Menu>
-            {/* Table here, or the sales pipeline board: a coloured tab slides under the chosen one */}
+            {/* Table, board or calendar: a coloured tab slides under the chosen one. On a phone only the icons fit */}
             <Box
               role="radiogroup"
               aria-label="Layout"
@@ -639,31 +651,30 @@ export default function Leads() {
                   position: "absolute",
                   top: 4,
                   left: 4,
-                  width: 76,
+                  width: { xs: 44, sm: 84 },
                   height: 32,
                   borderRadius: 0.75,
                   bgcolor: "info.main",
-                  transform: board ? "translateX(76px)" : "none",
+                  transform: `translateX(${LAYOUTS.findIndex(([key]) => key === layout) * 100}%)`,
                   transition: "transform 200ms ease",
                 }}
               />
-              {[
-                ["table", "Table", Table2],
-                ["board", "Board", Kanban],
-              ].map(([key, label, icon]) => {
+              {LAYOUTS.map(([key, label, icon]) => {
                 const Icon = icon;
-                const on = (key === "board") === board;
+                const on = key === layout;
                 return (
                   <ButtonBase
                     key={key}
                     role="radio"
                     aria-checked={on}
-                    onClick={() => setBoard(key === "board")}
+                    aria-label={label}
+                    title={label}
+                    onClick={() => setParam("layout", key !== "table" && key)}
                     sx={{
                       position: "relative",
-                      width: 76,
+                      width: { xs: 44, sm: 84 },
                       height: 32,
-                      gap: 0.75,
+                      gap: 0.5,
                       borderRadius: 0.75,
                       fontSize: 13.5,
                       fontWeight: 500,
@@ -672,7 +683,7 @@ export default function Leads() {
                     }}
                   >
                     <Icon size={16} />
-                    {label}
+                    <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>{label}</Box>
                   </ButtonBase>
                 );
               })}
@@ -728,7 +739,7 @@ export default function Leads() {
                 </MenuItem>
               )}
             </Menu>
-            {board && newLead}
+            {layout !== "table" && newLead}
           </Stack>
         </Box>
 
@@ -815,6 +826,8 @@ export default function Leads() {
           <Box key={view} className="rise" sx={{ flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column", p: 1.5 }}>
             <PipelineBoard columns={boardColumns} onMove={canUpdate ? moveLead : undefined} onOpen={open} />
           </Box>
+        ) : calendar ? (
+          <LeadCalendar leads={rows} only={kind} everyone={everyone} onOpen={open} onReschedule={canUpdate ? (lead, anchor) => setRescheduling({ lead, anchor }) : undefined} />
         ) : (
           <>
             <LeadTable
@@ -839,13 +852,6 @@ export default function Leads() {
                 busy: rowBusy,
                 onAssign: patchLead,
               }}
-            />
-            <FollowUpPicker
-              key={rescheduling ? rescheduling.lead._id : "closed"}
-              anchorEl={rescheduling?.anchor || null}
-              busy={rowBusy}
-              onClose={() => setRescheduling(null)}
-              onSave={reschedule}
             />
             <Box component="ul" key={`list ${stage} ${view} ${pageNo}`} className="rise" sx={{ listStyle: "none", m: 0, p: 0, display: { lg: "none" } }}>
               {pageRows.map((l) => (
@@ -907,6 +913,14 @@ export default function Leads() {
           </>
         )}
       </Paper>
+
+      <FollowUpPicker
+        key={rescheduling ? rescheduling.lead._id : "closed"}
+        anchorEl={rescheduling?.anchor || null}
+        busy={rowBusy}
+        onClose={() => setRescheduling(null)}
+        onSave={reschedule}
+      />
 
       {panelId && (
         <LeadPanel

@@ -8,42 +8,77 @@ import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { CreditCard, FileText, HeartPulse, Pencil, Plus, Send, Star, Trash2, Unplug } from "lucide-react";
+import { Copy, CreditCard, Eye, FileText, HeartPulse, Pencil, Plus, Send, Star, Trash2, Unplug } from "lucide-react";
 import { crmAPI, hasAccess } from "../services/api";
 import { useKeepFresh } from "../services/useKeepFresh";
 import { useFeedback } from "../components/Feedback";
-import { LoadingState, TableToolbar } from "../components/common";
+import { LoadingState, SearchField, TableToolbar } from "../components/common";
 import DataTable from "../components/DataTable";
 import { Panel } from "../components/parts";
 import { fmtDate } from "../utils/format";
 import { daysLeft } from "../utils/plan";
+import { filterSelect } from "./crm/filters";
 import { prettyPhone } from "./crm/labels";
 import AutoMessage from "./whatsapp/AutoMessage";
 import Chats from "./whatsapp/Chats";
 import Connect, { Finish } from "./whatsapp/Connect";
 import HealthDialog from "./whatsapp/HealthDialog";
 import ProfileDialog from "./whatsapp/ProfileDialog";
+import Spend from "./whatsapp/Spend";
 import SendDialog from "./whatsapp/SendDialog";
 import TemplateDialog from "./whatsapp/TemplateDialog";
+import TemplateLibrary from "./whatsapp/TemplateLibrary";
+import TemplateView from "./whatsapp/TemplateView";
 import { useConnect } from "./whatsapp/useConnect";
-import { CATEGORY, LANGUAGE, limitText, QUALITY, reasonText, templateStatus } from "./whatsapp/words";
+import { CATEGORY, copyOf, editOf, KIND, LANGUAGE, limitText, QUALITY, reasonText, templateStatus, TOP } from "./whatsapp/words";
 
 // Each is a row of its own in the menu (Shell.jsx, WhatsApp)
-const TABS = { number: "whatsapp.read", templates: "templates.read", auto: "whatsapp.update", messages: "messages.read" };
+const TABS = { number: "whatsapp.read", templates: "templates.read", library: "templates.create", auto: "whatsapp.update", messages: "messages.read", spend: "whatsapp.update" };
 const openTab = (me, asked) => (Object.hasOwn(TABS, asked || "") && hasAccess(me, TABS[asked]) ? asked : "number");
 // what each tab shows a list of
 const LIST_OF = { templates: "templates", auto: "templates" };
 const LISTS = {
-  templates: () => crmAPI.templates().then((r) => r.templates),
+  templates: crmAPI.templates, // { templates, missing }
 };
 const two = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere", whiteSpace: "normal" };
 
-function Templates({ rows, onNew, onSend, onDelete }) {
+// many: more than one number, so each says whose it is
+function Templates({ rows, many, onNew, onView, onSend, onDelete }) {
+  const [search, setSearch] = useState("");
+  const [only, setOnly] = useState({ category: "", status: "", language: "" });
+  const words = search.trim().toLowerCase();
+  const filtered = words || Object.values(only).some(Boolean);
+  const found = rows.filter((t) => Object.entries(only).every(([key, v]) => !v || t[key] === v) && (!words || `${t.name} ${t.id} ${t.body}`.toLowerCase().includes(words)));
+  // a choice for each one the list has
+  const filter = (label, key, say) => filterSelect(label, only[key], (v) => setOnly({ ...only, [key]: v }), Object.fromEntries([...new Set([...rows.map((t) => t[key]), only[key]])].filter(Boolean).map((v) => [v, say(v)])), 130);
   const columns = [
-    { key: "name", label: "Name", mobile: "title", value: (t) => t.name, render: (t) => <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: "anywhere" }}>{t.name}</Typography> },
-    { key: "body", label: "Message", mobile: "subtitle", sortable: false, render: (t) => <Box sx={{ ...two, minWidth: 240 }}>{t.body || "—"}</Box> },
-    { key: "category", label: "Type", value: (t) => CATEGORY[t.category] || t.category },
-    { key: "language", label: "Language", value: (t) => LANGUAGE[t.language] || t.language },
+    // Meta's own id of the template
+    { key: "wid", label: "WID", value: (t) => t.id, render: (t) => <Box component="span" sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>{t.id}</Box> },
+    {
+      key: "name",
+      label: "Name",
+      mobile: "title",
+      value: (t) => t.name,
+      render: (t) => (
+        <>
+          <Typography variant="body2" sx={{ minWidth: { md: 125 }, fontWeight: 500, overflowWrap: "anywhere" }}>{t.name}</Typography>
+          {many && <Typography color="textSecondary" sx={{ fontSize: 13 }}>{t.phones.map(prettyPhone).join(", ")}</Typography>}
+        </>
+      ),
+    },
+    { key: "body", label: "Message", mobile: "subtitle", sortable: false, render: (t) => <Box sx={{ ...two, minWidth: 115 }}>{t.body || "—"}</Box> },
+    { key: "kind", label: "Type", value: (t) => KIND[t.kind] || (t.media ? TOP[t.media.type] : "Text") },
+    {
+      key: "category",
+      label: "Category",
+      value: (t) => CATEGORY[t.category] || t.category,
+      render: (t) => (
+        <>
+          {CATEGORY[t.category] || t.category}
+          <Typography color="textSecondary" sx={{ fontSize: 13 }}>{LANGUAGE[t.language] || t.language}</Typography>
+        </>
+      ),
+    },
     {
       key: "status",
       label: "Status",
@@ -63,27 +98,31 @@ function Templates({ rows, onNew, onSend, onDelete }) {
   return (
     <DataTable
       key="templates"
-      rows={rows}
+      rows={found}
       columns={columns}
       getRowId={(t) => t.id}
-      minWidth={860}
+      minWidth={1000}
       countLabel="templates"
       toolbar={
         <TableToolbar
           title="All templates"
           action={
             onNew && (
-              <Button variant="contained" startIcon={<Plus />} onClick={onNew}>
+              <Button variant="contained" startIcon={<Plus />} onClick={() => onNew({})}>
                 New template
               </Button>
             )
           }
-        />
+        >
+          {rows.length > 0 && filter("Category", "category", (v) => CATEGORY[v] || v)}
+          {rows.length > 0 && filter("Status", "status", (v) => templateStatus(v).label)}
+          {rows.length > 0 && filter("Language", "language", (v) => LANGUAGE[v] || v)}
+          {rows.length > 0 && <SearchField value={search} onChange={setSearch} placeholder="Search templates..." />}
+        </TableToolbar>
       }
-      empty={{ icon: <FileText />, title: "No templates yet", text: "WhatsApp lets a business write first only with a message Meta has approved. Make one; most are checked within a day." }}
+      empty={filtered ? { icon: <FileText />, title: "No template found", text: "Try another word or filter." } : { icon: <FileText />, title: "No templates yet", text: "WhatsApp lets a business write first only with a message Meta has approved. Make one; most are checked within a day." }}
       actions={
-        (onSend || onDelete) &&
-        ((t) => (
+        (t) => (
           <>
             {onSend && t.status === "APPROVED" && (
               <Tooltip title={t.cannotSend}>
@@ -94,15 +133,36 @@ function Templates({ rows, onNew, onSend, onDelete }) {
                 </span>
               </Tooltip>
             )}
+            <Tooltip title="View">
+              <IconButton size="small" aria-label={`View ${t.name}`} onClick={() => onView(t)}>
+                <Eye size={16} />
+              </IconButton>
+            </Tooltip>
+            {onNew && (
+              <Tooltip title={t.cannotEdit || "Edit"}>
+                <span>
+                  <IconButton size="small" aria-label={`Edit ${t.name}`} disabled={Boolean(t.cannotEdit)} onClick={() => onNew(editOf(t))}>
+                    <Pencil size={16} />
+                  </IconButton>
+                </span>
+              </Tooltip>
+            )}
+            {onNew && (
+              <Tooltip title="Make a copy">
+                <IconButton size="small" aria-label={`Make a copy of ${t.name}`} onClick={() => onNew(copyOf(t))}>
+                  <Copy size={16} />
+                </IconButton>
+              </Tooltip>
+            )}
             {onDelete && (
-              <Tooltip title={`Delete ${t.name}`}>
+              <Tooltip title="Delete">
                 <IconButton size="small" color="error" aria-label={`Delete ${t.name}`} onClick={() => onDelete(t)}>
                   <Trash2 size={16} />
                 </IconButton>
               </Tooltip>
             )}
           </>
-        ))
+        )
       }
     />
   );
@@ -114,12 +174,11 @@ const numberStatus = (n) => {
   return n.problem ? { label: "Needs attention", color: "warning" } : { label: "Live", color: "success" };
 };
 
-// Meta's own numbers for it, which Meta's support and other tools ask for
-const metaId = (key, label, of) => ({ key, label, value: of, render: (n) => <Box component="span" sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>{of(n)}</Box> });
-
 function Numbers({ rows, signup, may, onConnected, onEdit, onHealth, onMain, onLeave }) {
   const { connect, can, off, busy, error } = useConnect({ signup, may, onDone: onConnected });
   const columns = [
+    // the one Meta id shown: each number has its own, the account's can be shared by several
+    { key: "phoneId", label: "Number ID", value: (n) => n.phoneNumberId, render: (n) => <Box component="span" sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>{n.phoneNumberId}</Box> },
     {
       key: "phone",
       label: "Mobile number",
@@ -132,9 +191,7 @@ function Numbers({ rows, signup, may, onConnected, onEdit, onHealth, onMain, onL
         </Stack>
       ),
     },
-    metaId("phoneId", "Number ID", (n) => n.phoneNumberId),
     { key: "name", label: "Name", value: (n) => n.name || "—" },
-    metaId("accountId", "Account ID", (n) => n.wabaId),
     { key: "status", label: "Status", value: (n) => numberStatus(n).label, render: (n) => <Chip size="small" {...numberStatus(n)} /> },
     {
       key: "health",
@@ -161,7 +218,7 @@ function Numbers({ rows, signup, may, onConnected, onEdit, onHealth, onMain, onL
         rows={rows}
         columns={columns}
         getRowId={(n) => n.id}
-        minWidth={1120}
+        minWidth={980}
         countLabel="numbers"
         toolbar={
           <TableToolbar
@@ -232,6 +289,7 @@ export default function WhatsApp() {
   const [error, setError] = useState("");
   const [listFailed, setListFailed] = useState({}); // which list, and why
   const [making, setMaking] = useState(null); // what the new template starts with
+  const [viewing, setViewing] = useState(null);
   const [sending, setSending] = useState(null);
   const [editing, setEditing] = useState(null); // a number's profile
   const [checking, setChecking] = useState(null); // a number's health
@@ -268,6 +326,12 @@ export default function WhatsApp() {
 
   if (tab === "messages") return account.ready ? <Chats me={me} canSend={may("messages.create")} /> : <Finish account={account} may={may("whatsapp.update")} onDone={load} />;
 
+  const openTemplates = (to) => navigate(`/dashboard/whatsapp?tab=${to}`);
+  const sentToMeta = async () => {
+    if (tab === "library") openTemplates("templates");
+    else await loadList();
+    notify("Sent to Meta. Its status shows here", "success");
+  };
   const rows = lists[list];
   const listError = listFailed.list === list && listFailed.message;
   const removing = async (options, remove, after) => {
@@ -313,6 +377,11 @@ export default function WhatsApp() {
         notify("Main number changed", "success");
       },
     );
+  // another dialog in place of the one that shows a template
+  const instead = (open, what) => {
+    setViewing(null);
+    open(what);
+  };
   const shown = tab === "number" ? accounts : [account];
 
   return (
@@ -331,9 +400,14 @@ export default function WhatsApp() {
 
       {tab === "number" ? (
         <Numbers rows={accounts} signup={data.signup} may={may("whatsapp.update")} onConnected={load} onEdit={setEditing} onHealth={setChecking} onMain={makeMain} onLeave={leave} />
+      ) : tab === "spend" ? (
+        <Spend />
+      ) : tab === "library" ? (
+        <TemplateLibrary numbers={accounts.filter((n) => !n.lost)} languages={data.languages} onStart={setMaking} onDone={sentToMeta} />
       ) : (
         <>
           {listError && <Alert severity="error" sx={{ mb: 1.5 }}>{listError}</Alert>}
+          {tab === "templates" && rows?.missing.length > 0 && <Alert severity="warning" sx={{ mb: 1.5 }}>{`Meta did not give the templates of ${rows.missing.map(prettyPhone).join(", ")}. They show here once it does.`}</Alert>}
           {!rows ? (
             !listError && <LoadingState />
           ) : tab === "auto" && !data.automation ? (
@@ -343,25 +417,42 @@ export default function WhatsApp() {
               action={me.isOwner && <Button variant="contained" onClick={() => navigate("/dashboard/plan")}>See plans</Button>}
             />
           ) : tab === "auto" ? (
-            <AutoMessage templates={rows} sources={data.sources} welcome={account.welcome} ready={account.ready} onMake={may("templates.create") ? setMaking : null} onDone={load} />
+            <Stack spacing={2}>
+              {["welcome", "followUp"].map((which) => (
+                <AutoMessage key={which} which={which} templates={rows.templates.filter((t) => t.main)} sources={data.sources} setting={account[which]} ready={account.ready} onMake={may("templates.create") ? setMaking : null} onDone={load} />
+              ))}
+            </Stack>
           ) : (
-            <Templates rows={rows} onNew={may("templates.create") ? () => setMaking({}) : null} onSend={account.ready && may("messages.create") ? setSending : null} onDelete={may("templates.delete") ? removeTemplate : null} />
+            <Templates rows={rows.templates} many={accounts.length > 1} onNew={may("templates.create") ? setMaking : null} onView={setViewing} onSend={account.ready && may("messages.create") ? setSending : null} onDelete={may("templates.delete") ? removeTemplate : null} />
           )}
         </>
       )}
 
-      {editing && <ProfileDialog number={editing} onClose={() => setEditing(null)} onDone={() => notify("Saved. WhatsApp can take a few minutes to show it", "success")} />}
+      {editing && <ProfileDialog number={editing} onClose={() => setEditing(null)} onDone={() => (load(), notify("Saved. WhatsApp can take a few minutes to show it", "success"))} />}
       {checking && <HealthDialog number={checking} onClose={() => setChecking(null)} />}
       {making && (
         <TemplateDialog
           start={making}
+          numbers={accounts.filter((n) => !n.lost)}
           categories={data.categories}
           languages={data.languages}
           onClose={() => setMaking(null)}
-          onDone={async () => {
-            await loadList();
-            notify("Sent to Meta. Its status shows here", "success");
+          onDone={sentToMeta}
+          onLibrary={() => {
+            setMaking(null);
+            openTemplates("library");
           }}
+        />
+      )}
+      {viewing && (
+        <TemplateView
+          template={viewing}
+          number={accounts.find((n) => n.id === viewing.numberId)}
+          many={accounts.length > 1}
+          onClose={() => setViewing(null)}
+          onEdit={may("templates.create") ? () => instead(setMaking, editOf(viewing)) : null}
+          onCopy={may("templates.create") ? () => instead(setMaking, copyOf(viewing)) : null}
+          onSend={account.ready && may("messages.create") && viewing.status === "APPROVED" && !viewing.cannotSend ? () => instead(setSending, viewing) : null}
         />
       )}
       {sending && <SendDialog template={sending} onClose={() => setSending(null)} onDone={() => notify("Message sent", "success")} />}

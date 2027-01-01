@@ -148,116 +148,62 @@ const handleResponse = async (response) => {
   return response.json();
 };
 
-const adminRequest = (path, opts) => request(path, { ...opts, base: "/admin" });
+// body: an object goes as JSON, FormData as it is. Empty params are left out. as "blob": a private file,
+// which needs the sign-in header (a plain link can't send it)
+const request = async (path, { method = "GET", body, params, base = "", as = "json" } = {}) => {
+  const query = params
+    ? new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString()
+    : "";
+  const json = body && !(body instanceof FormData);
+  const token = getAuthToken();
+  const response = await fetch(`${API_BASE_URL}${base}${path}${query ? `?${query}` : ""}`, {
+    method,
+    headers: {
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...(json ? { "Content-Type": "application/json" } : {}),
+    },
+    body: json ? JSON.stringify(body) : body,
+  });
+  return as === "blob" && response.ok ? response.blob() : handleResponse(response);
+};
+const requestTo = (base) => (path, opts) => request(path, { ...opts, base });
+// { file: File, kind: "..." } as an upload
+const formOf = (fields) => {
+  const body = new FormData();
+  for (const [key, value] of Object.entries(fields)) if (value !== undefined) body.append(key, value);
+  return body;
+};
+// A post with a picture chosen goes as an upload, else as JSON
+const withImage = (data) => (data?.imageFile instanceof File ? toFormData(data) : data);
+
+const adminRequest = requestTo("/admin");
+const signIn = (path, body) => adminRequest(`/login${path}`, { method: "POST", body: { ...body, ...(PORTAL && { portal: PORTAL }) } });
 
 // Admin API
 export const adminAPI = {
   // WhatsApp OTP sign-in (code goes to the phone saved on the account)
-  sendLoginOtp: async (phone) => {
-    const response = await fetch(`${API_BASE_URL}/admin/login/otp/send`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, ...(PORTAL && { portal: PORTAL }) }),
-    });
-    return handleResponse(response);
-  },
-  verifyLoginOtp: async (phone, code) => {
-    const response = await fetch(`${API_BASE_URL}/admin/login/otp/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, code, ...(PORTAL && { portal: PORTAL }) }),
-    });
-    return handleResponse(response);
-  },
-
+  sendLoginOtp: (phone) => signIn("/otp/send", { phone }),
+  verifyLoginOtp: (phone, code) => signIn("/otp/verify", { phone, code }),
   // Email code sign-in (code goes to the account's email address)
-  sendEmailLoginOtp: async (email) => {
-    const response = await fetch(`${API_BASE_URL}/admin/login/email/send`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, ...(PORTAL && { portal: PORTAL }) }),
-    });
-    return handleResponse(response);
-  },
-  verifyEmailLoginOtp: async (email, code) => {
-    const response = await fetch(`${API_BASE_URL}/admin/login/email/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, code, ...(PORTAL && { portal: PORTAL }) }),
-    });
-    return handleResponse(response);
-  },
+  sendEmailLoginOtp: (email) => signIn("/email/send", { email }),
+  verifyEmailLoginOtp: (email, code) => signIn("/email/verify", { email, code }),
 
   // Activity / audit log
-  getAuditLog: async ({ page = 1, limit = 25, action = "" } = {}) => {
-    const params = new URLSearchParams({ page, limit });
-    if (action) params.set("action", action);
-    const response = await fetch(`${API_BASE_URL}/admin/audit-log?${params}`, {
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-    });
-    return handleResponse(response);
-  },
+  getAuditLog: ({ page = 1, limit = 25, action } = {}) => adminRequest("/audit-log", { params: { page, limit, action } }),
 
   // Team members (for "managed by")
-  listUsers: async () => {
-    const response = await fetch(`${API_BASE_URL}/admin/users`, {
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-    });
-    const data = await handleResponse(response);
-    return data.admins || [];
-  },
+  listUsers: async () => (await adminRequest("/users")).admins || [],
   // The same without telecallers, who work in the phone app only: for finance, users and
   // permissions
   listOffice: async () => (await adminAPI.listUsers()).filter((u) => !isTelecaller(u)),
 
-  // Get admin profile
-  getProfile: async () => {
-    const response = await fetch(`${API_BASE_URL}/admin/profile`, {
-      headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-      },
-    });
-    return handleResponse(response);
-  },
-
+  getProfile: () => adminRequest("/profile"),
   // Bank/UPI details for the signed-in admin's personal-client invoices
-  updatePayment: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/admin/profile/payment`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${getAuthToken()}`,
-      },
-      body: JSON.stringify(data),
-    });
-    return handleResponse(response);
-  },
-
-  // Update admin profile
-  updateProfile: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/admin/profile`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${getAuthToken()}`,
-      },
-      body: JSON.stringify(data),
-    });
-    return handleResponse(response);
-  },
+  updatePayment: (body) => adminRequest("/profile/payment", { method: "PUT", body }),
+  updateProfile: (body) => adminRequest("/profile", { method: "PUT", body }),
 
   // User management (super admin only on the server)
-  createUser: async (payload) => {
-    const response = await fetch(`${API_BASE_URL}/admin/register`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${getAuthToken()}`,
-      },
-      body: JSON.stringify(payload),
-    });
-    return handleResponse(response);
-  },
+  createUser: (body) => adminRequest("/register", { method: "POST", body }),
 
   // Roles of this panel (super admin): { roles, menu } with menu the rows of the role screen
   roles: () => adminRequest("/roles"),
@@ -265,38 +211,11 @@ export const adminAPI = {
   removeRole: (id) => adminRequest(`/roles/${id}`, { method: "DELETE" }),
 
   // changes: { roleId }, or { permissions } of their own instead (null: back to the role's)
-  updateUser: async (id, changes) => {
-    const response = await fetch(`${API_BASE_URL}/admin/users/${id}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${getAuthToken()}`,
-      },
-      body: JSON.stringify(changes),
-    });
-    return handleResponse(response);
-  },
+  updateUser: (id, body) => adminRequest(`/users/${id}`, { method: "PATCH", body }),
 
   // fields: { username?, email?, phone?, services? } — super admin: anyone; admin: team members only
-  editUser: async (id, fields) => {
-    const response = await fetch(`${API_BASE_URL}/admin/users/${id}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${getAuthToken()}`,
-      },
-      body: JSON.stringify(fields),
-    });
-    return handleResponse(response);
-  },
-
-  deleteUser: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/admin/users/${id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-    });
-    return handleResponse(response);
-  },
+  editUser: (id, body) => adminRequest(`/users/${id}`, { method: "PUT", body }),
+  deleteUser: (id) => adminRequest(`/users/${id}`, { method: "DELETE" }),
 };
 
 // Service keys used by the website's enquiry forms (and the services a user handles)
@@ -341,358 +260,65 @@ export const setBlogSite = (site) => {
 };
 
 // Blog API
+const blogRequest = requestTo("/blog");
 export const blogAPI = {
-  // Get all blogs
-  getAll: async (filters = {}) => {
-    const params = new URLSearchParams({ site: getBlogSite(), ...filters });
-    const query = params.toString();
-
-    // Drafts and scheduled posts are only returned when the admin token is sent
-    const response = await fetch(
-      `${API_BASE_URL}/blog${query ? `?${query}` : ""}`,
-      { headers: { Authorization: `Bearer ${getAuthToken()}` } },
-    );
-
-    const data = await handleResponse(response);
-    return data.blogs || [];
-  },
-
-  // Get single blog by ID
-  getById: async (id, options = {}) => {
-    const params = new URLSearchParams();
-    if (options.trackView) params.set("trackView", "true");
-
-    const suffix = params.toString() ? `?${params.toString()}` : "";
-
-    let response = await fetch(`${API_BASE_URL}/blog/${id}${suffix}`, {
-      headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-      },
-    });
-
-    if (response.status === 401 || response.status === 403) {
-      response = await fetch(`${API_BASE_URL}/blog/${id}${suffix}`);
-    }
-
-    const data = await handleResponse(response);
-    return data.blog;
-  },
-
-  // Create new blog
-  create: async (rawData) => {
-    const blogData = { ...rawData, site: getBlogSite() };
-    const hasImageFile = blogData?.imageFile instanceof File;
-    const response = await fetch(`${API_BASE_URL}/blog`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-        ...(hasImageFile ? {} : { "Content-Type": "application/json" }),
-      },
-      body: hasImageFile ? toFormData(blogData) : JSON.stringify(blogData),
-    });
-    const data = await handleResponse(response);
-    return data.blog;
-  },
-
-  // Update blog
-  update: async (id, blogData) => {
-    const hasImageFile = blogData?.imageFile instanceof File;
-    const response = await fetch(`${API_BASE_URL}/blog/${id}`, {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-        ...(hasImageFile ? {} : { "Content-Type": "application/json" }),
-      },
-      body: hasImageFile ? toFormData(blogData) : JSON.stringify(blogData),
-    });
-    const data = await handleResponse(response);
-    return data.blog;
-  },
-
-  // Delete blog
-  delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/blog/${id}`, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-      },
-    });
-    return handleResponse(response);
-  },
-
-  // Get blog statistics
-  getStats: async () => {
-    const response = await fetch(`${API_BASE_URL}/blog/stats?site=${getBlogSite()}`, {
-      headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-      },
-    });
-    return handleResponse(response);
-  },
-
+  // Drafts and scheduled posts are only returned when the admin token is sent
+  getAll: async (filters) => (await blogRequest("", { params: { site: getBlogSite(), ...filters } })).blogs || [],
+  getById: async (id, { trackView } = {}) => (await blogRequest(`/${id}`, { params: { trackView } })).blog,
+  create: async (data) => (await blogRequest("", { method: "POST", body: withImage({ ...data, site: getBlogSite() }) })).blog,
+  update: async (id, data) => (await blogRequest(`/${id}`, { method: "PUT", body: withImage(data) })).blog,
+  delete: (id) => blogRequest(`/${id}`, { method: "DELETE" }),
+  getStats: () => blogRequest("/stats", { params: { site: getBlogSite() } }),
   // Daily views per post (last N days) for the blog graphs
-  getViewsDaily: async (days = 14) => {
-    const response = await fetch(`${API_BASE_URL}/blog/views/daily?days=${days}&site=${getBlogSite()}`, {
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-    });
-    return handleResponse(response);
-  },
-
-  // Upload blog image
-  uploadImage: async (file) => {
-    const formData = new FormData();
-    formData.append("image", file);
-
-    const response = await fetch(`${API_BASE_URL}/blog/upload-image`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-      },
-      body: formData,
-    });
-
-    const data = await handleResponse(response);
-    return data.imageUrl;
-  },
+  getViewsDaily: (days = 14) => blogRequest("/views/daily", { params: { days, site: getBlogSite() } }),
 };
 
 // Analytics API
+const analyticsRequest = requestTo("/analytics");
 export const analyticsAPI = {
-  track: async ({ page, device, location, website }) => {
-    const response = await fetch(`${API_BASE_URL}/analytics/track`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ page, device, location, website }),
-    });
-    return handleResponse(response);
-  },
-
+  track: ({ page, device, location, website }) => analyticsRequest("/track", { method: "POST", body: { page, device, location, website } }),
   // the dashboard: totals and how they grew
-  getHome: async (website) => {
-    const response = await fetch(`${API_BASE_URL}/analytics/home?${new URLSearchParams({ website })}`, {
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-    });
-    return handleResponse(response);
-  },
-
+  getHome: (website) => analyticsRequest("/home", { params: { website } }),
   // { widgets: keys in order, or null for the default; everyone: make it the default }
-  saveWidgets: (body) => request("/home/widgets", { method: "PUT", body, base: "/analytics" }),
-
+  saveWidgets: (body) => analyticsRequest("/home/widgets", { method: "PUT", body }),
   // the Analytics page: visitors and enquiries, with the same time before
-  getSummary: async ({ website, days }) => {
-    const response = await fetch(`${API_BASE_URL}/analytics/summary?${new URLSearchParams({ website, days })}`, {
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-    });
-    return handleResponse(response);
-  },
-
-  getOverview: async ({ website, page, device, days = 7 } = {}) => {
-    const params = new URLSearchParams();
-    if (website) params.append("website", website);
-    if (page) params.append("page", page);
-    if (device) params.append("device", device);
-    params.append("days", String(days));
-
-    const response = await fetch(
-      `${API_BASE_URL}/analytics/overview?${params.toString()}`,
-      {
-        headers: {
-          Authorization: `Bearer ${getAuthToken()}`,
-        },
-      },
-    );
-    return handleResponse(response);
-  },
-
-  getHourly: async ({ website, hours = 24, startDate, endDate } = {}) => {
-    const params = new URLSearchParams();
-    if (website) params.append("website", website);
-    if (startDate) params.append("startDate", String(startDate));
-    if (endDate) params.append("endDate", String(endDate));
-    if (!startDate || !endDate) {
-      params.append("hours", String(hours));
-    }
-
-    const response = await fetch(
-      `${API_BASE_URL}/analytics/hourly?${params.toString()}`,
-      {
-        headers: {
-          Authorization: `Bearer ${getAuthToken()}`,
-        },
-      },
-    );
-    return handleResponse(response);
-  },
-
-  getDetailed: async ({
-    website,
-    page,
-    device,
-    days = 7,
-    limit = 100,
-    skip = 0,
-  } = {}) => {
-    const params = new URLSearchParams();
-    if (website) params.append("website", website);
-    if (page) params.append("page", page);
-    if (device) params.append("device", device);
-    params.append("days", String(days));
-    params.append("limit", String(limit));
-    params.append("skip", String(skip));
-
-    const response = await fetch(
-      `${API_BASE_URL}/analytics/detailed?${params.toString()}`,
-      {
-        headers: {
-          Authorization: `Bearer ${getAuthToken()}`,
-        },
-      },
-    );
-    return handleResponse(response);
-  },
+  getSummary: ({ website, days }) => analyticsRequest("/summary", { params: { website, days } }),
+  getOverview: ({ website, page, device, days = 7 } = {}) => analyticsRequest("/overview", { params: { website, page, device, days } }),
+  getHourly: ({ website, hours = 24, startDate, endDate } = {}) =>
+    analyticsRequest("/hourly", { params: { website, startDate, endDate, hours: startDate && endDate ? undefined : hours } }),
+  getDetailed: ({ website, page, device, days = 7, limit = 100, skip = 0 } = {}) =>
+    analyticsRequest("/detailed", { params: { website, page, device, days, limit, skip } }),
 };
 
 // Enquiry API
+const enquiryRequest = requestTo("/enquiries");
 export const enquiryAPI = {
-  // Get all enquiries
-  getAll: async (filters = {}) => {
-    const params = new URLSearchParams({ site: getBlogSite(), ...filters });
-    const query = params.toString();
-    const response = await fetch(
-      `${API_BASE_URL}/enquiries${query ? `?${query}` : ""}`,
-      { headers: { Authorization: `Bearer ${getAuthToken()}` } },
-    );
-    const data = await handleResponse(response);
-    return { enquiries: data.enquiries || [], total: data.total || 0 };
+  getAll: async (filters) => {
+    const { enquiries = [], total = 0 } = await enquiryRequest("", { params: { site: getBlogSite(), ...filters } });
+    return { enquiries, total };
   },
-
-  // Get single enquiry by ID (auto-marks as read)
-  getById: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/enquiries/${id}`, {
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-    });
-    const data = await handleResponse(response);
-    return data.enquiry;
-  },
-
+  // auto-marks as read
+  getById: async (id) => (await enquiryRequest(`/${id}`)).enquiry,
   // Update status / admin notes
-  update: async (id, payload) => {
-    const response = await fetch(`${API_BASE_URL}/enquiries/${id}`, {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-    const data = await handleResponse(response);
-    return data.enquiry;
-  },
-
-  // Delete
-  delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/enquiries/${id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-    });
-    return handleResponse(response);
-  },
-
-  // Stats
-  getStats: async (site = getBlogSite()) => {
-    const response = await fetch(`${API_BASE_URL}/enquiries/stats?site=${site}`, {
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-    });
-    return handleResponse(response);
-  },
+  update: async (id, body) => (await enquiryRequest(`/${id}`, { method: "PUT", body })).enquiry,
+  delete: (id) => enquiryRequest(`/${id}`, { method: "DELETE" }),
+  getStats: (site = getBlogSite()) => enquiryRequest("/stats", { params: { site } }),
 };
 
 // Case Study API
+const caseStudyRequest = requestTo("/case-studies");
 export const caseStudyAPI = {
-  // Get all case studies
-  getAll: async (filters = {}) => {
-    const params = new URLSearchParams(filters);
-    const query = params.toString();
-    // Drafts are only returned when the admin token is sent
-    const response = await fetch(
-      `${API_BASE_URL}/case-studies${query ? `?${query}` : ""}`,
-      { headers: { Authorization: `Bearer ${getAuthToken()}` } },
-    );
-    const data = await handleResponse(response);
-    return data.caseStudies || [];
-  },
-
-  // Get single case study by ID
-  getById: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/case-studies/${id}`, {
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-    });
-    const data = await handleResponse(response);
-    return data.caseStudy;
-  },
-
-  // Create new case study
-  create: async (data) => {
-    const hasImageFile = data?.imageFile instanceof File;
-    const response = await fetch(`${API_BASE_URL}/case-studies`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-        ...(hasImageFile ? {} : { "Content-Type": "application/json" }),
-      },
-      body: hasImageFile ? toFormData(data) : JSON.stringify(data),
-    });
-    const res = await handleResponse(response);
-    return res.caseStudy;
-  },
-
-  // Update case study
-  update: async (id, data) => {
-    const hasImageFile = data?.imageFile instanceof File;
-    const response = await fetch(`${API_BASE_URL}/case-studies/${id}`, {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-        ...(hasImageFile ? {} : { "Content-Type": "application/json" }),
-      },
-      body: hasImageFile ? toFormData(data) : JSON.stringify(data),
-    });
-    const res = await handleResponse(response);
-    return res.caseStudy;
-  },
-
-  // Delete case study
-  delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/case-studies/${id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-    });
-    return handleResponse(response);
-  },
-
-  // Get stats
-  getStats: async () => {
-    const response = await fetch(`${API_BASE_URL}/case-studies/stats`, {
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-    });
-    return handleResponse(response);
-  },
+  // Drafts are only returned when the admin token is sent
+  getAll: async (params) => (await caseStudyRequest("", { params })).caseStudies || [],
+  getById: async (id) => (await caseStudyRequest(`/${id}`)).caseStudy,
+  create: async (data) => (await caseStudyRequest("", { method: "POST", body: withImage(data) })).caseStudy,
+  update: async (id, data) => (await caseStudyRequest(`/${id}`, { method: "PUT", body: withImage(data) })).caseStudy,
+  delete: (id) => caseStudyRequest(`/${id}`, { method: "DELETE" }),
+  getStats: () => caseStudyRequest("/stats"),
 };
 
 // Settings API (company details, SMTP)
-const settingsRequest = async (path, { method = "GET", body } = {}) => {
-  const response = await fetch(`${API_BASE_URL}/settings${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${getAuthToken()}`,
-      ...(body ? { "Content-Type": "application/json" } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  return handleResponse(response);
-};
+const settingsRequest = requestTo("/settings");
 
 export const settingsAPI = {
   get: () => settingsRequest(""),
@@ -704,16 +330,7 @@ export const settingsAPI = {
   },
   saveCompany: (body) => settingsRequest("/company", { method: "PUT", body }),
   saveSmtp: (body) => settingsRequest("/smtp", { method: "PUT", body }),
-  uploadLogo: async (file) => {
-    const formData = new FormData();
-    formData.append("logo", file);
-    const response = await fetch(`${API_BASE_URL}/settings/company/logo`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-      body: formData,
-    });
-    return handleResponse(response);
-  },
+  uploadLogo: (file) => settingsRequest("/company/logo", { method: "POST", body: formOf({ logo: file }) }),
   removeLogo: () => settingsRequest("/company/logo", { method: "DELETE" }),
   testSmtp: (body) => settingsRequest("/smtp/test", { method: "POST", body }),
   // WhatsApp messages: on/off, template WID and its number per message (super admin)
@@ -724,27 +341,7 @@ export const settingsAPI = {
 };
 
 // Finance API (clients, invoices, payments, expenses, wallet ledger)
-const financeRequest = async (path, { method = "GET", body, params } = {}) => {
-  const query = params
-    ? new URLSearchParams(
-        Object.entries(params).filter(
-          ([, v]) => v !== undefined && v !== null && v !== "",
-        ),
-      ).toString()
-    : "";
-  const response = await fetch(
-    `${API_BASE_URL}/finance${path}${query ? `?${query}` : ""}`,
-    {
-      method,
-      headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-        ...(body ? { "Content-Type": "application/json" } : {}),
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    },
-  );
-  return handleResponse(response);
-};
+const financeRequest = requestTo("/finance");
 
 export const financeAPI = {
   summary: (months) => financeRequest("/summary", { params: { months } }),
@@ -760,24 +357,8 @@ export const financeAPI = {
     get: (id) => financeRequest(`/clients/${id}`),
     // Documents (agreement, proposal, image, other). Viewing returns a Blob, since
     // the file is private and needs the sign-in header
-    uploadDocument: async (id, file, kind) => {
-      const formData = new FormData();
-      formData.append("kind", kind);
-      formData.append("file", file);
-      const response = await fetch(`${API_BASE_URL}/finance/clients/${id}/documents`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${getAuthToken()}` },
-        body: formData,
-      });
-      return handleResponse(response);
-    },
-    getDocument: async (id, docId) => {
-      const response = await fetch(`${API_BASE_URL}/finance/clients/${id}/documents/${docId}`, {
-        headers: { Authorization: `Bearer ${getAuthToken()}` },
-      });
-      if (!response.ok) await handleResponse(response); // throws with the server's message
-      return response.blob();
-    },
+    uploadDocument: (id, file, kind) => financeRequest(`/clients/${id}/documents`, { method: "POST", body: formOf({ kind, file }) }),
+    getDocument: (id, docId) => financeRequest(`/clients/${id}/documents/${docId}`, { as: "blob" }),
     removeDocument: (id, docId) => financeRequest(`/clients/${id}/documents/${docId}`, { method: "DELETE" }),
   },
 
@@ -802,17 +383,11 @@ export const financeAPI = {
       financeRequest(`/invoices/${id}/payments`, { method: "POST", body }),
     // Sends the invoice PDF (a Blob made in the panel) to the client on WhatsApp;
     // with a payment id it goes as the receipt for that payment
-    sendWhatsApp: async (id, pdf, fileName, payment) => {
-      const formData = new FormData();
-      if (payment) formData.append("payment", payment);
-      formData.append("file", pdf, fileName);
-      const response = await fetch(`${API_BASE_URL}/finance/invoices/${id}/whatsapp`, {
+    sendWhatsApp: (id, pdf, fileName, payment) =>
+      financeRequest(`/invoices/${id}/whatsapp`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${getAuthToken()}` },
-        body: formData,
-      });
-      return handleResponse(response);
-    },
+        body: formOf({ payment: payment || undefined, file: new File([pdf], fileName, { type: pdf.type }) }),
+      }),
   },
 
   payments: {
@@ -832,23 +407,8 @@ export const financeAPI = {
     cancel: (id) => financeRequest(`/expenses/${id}/cancel`, { method: "POST" }),
     // Invoice file (PDF or photo). Viewing returns a Blob, since the file is
     // private and needs the sign-in header (a plain link can't send it)
-    uploadInvoice: async (id, file) => {
-      const formData = new FormData();
-      formData.append("invoice", file);
-      const response = await fetch(`${API_BASE_URL}/finance/expenses/${id}/invoice`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${getAuthToken()}` },
-        body: formData,
-      });
-      return handleResponse(response);
-    },
-    getInvoice: async (id) => {
-      const response = await fetch(`${API_BASE_URL}/finance/expenses/${id}/invoice`, {
-        headers: { Authorization: `Bearer ${getAuthToken()}` },
-      });
-      if (!response.ok) await handleResponse(response); // throws with the server's message
-      return response.blob();
-    },
+    uploadInvoice: (id, file) => financeRequest(`/expenses/${id}/invoice`, { method: "POST", body: formOf({ invoice: file }) }),
+    getInvoice: (id) => financeRequest(`/expenses/${id}/invoice`, { as: "blob" }),
     removeInvoice: (id) => financeRequest(`/expenses/${id}/invoice`, { method: "DELETE" }),
   },
 
@@ -877,24 +437,8 @@ export const financeAPI = {
   },
 };
 
-const request = async (path, { method = "GET", body, params, base = "", as = "json" } = {}) => {
-  const query = params
-    ? new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString()
-    : "";
-  const json = body && !(body instanceof FormData);
-  const response = await fetch(`${API_BASE_URL}${base}${path}${query ? `?${query}` : ""}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${getAuthToken()}`,
-      ...(json ? { "Content-Type": "application/json" } : {}),
-    },
-    body: json ? JSON.stringify(body) : body,
-  });
-  return as === "blob" && response.ok ? response.blob() : handleResponse(response);
-};
-
 // The companies using the CRM (../CRM): their plans and bills. Super admin only.
-const companyRequest = (path, opts) => request(path, { ...opts, base: "/companies" });
+const companyRequest = requestTo("/companies");
 export const companyAPI = {
   list: () => companyRequest(""),
   // calls and new leads for each day, of every company or of one
@@ -902,11 +446,7 @@ export const companyAPI = {
   get: (id) => companyRequest(`/${id}`),
   create: (body) => companyRequest("", { method: "POST", body }),
   update: (id, body) => companyRequest(`/${id}`, { method: "PATCH", body }),
-  uploadLogo: (id, file) => {
-    const body = new FormData();
-    body.append("logo", file);
-    return companyRequest(`/${id}/logo`, { method: "POST", body });
-  },
+  uploadLogo: (id, file) => companyRequest(`/${id}/logo`, { method: "POST", body: formOf({ logo: file }) }),
   removeLogo: (id) => companyRequest(`/${id}/logo`, { method: "DELETE" }),
   quote: (body) => companyRequest("/quote", { method: "POST", body }),
   purchase: (id, body) => companyRequest(`/${id}/purchase`, { method: "POST", body }),

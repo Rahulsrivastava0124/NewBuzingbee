@@ -1,6 +1,6 @@
 // Typed wrappers over the backend /api/mobile endpoints.
 import { api } from "./client";
-import type { Lead, CallRow, CallLogRow, CallTask } from "../types";
+import type { Lead, CallRow, CallTask } from "../types";
 
 // ---- Devices ----
 export const registerDevice = (body: {
@@ -74,12 +74,6 @@ export const ackTask = (id: string, status: "seen" | "done", outcome?: string) =
   api<{ success: true; task: CallTask }>(`/mobile/tasks/${id}/ack`, { method: "POST", body: { status, outcome } });
 
 // ---- Calls ----
-export const syncCallLogs = (rows: CallLogRow[]) =>
-  api<{ success: true; created: number; duplicates: number; matched: number; unmatched: number }>(
-    "/mobile/call-logs",
-    { method: "POST", body: { rows } },
-  );
-
 export const listCalls = (params: { cursor?: string; limit?: number; unmatched?: boolean; leadId?: string } = {}) => {
   const q = new URLSearchParams();
   if (params.cursor) q.append("cursor", params.cursor);
@@ -89,19 +83,6 @@ export const listCalls = (params: { cursor?: string; limit?: number; unmatched?:
   const qs = q.toString();
   return api<{ success: true; calls: CallRow[]; nextCursor: string | null }>(`/mobile/calls${qs ? `?${qs}` : ""}`);
 };
-
-// ---- Recordings ----
-export const presignRecording = (body: { callRecordId: string; contentType: string; bytes: number }) =>
-  api<{ success: true; key: string; url: string; expiresIn: number }>("/mobile/recordings/presign", {
-    method: "POST",
-    body,
-  });
-
-export const confirmRecording = (body: { callRecordId: string; key: string }) =>
-  api<{ success: true; recordingId: string }>("/mobile/recordings/confirm", { method: "POST", body });
-
-export const getRecordingUrl = (recordingId: string) =>
-  api<{ success: true; url: string; expiresIn: number }>(`/mobile/recordings/${recordingId}/url`);
 
 // ---- My stats + HR profile ----
 export type CallSplit = { inboundSec: number; outboundSec: number; calls: number; unanswered: number };

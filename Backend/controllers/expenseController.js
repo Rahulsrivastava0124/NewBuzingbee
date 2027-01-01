@@ -2,12 +2,9 @@ const mongoose = require("mongoose");
 const Expense = require("../models/Expense");
 const LedgerEntry = require("../models/LedgerEntry");
 const ExpenseInvoice = require("../models/ExpenseInvoice");
-const { errorDetail } = require("../utils/errors");
+const { fail } = require("../utils/respond");
+const { escapeRegex } = require("../utils/validate");
 
-const fail = (res, message, error, code = 500) =>
-  res.status(code).json({ success: false, message, error: errorDetail(error) });
-
-const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const toId = (id) => new mongoose.Types.ObjectId(String(id));
 const isSuper = (req) => req.admin?.role === "super";

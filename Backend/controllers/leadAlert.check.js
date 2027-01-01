@@ -116,6 +116,7 @@ const enquiry = {
   const tryVerify = async () => {
     OtpCode.findOne = () => ({ sort: async () => ({ codeHash: hashCode("9999988888", "123456"), attempts: 0, expiresAt: new Date(Date.now() + 60000) }) });
     OtpCode.deleteMany = async () => {};
+    OtpCode.findOneAndUpdate = async () => ({ attempts: 1 });
     const res = { status: (c) => ((res.code = c), res), json: (b) => ((res.body = b), res) };
     await verifyOtp({ body: { enquiryToken: issueEnquiryToken("64b000000000000000000001", "9999988888"), code: "123456" } }, res);
     await new Promise((r) => setTimeout(r, 20));

@@ -6,9 +6,9 @@ import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { Plus } from "lucide-react";
+import TextField from "../../components/TextField";
 import { useFeedback } from "../../components/Feedback";
 import { Panel } from "../../components/parts";
 import { crmAPI } from "../../services/api";
@@ -20,18 +20,40 @@ import { fill, LANGUAGE } from "./words";
 // to start from, when they have no template yet
 const READY = {
   name: "enquiry_received",
+  category: "UTILITY",
   body: "Hi {{1}}, thank you for your enquiry. We have received it, and our team will call you soon.",
   examples: ["Asha"],
 };
 
-// The message every new lead gets by itself: which template, for which leads, and what goes in its blanks
-export default function AutoMessage({ templates, sources, welcome, ready, onMake, onDone }) {
+// the two messages that go by themselves
+const KINDS = {
+  welcome: {
+    title: "Message new leads automatically",
+    hint: "It goes the moment a lead is added, once to each number. Leads imported from a file don't get it.",
+    saved: "New leads get this message now",
+    save: (body) => crmAPI.saveWelcome(body),
+    ready: READY,
+  },
+  followUp: {
+    title: "Message on the follow-up day",
+    hint: "It goes at a lead's follow-up time, between 9 am and 8 pm, once a day at most. Follow-ups the CRM set by itself count too. Closed leads and people who wrote STOP don't get it.",
+    saved: "Leads get this message at their follow-up time now",
+    save: (body) => crmAPI.saveFollowUp(body),
+    utility: true, // offers have their own rules, in Campaigns
+    ready: { name: "follow_up_reminder", category: "UTILITY", body: "Hi {{1}}, this is about your enquiry with us. Our team will call you today.", examples: ["Asha"] },
+  },
+};
+
+// A message leads get by itself: which template, for a new lead also which leads, and what goes in its blanks
+export default function AutoMessage({ which, templates, sources, setting, ready, onMake, onDone }) {
+  const kind = KINDS[which];
+  const everyNew = which === "welcome";
   const { notify } = useFeedback();
-  const [form, setForm] = useState({ templateId: welcome.templateId, sources: welcome.sources, fills: welcome.fills });
+  const [form, setForm] = useState({ templateId: setting.templateId, sources: setting.sources || [], fills: setting.fills });
   const [fields, setFields] = useState({});
   const [busy, setBusy] = useState(false);
   const checking = templates.some((t) => t.status === "PENDING");
-  const usable = templates.filter((t) => !t.cannotSend);
+  const usable = templates.filter((t) => !t.cannotSendAlone && (!kind.utility || t.category === "UTILITY"));
   const template = usable.find((t) => t.id === form.templateId);
   const put = (change) => {
     setForm({ ...form, ...change });
@@ -41,8 +63,8 @@ export default function AutoMessage({ templates, sources, welcome, ready, onMake
   const save = async (on) => {
     setBusy(true);
     try {
-      await crmAPI.saveWelcome({ ...form, on });
-      notify(on ? "New leads get this message now" : "Turned off", "success");
+      await kind.save({ ...form, on });
+      notify(on ? kind.saved : "Turned off", "success");
       await onDone();
     } catch (e) {
       setFields(e.data?.fields || {});
@@ -53,23 +75,23 @@ export default function AutoMessage({ templates, sources, welcome, ready, onMake
 
   return (
     <Panel
-      title="Message new leads automatically"
-      hint="It goes the moment a lead is added, once to each number. Leads imported from a file don't get it."
-      action={<Chip size="small" color={welcome.on ? "success" : "default"} label={welcome.on ? "On" : "Off"} />}
+      title={kind.title}
+      hint={kind.hint}
+      action={<Chip size="small" color={setting.on ? "success" : "default"} label={setting.on ? "On" : "Off"} />}
     >
-      {welcome.problem && <Alert severity="warning" sx={{ mb: 2 }}>{`The last one was not sent. ${welcome.problem}`}</Alert>}
-      {!usable.length && !welcome.on ? (
+      {setting.problem && <Alert severity="warning" sx={{ mb: 2 }}>{`The last one was not sent. ${setting.problem}`}</Alert>}
+      {!usable.length && !setting.on ? (
         <Stack spacing={1.5} sx={{ alignItems: "flex-start" }}>
           <Typography sx={{ fontSize: 14.5 }}>
-            {checking ? "Meta is checking your template. Once it is approved, choose it here." : "You need a template Meta has approved. Start with this one and change the words if you like."}
+            {checking ? "Meta is checking your template. Once it is approved, choose it here." : `You need ${kind.utility ? "a Utility" : "a"} template Meta has approved. Start with this one and change the words if you like.`}
           </Typography>
           {!checking && (
             <Box sx={{ width: "100%", maxWidth: 352 }}>
-              <Bubble body={fill(READY.body, { 1: READY.examples[0] })} />
+              <Bubble body={fill(kind.ready.body, { 1: kind.ready.examples[0] })} />
             </Box>
           )}
           {!checking && onMake && (
-            <Button variant="contained" startIcon={<Plus />} onClick={() => onMake(READY)}>
+            <Button variant="contained" startIcon={<Plus />} onClick={() => onMake(kind.ready)}>
               Use this message
             </Button>
           )}
@@ -91,8 +113,8 @@ export default function AutoMessage({ templates, sources, welcome, ready, onMake
               required
               value={template ? form.templateId : ""}
               onChange={(e) => put({ templateId: e.target.value, fills: [] })}
-              error={Boolean(fields.templateId)}
-              helperText={fields.templateId || (welcome.on && !template ? "The one you chose can't be sent now. Choose another" : undefined)}
+              error={Boolean(fields.templateId) || (setting.on && !template)}
+              helperText={fields.templateId || (setting.on && !template ? "The one you chose can't be sent now. Choose another" : undefined)}
             >
               {usable.map((t) => (
                 <MenuItem key={t.id} value={t.id}>
@@ -100,36 +122,38 @@ export default function AutoMessage({ templates, sources, welcome, ready, onMake
                 </MenuItem>
               ))}
             </TextField>
-            <TextField
-              select
-              label="Leads from"
-              required
-              value={form.sources.filter((v) => sources.some((s) => s.value === v))}
-              onChange={(e) => put({ sources: e.target.value })}
-              error={Boolean(fields.sources)}
-              helperText={fields.sources || "Only people who asked you for something. If others complain, Meta can stop your number"}
-              slotProps={{ select: { multiple: true, renderValue: (picked) => picked.map((v) => sources.find((s) => s.value === v)?.label).join(", ") } }}
-            >
-              {sources.map((s) => (
-                <MenuItem key={s.value} value={s.value} sx={{ py: 0 }}>
-                  <Checkbox size="small" checked={form.sources.includes(s.value)} sx={{ ml: -1 }} />
-                  {s.label}
-                </MenuItem>
-              ))}
-            </TextField>
+            {everyNew && (
+              <TextField
+                select
+                label="Leads from"
+                required
+                value={form.sources.filter((v) => sources.some((s) => s.value === v))}
+                onChange={(e) => put({ sources: e.target.value })}
+                error={Boolean(fields.sources)}
+                helperText={fields.sources || "Only people who asked you for something. If others complain, Meta can stop your number"}
+                slotProps={{ select: { multiple: true, renderValue: (picked) => picked.map((v) => sources.find((s) => s.value === v)?.label).join(", ") } }}
+              >
+                {sources.map((s) => (
+                  <MenuItem key={s.value} value={s.value} sx={{ py: 0 }}>
+                    <Checkbox size="small" checked={form.sources.includes(s.value)} sx={{ ml: -1 }} />
+                    {s.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
             {template && <Blanks template={template} fills={form.fills} fields={fields} onChange={(fills) => put({ fills })} />}
             <Stack direction="row" sx={{ gap: 1.5 }}>
               <Button type="submit" variant="contained" disabled={busy || !ready}>
-                {welcome.on ? "Save" : "Turn on"}
+                {setting.on ? "Save" : "Turn on"}
               </Button>
-              {welcome.on && (
+              {setting.on && (
                 <Button variant="outlined" onClick={() => save(false)} disabled={busy}>
                   Turn off
                 </Button>
               )}
             </Stack>
           </Stack>
-          {template && <Bubble header={fill(template.header, sampleOf(template, form.fills, "header"))} body={fill(template.body, sampleOf(template, form.fills, "body"))} footer={template.footer} buttons={template.buttons} />}
+          {template && <Bubble media={template.media} header={fill(template.header, sampleOf(template, form.fills, "header"))} body={fill(template.body, sampleOf(template, form.fills, "body"))} footer={template.footer} buttons={template.buttons} cards={template.cards} />}
         </Box>
       )}
     </Panel>

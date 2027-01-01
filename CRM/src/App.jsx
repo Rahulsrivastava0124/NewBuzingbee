@@ -17,6 +17,8 @@ const Analytics = lazy(() => import("./pages/Analytics"));
 const Team = lazy(() => import("./pages/Team"));
 const Plan = lazy(() => import("./pages/Plan"));
 const LeadAds = lazy(() => import("./pages/LeadAds"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Integrations = lazy(() => import("./pages/Integrations"));
 const WhatsApp = lazy(() => import("./pages/WhatsApp"));
 const Campaigns = lazy(() => import("./pages/Campaigns"));
 const CampaignReport = lazy(() => import("./pages/campaigns/CampaignReport"));
@@ -30,7 +32,7 @@ const PublicOnly = ({ children }) => (authHelper.isAuthenticated() ? <Navigate t
 function Start() {
   const { admin } = useOutletContext();
   const [, to] = [
-    ["leads.read", "crm/leads"],
+    ["leads.read", "home"],
     ["telecallers.read", "crm/telecallers"],
     ["devices.read", "crm/devices"],
     ["whatsapp.read", "whatsapp?tab=number"],
@@ -47,6 +49,7 @@ function Pages() {
           <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
           <Route path="/dashboard" element={<Private><Shell /></Private>}>
             <Route index element={<Start />} />
+            <Route path="home" element={<Dashboard />} />
             <Route path="crm/leads" element={<Leads />} />
             <Route path="crm/leads/:id" element={<LeadDetail />} />
             <Route path="crm/telecallers" element={<Telecallers />} />
@@ -56,6 +59,8 @@ function Pages() {
             <Route path="analytics" element={<Analytics />} />
             <Route path="crm/reports" element={<Reports />} />
             <Route path="lead-ads" element={<LeadAds />} />
+            <Route path="integrations/forms" element={<Integrations key="form" kind="form" />} />
+            <Route path="integrations/api" element={<Integrations key="api" kind="api" />} />
             <Route path="whatsapp" element={<WhatsApp />} />
             <Route path="campaigns" element={<Campaigns />} />
             <Route path="campaigns/:id" element={<CampaignReport />} />

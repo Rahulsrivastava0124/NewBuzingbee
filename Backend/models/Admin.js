@@ -114,6 +114,8 @@ const adminSchema = new mongoose.Schema(
 adminSchema.pre("save", function () {
   // Pin super admin to the designated email, no matter what role was passed in
   if (this.email === SUPER_EMAIL) this.role = "super";
+  // A new email or phone is a new way in: sign-ins from before it end. Whole seconds, like a token's iat
+  if (!this.isNew && (this.isModified("email") || this.isModified("phone"))) this.passwordChangedAt = new Date(Math.floor(Date.now() / 1000) * 1000);
 });
 
 adminSchema.plugin(companyScoped);

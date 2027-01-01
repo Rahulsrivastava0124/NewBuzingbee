@@ -5,6 +5,7 @@ const {
   HeadBucketCommand,
   HeadObjectCommand,
   GetObjectCommand,
+  DeleteObjectCommand,
 } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
@@ -28,6 +29,9 @@ const getR2Bucket = () =>
       process.env.AWS_BUCKET_NAME,
     ) || "",
   ).trim();
+
+// Call recordings and chat files: a bucket with no public address. Unset, they stay in the one above
+const getPrivateBucket = () => String(process.env.R2_PRIVATE_BUCKET_NAME || "").trim() || getR2Bucket();
 
 const getR2AccessKeyId = () =>
   String(
@@ -243,6 +247,17 @@ const uploadSharedFile = async (buffer, folder, fileName, contentType) => {
   return getPublicUrl(key);
 };
 
+// A file only our own server hands out, such as a photo from a customer's chat. Its key is never sent out
+const savePrivateFile = async (key, buffer, contentType) => {
+  if (!isR2Configured()) throw S3_UNCONFIGURED();
+  await getR2Client().send(new PutObjectCommand({ Bucket: getPrivateBucket(), Key: key, Body: buffer, ContentType: contentType }));
+};
+const readPrivateFile = async (key) => {
+  if (!isR2Configured()) throw S3_UNCONFIGURED();
+  const { Body } = await getR2Client().send(new GetObjectCommand({ Bucket: getPrivateBucket(), Key: key }));
+  return Buffer.from(await Body.transformToByteArray());
+};
+
 // The field app's installer: one fixed key, replaced by each release and handed out by
 // routes/appRoutes.js. Its version travels with the file, so the two can never disagree.
 const APP_KEY = "app/BuzingBee.apk";
@@ -311,7 +326,7 @@ const buildUploadKey = (kind, scope, ref, contentType) => {
   return `${rule.folder}/${safeScope}/${safeRef}.${extFor(contentType)}`;
 };
 
-// Returns { key, url, publicUrl } where url is a short-lived PUT url. The client
+// Returns { key, url } where url is a short-lived PUT url. The client
 // MUST send the same Content-Type it declared here (the signature binds it).
 const presignUpload = async ({ kind, scope, ref, contentType, bytes }) => {
   const rule = UPLOAD_KINDS[kind];
@@ -327,10 +342,10 @@ const presignUpload = async ({ kind, scope, ref, contentType, bytes }) => {
   const key = buildUploadKey(kind, scope, ref, contentType);
   const url = await getSignedUrl(
     getR2Client(),
-    new PutObjectCommand({ Bucket: getR2Bucket(), Key: key, ContentType: contentType }),
-    { expiresIn: 300 },
+    new PutObjectCommand({ Bucket: getPrivateBucket(), Key: key, ContentType: contentType }),
+    { expiresIn: 300, signableHeaders: new Set(["content-type"]) },
   );
-  return { key, url, publicUrl: getPublicUrl(key), expiresIn: 300 };
+  return { key, url, expiresIn: 300 };
 };
 
 // Confirm the object actually landed and matches the kind's rules before any
@@ -348,7 +363,7 @@ const confirmUpload = async ({ kind, scope, ref, key }) => {
   let head;
   try {
     head = await getR2Client().send(
-      new HeadObjectCommand({ Bucket: getR2Bucket(), Key: key }),
+      new HeadObjectCommand({ Bucket: getPrivateBucket(), Key: key }),
     );
   } catch (error) {
     if (error?.name === "NotFound" || error?.$metadata?.httpStatusCode === 404) {
@@ -356,12 +371,15 @@ const confirmUpload = async ({ kind, scope, ref, key }) => {
     }
     throw error;
   }
-  if (head.ContentLength > rule.maxBytes) throw bad("Uploaded file is too large");
+  // The link can't hold the size: a phone's own count of a file is sometimes off, and its upload would fail
+  if (head.ContentLength > rule.maxBytes) {
+    await getR2Client().send(new DeleteObjectCommand({ Bucket: getPrivateBucket(), Key: key })).catch((e) => console.error("[R2] too large, not deleted:", e.message));
+    throw bad("Uploaded file is too large");
+  }
   return {
     key,
     bytes: head.ContentLength || 0,
     mimeType: head.ContentType || "application/octet-stream",
-    publicUrl: getPublicUrl(key),
   };
 };
 
@@ -370,7 +388,7 @@ const getSignedReadUrl = async (key, expiresIn = 300) => {
   if (!isR2Configured()) throw S3_UNCONFIGURED();
   const url = await getSignedUrl(
     getR2Client(),
-    new GetObjectCommand({ Bucket: getR2Bucket(), Key: key }),
+    new GetObjectCommand({ Bucket: getPrivateBucket(), Key: key }),
     { expiresIn },
   );
   return { url, expiresIn };
@@ -379,6 +397,8 @@ const getSignedReadUrl = async (key, expiresIn = 300) => {
 module.exports = {
   uploadLogoAndGetUrl,
   uploadSharedFile,
+  savePrivateFile,
+  readPrivateFile,
   uploadAppInstaller,
   getAppRelease,
   openAppInstaller,

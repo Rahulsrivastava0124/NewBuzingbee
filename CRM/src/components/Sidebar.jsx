@@ -37,6 +37,57 @@ const rowSx = (narrow) => ({
   "& svg": { width: 18, height: 18, flex: "none" },
 });
 
+// Each page's icon in its own colour, by the row's name: a colour says the same thing in both apps
+const ICON_COLORS = {
+  Leads: "#e5484d",
+  Analytics: "#3e63dd",
+  Reports: "#8e4ec6",
+  Telecallers: "#d9730d",
+  Phones: "#0d9488",
+  "Meta leads": "#0866ff",
+  Publishing: "#d6409f",
+  Integrations: "#5b5bd6",
+  Forms: "#0891b2",
+  API: "#7c3aed",
+  WhatsApp: "#1fa855",
+  Channels: "#1fa855",
+  Messages: "#0a84c6",
+  Templates: "#8e4ec6",
+  "Template library": "#5b5bd6",
+  Campaigns: "#e5484d",
+  Automation: "#d99a00",
+  Spend: "#0d9488",
+  "CRM settings": "#475569",
+  "Lead fields": "#3e63dd",
+  "Lead stages": "#0d9488",
+  "Call outcomes": "#d9730d",
+  Products: "#a8652a",
+  "Sources & industries": "#8e4ec6",
+  Account: "#3e63dd",
+  Team: "#0a84c6",
+  "Plan & billing": "#1fa855",
+  Settings: "#64748b",
+  Dashboard: "#3e63dd",
+  Clients: "#0a84c6",
+  Invoices: "#8e4ec6",
+  Bills: "#1fa855",
+  Expenses: "#e5484d",
+  "Wallet & Ledger": "#0d9488",
+  "My Wallet": "#0d9488",
+  Loans: "#d9730d",
+  Enquiries: "#d6409f",
+  Blogs: "#3e63dd",
+  "Case studies": "#a8652a",
+  "Website analytics": "#0d9488",
+  Users: "#5b5bd6",
+  "Roles & permissions": "#d99a00",
+};
+const tint = (label, icon) => (
+  <Box component="span" sx={{ display: "flex", color: ICON_COLORS[label] }}>
+    {icon}
+  </Box>
+);
+
 // item: { to, label, icon, selected, badge, waiting, soon }. `waiting`: the badge is something to look at, not a
 // plain count. `soon`: not built yet, so it opens nothing
 function SideRow({ item, narrow, onGo }) {
@@ -51,7 +102,7 @@ function SideRow({ item, narrow, onGo }) {
         sx={[rowSx(narrow), item.soon && { cursor: "default", "&, &:hover": { color: "text.secondary", bgcolor: "transparent" } }, item.selected && { fontWeight: 500, color: CHOSEN.text, bgcolor: CHOSEN.bg, "&:hover": { color: CHOSEN.text, bgcolor: CHOSEN.bg } }]}
       >
         <Badge variant="dot" color="secondary" invisible={!narrow || !item.waiting || !item.badge}>
-          {item.icon}
+          {item.soon ? item.icon : tint(item.label, item.icon)}
         </Badge>
         {!narrow && (
           <>
@@ -88,7 +139,7 @@ function FoldedGroup({ group, narrow, onGo }) {
     <>
       <Tooltip title={narrow ? group.label : ""} placement="right">
         <ButtonBase onClick={() => setChosen(!shown)} aria-label={narrow ? group.label : undefined} aria-expanded={shown} sx={[rowSx(narrow), inside && !shown && { fontWeight: 500, color: CHOSEN.text }]}>
-          {group.icon}
+          {tint(group.label, group.icon)}
           {!narrow && (
             <>
               <Typography component="span" noWrap sx={{ flex: 1, font: "inherit" }}>
@@ -112,8 +163,8 @@ function FoldedGroup({ group, narrow, onGo }) {
 
 // groups: [{ label, items }], a group of one goes without its name; `folded` (with an `icon`): shut until
 // pressed; `bottom`: at the foot of the menu. isDesktop: beside the page,
-// else a drawer (open, onClose). In the footer: `note` above, `extra` below. logoHeight: the page's header beside it, so their lines meet.
-export default function Sidebar({ logo, logoHeight, groups, settings, note, extra, narrow, onToggle, onGo, isDesktop, open, onClose }) {
+// else a drawer (open, onClose). In the footer: `note` above, `extra` below, `app`: with the phone app to download. logoHeight: the page's header beside it, so their lines meet.
+export default function Sidebar({ logo, logoHeight, groups, settings, note, extra, app = true, narrow, onToggle, onGo, isDesktop, open, onClose }) {
   // on a low screen the menu scrolls: bring the open page's row into it
   const nav = useRef(null);
   const here = groups.flatMap((g) => g.items).find((i) => i.selected)?.to;
@@ -141,7 +192,7 @@ export default function Sidebar({ logo, logoHeight, groups, settings, note, extr
       {/* stays put while the menu above scrolls */}
       <Stack spacing={0.25} sx={{ flexShrink: 0, px: 1.25, py: 1.25, ...line }}>
         {note}
-        <AppDownload iconOnly={narrow} sx={rowSx(narrow)} />
+        {app && <AppDownload iconOnly={narrow} sx={rowSx(narrow)} />}
         {settings && <SideRow item={settings} narrow={narrow} onGo={onGo} />}
         {extra}
       </Stack>

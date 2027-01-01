@@ -1,6 +1,6 @@
 const multer = require("multer");
 const { keepCompany } = require("../utils/tenant");
-const { sniffImageType, sniffInvoiceType } = require("../utils/imageSniff");
+const { sniffImageType, sniffInvoiceType, sniffTemplateFile } = require("../utils/imageSniff");
 const storage = multer.memoryStorage();
 
 const rawBlogUpload = multer({
@@ -117,7 +117,38 @@ const uploadDocument = (field, label = "File") => [
 // Expense invoices
 const uploadInvoice = (field) => uploadDocument(field, "Invoice");
 
+// The photo, video or PDF on top of a WhatsApp template, or the one of each card, in `files`. What kind it must be and how
+// big depends on the rest of the form: services/whatsappTemplates.js
+const TEMPLATE_MAX_MB = 16;
+const TEMPLATE_ALL_MB = 60; // they are held in memory
+const rawTemplateUpload = multer({ storage, limits: { fileSize: TEMPLATE_MAX_MB * 1024 * 1024 } });
+const uploadTemplateFiles = (req, res, next) => {
+  if (Number(req.get("content-length")) > (TEMPLATE_ALL_MB + 1) * 1024 * 1024) {
+    req.resume();
+    return res.status(413).json({ success: false, message: `The files together must be ${TEMPLATE_ALL_MB} MB or smaller` });
+  }
+  return keepCompany(rawTemplateUpload.array("files", 10))(req, res, (error) => {
+    if (error) {
+      const message = error.code === "LIMIT_FILE_SIZE" ? `A file must be ${TEMPLATE_MAX_MB} MB or smaller` : error.message;
+      return res.status(400).json({ success: false, message });
+    }
+    for (const file of req.files || []) file.mimetype = sniffTemplateFile(file.buffer) || "";
+    return next();
+  });
+};
+
+// The photo or PDF sent in a WhatsApp chat, in `file`. A request without one passes through
+const rawChatUpload = multer({ storage, defParamCharset: "utf8", limits: { fileSize: 16 * 1024 * 1024 } });
+const uploadChatFile = (req, res, next) =>
+  keepCompany(rawChatUpload.single("file"))(req, res, (error) => {
+    if (error) return res.status(400).json({ success: false, message: error.code === "LIMIT_FILE_SIZE" ? "The file must be 16 MB or smaller" : error.message });
+    if (req.file) req.file.mimetype = sniffInvoiceType(req.file.buffer) || "";
+    return next();
+  });
+
 module.exports = {
+  uploadChatFile,
+  uploadTemplateFiles,
   uploadDocument,
   uploadInvoice,
   verifyImageContent,

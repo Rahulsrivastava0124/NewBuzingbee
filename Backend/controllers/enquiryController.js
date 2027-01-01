@@ -7,6 +7,7 @@ const { alertTeam } = require("../services/leadAlert");
 const { escapeRegex, readText, EMAIL_RE } = require("../utils/validate");
 const { verifyTurnstile } = require("../utils/turnstile");
 const { resolveSite, siteFilter } = require("../utils/site");
+const { getClientIP } = require("../utils/clientIp");
 const {
   otpRequiredFor,
   normalizeIndianMobile,
@@ -19,17 +20,6 @@ const FROM = {
   support: { service: "support" },
   audit: { source: "audit-popup" },
   call: { source: "book-call-section" },
-};
-
-const getClientIP = (req) => {
-  return (
-    req.headers["x-forwarded-for"]?.split(",")[0].trim() ||
-    req.headers["x-real-ip"] ||
-    req.connection?.remoteAddress ||
-    req.socket?.remoteAddress ||
-    req.ip ||
-    "unknown"
-  );
 };
 
 // PUBLIC: Submit a new enquiry from the contact form

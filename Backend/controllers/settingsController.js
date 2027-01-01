@@ -275,7 +275,7 @@ const uploadLogo = async (req, res) => {
     await doc.save();
     return res.json({ success: true, logoUrl: url });
   } catch (error) {
-    return fail(res, error.status || 500, error.message || "Failed to upload the logo");
+    return error.status ? fail(res, error.status, error.message) : fail(res, 500, "Failed to upload the logo", error);
   }
 };
 

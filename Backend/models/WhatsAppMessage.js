@@ -14,10 +14,14 @@ const whatsAppMessageSchema = new mongoose.Schema(
     number: { type: String, default: "" }, // which of the client's numbers (WhatsAppAccount.phoneNumberId)
     text: { type: String, default: "" },
     template: { type: String, default: "" },
+    options: { type: [String], default: undefined }, // the buttons under a message of our own
+    // a photo or file in a chat: Meta's id for it, and where our copy is (services/whatsappSend.js)
+    file: { mediaId: String, mime: String, name: String, key: String },
     status: { type: String, enum: ["", ...STATUSES], default: "" }, // of one we sent
     error: { type: String, default: "" },
     byName: { type: String, default: "" }, // who sent it
     auto: { type: Boolean, default: false }, // went by itself to a new lead: once for each number
+    follow: { type: Boolean, default: false }, // sent because a follow-up was due
     campaign: { type: mongoose.Schema.Types.ObjectId, ref: "WhatsAppCampaign", default: null }, // it was an offer
     answer: { type: String, enum: ["", "reply", "stop"], default: "" }, // what they wrote back to that offer
     word: { type: String, enum: ["", "stop", "start"], default: "" }, // an incoming one that says only this (services/whatsappOffers.js)
