@@ -20,12 +20,12 @@ import FormBuilder from "./integrations/FormBuilder";
 
 const NEW = {
   name: "",
-  source: "website",
+  source: "",
   industry: "",
-  title: "Contact us",
+  title: "",
   description: "",
-  button: "Send",
-  thanks: "Thank you. We will call you soon.",
+  button: "",
+  thanks: "",
   color: "#f5a623",
   on: true,
   fields: [
@@ -181,7 +181,7 @@ export default function Integrations({ kind }) {
             title={words.title}
             hint={words.hint}
             action={
-              <Button variant="contained" startIcon={<Plus />} onClick={() => setEditing({ ...NEW, kind, ...(kind === "api" && { title: "" }) })}>
+              <Button variant="contained" startIcon={<Plus />} onClick={() => setEditing({ ...NEW, kind })}>
                 {words.add}
               </Button>
             }

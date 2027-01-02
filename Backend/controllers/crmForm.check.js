@@ -35,13 +35,21 @@ const typed = (options) => readForm({ name: "x", fields: [{ ref: "q_1", label: "
 assert.deepStrictEqual(typed(["web , ads ,  graphics", "Rs 10,000,web"]), ["web", "ads", "graphics", "Rs 10,000"]);
 assert.strictEqual(resolve({ fields: [{ ref: "q_1", label: "Pick", type: "select", options: ["web, ads"] }] }, {}).at(-1).options.length, 2);
 assert.strictEqual(value.color, "#f5a623", "nothing of theirs goes into the style");
-assert.ok(readForm({ name: "x", fields: [{ ref: "q_1", label: "Pick", type: "select", options: [] }] }, options).fields["fields.0"]);
+assert.ok(readForm({ name: "x", fields: [{ ref: "q_1", label: "Pick", type: "select", options: ["One"] }] }, options).fields["fields.0.choices"]);
+// all that is wrong comes at once, each in its place
+const wrong = readForm({ name: "", source: "", title: " ", fields: [{ ref: "name", label: "Name" }, { ref: "q_1", label: "" }, { ref: "q_2", label: "name" }] }, options).fields;
+assert.deepStrictEqual(Object.keys(wrong), ["name", "source", "title", "fields.1", "fields.2"]);
+assert.ok(readForm({ kind: "api", name: "x", title: "" }, options).value, "an API has no heading");
 
 const fields = resolve(value, options);
 assert.strictEqual(resolve(value, { fields: [] }).length, 4, "what is gone from lead settings leaves the form");
 
 const html = formHtml({ title: "<script>", description: "<img>", button: "<b>", color: "#000000" }, [{ ref: "q_1", label: '"><i>', type: "select", options: [{ value: '"><u>', label: "</select>x" }] }], {}, "<s>");
 assert.ok(!/<script|<img|<b>|<i>|<u>|<s>|<\/select>x/.test(html), "all that is written is escaped");
+
+// the browser itself stops a number that can't be one
+const ten = new RegExp(`^(?:${formHtml({}, fields).match(/pattern="([^"]+)"/)[1]})$`, "v");
+assert.deepStrictEqual(["+91 98765 43210", "(0651) 222-3344", "12345", "abcdefghijk"].map((n) => ten.test(n)), [true, true, false, false]);
 
 const sent = { name: "Asha", phone: "+91 90000 00000", "custom.city": "Ranchi", "custom.staff": "12", q_a1: "Evening" };
 const read = (more) => readEntry(fields, options.fields, { ...sent, ...more });

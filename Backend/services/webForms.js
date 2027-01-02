@@ -58,30 +58,38 @@ const resolve = (form, options) => {
     .filter(Boolean);
 };
 
-// The setup as sent: { value } or { error, fields }
+// The setup as sent: { value }, or { error, fields } with everything that is wrong, by its place
 const readForm = (input = {}, options = {}) => {
   const value = Object.fromEntries(Object.entries(LIMITS).map(([key, max]) => [key, text(input[key], max)]));
-  const no = (key, error) => ({ error, fields: { [key]: error } });
-  if (!value.name) return no("name", "Give the form a name");
+  const wrong = {};
+  const api = input.kind === "api";
+  if (!value.name) wrong.name = `Give the ${api ? "API" : "form"} a name`;
+  if (input.source === "") wrong.source = "Choose the lead source";
+  if (!api && input.title !== undefined && !value.title) wrong.title = "Write the heading";
   const known = choicesOf(options).map((c) => c.ref);
   const seen = new Set();
+  const asked = new Set();
   value.fields = [];
   for (const [i, f] of (Array.isArray(input.fields) ? input.fields : []).slice(0, MAX_FIELDS).entries()) {
     const own = /^q_[a-z0-9]{1,12}$/.test(f?.ref);
     if ((!own && !known.includes(f?.ref)) || seen.has(f.ref)) continue;
     seen.add(f.ref);
     const label = text(f.label, 60);
-    if (!label) return no(`fields.${i}`, "Write the question");
+    if (!label) wrong[`fields.${i}`] = "Write the question";
+    else if (asked.has(label.toLowerCase())) wrong[`fields.${i}`] = "This question is already there";
+    asked.add(label.toLowerCase());
     const field = { ref: f.ref, label, required: FIXED.includes(f.ref) || Boolean(f.required) };
     if (own) {
       field.type = OWN_TYPES.includes(f.type) ? f.type : "text";
       if (field.type === "select") {
         field.options = splitChoices(Array.isArray(f.options) ? f.options : []).map((o) => o.slice(0, 60)).slice(0, 30);
-        if (!field.options.length) return no(`fields.${i}`, "Write the choices");
+        if (field.options.length < 2) wrong[`fields.${i}.choices`] = "Write at least 2 choices";
       }
     }
     value.fields.push(field);
   }
+  const [error] = Object.values(wrong);
+  if (error) return { error, fields: wrong };
   value.fields.unshift(...FIXED.filter((ref) => !seen.has(ref)).map((ref) => ({ ref, label: BUILTIN[ref].label, required: true })));
   value.button ||= "Send";
   value.thanks ||= "Thank you. We will call you soon.";
@@ -110,7 +118,8 @@ const control = (f, value) => {
   if (f.type === "select")
     return `<select ${attrs}><option value="">Choose</option>${f.options.map((o) => `<option value="${escape(o.value)}"${value === o.value ? " selected" : ""}>${escape(o.label)}</option>`).join("")}</select>`;
   const auto = AUTOCOMPLETE[f.ref] ? ` autocomplete="${AUTOCOMPLETE[f.ref]}"` : "";
-  return `<input ${attrs} type="${INPUT[f.type] || "text"}" value="${escape(value)}" maxlength="200"${auto}>`;
+  const ten = f.ref === "phone" ? ' pattern="[0-9+\\(\\)\\- ]{10,20}" title="10 digit mobile number"' : "";
+  return `<input ${attrs}${ten} type="${INPUT[f.type] || "text"}" value="${escape(value)}" maxlength="200"${auto}>`;
 };
 // fields: resolve()'s
 const formHtml = (form, fields, values = {}, error = "") =>
