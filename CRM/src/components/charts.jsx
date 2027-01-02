@@ -30,6 +30,7 @@ const GRID = "var(--mui-palette-divider)";
 const plain = (n) => n.toLocaleString("en-IN");
 
 const RANGES = [
+  [1, "Today"],
   [7, "7 days"],
   [30, "30 days"],
   [84, "12 weeks"],

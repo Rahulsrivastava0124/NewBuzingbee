@@ -110,6 +110,8 @@ const isClosed = (lead) =>
   lead.temperature === "not-qualified" ||
   lead.stage === "won" ||
   lead.stage === "lost";
+// The same for the database: leads that still need work ("All open" on the Leads page)
+const OPEN = { dealStatus: "open", temperature: { $ne: "not-qualified" }, doNotContact: { $ne: true } };
 
 // Next follow-up from the cadence, or null once the lead needs no more chasing.
 // Day 0 (no contact yet) is due straight away.
@@ -178,4 +180,5 @@ Object.assign(module.exports, {
   CADENCE_DAYS,
   suggestFollowUp,
   isClosed,
+  OPEN,
 });

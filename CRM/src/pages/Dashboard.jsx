@@ -12,6 +12,7 @@ import { Funnel, RangeToggle, RingPanel } from "../components/charts";
 import { Panel } from "../components/parts";
 import { Stat, StatRow } from "../components/stats";
 import { count, rupees } from "../utils/plan";
+import { useKeepFresh } from "../services/useKeepFresh";
 import useDemo from "../utils/useDemo";
 import useMay from "../utils/useMay";
 import Analytics from "./Analytics";
@@ -89,16 +90,12 @@ export default function Dashboard() {
   const [forAll, setForAll] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const load = () => crmAPI.dashboard().then(setData, (e) => setError(e.message));
   useEffect(() => {
-    let live = true;
-    crmAPI
-      .dashboard()
-      .then((d) => live && setData(d))
-      .catch((e) => live && setError(e.message));
-    return () => {
-      live = false;
-    };
+    load();
   }, []);
+  // today's numbers move while it stays open; not while it is being arranged
+  useKeepFresh(() => editing || load(), 60000);
 
   useEffect(() => {
     if (!seesCampaigns) return undefined;
@@ -133,8 +130,8 @@ export default function Dashboard() {
   }
 
   if (!data) return error ? <Alert severity="error">{error}</Alert> : <LoadingState />;
-  const due = () => navigate(`${LEADS}?stage=all&view=today`);
-  const allLeads = () => navigate(`${LEADS}?stage=all`);
+  // a card opens the very leads it counts
+  const open = (view) => () => navigate(`${LEADS}?stage=all&view=${view}`);
   const card = (label, props) => ({ name: label, card: true, body: <Stat label={label} {...props} /> });
   const loading = graphs && graphs.days !== days; // the last numbers stay, faded, until the new ones come
   const graph = (key) =>
@@ -151,12 +148,12 @@ export default function Dashboard() {
 
   // Every widget this person may have (the keys: crmAnalyticsController)
   const all = {
-    newToday: card("New leads today", { value: data.newToday, onClick: allLeads }),
-    dueToday: card("Follow-ups today", { value: data.dueToday, onClick: due }),
-    late: card("Late follow-ups", { value: data.late, onClick: due }),
+    newToday: card("New leads today", { value: data.newToday, onClick: open("new") }),
+    dueToday: card("Follow-ups today", { value: data.dueToday, onClick: open("due") }),
+    late: card("Late follow-ups", { value: data.late, onClick: open("late") }),
     calls: card("Calls today", { value: data.calls, note: data.calls ? `${data.answered} answered` : "" }),
     won: card("Won this month", { value: data.won, note: data.wonValue ? rupees(data.wonValue) : "" }),
-    open: card("Open leads", { value: data.stages.reduce((sum, s) => sum + s.n, 0), onClick: allLeads }),
+    open: card("Open leads", { value: data.stages.reduce((sum, s) => sum + s.n, 0), onClick: open("open") }),
     answered: card("Calls answered today", { value: data.answered, note: data.calls ? `of ${data.calls}` : "" }),
     stages: {
       name: "Open leads by stage",

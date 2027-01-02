@@ -63,8 +63,10 @@ const InAll = ({ items }) => (
 // One of the Dashboard's graphs over time. show: its widget key; data: crmAPI.analytics
 export default function Analytics({ show, data }) {
   const { now, before } = data;
-  const each = eachText(data.days);
-  const time = byTime(data.daily, ["leads", "calls", "answered"]);
+  const today = data.days === 1; // by the hour
+  const each = today ? "today" : eachText(data.days);
+  const time = today ? data.daily.map((h) => ({ ...h, label: hourText(h.hour) })) : byTime(data.daily, ["leads", "calls", "answered"]);
+  const first = today ? "Time" : "Date";
   const answered = { now: pct(now.answered, now.calls), before: pct(before.answered, before.calls) };
 
   if (show === "leadsTrend")
@@ -81,6 +83,7 @@ export default function Analytics({ show, data }) {
         }
         data={time}
         series={[{ key: "leads", name: "New leads" }]}
+        first={first}
         empty="No new leads in this time."
       />
     );
@@ -101,6 +104,7 @@ export default function Analytics({ show, data }) {
           { key: "calls", name: "Calls made" },
           { key: "answered", name: "Answered" },
         ]}
+        first={first}
         empty="No calls in this time. Calls made from the mobile app show here."
       />
     );

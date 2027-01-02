@@ -52,6 +52,14 @@ const short = summarise({ leads, calls: [], people: [], range, sources: [], stag
 assert.deepStrictEqual(short.steps.map((s) => s.label), ["New leads", "Contacted", "Qualified", "Proposal sent", "Won"]);
 assert.deepStrictEqual(short.steps.map((s) => [s.stage, s.place]), [["new", 0], ["contacted", 1], ["qualified", 2], ["proposal-sent", 3], ["won", 5]], "a step has its stage's colour on the board");
 
+// ---- Today alone: by its hours so far, against yesterday up to this time ----
+const todayOnly = summarise({
+  leads: [lead({ createdAt: new Date("2026-12-30T18:40:00Z") }), lead({ createdAt: new Date("2026-12-30T18:20:00Z") }), lead({ createdAt: new Date("2026-12-29T19:00:00Z") })],
+  calls: [call({ day: "2026-12-31", hour: 1, n: 2, answered: 1 })], people: [], range: dayRange(1, now), sources: [], stages: LISTS.stages.defaults,
+});
+assert.deepStrictEqual([todayOnly.now.leads, todayOnly.before.leads], [1, 1], "late last night is neither");
+assert.deepStrictEqual(todayOnly.daily, [{ hour: 0, leads: 1, calls: 0, answered: 0 }, { hour: 1, leads: 0, calls: 2, answered: 1 }]);
+
 // ---- Reports: whole months, as India counts them ----
 const year = monthRange("", "", now); // `now` is already 31 December in India
 assert.deepStrictEqual([year.months.length, year.months[0], year.months.at(-1)], [12, "2026-01", "2026-12"]);

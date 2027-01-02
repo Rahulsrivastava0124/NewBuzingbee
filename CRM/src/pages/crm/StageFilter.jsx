@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Divider from "@mui/material/Divider";
+import IconButton from "@mui/material/IconButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Menu from "@mui/material/Menu";
@@ -10,7 +11,8 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
-import { ArrowLeft, ArrowRight, BadgeCheck, CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, CircleX, EllipsisVertical, FileText, Flag, Handshake, ListFilter, ListPlus, Pencil, PhoneCall, Plus, RotateCcw, Trash2, Trophy, UserCheck, UserPlus, UsersRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, CircleX, EllipsisVertical, EyeOff, FileText, Flag, Handshake, ListFilter, ListPlus, Pencil, PhoneCall, Plus, RotateCcw, Trash2, Trophy, UserCheck, UserPlus, UsersRound } from "lucide-react";
+import { useFeedback } from "../../components/Feedback";
 import ArrowDialog from "./ArrowDialog";
 import { FIRST_ARROW, LAST_ARROW, NEXT_ARROW, arrowTest } from "./pipelineStages";
 import { useLeadOptions } from "./useLeadOptions";
@@ -108,8 +110,8 @@ function Arrow({ stage: s, on, first, last, onPick, onMenu }) {
 
 // The three dots of an arrow, or of a column on the board: move it, take it away, bring back what was taken away.
 // menu: { el, stage } or null; shown, hidden: stages in and out of the row; last: only one is left, it stays (its menu is
-// the way back); before: runs before others come back; onEdit: opens the dialog for an arrow of their own, {} for a new one
-export function StageMenu({ menu, onClose, arrows, shown, hidden, last, onMove, onRemove, before, onEdit, away = "Not in the row" }) {
+// the way back); before: runs before others come back; onEdit: opens the dialog for an arrow of their own, {} for a new one; onDelete: takes an arrow of their own away for good, after asking
+export function StageMenu({ menu, onClose, arrows, shown, hidden, last, onMove, onRemove, before, onEdit, onDelete, away = "Not in the row" }) {
   const at = menu?.stage.value ? shown.findIndex((s) => s.value === menu.stage.value) : -1;
   const item = (Icon, label, fn, props) => (
     <MenuItem
@@ -134,7 +136,8 @@ export function StageMenu({ menu, onClose, arrows, shown, hidden, last, onMove, 
         item(ArrowRight, "Move right", () => onMove(at, at + 1), { disabled: at === shown.length - 1 }),
       ]}
       {menu?.stage.own && item(Pencil, "Edit", () => onEdit(menu.stage))}
-      {menu && item(Trash2, "Remove", () => onRemove(menu.stage.value), { disabled: last, sx: { color: "error.main", "& .MuiListItemIcon-root": { color: "inherit" } } })}
+      {menu && item(EyeOff, "Hide", () => onRemove(menu.stage.value), { disabled: last })}
+      {menu?.stage.own && item(Trash2, "Delete", () => onDelete(menu.stage), { disabled: last, sx: { color: "error.main", "& .MuiListItemIcon-root": { color: "inherit" } } })}
       {hidden.length > 0 && [
         <Divider key="line" />,
         <Typography key="title" role="presentation" sx={{ px: 2, pt: 0.5, pb: 0.25, fontSize: 12.5, fontWeight: 500, color: "text.secondary" }}>
@@ -143,7 +146,7 @@ export function StageMenu({ menu, onClose, arrows, shown, hidden, last, onMove, 
       ]}
       {/* only what isn't in the row; the menu stays open, to add several */}
       {hidden.map((s) => (
-        <MenuItem dense key={`stage ${s.value}`} onClick={() => (before?.(), arrows.add(s.value))}>
+        <MenuItem dense key={`stage ${s.value}`} onClick={() => (before?.(), arrows.add(s.value))} onKeyDown={(e) => s.own && e.key === "Delete" && onDelete(s)}>
           {/* its tile is 24px: in line with the icons above */}
           <ListItemIcon sx={{ ml: "-4px", mr: "4px" }}>
             <StageIcon stage={s} />
@@ -153,6 +156,22 @@ export function StageMenu({ menu, onClose, arrows, shown, hidden, last, onMove, 
             <Plus size={15} aria-hidden />
             Add
           </Stack>
+          {/* as wide on a stage, which can't be deleted here: every Add in one line. By keyboard: the Delete key */}
+          {onDelete && (
+            <IconButton
+              size="small"
+              tabIndex={-1}
+              aria-label={`Delete ${s.label}`}
+              title="Delete"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(s);
+              }}
+              sx={{ ml: 1, mr: -0.75, color: "error.main", visibility: s.own ? "visible" : "hidden" }}
+            >
+              <Trash2 size={15} />
+            </IconButton>
+          )}
         </MenuItem>
       ))}
       {(onEdit || arrows.changed) && <Divider />}
@@ -171,6 +190,7 @@ export function StageMenu({ menu, onClose, arrows, shown, hidden, last, onMove, 
 // arrows: useStageArrows()
 export default function StageFilter({ value, onChange, leads, arrows }) {
   const { stageOf } = useLeadOptions();
+  const { confirm } = useFeedback();
   const [menu, setMenu] = useState(null); // { el, stage }
   const [editing, setEditing] = useState(null); // the arrow in the dialog, {} for a new one
   const stages = arrows.stages.map((s) => ({ ...s, n: leads.filter(arrowTest(s, stageOf)).length }));
@@ -184,6 +204,12 @@ export default function StageFilter({ value, onChange, leads, arrows }) {
 
   // without "Leads" the first arrow is open by itself: a new order must not open another one
   const stay = () => arrows.first && value && onChange(value);
+  const remove = async (arrow) => {
+    if (!(await confirm({ title: `Delete ${arrow.label}?`, message: "Only this arrow goes. Its leads stay as they are.", confirmLabel: "Delete" }))) return;
+    setEditing(null);
+    arrows.drop(arrow.value);
+    if (arrow.value === value) onChange("");
+  };
   const reorder = (from, to) => {
     stay();
     arrows.move(shown, from, to);
@@ -263,6 +289,7 @@ export default function StageFilter({ value, onChange, leads, arrows }) {
         }}
         before={stay}
         onEdit={setEditing}
+        onDelete={remove}
       />
       {editing && (
         <ArrowDialog
@@ -274,11 +301,7 @@ export default function StageFilter({ value, onChange, leads, arrows }) {
             arrows.put(arrow);
             onChange(arrow.value);
           }}
-          onDelete={() => {
-            setEditing(null);
-            arrows.drop(editing.value);
-            if (editing.value === value) onChange("");
-          }}
+          onDelete={() => remove(editing)}
         />
       )}
     </DndContext>

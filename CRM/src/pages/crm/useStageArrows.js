@@ -29,12 +29,9 @@ export default function useStageArrows(board) {
       notify(err.status === 404 ? "The arrows were not saved. Try again in a few minutes." : err.message || "Could not save the arrows", "error");
     });
   };
-  // their own come first; the ready ones they haven't taken wait in the menu
-  const ready = READY_ARROWS.filter((r) => !own.some((o) => o.value === r.value));
-  const stages = useMemo(() => {
-    const mine = [...own, ...READY_ARROWS.filter((r) => !own.some((o) => o.value === r.value))];
-    return inOrder([...mine.map((o) => ({ ...o, own: true, color: OWN_COLOR })), ...lists.stages], order);
-  }, [lists.stages, order, own]);
+  // their own come first; the ready ones they haven't taken wait in the menu, until they are deleted there (`hidden`)
+  const ready = useMemo(() => READY_ARROWS.filter((r) => !row.includes(r.value) && !own.some((o) => o.value === r.value)), [own, row]);
+  const stages = useMemo(() => inOrder([...[...own, ...ready].map((o) => ({ ...o, own: true, color: OWN_COLOR })), ...lists.stages], order), [lists.stages, order, own, ready]);
   // "Leads" and the arrows they made are never a column
   const hidden = board ? stages.filter((s) => !s.own && (columns || row).includes(s.value)).map((s) => s.value) : row;
   const gone = [...hidden, ...ready.map((r) => r.value)];
@@ -54,6 +51,12 @@ export default function useStageArrows(board) {
     reset: () => save({ order: [], [away]: board ? null : [] }),
     // make one, or change it
     put: (arrow) => save({ own: own.some((o) => o.value === arrow.value) ? own.map((o) => (o.value === arrow.value ? arrow : o)) : [arrow, ...own] }),
-    drop: (value) => save({ own: own.filter((o) => o.value !== value), order: order.filter((v) => v !== value) }),
+    // for good. A ready one is remembered as gone, and comes back with "Reset to default"
+    drop: (value) =>
+      save({
+        own: own.filter((o) => o.value !== value),
+        order: order.filter((v) => v !== value),
+        hidden: [...row.filter((v) => v !== value), ...(READY_ARROWS.some((r) => r.value === value) ? [value] : [])],
+      }),
   };
 }

@@ -1,4 +1,4 @@
-// GET /crm/analytics?days=7|30|84 — how leads and calls are going, for the graphs on the CRM's Dashboard.
+// GET /crm/analytics?days=1|7|30|84 — how leads and calls are going, for the graphs on the CRM's Dashboard.
 // GET /crm/reports?by=month|day|person|source&from=2026-01&to=2026-12&person=<id> — the same
 // numbers as a table, for its Reports page.
 // "All leads" sees the whole company and who did what; everyone else their own numbers.
@@ -8,7 +8,7 @@ const CallRecord = require("../models/CallRecord");
 const Lead = require("../models/Lead");
 const { layouts } = require("../services/dashboardLayout");
 const { getLeadOptions, getStages } = require("../services/leadOptions");
-const { IST_TZ, dayOf, dayRange, monthRange } = require("../utils/days");
+const { IST_TZ, dayOf, hourOf, dayRange, monthRange } = require("../utils/days");
 const { ok, fail } = require("../utils/respond");
 
 // What the CRM's Dashboard can be made of (CRM/src/pages/Dashboard.jsx), and what it starts with
@@ -71,11 +71,19 @@ const summarise = ({ leads, calls, stages, sources, people, range }) => {
   return {
     now: totals("now"),
     before: totals("before"),
-    daily: range.keys.map((date) => ({
-      date,
-      leads: leadDays.filter((d) => d === date).length,
-      ...tally(rows.now.filter((c) => c.day === date)),
-    })),
+    // today alone goes by its hours so far
+    daily:
+      range.days === 1
+        ? Array.from({ length: range.hour + 1 }, (_, hour) => ({
+            hour,
+            leads: created.now.filter((l) => hourOf(l.createdAt) === hour).length,
+            ...tally(rows.now.filter((c) => c.hour === hour)),
+          }))
+        : range.keys.map((date) => ({
+            date,
+            leads: leadDays.filter((d) => d === date).length,
+            ...tally(rows.now.filter((c) => c.day === date)),
+          })),
     hours: Array.from({ length: 24 }, (_, hour) => ({ hour, ...tally(rows.now.filter((c) => c.hour === hour)) })).filter((h) => h.calls),
     steps: countSteps(created.now, stepsFor(stages)),
     sources: [...new Set(created.now.map((l) => l.source))]
@@ -114,7 +122,7 @@ const getDashboard = async (req, res) => {
     const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
     const month = new Date(`${dayOf(today).slice(0, 7)}-01T00:00:00+05:30`);
     const mine = Lead.visibleTo(req.admin);
-    const open = { ...mine, dealStatus: "open" };
+    const open = { ...mine, ...Lead.OPEN };
     const calls = { direction: "outbound", startedAt: { $gte: today }, ...(Admin.seesEveryone(req.admin) ? {} : { admin: req.admin.id }) };
     const [stages, newToday, dueToday, late, callsToday, answered, won, widgets] = await Promise.all([
       getStages(),

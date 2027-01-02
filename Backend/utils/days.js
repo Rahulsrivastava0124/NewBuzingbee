@@ -1,9 +1,10 @@
 // Days as India counts them, whatever clock the server runs on
 const IST_MS = 330 * 60 * 1000; // UTC+5:30, no DST
 const DAY_MS = 86400000;
-const RANGES = [7, 30, 84]; // what the analytics pages offer: 7 days, 30 days, 12 weeks
+const RANGES = [1, 7, 30, 84]; // what the analytics pages offer: today, 7 days, 30 days, 12 weeks
 
 const dayOf = (date) => new Date(new Date(date).getTime() + IST_MS).toISOString().slice(0, 10);
+const hourOf = (date) => new Date(new Date(date).getTime() + IST_MS).getUTCHours();
 
 // The last `days` days up to this moment, and the same stretch just before them (up to the
 // same time of day, so a half-finished today is not compared with a whole day)
@@ -16,6 +17,7 @@ const dayRange = (input, now = new Date()) => {
   return {
     days,
     today,
+    hour: hourOf(now),
     from,
     before,
     keys: Array.from({ length: days }, (_, i) => dayOf(from.getTime() + i * DAY_MS)),
@@ -47,4 +49,4 @@ const monthRange = (first, last, now = new Date()) => {
   return range;
 };
 
-module.exports = { DAY_MS, IST_TZ: "+05:30", dayOf, dayRange, monthRange };
+module.exports = { DAY_MS, IST_TZ: "+05:30", dayOf, hourOf, dayRange, monthRange };

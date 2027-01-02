@@ -54,7 +54,7 @@ const workOf = async (req) => {
   if (!Admin.can(req.admin, "everyone.read")) return null;
   const late = { $and: [{ $gt: ["$nextFollowUpAt", null] }, { $lt: ["$nextFollowUpAt", dayRange(7).today] }] };
   const rows = await Lead.aggregate([
-    { $match: { dealStatus: "open", temperature: { $ne: "not-qualified" }, doNotContact: { $ne: true } } }, // "All open" on the Leads page
+    { $match: Lead.OPEN },
     { $project: { nextFollowUpAt: 1, who: { $setUnion: [["$owner"], [{ $ifNull: ["$partner", "$owner"] }]] } } }, // both of a lead's two people
     { $unwind: "$who" },
     { $group: { _id: "$who", open: { $sum: 1 }, late: { $sum: { $cond: [late, 1, 0] } } } },

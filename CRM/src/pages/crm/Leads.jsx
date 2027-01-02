@@ -108,11 +108,16 @@ const newFirst = (a, b) => isNew(b) - isNew(a) || (isNew(a) && new Date(b.create
 const inOrder = (a, b) => isClosed(a) - isClosed(b) || (isClosed(a) ? new Date(b.updatedAt) - new Date(a.updatedAt) : newFirst(a, b));
 
 // The Follow-up filter (?view=): "To call today" is the caller's working queue
+const startOfToday = () => new Date().setHours(0, 0, 0, 0);
+const isLate = (l, end) => dueBy(l, end) && new Date(l.nextFollowUpAt) < startOfToday();
 const FOLLOW_UPS = {
   today: { label: "To call today", test: dueBy },
+  due: { label: "Due today, not late", test: (l, end) => dueBy(l, end) && !isLate(l, end) },
+  late: { label: "Late", test: isLate },
   upcoming: { label: "Upcoming", test: (l, end) => !isClosed(l) && !dueBy(l, end) },
   open: { label: "All open", test: (l) => !isClosed(l) },
   closed: { label: "Closed", test: isClosed },
+  new: { label: "Came in today", test: (l) => new Date(l.createdAt) >= startOfToday() },
 };
 
 // Phones and tablets (below lg): one card per lead
