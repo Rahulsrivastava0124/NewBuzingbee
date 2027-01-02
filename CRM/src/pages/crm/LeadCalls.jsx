@@ -56,7 +56,7 @@ export default function LeadCalls({ leadId, number, device }) {
   return (
     <Paper sx={{ p: { xs: 2, md: 3 } }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 2 }}>
-        <Box sx={{ width: 36, height: 36, borderRadius: 1, display: "grid", placeItems: "center", bgcolor: "#dcfce7", color: "#15803d" }}>
+        <Box sx={{ width: 36, height: 36, borderRadius: 1, display: "grid", placeItems: "center", bgcolor: "var(--green-bg)", color: "var(--green)" }}>
           <Smartphone size={18} />
         </Box>
         <Box sx={{ flex: 1 }}>
@@ -84,7 +84,7 @@ export default function LeadCalls({ leadId, number, device }) {
           <Stack key={c.id} direction="row" spacing={1.5}>
             {/* the line that joins one call to the one before it */}
             <Stack sx={{ alignItems: "center", flexShrink: 0 }}>
-              <Box sx={{ width: 32, height: 32, borderRadius: "50%", display: "grid", placeItems: "center", color: r.color, bgcolor: `${r.color}1a` }}>
+              <Box sx={{ width: 32, height: 32, borderRadius: "50%", display: "grid", placeItems: "center", color: r.color, bgcolor: `color-mix(in srgb, ${r.color} 12%, transparent)` }}>
                 <Icon size={15} />
               </Box>
               {!last && <Box sx={{ flex: 1, width: "2px", minHeight: 12, my: 0.5, bgcolor: "divider" }} />}

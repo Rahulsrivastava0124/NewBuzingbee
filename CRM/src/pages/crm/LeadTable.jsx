@@ -111,7 +111,7 @@ export const COLUMNS = [
       const days = daysFromToday(l.nextFollowUpAt);
       const due = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days > 1 ? `In ${days}d` : `${-days}d overdue`;
       return (
-        <Box component="span" sx={{ whiteSpace: "nowrap", fontWeight: days <= 0 ? 500 : 400, color: days < 0 ? "error.main" : days === 0 ? "#b45309" : "text.secondary" }}>
+        <Box component="span" sx={{ whiteSpace: "nowrap", fontWeight: days <= 0 ? 500 : 400, color: days < 0 ? "error.main" : days === 0 ? "var(--amber)" : "text.secondary" }}>
           {due}
         </Box>
       );
@@ -240,9 +240,9 @@ const PINNED = {
   right: 0,
   zIndex: 1,
   bgcolor: "background.paper",
-  boxShadow: "-1px 0 0 rgba(0,0,0,0.08)",
-  "tbody tr:hover > &": { bgcolor: "#fafafa" },
-  "tbody .Mui-selected > &": { bgcolor: "#fff7e6" },
+  boxShadow: "-1px 0 0 var(--mui-palette-divider)",
+  "tbody tr:hover > &": { bgcolor: "var(--soft)" },
+  "tbody .Mui-selected > &": { bgcolor: "var(--amber-soft)" },
 };
 // A column someone made wider or narrower: exactly that wide, what doesn't fit ends in "..."
 const sized = (w) => (w ? { width: w, minWidth: w, maxWidth: w, overflow: "hidden", textOverflow: "ellipsis" } : undefined);
@@ -300,7 +300,7 @@ function Grip({ col, label, width, onWidth }) {
         cursor: "col-resize",
         touchAction: "none",
         "&::after": { content: '""', position: "absolute", top: 8, bottom: 8, right: 0, width: 3, bgcolor: "transparent", transition: "background-color 150ms" },
-        "th:hover > &::after": { bgcolor: "#d6d3d1" },
+        "th:hover > &::after": { bgcolor: "var(--line-strong)" },
         "&:hover::after, &:active::after, &:focus-visible::after": { bgcolor: "info.main" },
         outline: "none",
         "@media print": { display: "none" },
@@ -309,7 +309,7 @@ function Grip({ col, label, width, onWidth }) {
   );
 }
 
-const HEAD = { fontSize: 13, fontWeight: 500, color: "text.secondary", whiteSpace: "nowrap", bgcolor: "#fafafa", py: 1.25 };
+const HEAD = { fontSize: 13, fontWeight: 500, color: "text.secondary", whiteSpace: "nowrap", bgcolor: "var(--soft)", py: 1.25 };
 
 // Wide screens (lg and up): checkbox, lead name, then the columns the person picked
 // widths: { column: px } for the ones they resized; onWidth(column, px or null for its own width)
@@ -339,7 +339,7 @@ export default function LeadTable({ rows, start = 0, columns, options, sort, onS
         sx={{
           "& td": { fontSize: 14.5, py: 1.25, whiteSpace: "nowrap", borderColor: "divider" },
           "& td, & th": { px: { lg: 1, xl: 1.5 } },
-          "& td:not(:last-of-type), & th:not(:last-of-type)": { borderRight: 1, borderRightColor: "#f1f1f1" },
+          "& td:not(:last-of-type), & th:not(:last-of-type)": { borderRight: 1, borderRightColor: "var(--line)" },
         }}
       >
         <TableHead>
@@ -375,7 +375,7 @@ export default function LeadTable({ rows, start = 0, columns, options, sort, onS
                 <Grip col={c.key} label={c.label} width={widths[c.key]} onWidth={onWidth} />
               </TableCell>
             ))}
-            <TableCell sx={{ ...HEAD, ...PINNED, zIndex: 3, width: "1px", bgcolor: "#fafafa" }}>Actions</TableCell>
+            <TableCell sx={{ ...HEAD, ...PINNED, zIndex: 3, width: "1px", bgcolor: "var(--soft)" }}>Actions</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>

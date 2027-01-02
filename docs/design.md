@@ -58,6 +58,7 @@ Bill aur salary slip (PDF) chhapne wale kaagaz hain, unka apna naap hai. WhatsAp
 
 - **CRM mein input ka hint** (kya likhna hai) box ke neeche nahi, box ke andar laal **i** icon mein: `components/TextField.jsx` (MUI ka `TextField` seedha nahi, eslint rokta hai) aur `DateField` ka `helperText`. Button ke paas `Hint`. Neeche sirf galti (`error`) likhi jaati hai.
 - Oonchai: ek row ki har cheez **40px** (button, filter, search, icon button, Table/Board aur tab, stage ke arrow); chhota 32px, bada 46px. Icon 18px, `lucide-react` se; company ka logo (Meta) `react-icons/fa6` se.
+- **Delete / Remove** ke saath hamesha dustbin icon (`Trash2`), aur jo turant hat jaye wo pehle poochta hai (`confirm` from `Feedback.jsx`; popup ke button mein icon apne aap aata hai). Jo Save dabane par hi hatega, wo nahi poochta.
 - Ek jagah par ek hi bhara hua button, baaki border wale.
 - Leads ka Table/Board switch alag rang mein hai taaki nazar pade: chuna hua bhara hua, neela `#2563eb`, safed text. Baaki switch (7 days / 30 days jaise) safed hi rahenge.
 - Refresh button nahi. Page khud taaza rehta hai.
@@ -87,6 +88,7 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
 - Kinare ki jagah 10px. Leads page (CRM) par 0.
 - **Button card ke header mein, uske upar akela kabhi nahi.** List wale card ki pehli row (`TableToolbar`, dono apps ke `components/common.jsx`) mein sab ek line mein:
   baayin taraf filter (filter na ho to list ka naam, jaise "All clients"), phir search, sabse daayin taraf button (`action`). Phone par button sabse pehle, naam ke bagal mein.
+- **Privacy policy, Terms, Delete my data:** Settings page par, naam ke menu mein nahi (login page par neeche chhote link rehte hain).
 - **Poore page ke tab** (Campaigns, Reports) card ke upar: tab baayin taraf, button aur filter daayin taraf. Tab sirf neeche ki table badle (Team, kisi ka wallet) to wo bhi card ke header mein.
   Sab 40px oonche (tab ki oonchai `theme.js` mein hai).
 - Page ke andar bada heading nahi. Kahan hain, wo sidebar aur upar ka header batata hai.
@@ -94,7 +96,8 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
 - **Pehle table, phir analytics.**
 - Nayi lead hamesha sabse upar.
 - Poori chaudai wali chetavni ki patti nahi: ginti chhote button ya badge mein.
-- Page aur popup halke se upar aate hain (`rise`, `theme.js`). Is se zyada animation nahi.
+- Page aur popup halke se upar aate hain (`rise`, `theme.js`).
+- **CRM mein animation** (`motion/react`, yaani Framer Motion, aur `components/reactbits`): ginti 0 se chadhti hai (`CountUp`), dashboard ke card ek ke baad ek aate hain aur mouse ke saath halki roshni (`SpotlightCard`), funnel, tour aur WhatsApp ke steps. 0.5 second se chhota, ek baar, aur sirf jahan kuch badla ho; tables aur forms mein nahi. Jise kam movement chahiye (`reducedMotion="user"`) use nahi dikhta. React Bits ka naya component us ki site se `reactbits/` mein copy karo.
 
 ## 7. Sidebar, header, logo
 
@@ -103,22 +106,30 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
 - **Ghanti** (`CRM/src/components/NotificationBell.jsx`) header mein profile ke baayein, har role ko. Laal ginti = nayi khabar; sirf laal dot = kuch baaki hai.
   Andar do hisse: **To do** (abhi jo baaki hai: aaj ke follow-up, kisi ko na di hui lead, chhutti ki request, band phone, WhatsApp/Meta ki dikkat, plan; kaam hote hi khud hat jaata hai)
   aur **Latest** (nayi lead mili, call karne ko kaha, chhutti ka jawab; 30 din). Kisko kya dikhe wo server role se tay karta hai (`Backend/services/notices.js`): telecaller ko sirf apna.
+  Khabar dabate hi khulti hai aur list se hat jaati hai; **Clear all** se saari. To do sirf kaam hone par hatta hai. AdminPanel ki ghanti mein bhi yahi.
   Nayi khabar jodni ho to `tell()` se bhejo, wahi phone app par bhi jaati hai.
 - Band/kholne ka gol button sidebar ke kinare par. Phone par menu button se khulta hai.
-- **CRM ki settings seedhe sidebar mein** hain, "CRM settings" group (Lead fields, Lead stages, Call outcomes, Products, Sources & industries). Ye group **band rehta hai** (`folded`), dabane par khulta hai, aur uska koi page khula ho to apne aap khula. **Account** (Team, Plan & billing) menu ke sabse neeche (`bottom`), wo bhi band rehta hai. Settings page ke andar alag menu nahi.
+- **CRM ki settings seedhe sidebar mein** hain, "CRM settings" group (Lead fields, Lead stages, Call outcomes, Products, Sources & industries). Ye group **band rehta hai** (`folded`), dabane par khulta hai, aur uska koi page khula ho to apne aap khula. **Account** (Team, Plan & billing) menu ke sabse neeche (`bottom`), wo bhi band rehta hai. Settings page ke andar alag menu nahi: har hisse ka naam aur ek line baayin taraf, uska card daayin taraf (`Section`, `SettingsPage.jsx`): Profile, Company logo, Sign-in, Appearance, Help & support, Policies. Support ka message AdminPanel ke Enquiries > Support mein aata hai.
 - **Paanchon CRM settings page ek hi hissaon se bane hain** (`CRM/src/pages/settings/crmShared.jsx`): `Card` aur uske andar line (`Row`, `OptionRows`). Naam wahi line mein
   likhkar badlo (pencil bhi wahi le jati hai), dots se khiskao, aankh = Hide / Show, dustbin = Delete, taala = CRM ko chahiye. "Archive", "Retire" jaise alag shabd nahi.
   **Add wala box list mein sabse upar**, naya bhi sabse upar aata hai (sirf stages mein neeche, kyunki wahan kram chalta hai). Jis par lead ho use delete karo to dialog poochta hai ki
   un leads par ab kya lage. Field ki line mein hi Required / Optional.
 - **Product ke log** gol icon mein, jaise Leads table mein. Dabao to list, jitne chaho tick karo; us product ki nayi lead unhe baari-baari jati hai.
   Kuch badle tabhi neeche **Save bar** aata hai; bina save kiye page chhodo to poochta hai.
-- **WhatsApp ka apna group** (CRM), "CRM settings" ki tarah band rehta hai (`folded`), uska koi page khula ho to khud khulta hai: Channels, Messages, Templates, Template library, Campaigns, Automation. **Communications** mein sirf Meta leads aur Publishing. Jo page abhi bana nahi uski row halki, chhote "Soon" badge ke saath (`soon: true`), dabane par kuch nahi khulta.
+- **WhatsApp ka apna group** (CRM), "CRM settings" ki tarah band rehta hai (`folded`), uska koi page khula ho to khud khulta hai: Channels, Messages, Templates, Template library, Campaigns, Automation. **Communications** mein sirf Meta leads. Jo page abhi bana nahi uski row halki, chhote "Soon" badge ke saath (`soon: true`), dabane par kuch nahi khulta.
 - **Sidebar ke icon rangeen:** har page ka apna rang (`ICON_COLORS`, `Sidebar.jsx`, dono app mein ek), WhatsApp hara, Meta neela. Naam ka rang nahi badalta; "Soon" wala icon feeka. Naya page jodo to uska rang wahin likho.
 - Sidebar mein neeche: Settings (apna profile), har role ke liye. App download AdminPanel mein sabko, CRM mein sirf telecaller ko (owner aur admin ko nahi). Sidebar band ho sakta hai, tab sirf icon.
 - Profile upar header mein, sidebar mein nahi.
 - **Meta wallet** (1 January 2027 se header se hataya hua hai, abhi ke liye; `MetaWallet.jsx` rakha hai. Header mein tha, `whatsapp.update` wale ko): "About ₹850 left", phone par "~₹850". Meta asli balance kisi app ko nahi batata, isliye ye andaza hai: "About" kabhi mat hatao. ₹100 se kam par laal.
 - **BuzingBee ka logo har panel mein.** Sidebar band ho to bee.
-- CRM ke header mein client ka logo. Na ho to company ka naam. Logo sirf Super admin daalta hai.
+- CRM ke header mein client ka logo. Na ho to company ka naam. Logo Super admin daalta hai, ya client ka Owner khud: Settings > Company logo (`LogoField.jsx`).
+
+## 7a. Light aur dark (sirf CRM)
+- Upar ghanti ke bagal wale chaand/suraj button se badalta hai (`ThemeButton.jsx`), pehli baar light. Pasand usi browser mein rehti hai.
+- Page mein seedha rang (`#fff`, `#fafafa`) mat likho, warna dark mein kharab dikhega: `background.paper`, `text.secondary`, `divider`, ya `theme.js` ke `OURS` se `var(--soft)`, `var(--red-bg)`.
+- Stage jaisa apna rang: peeche `color-mix(... var(--mix-bg))`, shabd `var(--mix-ink)`.
+- BuzingBee ka logo dark mein apne dark wale roop mein (`/buzingbee-logo-dark.webp`, `BrandMark`).
+- Bill, salary slip, website form ka preview aur phone ki tasveer hamesha light: us box par `data-mui-color-scheme="light"`.
 
 ## 8. Table aur chart
 
@@ -128,7 +139,7 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
   pehla brand rang, doosra gehra brown. Dene ka menu ek hi hai (`AssignMenu`), table aur lead panel dono mein: ek ya do log, tick karke. Lead dono ko dikhti hai;
   report, won aur incentive ki ginti sirf pehle (Main) ki.
 - **Arrow ki ginti** icon jaise safed chhote dabbe mein. Arrow screen se zyada hon to row khisakti hai: mouse ka wheel (`useWheelSlide`, Board bhi yahi), swipe, ya kinare ka gol button (`More`), jo sirf tab dikhta hai jab us taraf aur stage hon.
-- **Dashboard** (`Dashboard.jsx`, CRM ka pehla page, sidebar mein sabse upar): aaj ke 5 ek jaise number cards (dabane par Leads), phir "Calls to make" aur "Newest leads" tables, phir khuli leads stage ke hisaab se. Analytics alag page hai (samay ke saath).
+- **Dashboard** (`Dashboard.jsx`, CRM ka pehla page, sidebar mein sabse upar): aaj ke 5 ek jaise number cards (dabane par Leads), phir graph: khuli leads stage ke hisaab se (`RingPanel`, stage ke apne rang) aur WhatsApp campaigns, phir samay wale graph (`Analytics.jsx`, sirf `reports.read` wale ko). Leads ki table yahan nahi, wo Leads page par. Analytics ka alag page nahi. Header ke **Customize** button (sirf is page par) se har koi apna Dashboard khud sajata hai (widget jodo, hatao, khiskao, size Small / Medium / Large; `DashboardWidgets.jsx`). Graph: ek row mein 3, 2 ya 1, Owner poori team ka default bhi bana sakta hai. Naya widget: naam `crmAnalyticsController.js` ki list mein aur `Dashboard.jsx` ke `all` aur `ABOUT` mein.
 - **Integrations** (sidebar category: Forms aur API; `Integrations.jsx`, lead settings badalne wale ko). Dono mein har entry ka lead source aur industry chunte hain; Koi tayyar sawaal nahi: sirf naam aur mobile pehle se, baaki client khud banata hai. API: JSON bhejne ka pata, "How to send" popup. Forms: website forms ki table, "New form" builder (`integrations/FormBuilder.jsx`: apne sawaal aur lead fields jodo, naam badlo, zaroori chuno, drag se order, daayein preview), "Get code" popup (page ke andar iframe, link, apna HTML; har ek ke saath Copy). Website par dikhne wala form Backend ka saada HTML hai (`services/webForms.js`), bina JavaScript, form ke apne button rang ke saath.
 - **Spend** (`Spend.jsx`, `whatsapp.update` wale ko): mahine ki table, din-wise (bheje, Meta ne charge kiye, campaigns par, rakam), upar ek line mein jod, neeche din-wise chart. "About" wali baat hint mein rahe: asli bill Meta ka hai.
 - **Chat mein button:** paperclip ke paas button wala icon; 1 se 10 jawab (20 akshar), 3 tak button, zyada ho to WhatsApp par list. Bubble mein message ke neeche safed line mein. File aur button ek saath nahi.
@@ -181,16 +192,23 @@ Rang alag hain, **par naap, golai, jagah aur card ek hi hain.**
   (APPROVED, UTILITY) seedhe mat dikhao, `whatsapp/words.js` se lo.
 - **Chat** (`CRM/src/pages/whatsapp/Chats.jsx`): WhatsApp Web jaisa, poori jagah mein (`flush`): baayein log, daayein baatcheet; phone par ek waqt mein ek. Hara dot = customer ne aakhri baar likha, jawab baaki.
   24 ghante nikal jaayein to likhne ke box ki jagah wajah aur "Send a template".
+- **Demo panel:** example data (campaign, chats) sirf us company mein dikhta hai jise AdminPanel > Clients > client ka page > teen dot > **Use as demo** kiya ho (`useDemo`). Asli client ko kabhi nahi; uske khaali page par seedhi khaali screen.
+- **Demo ke leads, calls, telecaller, phone aur forms** (`Backend/services/demoData.js`): wahi teen dot > **Fill with example data**. Ye asli records hain par sirf demo company mein; dobara dabane par purane hatkar aaj tak ke naye bante hain, aur **Stop using as demo** par mit jaate hain.
+- **Example campaign** (`DEMO`, `pages/campaigns/words.js`): pehli campaign banne tak dikhti hai, hamesha "Example" likhkar; database mein nahi jaati. Asli aur example ke number kabhi saath mein mat jodo.
+- **Example chats** (`pages/whatsapp/demoChats.js`): Messages mein pehli asli chat aane tak; "Example" sirf khuli chat ke upar, list mein nahi. Saare example number hata do to sirf padh sakte hain.
+- **Demo mein WhatsApp jodna** (`DemoConnect.jsx`, `demoWhatsapp.js`): steps sirf dikhaye jaate hain, kuch type nahi hota. Uske baad WhatsApp ke page browser mein hi jawab paate hain; server ya Meta ko kuch nahi jaata, refresh par naye badlav hat jaate hain. Do number pehle se jude milte hain; **Connect a number** se steps dikhte hain. Demo ka apna asli number ho to wahi dikhta hai.
+- **Tour** (`components/Tour.jsx`): sirf demo mein, har sign-in par ek baar; neeche daayein ek card, page uske peeche badalte hain. Dobara: naam wale menu > **Show the tour**. Naye page ki line `SAYS` mein likho.
 - **Campaigns page** (`CRM/src/pages/Campaigns.jsx`): upar tab ginti ke saath aur "New campaign", phir filter, search, table. Mila hua hissa hari patti se (`Rate`). Plan mein na ho ya number juda na ho
-  to wajah aur button usi jagah jahan "New campaign" hota, poori chaudai wali patti nahi. Form mein hamesha dikhao kitne log payenge aur kaun kyu chhoota. Report ke paanch number ek line mein (`Totals`).
+  to wajah aur button usi jagah jahan "New campaign" hota, poori chaudai wali patti nahi. Form mein hamesha dikhao kitne log payenge aur kaun kyu chhoota. Report ke paanch number Dashboard jaise cards mein (`components/stats.jsx`): icon, ginti, %, aur patli line.
 - **Meta leads page** (`CRM/src/pages/LeadAds.jsx`): Page juda na ho to ek card aur ek button. Juda ho to Pages ki list: haalat, kitni leads, kaunsa product. Kuch ruka ho to wajah status ke neeche.
 - Plan ki limit poori ho to button band mat karo: dabane par batao ki kyu, aur plan ka raasta do.
 - Phone number har jagah `prettyPhone()` se: 98765 43210.
 - Search ke andar ka likha chhota ho, taaki poora dikhe.
 - Chart: `components/charts.jsx`. Pehle line, button dabane par bar, phir table.
 - Chart mein do line tak, naam upar dot ke saath.
-- **Reports** (`CRM/src/pages/crm/Reports.jsx`): upar tab (Monthly, Daily, Telecallers, Office, Sources) aur filter,
-  phir table aur chart. Chart ke naam ke neeche table ka jod. Mahina abhi chal raha ho to "So far" likho.
+- Poore ke hisse (Analytics ka "Where they came from") gol chart mein: `RingPanel`. Beech mein jod, bagal mein naam, ginti aur %. Bade 5 ka apna rang, baaki grey mein ek saath.
+- **Reports** (`CRM/src/pages/crm/Reports.jsx`): upar tab (Monthly, Daily, Telecallers, Sources) aur filter,
+  phir chart, neeche table. Telecallers aur Sources ke chart gol (`RingPanel`), seedhi bar patti nahi. Chart ke naam ke neeche table ka jod. Mahina abhi chal raha ho to "So far" likho.
   Rupaye bina paise ke. File download sirf icon.
 
 ## 9. Shabd

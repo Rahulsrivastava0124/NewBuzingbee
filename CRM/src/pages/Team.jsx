@@ -179,7 +179,7 @@ export default function Team() {
       value: (p) => p.name,
       render: (p) => (
         <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-          <Avatar sx={{ width: 34, height: 34, fontSize: 14, fontWeight: 500, bgcolor: p.isOwner ? "primary.main" : "action.selected", color: "text.primary" }}>
+          <Avatar sx={{ width: 34, height: 34, fontSize: 14, fontWeight: 500, bgcolor: p.isOwner ? "primary.main" : "action.selected", color: p.isOwner ? "primary.contrastText" : "text.primary" }}>
             {p.name.charAt(0).toUpperCase()}
           </Avatar>
           <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>

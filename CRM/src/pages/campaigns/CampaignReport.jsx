@@ -7,16 +7,18 @@ import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { ArrowLeft, Download, Users } from "lucide-react";
+import { ArrowLeft, CheckCheck, CircleAlert, Download, Eye, Reply, Users } from "lucide-react";
 import DataTable from "../../components/DataTable";
-import { LoadingState, SearchField, Totals } from "../../components/common";
+import { LoadingState, SearchField } from "../../components/common";
+import { Stat, StatRow } from "../../components/stats";
 import { crmAPI } from "../../services/api";
 import { downloadCsv } from "../../services/csv";
 import { useKeepFresh } from "../../services/useKeepFresh";
+import useDemo from "../../utils/useDemo";
 import useMay from "../../utils/useMay";
 import { filterSelect, ICON_BUTTON } from "../crm/filters";
 import { fmtDateTime, prettyPhone } from "../crm/labels";
-import { STATE, STATUS } from "./words";
+import { DEMO, STATE, STATUS } from "./words";
 
 const SHOWN = { waiting: "Waiting", sent: "Sent", delivered: "Delivered", read: "Read", replied: "Replied", stop: "Wrote STOP", failed: "Failed", skipped: "Left out" };
 const isIn = (p, key) => (key === "replied" ? Boolean(p.answer) : key === "stop" ? p.answer === "stop" : key === "waiting" ? ["waiting", "sending"].includes(p.state) : p.state === key);
@@ -27,11 +29,12 @@ export default function CampaignReport() {
   const { id } = useParams();
   const navigate = useNavigate();
   const may = useMay();
+  const demo = useDemo() && id === "demo";
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [show, setShow] = useState("");
   const [search, setSearch] = useState("");
-  const load = useCallback(() => crmAPI.campaign(id).then((d) => (setData(d), setError("")), (e) => setError(e.message)), [id]);
+  const load = useCallback(() => (demo ? Promise.resolve(DEMO) : crmAPI.campaign(id)).then((d) => (setData(d), setError("")), (e) => setError(e.message)), [id, demo]);
   useEffect(() => {
     load();
   }, [load]);
@@ -49,7 +52,7 @@ export default function CampaignReport() {
   const { campaign: c } = data;
   const n = c.counts;
   const gone = n.people - n.waiting;
-  const of = (part) => (gone ? `${Math.round((part / gone) * 100)}%` : null);
+  const of = (part) => (gone ? Math.round((part / gone) * 100) : 0);
 
   const columns = [
     { key: "name", label: "Name", mobile: "title", value: (p) => p.name, render: (p) => <Typography component="span" sx={{ fontSize: 14, fontWeight: 500 }}>{p.name}</Typography> },
@@ -78,26 +81,25 @@ export default function CampaignReport() {
         </Button>
         <Typography sx={{ fontSize: 16, fontWeight: 500, overflowWrap: "anywhere" }}>{c.name}</Typography>
         <Chip size="small" {...STATUS[c.status]} />
+        {demo && <Chip size="small" label="Example" />}
         <Typography color="text.secondary" sx={{ fontSize: 14 }}>
           {[c.template?.name, c.sendAt && fmtDateTime(c.sendAt), c.byName && `by ${c.byName}`].filter(Boolean).join(", ")}
         </Typography>
       </Stack>
       {c.problem && <Alert severity="error" sx={{ mb: 1.5 }}>{`It stopped. ${c.problem}`}</Alert>}
-      <Totals
-        items={[
-          ["Recipients", n.people.toLocaleString("en-IN"), n.waiting ? `${n.waiting} waiting` : n.skipped ? `${n.skipped} left out` : null],
-          ["Delivered", n.delivered.toLocaleString("en-IN"), of(n.delivered)],
-          ["Read", n.read.toLocaleString("en-IN"), of(n.read)],
-          ["Replied", n.replied.toLocaleString("en-IN"), n.stops ? `${n.stops} wrote STOP` : of(n.replied)],
-          ["Failed", n.failed.toLocaleString("en-IN"), of(n.failed)],
-        ]}
-      />
+      <StatRow sx={{ mb: 1.5 }}>
+        <Stat label="Recipients" value={n.people} icon={<Users />} tone="slate" share={n.people ? Math.round((gone / n.people) * 100) : 0} note={n.waiting ? `${n.waiting} waiting` : n.skipped ? `${n.skipped} left out` : "All sent"} />
+        <Stat label="Delivered" value={n.delivered} icon={<CheckCheck />} tone="blue" share={of(n.delivered)} note={`${of(n.delivered)}% of sent`} />
+        <Stat label="Read" value={n.read} icon={<Eye />} tone="violet" share={of(n.read)} note={`${of(n.read)}% of sent`} />
+        <Stat label="Replied" value={n.replied} icon={<Reply />} tone="green" share={of(n.replied)} note={`${of(n.replied)}% of sent${n.stops ? `, ${n.stops} wrote STOP` : ""}`} />
+        <Stat label="Failed" value={n.failed} icon={<CircleAlert />} tone="red" share={of(n.failed)} note={`${of(n.failed)}% of sent`} />
+      </StatRow>
       <DataTable
         rows={rows}
         columns={columns}
         getRowId={(p) => p.id}
         countLabel="people"
-        onRowClick={may("leads.read") ? (p) => navigate(`/dashboard/crm/leads/${p.lead}`) : undefined}
+        onRowClick={may("leads.read") && !demo ? (p) => navigate(`/dashboard/crm/leads/${p.lead}`) : undefined}
         toolbar={
           <Stack direction="row" sx={{ flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
             {filterSelect("Show", show, setShow, SHOWN, 150, "Everyone")}

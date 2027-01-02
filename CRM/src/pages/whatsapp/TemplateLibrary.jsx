@@ -141,7 +141,7 @@ export default function TemplateLibrary({ numbers, languages, onStart, onDone })
                 <Button size="small" variant="outlined" aria-label={`Use ${title(t)}`} onClick={() => (t.form ? onStart(t.form) : setUsing(t))}>Use</Button>
               </Stack>
               {/* every card the same height; a long message scrolls in its own */}
-              <Box tabIndex={0} role="group" aria-label={`Message of ${title(t)}`} sx={{ flex: 1, minHeight: 0, overflowY: "auto", bgcolor: "#efeae2", "& > div": { borderRadius: 0 } }}>
+              <Box tabIndex={0} role="group" aria-label={`Message of ${title(t)}`} sx={{ flex: 1, minHeight: 0, overflowY: "auto", bgcolor: "var(--chat)", "& > div": { borderRadius: 0 } }}>
                 <Bubble {...shown(t)} />
               </Box>
               <Box sx={{ px: 1.5, py: 1 }}>

@@ -108,7 +108,9 @@ export default function NotificationBell({ newEnquiries = 0, newSupport = 0, sho
   const total = items.length + messages.reduce((sum, m) => sum + m.n, 0);
   const clearAll = () => clear([...items.map(invoiceKey), ...messages.map((m) => m.key)]);
 
-  const go = (to) => {
+  // key: the notification opened, which then goes off the list
+  const go = (to, key) => {
+    if (key) clear([key]);
     setAnchor(null);
     navigate(to);
   };
@@ -118,7 +120,7 @@ export default function NotificationBell({ newEnquiries = 0, newSupport = 0, sho
     <ListItemButton
       key={item.invoiceId}
       title={`${item.number} · due ${fmtDate(item.dueDate)}`}
-      onClick={() => go(`/dashboard/finance/invoices/${item.invoiceId}`)}
+      onClick={() => go(`/dashboard/finance/invoices/${item.invoiceId}`, invoiceKey(item))}
       sx={rowSx}
     >
       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -177,7 +179,7 @@ export default function NotificationBell({ newEnquiries = 0, newSupport = 0, sho
             <List dense disablePadding sx={{ py: 0.5 }}>
               {items.map(renderInvoice)}
               {messages.map((m) => (
-                <ListItemButton key={m.key} onClick={() => go(m.to)} sx={rowSx}>
+                <ListItemButton key={m.key} onClick={() => go(m.to, m.key)} sx={rowSx}>
                   <Typography sx={{ flex: 1, fontSize: 14, fontWeight: 500 }}>
                     {m.n} {m.text}
                   </Typography>

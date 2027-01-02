@@ -86,17 +86,17 @@ const DESK_DISABLED = {
 // moves the lead) so the log reads the same whoever made the call.
 // Colour pairs (text/icon, tint) used across the page
 const TONE = {
-  rose: { fg: "#be123c", bg: "#ffe4e6" },
-  orange: { fg: "#c2410c", bg: "#ffedd5" },
-  blue: { fg: "#1d4ed8", bg: "#dbeafe" },
-  green: { fg: "#047857", bg: "#d1fae5" },
-  red: { fg: "#b91c1c", bg: "#fee2e2" },
-  violet: { fg: "#6d28d9", bg: "#ede9fe" },
-  whatsapp: { fg: "#15803d", bg: "#dcfce7" },
-  slate: { fg: "#475569", bg: "#e2e8f0" },
-  honey: { fg: "#b45309", bg: "#fef3c7" },
-  sky: { fg: "#0369a1", bg: "#e0f2fe" },
-  teal: { fg: "#0f766e", bg: "#ccfbf1" },
+  rose: { fg: "var(--rose)", bg: "var(--rose-bg)" },
+  orange: { fg: "var(--orange)", bg: "var(--orange-bg)" },
+  blue: { fg: "var(--blue)", bg: "var(--blue-bg)" },
+  green: { fg: "var(--green)", bg: "var(--green-bg)" },
+  red: { fg: "var(--red)", bg: "var(--red-bg)" },
+  violet: { fg: "var(--violet)", bg: "var(--violet-bg)" },
+  whatsapp: { fg: "var(--green)", bg: "var(--green-bg)" },
+  slate: { fg: "var(--slate)", bg: "var(--slate-bg)" },
+  honey: { fg: "var(--amber)", bg: "var(--amber-bg)" },
+  sky: { fg: "var(--sky)", bg: "var(--sky-bg)" },
+  teal: { fg: "var(--teal)", bg: "var(--teal-bg)" },
 };
 
 // Call outcomes come from Settings → Call outcomes: connected ones log a conversation,
@@ -121,7 +121,7 @@ const buildOutcomes = (configured) => [
       key: o.value,
       label: o.label,
       icon: OUTCOME_ICONS[o.value] || (o.action === "meeting" ? CalendarCheck : o.action === "follow-up" ? Undo2 : o.group === "connected" ? MessagesSquare : PhoneMissed),
-      tone: { fg: o.color, bg: `${o.color}1f` },
+      tone: { fg: `color-mix(in srgb, ${o.color} 85%, var(--mix-ink))`, bg: `${o.color}1f` },
       type: o.group === "connected" ? "conversation" : "call",
       text: o.label,
       needsFollowUp: o.action === "follow-up",
@@ -151,10 +151,10 @@ const toneForActivity = (a, outcomes) =>
   outcomes.find((o) => o.text && a.note?.startsWith(o.text))?.tone || ACTIVITY_TONES[a.type] || TONE.slate;
 
 const TEMP_TONES = {
-  hot: { fg: "#b91c1c", bg: "#fee2e2", dot: "#dc2626" },
-  warm: { fg: "#b45309", bg: "#fef3c7", dot: "#f59e0b" },
-  cold: { fg: "#1d4ed8", bg: "#dbeafe", dot: "#3b82f6" },
-  "not-qualified": { fg: "#4b5563", bg: "#e5e7eb", dot: "#9ca3af" },
+  hot: { fg: "var(--red)", bg: "var(--red-bg)", dot: "#dc2626" },
+  warm: { fg: "var(--amber)", bg: "var(--amber-bg)", dot: "#f59e0b" },
+  cold: { fg: "var(--blue)", bg: "var(--blue-bg)", dot: "#3b82f6" },
+  "not-qualified": { fg: "var(--slate)", bg: "var(--slate-bg)", dot: "#9ca3af" },
 };
 
 // Small coloured tag (title row, facts)
@@ -518,7 +518,7 @@ export default function LeadDetail() {
       {/* Call desk: who to call, one tap to reach them, and when they're due */}
       <Box
         sx={{
-          bgcolor: INK,
+          bgcolor: "var(--desk)",
           color: "#fff",
           borderRadius: 1.5,
           p: { xs: 2.5, md: 3 },
@@ -650,7 +650,7 @@ export default function LeadDetail() {
                 borderLeft: i ? 1 : 0,
                 borderColor: "divider",
                 // done steps green with a tick, the current one honey; Won green, Lost red
-                color: current ? (isLost || stage === "won" ? "#fff" : INK) : passed ? TONE.green.fg : isLost ? TONE.red.fg : "text.secondary",
+                color: current ? (isLost ? "error.contrastText" : stage === "won" ? "success.contrastText" : INK) : passed ? TONE.green.fg : isLost ? TONE.red.fg : "text.secondary",
                 bgcolor: current
                   ? isLost
                     ? "error.main"
@@ -706,7 +706,7 @@ export default function LeadDetail() {
                           borderRadius: 1.5,
                           fontSize: 14,
                           fontWeight: 500,
-                          color: selected ? o.tone.fg : INK,
+                          color: selected ? o.tone.fg : "text.primary",
                           boxShadow: selected ? `inset 0 0 0 1px ${o.tone.fg}` : "none",
                           transition: "border-color .15s, background-color .15s",
                           "&:hover": { borderColor: o.tone.fg },
@@ -720,7 +720,7 @@ export default function LeadDetail() {
                             borderRadius: 1,
                             display: "grid",
                             placeItems: "center",
-                            bgcolor: selected ? "#fff" : o.tone.bg,
+                            bgcolor: selected ? "background.paper" : o.tone.bg,
                             color: o.tone.fg,
                           }}
                         >

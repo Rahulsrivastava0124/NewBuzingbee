@@ -27,6 +27,7 @@ const CallTask = require("../models/CallTask");
 const Company = require("../models/Company");
 const CompanyBill = require("../models/CompanyBill");
 const Device = require("../models/Device");
+const WebForm = require("../models/WebForm");
 const Lead = require("../models/Lead");
 const Leave = require("../models/Leave");
 const Recording = require("../models/Recording");
@@ -493,16 +494,16 @@ const main = async () => {
   assert.deepStrictEqual([phone.id, phone.model, phone.status, more.length], [a.device, "AAA-SECRET", "never", 0]);
   assert.ok(!/Priya|Rahul|9333333333|Dhanbad|"user"|"name"/.test(JSON.stringify(phone)), "nothing about the person");
 
-  // A client's logo: added by BuzingBee only, and seen by that client's people only
-  const logo = async (who, bytes, type = "image/png") => {
+  // A client's logo: added by BuzingBee or by its own owner, and seen by that client's people only
+  const logo = async (who, bytes, type = "image/png", path = `/api/companies/${ids.AAA}/logo`) => {
     const form = new FormData();
     form.append("logo", new Blob([bytes], { type }), "logo.png");
-    const res = await fetch(`http://127.0.0.1:${server.address().port}/api/companies/${ids.AAA}/logo`, { method: "POST", headers: { Authorization: `Bearer ${who.token}` }, body: form });
+    const res = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method: "POST", headers: { Authorization: `Bearer ${who.token}` }, body: form });
     return res.status;
   };
   const logoSeenBy = async (who) => good(await call(who, "GET", "/api/admin/profile"), "profile").admin.company.logoUrl;
   const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
-  assert.strictEqual(await logo(a.owner, PNG), 403, "never by the client");
+  assert.strictEqual(await logo(a.owner, PNG), 403, "never through BuzingBee's panel");
   assert.strictEqual(await logo(boss, "not a picture"), 400);
   assert.strictEqual(await logo(boss, "<svg/>", "image/svg+xml"), 400);
   assert.strictEqual(await logoSeenBy(a.owner), "", "none yet: their name shows");
@@ -511,6 +512,31 @@ const main = async () => {
   assert.strictEqual(await logoSeenBy(b.owner), "", "never another client's");
   good(await call(boss, "DELETE", `/api/companies/${ids.AAA}/logo`), "remove the logo");
   assert.strictEqual(await logoSeenBy(a.owner), "");
+  const OWN = "/api/crm/company/logo";
+  assert.deepStrictEqual([await logo(a.owner, "not a picture", "image/png", OWN), await logo(boss, PNG, "image/png", OWN), await logo(a.owner, PNG, "image/png", OWN)], [400, 403, 200]);
+  assert.ok((await logoSeenBy(a.owner)).startsWith("data:image/png"), "the owner's own");
+  assert.strictEqual(await logoSeenBy(b.owner), "", "theirs only");
+  good(await call(a.owner, "DELETE", OWN), "the owner removes it");
+  assert.strictEqual(await logoSeenBy(a.owner), "");
+
+  // The CRM's Dashboard: each person's own, and the owner's default for that company only
+  const layout = async (who) => good(await call(who, "GET", "/api/crm/dashboard"), "a CRM dashboard").widgets;
+  const setLayout = (who, body) => call(who, "PUT", "/api/crm/dashboard/widgets", body);
+  const atFirst = await layout(a.owner);
+  assert.deepStrictEqual([atFirst.mine, atFirst.standard.length], [null, 13]);
+  good(await setLayout(a.owner, { widgets: ["won", "open", "won"] }), "their own");
+  assert.deepStrictEqual((await layout(a.owner)).mine, ["won", "open"]);
+  good(await setLayout(a.owner, { widgets: ["stages"], everyone: true }), "for everyone");
+  good(await setLayout(b.owner, { widgets: ["won:l", "stages:s", "won"] }), "with sizes");
+  assert.deepStrictEqual((await layout(b.owner)).mine, ["won:l", "stages:s"]);
+  assert.strictEqual((await setLayout(b.owner, { widgets: ["won:xl"] })).status, 400);
+  good(await call(a.owner, "POST", "/api/crm/support", { topic: "How do I", message: "Add a stage?" }), "asks for help");
+  assert.strictEqual((await call(a.owner, "POST", "/api/crm/support", { topic: "How do I" })).status, 400);
+  const helpAsked = await require("../models/Enquiry").findOneAndDelete({ source: "crm" }).lean();
+  assert.ok(helpAsked.service === "support" && helpAsked.status === "new" && helpAsked.message.includes("Add a stage?"), "where BuzingBee looks");
+  const [forA, forB] = [await layout(a.owner), await layout(b.owner)];
+  assert.deepStrictEqual([forA, forB.standard.length], [{ mine: null, standard: ["stages"] }, 13], "never another client's");
+  assert.deepStrictEqual([(await setLayout(a.owner, { widgets: ["finance"] })).status, (await setLayout(boss, { widgets: ["won"] })).status], [400, 403]);
 
   // The first page of BuzingBee's panel: each part only for those who may open its page
   const Analytics = require("../models/Analytics");
@@ -642,6 +668,37 @@ const main = async () => {
   good(await call(a.owner, "GET", "/api/leads"), "still readable");
   good(await call(boss, "POST", `/api/companies/${ids.AAA}/purchase`, { months: 1 }), "renew");
   good(await call(a.owner, "POST", "/api/leads", { businessName: "Back" }), "renewed");
+  // the demo panel: only the one marked, only by BuzingBee
+  const isDemo = async (who) => good(await call(who, "GET", "/api/admin/profile"), "profile").admin.company.demo;
+  assert.strictEqual(await isDemo(a.owner), false, "no client is a demo by itself");
+  assert.strictEqual((await call(a.owner, "PATCH", `/api/companies/${ids.AAA}`, { demo: true })).status, 403);
+  good(await call(boss, "PATCH", `/api/companies/${ids.AAA}`, { demo: true }), "make it the demo");
+  assert.deepStrictEqual([await isDemo(a.owner), await isDemo(b.owner)], [true, false]);
+  // its example data: only there, twice is not double, and it goes without anything else
+  const count = (company) => acrossCompanies(() => Promise.all([Lead, CallRecord, Admin, Device, WebForm].map((M) => M.countDocuments({ company })))).then(String);
+  const examples = (id) => call(boss, "POST", `/api/companies/${id}/examples`);
+  const [hadA, hadB] = [await count(ids.AAA), await count(ids.BBB)];
+  assert.strictEqual((await examples(ids.BBB)).status, 400, "never in a real client");
+  assert.strictEqual((await call(a.owner, "POST", `/api/companies/${ids.AAA}/examples`)).status, 403);
+  const { made } = good(await examples(ids.AAA), "fill the demo");
+  const filled = await count(ids.AAA);
+  good(await examples(ids.AAA), "fill it again");
+  assert.strictEqual(await count(ids.AAA), filled, "the old ones went");
+  const board = good(await call(a.owner, "GET", "/api/crm/dashboard"), "its dashboard");
+  for (const key of ["newToday", "dueToday", "late", "calls", "answered", "won", "wonValue"]) assert.ok(board[key] > 0, `${key} has something`);
+  const graphs = good(await call(a.owner, "GET", "/api/crm/analytics?days=30"), "its graphs");
+  assert.ok(made.leads > 50 && made.calls > 200 && graphs.now.leads > graphs.before.leads && graphs.sources.length > 2);
+  const { forms: itsForms } = good(await call(a.owner, "GET", "/api/crm/forms"), "its forms");
+  assert.ok(itsForms.filter((f) => f.received > 0 && f.fields.length >= 2).length >= 4, "forms and an API, with their questions");
+  const fakes = await acrossCompanies(() => Lead.find({ example: true }).lean());
+  assert.ok(fakes.every((l) => String(l.company) === ids.AAA && /^5/.test(l.phone) && l.createdAt <= new Date() && (!l.wonAt || l.wonAt >= l.createdAt)), "nobody's number, no odd dates");
+  // one made by hand and given to an example telecaller stays
+  await inCompany(ids.AAA, () => Lead.updateOne({ _id: a.lead._id }, { $set: { owner: fakes[0].owner } }));
+  good(await call(boss, "PATCH", `/api/companies/${ids.AAA}`, { demo: false }), "and back");
+  assert.deepStrictEqual([await count(ids.AAA), await count(ids.BBB)], [hadA, hadB], "only the examples went");
+  assert.strictEqual((await inCompany(ids.AAA, () => Lead.findById(a.lead._id).lean())).owner, null);
+  assert.strictEqual(await isDemo(a.owner), false);
+
   good(await call(boss, "PATCH", `/api/companies/${ids.AAA}`, { paused: true }), "pause");
   assert.strictEqual((await call(a.owner, "GET", "/api/leads")).status, 403);
   good(await call(b.owner, "GET", "/api/leads"), "B is not touched by A's pause");

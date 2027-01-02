@@ -13,16 +13,20 @@ import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Pie, PieChart, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
+import { motion } from "motion/react";
 import { ArrowDown, ArrowUp, ChartColumn, ChartLine, Table2 } from "lucide-react";
 import { LoadingState } from "./common";
 import { Panel } from "./parts";
+import CountUp from "./reactbits/CountUp";
 import { stageColor } from "../pages/crm/pipelineStages";
 
 // A line on its own is honey; the one it is shown with is blue
 const HONEY = "#e8920a";
 const COLORS = [HONEY, "#3b82f6"];
-const GRID = "#ebe7e5";
+// The parts of a ring, in this order: neighbours stay apart for colour-blind eyes too. Grey is what is left
+const PARTS = [HONEY, "#3b82f6", "#00b894", "#6a4ce2", "#ee7fac", "#a8a29e"];
+const GRID = "var(--mui-palette-divider)";
 const plain = (n) => n.toLocaleString("en-IN");
 
 const RANGES = [
@@ -44,7 +48,7 @@ export const RangeToggle = ({ value, onChange }) => (
 export function Change({ now, before, format = (n) => n.toLocaleString("en-IN") }) {
   const Icon = now > before ? ArrowUp : ArrowDown;
   return (
-    <Stack direction="row" component="span" sx={{ alignItems: "center", gap: 0.5, color: now === before ? "text.secondary" : now > before ? "#047857" : "#b91c1c" }}>
+    <Stack direction="row" component="span" sx={{ alignItems: "center", gap: 0.5, color: now === before ? "text.secondary" : now > before ? "var(--green)" : "var(--red)" }}>
       {now !== before && <Icon size={14} aria-label={now > before ? "Up" : "Down"} />}
       {now === before ? "Same as before" : `${format(before)} before`}
     </Stack>
@@ -70,7 +74,7 @@ const Swatch = ({ color }) => <Box sx={{ width: 10, height: 10, borderRadius: "5
 export function TrendChart({ data, series, format = plain, axis = format, top = "auto", columns }) {
   const id = useId();
   const theme = useTheme();
-  const tick = { fontSize: 12.5, fill: theme.palette.text.primary };
+  const tick = { fontSize: 12.5, fill: theme.vars.palette.text.primary };
   const lines = series.filter((s) => !s.tipOnly);
   const best = data.reduce((most, d, i) => (d[lines[0].key] > (data[most][lines[0].key] ?? 0) ? i : most), 0);
   const color = (s) => COLORS[lines.indexOf(s)];
@@ -112,7 +116,7 @@ export function TrendChart({ data, series, format = plain, axis = format, top = 
               strokeWidth={2}
               fill={`url(#trend-${id}-${s.key})`}
               dot={false}
-              activeDot={{ r: 6, fill: color(s), stroke: "#fff", strokeWidth: 2 }}
+              activeDot={{ r: 6, fill: color(s), stroke: "var(--mui-palette-background-paper)", strokeWidth: 2 }}
               connectNulls
               isAnimationActive={false}
             />
@@ -243,33 +247,57 @@ const Nothing = ({ text }) => (
   </Typography>
 );
 
-// A card with one bar for each name, biggest first (or in the order of the steps).
-// rows: [{ label, n, note? }]; note stands beside the number
-export function BarPanel({ title, hint, rows, empty }) {
-  const max = Math.max(...rows.map((r) => r.n), 1);
+// A card with one whole cut into its parts, as a ring with the total in the middle and every part named
+// beside it. rows: [{ label, n, color?, ...numbers }]; note(row): words after its share, like what it won. With a colour each (stages) they stay as they are; without,
+// biggest first: the first five get one, the rest go together. unit: what is counted, for one and for many
+export function RingPanel({ title, hint, rows, unit, note, empty }) {
+  const total = rows.reduce((sum, r) => sum + r.n, 0);
+  const few = rows[0]?.color ? rows.length : PARTS.length - 1;
+  const add = (all) => all.reduce((sum, r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === "number" ? (sum[k] || 0) + v : v])), {});
+  const rest = rows.slice(few);
+  const parts = [
+    ...rows.slice(0, few),
+    ...(rest.length > 1 ? [{ ...add(rest), label: `${rest.length} more` }] : rest),
+  ].map((r, i) => ({ ...r, fill: r.color || PARTS[i], share: r.n && r.n / total < 0.01 ? "<1%" : `${Math.round((r.n / total) * 100)}%` }));
+  const side = { m: 0, textAlign: "right", whiteSpace: "nowrap" };
   return (
-    <Panel title={title} hint={hint}>
-      {rows.some((r) => r.n) ? (
-        <Box
-          component="dl"
-          sx={{ m: 0, display: "grid", gridTemplateColumns: "minmax(88px, max-content) 1fr auto auto", columnGap: 1.5, rowGap: 1.75, alignItems: "center", fontSize: 14.5 }}
-        >
-          {rows.map((r) => (
-            <Box key={r.label} sx={{ display: "contents" }}>
-              <Typography component="dt" title={r.label} noWrap sx={{ fontSize: 14.5, maxWidth: { xs: 130, sm: 220 } }}>
-                {r.label}
-              </Typography>
-              <Box aria-hidden sx={{ height: 12 }}>
-                <Box sx={{ height: "100%", width: `${(r.n / max) * 100}%`, minWidth: r.n ? 3 : 0, bgcolor: HONEY, borderRadius: "0 4px 4px 0" }} />
+    <Panel title={title} hint={hint} sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+      {total ? (
+        <Box sx={{ flex: 1, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 4, rowGap: 2.5 }}>
+          <Box aria-hidden sx={{ position: "relative", width: 210, height: 210, flexShrink: 0 }}>
+            <Stack sx={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" }}>
+              <Box sx={{ fontSize: 30, lineHeight: 1.15, fontWeight: 500, letterSpacing: "-0.02em" }}><CountUp to={total} separator="," duration={0.9} /></Box>
+              <Box sx={{ fontSize: 13.5, color: "text.secondary" }}>{unit[total === 1 ? 0 : 1]}</Box>
+            </Stack>
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart accessibilityLayer={false}>
+                <Pie data={parts.filter((r) => r.n)} dataKey="n" nameKey="label" innerRadius={72} outerRadius={102} startAngle={90} endAngle={-270} minAngle={4} stroke="var(--mui-palette-background-paper)" strokeWidth={parts.filter((r) => r.n).length > 1 ? 2 : 0} isAnimationActive={false} />
+                <RTooltip
+                  isAnimationActive={false}
+                  wrapperStyle={{ zIndex: 1 }}
+                  content={({ active, payload }) => {
+                    const r = active && payload?.[0]?.payload;
+                    return r ? <ChartTip title={r.label} rows={[[unit[1][0].toUpperCase() + unit[1].slice(1), `${plain(r.n)} (${r.share})`, r.fill]]} /> : null;
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </Box>
+          <Box component="dl" sx={{ m: 0, flex: "1 1 230px", maxWidth: 420, display: "grid", gridTemplateColumns: `minmax(0, 1fr) auto auto${note ? " auto" : ""}`, columnGap: 1.5, rowGap: 1.5, alignItems: "center", fontSize: 14.5 }}>
+            {parts.map((r) => (
+              <Box key={r.label} sx={{ display: "contents" }}>
+                <Stack component="dt" direction="row" sx={{ alignItems: "center", gap: 1, minWidth: 0 }}>
+                  <Box sx={{ flexShrink: 0 }}>
+                    <Swatch color={r.fill} />
+                  </Box>
+                  <Typography title={r.label} noWrap sx={{ fontSize: 14.5 }}>{r.label}</Typography>
+                </Stack>
+                <Box component="dd" sx={{ ...side, fontWeight: 500 }}>{plain(r.n)}</Box>
+                <Box component="dd" sx={{ ...side, color: "text.secondary" }}>{r.share}</Box>
+                {note && <Box component="dd" sx={{ ...side, color: "text.secondary" }}>{note(r)}</Box>}
               </Box>
-              <Box component="dd" sx={{ m: 0, textAlign: "right", fontWeight: 500 }}>
-                {plain(r.n)}
-              </Box>
-              <Box component="dd" sx={{ m: 0, textAlign: "right", color: "text.secondary", whiteSpace: "nowrap" }}>
-                {r.note}
-              </Box>
-            </Box>
-          ))}
+            ))}
+          </Box>
         </Box>
       ) : (
         <Nothing text={empty} />
@@ -291,7 +319,7 @@ export function Funnel({ steps }) {
         const [top, bottom] = [i * lean + 1, (i + 0.8) * lean + 1];
         const color = stageColor(s.stage || (i ? "" : "new"), s.place ?? i);
         return (
-          <Box component="li" key={s.label} sx={{ position: "relative", height: 48, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Box component={motion.li} key={s.label} initial={{ opacity: 0, scaleX: 0.7 }} whileInView={{ opacity: 1, scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 0.4, delay: i * 0.08, ease: "easeOut" }} sx={{ position: "relative", height: 48, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Box component="svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden sx={{ position: "absolute", inset: "5px 0", width: "100%", height: "calc(100% - 10px)", overflow: "visible" }}>
               <polygon points={`${top},0 ${100 - top},0 ${100 - bottom},100 ${bottom},100`} fill={color} stroke={color} strokeWidth="10" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             </Box>

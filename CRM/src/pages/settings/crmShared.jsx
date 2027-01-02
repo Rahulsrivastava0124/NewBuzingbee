@@ -394,7 +394,7 @@ function RemoveDialog({ label, used, choices, canBeNone, onClose, onRemove }) {
         <Button color="inherit" onClick={onClose}>
           Cancel
         </Button>
-        <Button variant="contained" color="error" disabled={!canBeNone && !to} onClick={() => onRemove(to)}>
+        <Button variant="contained" color="error" startIcon={<Trash2 size={16} />} disabled={!canBeNone && !to} onClick={() => onRemove(to)}>
           Delete
         </Button>
       </DialogActions>

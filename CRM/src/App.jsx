@@ -13,7 +13,6 @@ const Devices = lazy(() => import("./pages/crm/Devices"));
 const DeviceDetail = lazy(() => import("./pages/crm/DeviceDetail"));
 const Telecallers = lazy(() => import("./pages/crm/Telecallers"));
 const TelecallerDetail = lazy(() => import("./pages/crm/TelecallerDetail"));
-const Analytics = lazy(() => import("./pages/Analytics"));
 const Team = lazy(() => import("./pages/Team"));
 const Plan = lazy(() => import("./pages/Plan"));
 const LeadAds = lazy(() => import("./pages/LeadAds"));
@@ -47,6 +46,8 @@ function Pages() {
       <Suspense fallback={<LoadingState />}>
         <Routes>
           <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
+          {/* its graphs are on the dashboard; old links still work */}
+          <Route path="/dashboard/analytics" element={<Navigate to="/dashboard/home" replace />} />
           <Route path="/dashboard" element={<Private><Shell /></Private>}>
             <Route index element={<Start />} />
             <Route path="home" element={<Dashboard />} />
@@ -56,7 +57,6 @@ function Pages() {
             <Route path="crm/telecallers/:id" element={<TelecallerDetail />} />
             <Route path="crm/devices" element={<Devices />} />
             <Route path="crm/devices/:id" element={<DeviceDetail />} />
-            <Route path="analytics" element={<Analytics />} />
             <Route path="crm/reports" element={<Reports />} />
             <Route path="lead-ads" element={<LeadAds />} />
             <Route path="integrations/forms" element={<Integrations key="form" kind="form" />} />

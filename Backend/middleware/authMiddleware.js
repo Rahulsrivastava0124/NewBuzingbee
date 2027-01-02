@@ -41,6 +41,7 @@ const loadAdmin = async (id) => {
       companyId: String(doc.company || HOME_ID),
       companyName: company?.name || "BuzingBee",
       companyLogo: company?.logoUrl || "",
+      companyDemo: company?.demo === true,
       // A client's company that is gone has no CRM
       companyEndsAt: company?.endsAt || null,
       companyState: home ? "active" : company ? Company.stateOf(company) : "paused",
@@ -91,8 +92,8 @@ const companyBlock = (req) => {
   if (!CRM_PATHS.test(path)) return null;
   if (admin.companyState === "paused") return [403, "Your company's account is paused. Please contact BuzingBee."];
   // Plan over: everything can be seen, nothing changed. Phones may still report in (a
-  // refusal there would sign the telecaller's phone out), and a notification can be seen.
-  if (admin.companyState === "ended" && req.method !== "GET" && !path.startsWith("/api/mobile/devices/") && path !== "/api/crm/notices/read") {
+  // refusal there would sign the telecaller's phone out), a notification can be seen, and help asked for.
+  if (admin.companyState === "ended" && req.method !== "GET" && !path.startsWith("/api/mobile/devices/") && !/^\/api\/crm\/(notices\/|support$)/.test(path)) {
     return [402, "Your CRM plan has ended. You can see everything; renew to make changes."];
   }
   return null;

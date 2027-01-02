@@ -28,7 +28,7 @@ export default function LeadStagesTab() {
   const icon = (s) => {
     const color = stageColor(s.value, stages.indexOf(s));
     return (
-      <Box component="span" sx={{ display: "flex", "& > span": { width: 32, height: 32, borderRadius: 1, bgcolor: `color-mix(in srgb, ${color} 12%, #fff)` } }}>
+      <Box component="span" sx={{ display: "flex", "& > span": { width: 32, height: 32, borderRadius: 1, bgcolor: `color-mix(in srgb, ${color} 12%, var(--mix-bg))` } }}>
         <StageIcon stage={{ ...s, color }} />
       </Box>
     );

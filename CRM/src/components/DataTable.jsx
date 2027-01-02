@@ -160,7 +160,7 @@ export default function DataTable({
               "& tbody tr": { bgcolor: "background.paper" },
               "& tbody .actions": { bgcolor: "inherit" },
               "& tbody td": { py: 1.5 },
-              "& tbody tr:hover": { bgcolor: "#f8f8fa" },
+              "& tbody tr:hover": { bgcolor: "var(--soft)" },
             }}
           >
             <TableHead>

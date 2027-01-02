@@ -25,10 +25,10 @@ export const toInputDateTime = (d) => {
 // call log. Android can't tell a declined outgoing call from one that rang out,
 // so both are "Not answered".
 export const CALL_RESULTS = {
-  connected: { label: "Connected", color: "#15803d" },
-  "not-answered": { label: "Not answered", color: "#b45309" },
-  missed: { label: "Missed", color: "#b91c1c" },
-  rejected: { label: "Declined", color: "#b91c1c" },
+  connected: { label: "Connected", color: "var(--green)" },
+  "not-answered": { label: "Not answered", color: "var(--amber)" },
+  missed: { label: "Missed", color: "var(--red)" },
+  rejected: { label: "Declined", color: "var(--red)" },
   blocked: { label: "Blocked", color: "#64748b" },
 };
 export const callDuration = (sec = 0) => (sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${sec % 60}s`);

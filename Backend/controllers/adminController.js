@@ -234,7 +234,7 @@ const getAdminProfile = async (req, res) => {
         crmOnly: req.admin.crmOnly,
         isOwner: req.admin.isOwner,
         roleName: req.admin.roleName,
-        company: { name: req.admin.companyName, logoUrl: req.admin.companyLogo, state: req.admin.companyState, endsAt: req.admin.companyEndsAt },
+        company: { name: req.admin.companyName, logoUrl: req.admin.companyLogo, state: req.admin.companyState, endsAt: req.admin.companyEndsAt, demo: req.admin.companyDemo },
       },
     });
   } catch (_error) {

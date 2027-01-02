@@ -448,6 +448,7 @@ export const companyAPI = {
   update: (id, body) => companyRequest(`/${id}`, { method: "PATCH", body }),
   uploadLogo: (id, file) => companyRequest(`/${id}/logo`, { method: "POST", body: formOf({ logo: file }) }),
   removeLogo: (id) => companyRequest(`/${id}/logo`, { method: "DELETE" }),
+  fillExamples: (id) => companyRequest(`/${id}/examples`, { method: "POST" }),
   quote: (body) => companyRequest("/quote", { method: "POST", body }),
   purchase: (id, body) => companyRequest(`/${id}/purchase`, { method: "POST", body }),
   extendTrial: (id, days) => companyRequest(`/${id}/trial`, { method: "POST", body: { days } }),

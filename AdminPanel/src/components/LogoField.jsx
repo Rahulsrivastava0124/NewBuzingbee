@@ -10,7 +10,7 @@ const TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 // A company's logo with the buttons to add, replace and remove it. Saved at once.
 export default function LogoField({ url, hint, onUpload, onRemove }) {
-  const { notify } = useFeedback();
+  const { notify, confirm } = useFeedback();
   const fileRef = useRef(null);
   const [busy, setBusy] = useState(false);
 
@@ -33,6 +33,9 @@ export default function LogoField({ url, hint, onUpload, onRemove }) {
     if (file.size > 2 * 1024 * 1024) return notify("Logo must be 2 MB or smaller", "error");
     return save(() => onUpload(file), "Logo updated");
   };
+  const remove = async () => {
+    if (await confirm({ title: "Remove the logo?", message: "It goes from everywhere it shows. You can upload one again.", confirmLabel: "Remove" })) save(onRemove, "Logo removed");
+  };
 
   return (
     <Stack direction="row" sx={{ flexWrap: "wrap", gap: 2, alignItems: "center" }}>
@@ -51,7 +54,7 @@ export default function LogoField({ url, hint, onUpload, onRemove }) {
             {busy ? "Saving..." : url ? "Replace logo" : "Upload logo"}
           </Button>
           {url && (
-            <Button color="error" startIcon={<Trash2 />} disabled={busy} onClick={() => save(onRemove, "Logo removed")}>
+            <Button color="error" startIcon={<Trash2 />} disabled={busy} onClick={remove}>
               Remove
             </Button>
           )}

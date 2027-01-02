@@ -44,5 +44,6 @@ assert.ok(!picks({ date: "added", when: "week" }, { createdAt: on(1, 22, 23, 59)
 assert.ok(picks({ date: "assigned", when: "today" }, { createdAt: on(0, 5), assignedAt: on(2, 1, 8) }));
 assert.ok(picks({ date: "assigned", when: "today" }, { createdAt: on(2, 1, 8) }) && !picks({ date: "contacted", when: "today" }, { lastContactAt: null }));
 assert.ok(picks({ stage: "new", temperature: "hot" }, {}) && !picks({ stage: "new", temperature: "cold" }, {}) && !picks({ stage: "won" }, {}));
+assert.ok(picks({ stage: ["won", "new"] }, {}) && !picks({ stage: ["won", "lost"] }, {}) && picks({ stage: [] }, {}));
 assert.ok(arrowTest({ value: "new" }, (v) => v)({ stage: "new" }) && !arrowTest({ value: "won" }, (v) => v)({ stage: "new" }));
 console.log("callerStages.check: ok");

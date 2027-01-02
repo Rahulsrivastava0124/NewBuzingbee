@@ -10,7 +10,7 @@ import { Download, Headset, UsersRound } from "lucide-react";
 import { isTelecaller, leadAPI } from "../../services/api";
 import { downloadCsv } from "../../services/csv";
 import DataTable from "../../components/DataTable";
-import { BarPanel, TrendPanel } from "../../components/charts";
+import { RingPanel, TrendPanel } from "../../components/charts";
 import { LoadingState } from "../../components/common";
 import { toInputDate } from "../../utils/format";
 import { count } from "../../utils/plan";
@@ -22,12 +22,10 @@ const VIEWS = {
   month: { label: "Monthly", first: "Month" },
   day: { label: "Daily", first: "Date" },
   telecaller: { label: "Telecallers", first: "Telecaller", people: true },
-  office: { label: "Office", first: "Name", people: true },
   source: { label: "Sources", first: "Source" },
 };
 const EMPTY = {
   telecaller: { icon: <Headset />, title: "No telecallers yet", text: "Add a telecaller to see their calls here." },
-  office: { icon: <UsersRound />, title: "Nothing in this time", text: "Choose a longer time." },
   source: { icon: <UsersRound />, title: "No leads in this time", text: "Choose a longer time." },
 };
 
@@ -134,10 +132,9 @@ export default function Reports() {
   const show = (next) =>
     setParams(Object.fromEntries(Object.entries({ by: view, period: params.get("period"), person: params.get("person"), ...next }).filter(([, v]) => v)));
   const ready = data.by === by; // else the rows of another view, until the new ones come
-  const rows = (ready ? data.rows : []).filter((r) => !people || r.caller === (view === "telecaller")).map((r) => ({ ...r, ...named(r, view) }));
+  const rows = (ready ? data.rows : []).filter((r) => !people || r.caller).map((r) => ({ ...r, ...named(r, view) }));
   const overTime = view === "month" || view === "day";
-  // leads come from a source, calls don't; and most office people make none from the app
-  const withCalls = view !== "source" && (view !== "office" || rows.some((r) => r.calls));
+  const withCalls = view !== "source"; // leads come from a source, calls don't
   const columns = columnsFor(view, data.steps, withCalls);
   const total = rows.reduce((sum, r) => Object.fromEntries(Object.entries(sum).map(([k, n]) => [k, n + r[k]])), { leads: 0, calls: 0, answered: 0, seconds: 0, meetings: 0, proposals: 0, won: 0, wonValue: 0 });
   const listed = overTime ? [...rows].reverse() : rows; // the newest on top
@@ -152,11 +149,7 @@ export default function Reports() {
   };
   // A month opens its days, a person their months
   const open = view === "month" ? (r) => show({ by: "day", period: r.key }) : people ? (r) => data.people.some((p) => p._id === r.key) && show({ by: "month", person: r.key }) : undefined;
-  const bars = (key, note) =>
-    [...rows]
-      .sort((a, b) => b[key] - a[key])
-      .slice(0, 10)
-      .map((r) => ({ label: r.label, n: r[key], note: note(r) }));
+  const parts = (key) => rows.filter((r) => r[key]).sort((a, b) => b[key] - a[key]).map((r) => ({ ...r, n: r[key] }));
 
   // the table's totals, under the charts' names
   const wonText = total.won ? `${count(total.won, "deal")} won${total.wonValue ? `, ${rupees(total.wonValue)}` : ""}` : "";
@@ -166,7 +159,7 @@ export default function Reports() {
   return (
     <Box>
       <Stack direction="row" sx={{ flexWrap: "wrap", alignItems: "center", gap: 1.5, mb: 1.5 }}>
-        {/* on a phone all five in one row, from edge to edge */}
+        {/* on a phone all in one row, from edge to edge */}
         <ToggleButtonGroup
           exclusive
           value={view}
@@ -204,17 +197,6 @@ export default function Reports() {
           // nine columns fit a small laptop only with less room between them
           sx={{ opacity: data.query === query ? 1 : 0.5, transition: "opacity .15s", "@media (max-width: 1400px)": { "& .MuiTableCell-root:not(:first-of-type, :last-of-type)": { px: 0.75 } } }}
         >
-          <DataTable
-            key={view}
-            rows={listed}
-            getRowId={(r) => r.key}
-            columns={columns}
-            onRowClick={open}
-            pageSize={50}
-            minWidth={820}
-            countLabel={{ month: "months", day: "days", source: "sources" }[view] || "people"}
-            empty={EMPTY[view]}
-          />
           <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" } }}>
             {overTime ? (
               <>
@@ -244,14 +226,25 @@ export default function Reports() {
             ) : (
               <>
                 {view === "telecaller" ? (
-                  <BarPanel title="Calls made" hint={callsText} rows={bars("calls", (r) => (r.calls ? `${pct(r.answered, r.calls)}% answered` : ""))} empty="No calls in this time. Calls made from the mobile app show here." />
+                  <RingPanel title="Calls made" hint={callsText} rows={parts("calls")} unit={["call", "calls"]} note={(r) => `${pct(r.answered, r.calls)}% answered`} empty="No calls in this time. Calls made from the mobile app show here." />
                 ) : (
-                  <BarPanel title="New leads" hint={leadsText} rows={bars("leads", (r) => `${plain(r.won)} won`)} empty="No new leads in this time." />
+                  <RingPanel title="Where they came from" hint={leadsText} rows={parts("leads")} unit={["new lead", "new leads"]} note={(r) => `${plain(r.won)} won`} empty="No new leads in this time." />
                 )}
-                <BarPanel title="Deals won" hint={wonText} rows={bars("won", (r) => (r.wonValue ? rupees(r.wonValue) : ""))} empty="No deals won in this time." />
+                <RingPanel title="Deals won" hint={wonText} rows={parts("won")} unit={["deal", "deals"]} note={(r) => (r.wonValue ? rupees(r.wonValue) : "")} empty="No deals won in this time." />
               </>
             )}
           </Box>
+          <DataTable
+            key={view}
+            rows={listed}
+            getRowId={(r) => r.key}
+            columns={columns}
+            onRowClick={open}
+            pageSize={50}
+            minWidth={820}
+            countLabel={{ month: "months", day: "days", source: "sources" }[view] || "people"}
+            empty={EMPTY[view]}
+          />
         </Stack>
       )}
     </Box>

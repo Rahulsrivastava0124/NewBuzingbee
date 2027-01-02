@@ -357,18 +357,18 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
               </ButtonBase>
               {/* How late it is, on its own so the date stays readable */}
               {late && (
-                <Box component="span" sx={{ px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 500, color: "error.main", bgcolor: "#fef2f2", border: 1, borderColor: "error.light" }}>
+                <Box component="span" sx={{ px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 500, color: "error.main", bgcolor: "var(--red-soft)", border: 1, borderColor: "error.light" }}>
                   {due}
                 </Box>
               )}
               {neverCalled && (
-                <Box component="span" sx={{ display: "inline-flex", gap: 0.75, alignItems: "center", px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 500, color: "#b45309", bgcolor: "#fef3c7", border: 1, borderColor: "#fcd34d" }}>
+                <Box component="span" sx={{ display: "inline-flex", gap: 0.75, alignItems: "center", px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 500, color: "var(--amber)", bgcolor: "var(--amber-bg)", border: 1, borderColor: "var(--amber-edge)" }}>
                   <PhoneOff size={14} />
                   Never called
                 </Box>
               )}
               {lead.doNotContact && (
-                <Box component="span" sx={{ px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 500, color: "error.main", bgcolor: "#fee2e2" }}>
+                <Box component="span" sx={{ px: 1.25, py: 0.5, borderRadius: 0.75, fontSize: 13, fontWeight: 500, color: "error.main", bgcolor: "var(--red-bg)" }}>
                   Do not contact
                 </Box>
               )}
@@ -382,7 +382,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
           </Box>
 
           {/* Scrolling body: details, then the history */}
-          <Box key={lead._id} className="rise" sx={{ flex: 1, overflowY: "auto", px: 3, py: 2.5, bgcolor: "#fafafa" }}>
+          <Box key={lead._id} className="rise" sx={{ flex: 1, overflowY: "auto", px: 3, py: 2.5, bgcolor: "var(--soft)" }}>
             {showCalls && (
               <Box sx={{ mb: 2.5, "&:empty": { display: "none" } }}>
                 <LeadCalls leadId={lead._id} />
@@ -447,7 +447,7 @@ export default function LeadPanel({ id, ids, onOpen, onClose, onChanged, onDelet
                     const Icon = ACTIVITY_ICONS[a.type] || StickyNote;
                     return (
                       <Stack key={a._id || a.at} direction="row" spacing={1.5}>
-                        <Box sx={{ width: 32, height: 32, flexShrink: 0, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: "#e0e7ff", color: "#4338ca" }}>
+                        <Box sx={{ width: 32, height: 32, flexShrink: 0, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: "var(--violet-bg)", color: "var(--violet)" }}>
                           <Icon size={15} />
                         </Box>
                         <Box sx={{ minWidth: 0, flex: 1 }}>

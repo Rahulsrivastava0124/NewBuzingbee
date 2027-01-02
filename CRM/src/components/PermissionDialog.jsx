@@ -148,7 +148,7 @@ export default function PermissionDialog({ title, text, role, named, menu, may =
       maxWidth="md"
       slotProps={{ paper: { component: "form", onSubmit: submit, noValidate: true, sx: { m: { xs: 1, sm: 4 }, width: { xs: "calc(100% - 16px)", sm: "calc(100% - 64px)" }, maxHeight: { xs: "calc(100% - 16px)", sm: "calc(100% - 64px)" } } } }}
     >
-      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, py: 1.25, pl: { xs: 2, sm: 3 }, pr: { xs: 1, sm: 1.5 }, bgcolor: "text.primary", color: "#fff" }}>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, py: 1.25, pl: { xs: 2, sm: 3 }, pr: { xs: 1, sm: 1.5 }, bgcolor: "var(--desk)", color: "#fff" }}>
         {title}
         <IconButton onClick={onClose} disabled={busy} aria-label="Close" sx={{ color: "#fff", "&:hover": { bgcolor: "rgba(255, 255, 255, 0.12)" } }}>
           <X />

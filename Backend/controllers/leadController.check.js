@@ -418,10 +418,14 @@ inCompany(HOME_ID, async () => {
   const own = { value: "own:today", label: " Today's leads ", date: "added", when: "today", junk: 1 };
   res = await call(ctrl.saveView, { ...team, body: { order: ["new"], hidden: [""], board: ["won"], own: [own] } });
   assert.strictEqual(res.statusCode, 200, res.body.message);
-  assert.deepStrictEqual(view, [ownerId, { order: ["new"], hidden: [""], board: ["won"], own: [{ value: "own:today", label: "Today's leads", date: "added", when: "today", stage: "", temperature: "" }] }]);
+  assert.deepStrictEqual(view, [ownerId, { order: ["new"], hidden: [""], board: ["won"], own: [{ value: "own:today", label: "Today's leads", date: "added", when: "today", stage: [], temperature: "" }] }]);
+  for (const stage of [["new", "won"], "new"]) { // several, or the one name an arrow from before has
+    await call(ctrl.saveView, { ...team, body: { order: [], hidden: [], own: [{ ...own, stage }] } });
+    assert.deepStrictEqual(view[1].own[0].stage, [].concat(stage));
+  }
   res = await call(ctrl.saveView, { ...team, body: { order: [], hidden: [], board: [{ $gt: "" }], own: [] } });
   assert.strictEqual(res.statusCode, 400);
-  for (const wrong of [{ label: " " }, { value: "new" }, { date: "createdAt" }, { when: "ever" }, { temperature: "boiling" }, { stage: { $gt: "" } }]) {
+  for (const wrong of [{ label: " " }, { value: "new" }, { date: "createdAt" }, { when: "ever" }, { temperature: "boiling" }, { stage: { $gt: "" } }, { stage: [{ $gt: "" }] }]) {
     res = await call(ctrl.saveView, { ...team, body: { order: [], hidden: [], own: [{ ...own, ...wrong }] } });
     assert.strictEqual(res.statusCode, 400, JSON.stringify(wrong));
   }

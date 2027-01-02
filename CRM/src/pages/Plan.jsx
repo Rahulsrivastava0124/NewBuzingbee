@@ -40,9 +40,9 @@ const Ticks = ({ items, sx }) => (
 );
 // How each plan looks on its card
 const LOOKS = {
-  start: { icon: Zap, bg: "#eef3ff", color: "#2563eb" },
-  boost: { icon: Rocket, bg: "#fff3dc", color: "#b26a00" },
-  grow: { icon: Crown, bg: "#eef9f2", color: "#15803d" },
+  start: { icon: Zap, bg: "var(--blue-soft)", color: "#2563eb" },
+  boost: { icon: Rocket, bg: "var(--amber-bg)", color: "var(--amber)" },
+  grow: { icon: Crown, bg: "var(--green-soft)", color: "var(--green)" },
 };
 const TEL = `tel:${BUZINGBEE.replace(/\s/g, "")}`;
 const outside = { target: "_blank", rel: "noopener noreferrer" };
@@ -59,7 +59,7 @@ const Section = ({ title, action, onAction, main, children }) => (
       {action && (
         <Button
           onClick={onAction}
-          {...(main ? { variant: "contained", startIcon: <ArrowUpRight size={17} /> } : { size: "small", sx: { mr: -1, minWidth: 0, fontSize: 14.5, color: "#8a5200" } })}
+          {...(main ? { variant: "contained", startIcon: <ArrowUpRight size={17} /> } : { size: "small", sx: { mr: -1, minWidth: 0, fontSize: 14.5, color: "var(--honey-text)" } })}
         >
           {action}
         </Button>
@@ -94,7 +94,7 @@ function YourPlan({ c, extra }) {
         </Stack>
         <Stack direction="row" sx={{ alignItems: "center", gap: 1, fontSize: 14.5, color: "text.secondary" }}>
           {over ? "Plan ended:" : "Plan ends:"}
-          <Chip size="small" color={over ? "error" : "default"} label={fmtDate(c.endsAt)} sx={over ? undefined : { bgcolor: "color-mix(in srgb, var(--mui-palette-primary-main) 14%, #fff)", color: "#8a5200" }} />
+          <Chip size="small" color={over ? "error" : "default"} label={fmtDate(c.endsAt)} sx={over ? undefined : { bgcolor: "color-mix(in srgb, var(--mui-palette-primary-main) 14%, var(--mix-bg))", color: "var(--honey-text)" }} />
         </Stack>
       </Stack>
       <Stack direction="row" sx={{ alignItems: "center", flexWrap: "wrap", gap: 2, mt: 2.5 }}>

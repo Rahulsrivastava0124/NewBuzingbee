@@ -6,20 +6,21 @@ const Blog = require("../models/Blog");
 const Enquiry = require("../models/Enquiry");
 const Expense = require("../models/Expense");
 const Invoice = require("../models/Invoice");
-const Settings = require("../models/Settings");
+const { layouts } = require("../services/dashboardLayout");
 const { invoiceScope } = require("../utils/billingScope");
 const { IST_TZ, dayRange } = require("../utils/days");
-const { ok, bad, forbidden, fail } = require("../utils/respond");
+const { ok, fail } = require("../utils/respond");
 const { resolveSite, siteFilter } = require("../utils/site");
-const { companyKey } = require("../utils/tenant");
 
 // What the dashboard is made of, in the order it starts with
-const WIDGETS = [
-  "enquiries", "blogs", "traffic", // the small cards
-  "finance", "trafficTrend", "waiting", "beeLeads", // beeLeads: the CRM's clients, by the name saved layouts have
-];
-// A saved layout may still name widgets that are gone
-const readLayout = (saved) => saved?.filter((w) => WIDGETS.includes(w)) || null;
+const { layoutOf, saveWidgets } = layouts({
+  widgets: [
+    "enquiries", "blogs", "traffic", // the small cards
+    "finance", "trafficTrend", "waiting", "beeLeads", // beeLeads: the CRM's clients, by the name saved layouts have
+  ],
+  isBoss: (admin) => admin.role === "super",
+  notBoss: "Only the super admin can change the default",
+});
 
 const perDay = (Model, field, match) =>
   Model.aggregate([{ $match: match }, { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: `$${field}`, timezone: IST_TZ } }, n: { $sum: 1 } } }]);
@@ -74,38 +75,18 @@ const getHome = async (req, res) => {
     const site = resolveSite(req.query.website);
     const week = dayRange(7);
     const may = (permission) => Admin.can(req.admin, permission);
-    const [enquiries, blogs, visits, todo, me, settings] = await Promise.all([
+    const [enquiries, blogs, visits, todo, widgets] = await Promise.all([
       may("enquiries.read") && grown(Enquiry, siteFilter(site), week),
       may("blogs.read") && grown(Blog, siteFilter(site), week),
       may("traffic.read") && traffic(site, week),
       waiting(req, site),
-      Admin.findById(req.admin.id).select("dashboard").lean(),
-      Settings.findOne({ key: companyKey("main") }).select("dashboard").lean(),
+      layoutOf(req.admin),
     ]);
     return ok(res, {
-      enquiries, blogs, traffic: visits, waiting: todo,
-      widgets: { mine: readLayout(me?.dashboard), standard: readLayout(settings?.dashboard) || WIDGETS },
+      enquiries, blogs, traffic: visits, waiting: todo, widgets,
     });
   } catch (error) {
     return fail(res, "Failed to load the dashboard", error);
-  }
-};
-
-// PUT /analytics/home/widgets { widgets, everyone? } — which widgets this person's dashboard
-// has, in order; null goes back to the default. everyone (super admin): make it the default.
-const saveWidgets = async (req, res) => {
-  try {
-    const { widgets, everyone } = req.body || {};
-    const known = Array.isArray(widgets) && widgets.every((w) => WIDGETS.includes(w));
-    if (!known && (widgets !== null || everyone)) return bad(res, "Choose from the widgets of the dashboard");
-    if (everyone && req.admin.role !== "super") return forbidden(res, "Only the super admin can change the default");
-    const list = known && [...new Set(widgets)];
-    if (everyone) await Settings.updateOne({ key: companyKey("main") }, { $set: { dashboard: list } }, { upsert: true });
-    // whoever sets the default follows it too
-    await Admin.updateOne({ _id: req.admin.id }, list && !everyone ? { $set: { dashboard: list } } : { $unset: { dashboard: 1 } });
-    return ok(res, {});
-  } catch (error) {
-    return fail(res, "Failed to save the dashboard", error);
   }
 };
 

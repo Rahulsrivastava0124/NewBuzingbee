@@ -137,7 +137,7 @@ export default function TemplateView({ template: t, number, many, onEdit, onCopy
               />
             )}
           </Stack>
-          <Box sx={{ alignSelf: "stretch", p: { md: 3.5 }, borderRadius: 1.5, bgcolor: { md: "#f4f5f7" } }}>
+          <Box sx={{ alignSelf: "stretch", p: { md: 3.5 }, borderRadius: 1.5, bgcolor: { md: "var(--soft)" } }}>
             <PhoneBubble
               from={number}
               taken={290}

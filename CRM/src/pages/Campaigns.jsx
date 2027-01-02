@@ -17,17 +17,19 @@ import Typography from "@mui/material/Typography";
 import { ChartColumn, Copy, Download, Ellipsis, Megaphone, Pencil, Play, Plus, Square, Trash2 } from "lucide-react";
 import DataTable from "../components/DataTable";
 import { useFeedback } from "../components/Feedback";
-import { LoadingState, SearchField, WhatsAppIcon } from "../components/common";
+import { LoadingState, SearchField, TableToolbar, WhatsAppIcon } from "../components/common";
 import { Panel } from "../components/parts";
 import { crmAPI } from "../services/api";
 import { downloadCsv } from "../services/csv";
 import { useKeepFresh } from "../services/useKeepFresh";
 import { fmtDate } from "../utils/format";
 import { count } from "../utils/plan";
+import useDemo from "../utils/useDemo";
+import { demoJoined } from "./whatsapp/demoWhatsapp";
 import useMay from "../utils/useMay";
 import CampaignDialog from "./campaigns/CampaignDialog";
 import Rate from "./campaigns/Rate";
-import { hasStarted, rateOf, STATUS } from "./campaigns/words";
+import { DEMO, hasStarted, rateOf, STATUS } from "./campaigns/words";
 import { filterSelect, ICON_BUTTON } from "./crm/filters";
 import { fmtDateTime } from "./crm/labels";
 
@@ -87,6 +89,7 @@ export default function Campaigns() {
   const { admin } = useOutletContext();
   const { notify, confirm } = useFeedback();
   const may = useMay();
+  const isDemo = useDemo();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState("all");
@@ -118,25 +121,26 @@ export default function Campaigns() {
   if (error && !data) return <Alert severity="error">{error}</Alert>;
   if (!data) return <LoadingState text="Loading campaigns..." />;
 
-  if (!data.included && !all.length) {
-    return (
-      <Panel
-        title="Campaigns are in the Grow plan"
-        hint="Send one WhatsApp message to many leads at once, now or at a time you pick, and see who read it and who replied."
-        action={admin.isOwner && <Button variant="contained" onClick={() => navigate("/dashboard/plan")}>See plans</Button>}
-      />
-    );
-  }
+  const none = !all.length;
+  const demo = none && isDemo;
+  // what has to come first, in place of the tabs
+  const first = none && demoJoined() ? null : none && !data.included ? (
+    <Panel
+      title="Campaigns are in the Grow plan"
+      hint="Send one WhatsApp message to many leads at once, now or at a time you pick, and see who read it and who replied."
+      action={admin.isOwner && <Button variant="contained" onClick={() => navigate("/dashboard/plan")}>See plans</Button>}
+      sx={{ mb: 1.5 }}
+    />
+  ) : none && !data.connected ? (
+    <Panel
+      title="Connect your WhatsApp number first"
+      hint="Campaigns go from your own number."
+      action={<Button variant="contained" onClick={() => navigate("/dashboard/whatsapp?tab=number")}>Open Channels</Button>}
+      sx={{ mb: 1.5 }}
+    />
+  ) : null;
+  if (first && !demo) return first;
   const canMake = may("campaigns.create") && data.included;
-  if (!data.connected && !all.length) {
-    return (
-      <Panel
-        title="Connect your WhatsApp number first"
-        hint="Campaigns go from your own number."
-        action={<Button variant="contained" onClick={() => navigate("/dashboard/whatsapp?tab=number")}>Open Channels</Button>}
-      />
-    );
-  }
 
   const chosen = rows.filter((c) => picked.includes(c.id));
   const removing = async (list) => {
@@ -241,10 +245,9 @@ export default function Campaigns() {
     { key: "createdAt", label: "Created", value: (c) => c.createdAt, render: (c) => <When at={c.createdAt} /> },
   ];
 
-  const filtering = tab !== "all" || status || days || search;
   return (
     <Box>
-      <Stack direction="row" sx={{ flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.5, mb: 1.5 }}>
+      {first || <Stack direction="row" sx={{ flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.5, mb: 1.5 }}>
         <ToggleButtonGroup
           exclusive
           value={tab}
@@ -276,16 +279,16 @@ export default function Campaigns() {
             )}
           </Stack>
         )}
-      </Stack>
+      </Stack>}
 
       <DataTable
-        rows={rows}
-        columns={columns}
+        rows={demo ? [DEMO.campaign] : rows}
+        columns={demo ? columns.filter((c) => !["pick", "createdAt"].includes(c.key)) : columns}
         getRowId={(c) => c.id}
         minWidth={1120}
         countLabel="campaigns"
         onRowClick={openRow}
-        toolbar={
+        toolbar={demo ? <TableToolbar title="Example campaign" /> : (
           <Stack direction="row" sx={{ flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
             {tab === "all" && filterSelect("Status", status, setStatus, STATUS_LABELS, 150)}
             {filterSelect("Created", days, setDays, DATES, 150, "All time")}
@@ -305,13 +308,13 @@ export default function Campaigns() {
               </Tooltip>
             </Stack>
           </Stack>
-        }
+        )}
         empty={
-          filtering && all.length
-            ? { icon: <Megaphone />, title: "No campaign here", text: "Change the filters to see others." }
-            : { icon: <Megaphone />, title: "No campaigns yet", text: "Choose a template and which leads get it. It goes only to people who said yes to offers." }
+          none
+            ? { icon: <Megaphone />, title: "No campaigns yet", text: "Choose a template and which leads get it. It goes only to people who said yes to offers." }
+            : { icon: <Megaphone />, title: "No campaign here", text: "Change the filters to see others." }
         }
-        actions={(c) => <RowMenu campaign={c} may={(p) => may(p) && (data.included || p === "campaigns.delete")} onDo={onDo} />}
+        actions={demo ? undefined : (c) => <RowMenu campaign={c} may={(p) => may(p) && (data.included || p === "campaigns.delete")} onDo={onDo} />}
       />
       {form && (
         <CampaignDialog

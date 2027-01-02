@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
 import ButtonBase from "@mui/material/ButtonBase";
 import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
@@ -16,8 +17,11 @@ import { useKeepFresh } from "../../services/useKeepFresh";
 import { LoadingState } from "../../components/common";
 import { CHOSEN } from "../../theme";
 import { fmtDate } from "../../utils/format";
+import useDemo from "../../utils/useDemo";
 import { prettyPhone } from "../crm/labels";
 import ChatFile from "./ChatFile";
+import { DEMO_CHATS, demoChat } from "./demoChats";
+import { demoJoined } from "./demoWhatsapp";
 import SendDialog from "./SendDialog";
 import { MESSAGE_STATUS, messageText } from "./words";
 
@@ -69,14 +73,14 @@ function ChatRow({ chat: c, open, onOpen }) {
 function Message({ message: m }) {
   const mine = m.direction === "out";
   return (
-    <Box sx={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: { xs: "86%", md: "68%" }, px: 1.5, py: 1, borderRadius: 1, bgcolor: mine ? "#d9fdd3" : "#fff" }}>
+    <Box sx={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: { xs: "86%", md: "68%" }, px: 1.5, py: 1, borderRadius: 1, bgcolor: mine ? "var(--chat-mine)" : "var(--chat-theirs)" }}>
       {m.file && <ChatFile id={m.id} file={m.file} />}
       {/* with a file, what is written is only the words under it */}
       {(!m.file || /^\[\w+\] /.test(m.text)) && (
         <Typography sx={{ fontSize: 14.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere", mt: m.file ? 0.75 : 0 }}>{m.file ? m.text.replace(/^\[\w+\] /, "") : messageText(m.text)}</Typography>
       )}
       {m.options?.map((o) => (
-        <Typography key={o} sx={{ mt: 0.5, py: 0.5, borderRadius: 0.75, bgcolor: "#fff", color: "#027eb5", fontSize: 14, textAlign: "center", minWidth: 200 }}>
+        <Typography key={o} sx={{ mt: 0.5, py: 0.5, borderRadius: 0.75, bgcolor: "var(--chat-theirs)", color: "var(--sky)", fontSize: 14, textAlign: "center", minWidth: 200 }}>
           {o}
         </Typography>
       ))}
@@ -223,7 +227,10 @@ function Conversation({ phone, canSend, canOpenLead, onBack, onSent }) {
   const [chat, setChat] = useState(null);
   const [error, setError] = useState("");
   const [choosing, setChoosing] = useState(false);
-  const load = useCallback(() => crmAPI.chat(phone).then((c) => (setChat(c), setError("")), (e) => setError(e.message)), [phone]);
+  const isDemo = useDemo();
+  const example = isDemo && demoChat(phone);
+  const demo = !demoJoined() && example; // only to read, until the example number is connected
+  const load = useCallback(() => (demo ? Promise.resolve(demo) : crmAPI.chat(phone)).then((c) => (setChat(c), setError("")), (e) => setError(e.message)), [phone, demo]);
   useEffect(() => {
     load();
   }, [load]);
@@ -238,12 +245,13 @@ function Conversation({ phone, canSend, canOpenLead, onBack, onSent }) {
         </IconButton>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="h2" noWrap sx={{ fontSize: 16, fontWeight: 500 }}>{name}</Typography>
-          {(chat?.name || chat?.number) && (
+          {!example && (chat?.name || chat?.number) && (
             <Typography noWrap color="textSecondary" sx={{ fontSize: 13 }}>
               {[chat.name && numberOf(phone), chat.number && `Wrote to ${prettyPhone(chat.number)}`].filter(Boolean).join(", ")}
             </Typography>
           )}
         </Box>
+        {(example || demoJoined()) && <Chip size="small" label="Example" />}
         {chat?.lead && canOpenLead && (
           <Button component={Link} to={`/dashboard/crm/leads/${chat.lead}`} variant="outlined" startIcon={<UserRound />}>
             Open lead
@@ -252,7 +260,7 @@ function Conversation({ phone, canSend, canOpenLead, onBack, onSent }) {
       </Stack>
       {error && <Alert severity="error" sx={{ m: 1.5 }}>{error}</Alert>}
       {/* column-reverse: the browser itself keeps it at the newest message */}
-      <Box tabIndex={0} role="log" aria-label={`Chat with ${name}`} sx={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column-reverse", bgcolor: "#efeae2" }}>
+      <Box tabIndex={0} role="log" aria-label={`Chat with ${name}`} sx={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column-reverse", bgcolor: "var(--chat)" }}>
         <Stack sx={{ gap: 0.75, p: { xs: 1.5, md: 2 }, mb: "auto" }}>
           {!chat && !error && <LoadingState text="Loading chat..." />}
           {chat?.messages.map((m, i, all) => {
@@ -260,7 +268,7 @@ function Conversation({ phone, canSend, canOpenLead, onBack, onSent }) {
             return (
               <Box key={m.id} sx={{ display: "contents" }}>
                 {day !== (i > 0 && dayOf(all[i - 1].at)) && (
-                  <Typography color="textSecondary" sx={{ alignSelf: "center", my: 1, px: 1.25, py: 0.25, borderRadius: 0.75, bgcolor: "#fff", fontSize: 12.5 }}>{day}</Typography>
+                  <Typography color="textSecondary" sx={{ alignSelf: "center", my: 1, px: 1.25, py: 0.25, borderRadius: 0.75, bgcolor: "var(--chat-theirs)", fontSize: 12.5 }}>{day}</Typography>
                 )}
                 <Message message={m} />
               </Box>
@@ -270,7 +278,11 @@ function Conversation({ phone, canSend, canOpenLead, onBack, onSent }) {
       </Box>
       {chat && canSend && (
         <Box sx={{ p: 1.5, bgcolor: "background.paper", borderTop: 1, borderColor: "divider" }}>
-          <Composer phone={phone} open={Boolean(chat.openUntil)} onTemplate={() => setChoosing(true)} onSent={sent} />
+          {demo ? (
+            <Typography color="textSecondary" sx={{ fontSize: 14, textAlign: "center" }}>This is an example, so nothing can be sent. You reply to real customers here.</Typography>
+          ) : (
+            <Composer phone={phone} open={Boolean(chat.openUntil)} onTemplate={() => setChoosing(true)} onSent={sent} />
+          )}
         </Box>
       )}
       {choosing && <SendDialog to={{ phone, name }} onClose={() => setChoosing(false)} onDone={sent} />}
@@ -278,15 +290,16 @@ function Conversation({ phone, canSend, canOpenLead, onBack, onSent }) {
   );
 }
 
-// As WhatsApp Web: everyone on the left, one chat on the right. On a phone one of the two
-export default function Chats({ me, canSend }) {
+// As WhatsApp Web: everyone on the left, one chat on the right. On a phone one of the two.
+// example: the demo company with no number connected, so only the example chats
+export default function Chats({ me, canSend, example }) {
   const [params, setParams] = useSearchParams();
   const phone = params.get("chat");
   const [chats, setChats] = useState(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [starting, setStarting] = useState(false);
-  const load = useCallback(() => crmAPI.chats().then((r) => (setChats(r.chats), setError("")), (e) => setError(e.message)), []);
+  const load = useCallback(() => (example ? Promise.resolve({ chats: [] }) : crmAPI.chats()).then((r) => (setChats(r.chats), setError("")), (e) => setError(e.message)), [example]);
   useEffect(() => {
     load();
   }, [load]);
@@ -295,8 +308,9 @@ export default function Chats({ me, canSend }) {
 
   const words = search.trim().toLowerCase();
   const digits = words.replace(/\D/g, "");
-  const shown = (chats || []).filter((c) => !words || c.name.toLowerCase().includes(words) || (digits && c.phone.includes(digits)));
-  const nothing = words ? "Nobody by that name or number" : "No chats yet. Replies from customers come here.";
+  const isDemo = useDemo();
+  const demo = isDemo && chats?.length === 0;
+  const shown = (demo ? DEMO_CHATS : chats || []).filter((c) => !words || c.name.toLowerCase().includes(words) || (digits && c.phone.includes(digits)));
   return (
     <Box className="flush" sx={{ display: "flex", height: "100%" }}>
       <Stack sx={{ display: { xs: phone ? "none" : "flex", md: "flex" }, width: { xs: "100%", md: 340 }, flexShrink: 0, bgcolor: "background.paper", borderRight: { md: 1 }, borderColor: { md: "divider" } }}>
@@ -309,7 +323,7 @@ export default function Chats({ me, canSend }) {
             onChange={(e) => setSearch(e.target.value)}
             slotProps={{ htmlInput: { "aria-label": "Search chats" }, input: { startAdornment: <InputAdornment position="start"><Search size={18} /></InputAdornment> } }}
           />
-          {canSend && (
+          {canSend && !example && (
             <Tooltip title="New chat">
               <IconButton onClick={() => setStarting(true)} aria-label="New chat" sx={{ width: 40, height: 40 }}>
                 <MessageCirclePlus size={20} />
@@ -321,7 +335,7 @@ export default function Chats({ me, canSend }) {
         <Box component="nav" aria-label="Chats" sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
           {!chats && !error && <LoadingState text="Loading chats..." />}
           {shown.map((c) => <ChatRow key={c.phone} chat={c} open={c.phone === phone} onOpen={() => open(c.phone)} />)}
-          {chats && !shown.length && <Typography color="textSecondary" sx={{ p: 3, textAlign: "center", fontSize: 14 }}>{nothing}</Typography>}
+          {chats && !shown.length && <Typography color="textSecondary" sx={{ p: 3, textAlign: "center", fontSize: 14 }}>{words ? "Nobody by that name or number" : "No chats yet. Replies from customers come here."}</Typography>}
         </Box>
       </Stack>
       <Stack sx={{ display: { xs: phone ? "flex" : "none", md: "flex" }, flex: 1, minWidth: 0 }}>

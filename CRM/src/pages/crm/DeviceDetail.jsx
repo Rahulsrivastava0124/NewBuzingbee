@@ -125,7 +125,7 @@ function PhoneCard({ device }) {
     <Paper component="section" aria-label="Phone" sx={{ mb: 1.5, overflow: "hidden" }}>
       <Stack direction={{ xs: "column", md: "row" }} sx={{ p: 2, gap: 2, justifyContent: "space-between", alignItems: { md: "center" } }}>
         <Stack direction="row" sx={{ gap: 1.75, alignItems: "center", minWidth: 0 }}>
-          <Box sx={{ width: 48, height: 48, flexShrink: 0, borderRadius: 1, display: "grid", placeItems: "center", color: "#2563eb", bgcolor: "#eef3ff" }}>
+          <Box sx={{ width: 48, height: 48, flexShrink: 0, borderRadius: 1, display: "grid", placeItems: "center", color: "#2563eb", bgcolor: "var(--blue-soft)" }}>
             <Smartphone size={24} />
           </Box>
           <Box sx={{ minWidth: 0 }}>

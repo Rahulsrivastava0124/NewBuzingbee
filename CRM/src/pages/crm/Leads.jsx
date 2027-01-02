@@ -143,7 +143,7 @@ function LeadRow({ lead, onOpen }) {
         borderTop: 1,
         borderColor: "divider",
         "&:first-of-type": { borderTop: 0 },
-        "&:hover": { bgcolor: "#fafafa" },
+        "&:hover": { bgcolor: "var(--soft)" },
         "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
       }}
     >
@@ -212,7 +212,7 @@ function LeadRow({ lead, onOpen }) {
           <Typography
             variant="body2"
             noWrap
-            sx={{ fontWeight: late || today ? 500 : 400, color: late ? "error.main" : today ? "#b45309" : "text.secondary" }}
+            sx={{ fontWeight: late || today ? 500 : 400, color: late ? "error.main" : today ? "var(--amber)" : "text.secondary" }}
           >
             {due}
           </Typography>
@@ -643,7 +643,7 @@ export default function Leads() {
             <Box
               role="radiogroup"
               aria-label="Layout"
-              sx={{ position: "relative", display: "flex", p: 0.5, borderRadius: 1, bgcolor: "#eef3ff", flex: "none" }}
+              sx={{ position: "relative", display: "flex", p: 0.5, borderRadius: 1, bgcolor: "var(--blue-soft)", flex: "none" }}
             >
               <Box
                 aria-hidden
@@ -749,7 +749,7 @@ export default function Leads() {
             direction="row"
             spacing={1}
             useFlexGap
-            sx={{ alignItems: "center", flexWrap: "wrap", px: 2.5, py: 1.25, bgcolor: "#eff6ff", borderBottom: 1, borderColor: "divider" }}
+            sx={{ alignItems: "center", flexWrap: "wrap", px: 2.5, py: 1.25, bgcolor: "var(--blue-soft)", borderBottom: 1, borderColor: "divider" }}
           >
             <Typography sx={{ fontWeight: 500, mr: 1 }}>{chosen.length} selected</Typography>
             {canUpdate && (

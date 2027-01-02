@@ -1,4 +1,4 @@
-// GET /crm/analytics?days=7|30|84 — how leads and calls are going, for the CRM's Analytics page.
+// GET /crm/analytics?days=7|30|84 — how leads and calls are going, for the graphs on the CRM's Dashboard.
 // GET /crm/reports?by=month|day|person|source&from=2026-01&to=2026-12&person=<id> — the same
 // numbers as a table, for its Reports page.
 // "All leads" sees the whole company and who did what; everyone else their own numbers.
@@ -6,9 +6,23 @@ const mongoose = require("mongoose");
 const Admin = require("../models/Admin");
 const CallRecord = require("../models/CallRecord");
 const Lead = require("../models/Lead");
+const { layouts } = require("../services/dashboardLayout");
 const { getLeadOptions, getStages } = require("../services/leadOptions");
 const { IST_TZ, dayOf, dayRange, monthRange } = require("../utils/days");
 const { ok, fail } = require("../utils/respond");
+
+// What the CRM's Dashboard can be made of (CRM/src/pages/Dashboard.jsx), and what it starts with
+const STANDARD = [
+  "newToday", "dueToday", "late", "calls", "won", // the number cards
+  "stages", "campaigns", "leadsTrend", "callsTrend", "funnel", "sources", "bestTime", "people",
+];
+const { layoutOf, saveWidgets } = layouts({
+  widgets: [...STANDARD, "open", "answered"],
+  standard: STANDARD,
+  sizes: true,
+  isBoss: (admin) => admin.isOwner,
+  notBoss: "Only the owner can change it for everyone",
+});
 
 const sum = (list, get) => list.reduce((s, x) => s + get(x), 0);
 
@@ -94,7 +108,6 @@ const summarise = ({ leads, calls, stages, sources, people, range }) => {
 
 // GET /crm/dashboard — today at a glance, for the CRM's first page. Their own leads and calls, or
 // everyone's for who sees all
-const FEW_ROWS = 8;
 const getDashboard = async (req, res) => {
   try {
     const { today } = dayRange(1);
@@ -103,33 +116,20 @@ const getDashboard = async (req, res) => {
     const mine = Lead.visibleTo(req.admin);
     const open = { ...mine, dealStatus: "open" };
     const calls = { direction: "outbound", startedAt: { $gte: today }, ...(Admin.seesEveryone(req.admin) ? {} : { admin: req.admin.id }) };
-    const rows = (filter, sort) => Lead.find(filter).sort(sort).limit(FEW_ROWS).select("leadId businessName phone stage source nextFollowUpAt createdAt").lean();
-    const [stages, options, newToday, dueToday, late, callsToday, answered, won, toCall, latest] = await Promise.all([
+    const [stages, newToday, dueToday, late, callsToday, answered, won, widgets] = await Promise.all([
       getStages(),
-      getLeadOptions(),
       Lead.countDocuments({ ...mine, createdAt: { $gte: today } }),
       Lead.countDocuments({ ...open, nextFollowUpAt: { $gte: today, $lt: tomorrow } }),
       Lead.countDocuments({ ...open, nextFollowUpAt: { $ne: null, $lt: today } }),
       CallRecord.countDocuments(calls),
       CallRecord.countDocuments({ ...calls, durationSec: { $gt: 0 } }),
       Lead.find({ ...mine, dealStatus: "won", wonAt: { $gte: month } }).select("proposalValue").lean(),
-      rows({ ...open, nextFollowUpAt: { $ne: null, $lt: tomorrow } }, { nextFollowUpAt: -1 }), // today's first, then the latest missed
-      rows(mine, { createdAt: -1 }),
+      layoutOf(req.admin),
     ]);
     const openStages = stages.filter((s) => !["won", "lost"].includes(s.value));
     const counts = await Promise.all(openStages.map((s) => Lead.countDocuments({ ...open, stage: s.value })));
-    const nameOf = (list, value) => list.find((x) => x.value === value)?.label || value || "";
-    const show = (l) => ({
-      id: String(l._id),
-      leadId: l.leadId,
-      name: l.businessName,
-      phone: l.phone,
-      stage: nameOf(stages, l.stage),
-      source: nameOf(options.sources, l.source),
-      due: l.nextFollowUpAt,
-      added: l.createdAt,
-    });
     return ok(res, {
+      widgets,
       newToday,
       dueToday,
       late,
@@ -137,9 +137,7 @@ const getDashboard = async (req, res) => {
       answered,
       won: won.length,
       wonValue: sum(won, (l) => l.proposalValue || 0),
-      toCall: toCall.map(show),
-      latest: latest.map(show),
-      stages: openStages.map((s, i) => ({ label: s.label, n: counts[i] })),
+      stages: openStages.map((s, i) => ({ stage: s.value, place: stages.indexOf(s), label: s.label, n: counts[i] })), // as in stepsFor
     });
   } catch (error) {
     return fail(res, "Failed to load the dashboard", error);
@@ -306,4 +304,4 @@ const getReport = async (req, res) => {
   }
 };
 
-module.exports = { getDashboard, getAnalytics, getReport, _internals: { summarise, tabulate } };
+module.exports = { getDashboard, saveWidgets, getAnalytics, getReport, _internals: { summarise, tabulate } };

@@ -214,7 +214,7 @@ export const stackOnPhone = (theme) => ({
     minWidth: "0 !important",
     "&, & tbody, & tfoot, & tr, & td, & th": { display: "block" },
     "& thead": { display: "none" },
-    "& tr": { px: 2, py: 1.25, borderBottom: `1px solid ${theme.palette.divider}` },
+    "& tr": { px: 2, py: 1.25, borderBottom: `1px solid ${theme.vars.palette.divider}` },
     "& tr:last-of-type": { borderBottom: 0 },
     "& td, & th": {
       display: "flex",
@@ -232,7 +232,7 @@ export const stackOnPhone = (theme) => ({
       "&::before": {
         content: "attr(data-label)",
         flexShrink: 0,
-        color: theme.palette.text.secondary,
+        color: theme.vars.palette.text.secondary,
         fontFamily: theme.typography.fontFamily,
         fontSize: 13,
         fontWeight: 500,

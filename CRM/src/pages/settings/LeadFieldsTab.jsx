@@ -16,13 +16,13 @@ import { Card, LockedMark, Row, RowButton, SaveBar, SortableRows, leadCount, use
 import { splitChoices } from "../../utils/choices";
 
 const TYPES = {
-  text: ["Text", Type, { fg: "#475569", bg: "#f1f5f9" }],
-  number: ["Number", Hash, { fg: "#b45309", bg: "#fef3c7" }],
-  date: ["Date", Calendar, { fg: "#0369a1", bg: "#e0f2fe" }],
-  dropdown: ["Dropdown", List, { fg: "#7c3aed", bg: "#ede9fe" }],
-  email: ["Email", Mail, { fg: "#1d4ed8", bg: "#dbeafe" }],
-  phone: ["Phone", Phone, { fg: "#047857", bg: "#d1fae5" }],
-  url: ["Link", Link, { fg: "#be185d", bg: "#fce7f3" }],
+  text: ["Text", Type, { fg: "var(--slate)", bg: "var(--slate-bg)" }],
+  number: ["Number", Hash, { fg: "var(--amber)", bg: "var(--amber-bg)" }],
+  date: ["Date", Calendar, { fg: "var(--sky)", bg: "var(--sky-bg)" }],
+  dropdown: ["Dropdown", List, { fg: "var(--violet)", bg: "var(--violet-bg)" }],
+  email: ["Email", Mail, { fg: "var(--blue)", bg: "var(--blue-bg)" }],
+  phone: ["Phone", Phone, { fg: "var(--green)", bg: "var(--green-bg)" }],
+  url: ["Link", Link, { fg: "var(--rose)", bg: "var(--rose-bg)" }],
 };
 // The type of each field a lead comes with, and where its choices are.
 // filled: the CRM never leaves it empty, so there is nothing to ask for

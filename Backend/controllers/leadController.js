@@ -165,12 +165,12 @@ const getLeads = async (req, res) => {
 const ARROW = { date: ["", "added", "assigned", "followUp", "contacted"], when: ["today", "yesterday", "week", "month"], temperature: ["", ...Lead.TEMPERATURES] };
 const arrowValues = (list) => Array.isArray(list) && list.length <= 200 && list.every((v) => typeof v === "string" && v.length <= 80);
 const cleanArrow = (a) => {
-  const arrow = { value: a?.value, label: String(a?.label ?? "").trim(), date: a?.date || "", when: a?.when || "today", stage: a?.stage || "", temperature: a?.temperature || "" };
+  const arrow = { value: a?.value, label: String(a?.label ?? "").trim(), date: a?.date || "", when: a?.when || "today", stage: [].concat(a?.stage || []), temperature: a?.temperature || "" };
   const good =
     /^own:[\w-]{1,40}$/.test(arrow.value) &&
     arrow.label.length > 0 &&
     arrow.label.length <= 30 &&
-    arrowValues([arrow.stage]) &&
+    arrowValues(arrow.stage) &&
     Object.entries(ARROW).every(([k, allowed]) => allowed.includes(arrow[k]));
   return good ? arrow : null;
 };

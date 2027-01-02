@@ -21,7 +21,7 @@ export function Panel({ title, hint, action, children, sx }) {
           <Typography variant="h6" component="h2" sx={{ fontSize: 18, lineHeight: 1.35 }}>
             {title}
           </Typography>
-          {action}
+          {action && <Box className="panel-action" sx={{ display: "contents" }}>{action}</Box>}
         </Stack>
       )}
       {hint && (

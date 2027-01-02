@@ -43,7 +43,7 @@ export default function StageFlow({ current, onPick, disabled, height, fontSize 
         const here = i === at;
         // a lost lead went through none of the others for certain
         const reached = here || (i < at && stage !== "lost");
-        const color = reached ? "#fff" : `color-mix(in srgb, ${s.color} 82%, #000)`;
+        const color = reached ? "#fff" : `color-mix(in srgb, ${s.color} 82%, var(--mix-ink))`;
         return (
           <Box component="li" key={s.value} sx={{ flex: "1 0 auto", ml: i ? "-8px" : 0 }} aria-current={here ? "step" : undefined}>
             <ButtonBase
@@ -58,7 +58,7 @@ export default function StageFlow({ current, onPick, disabled, height, fontSize 
                 fontWeight: 500,
                 whiteSpace: "nowrap",
                 color,
-                bgcolor: reached ? s.color : "#fff",
+                bgcolor: reached ? s.color : "background.paper",
                 clipPath: i === 0 ? FIRST_ARROW : NEXT_ARROW,
                 "&:hover": { filter: "brightness(0.95)" },
                 "&.Mui-focusVisible": { textDecoration: "underline" },

@@ -24,7 +24,7 @@ const OWN_ICONS = { "": ListFilter, assigned: UserCheck, added: CalendarDays, fo
 export function StageIcon({ stage, big }) {
   const Icon = (stage.own && OWN_ICONS[stage.date]) || ICONS[stage.value] || MILESTONE_ICONS[stage.milestone] || Flag;
   return (
-    <Box component="span" sx={{ flex: "none", width: big ? 40 : 24, height: big ? 40 : 24, display: "grid", placeItems: "center", borderRadius: big ? 1 : 0.75, bgcolor: "#fff", color: stage.color }}>
+    <Box component="span" sx={{ flex: "none", width: big ? 40 : 24, height: big ? 40 : 24, display: "grid", placeItems: "center", borderRadius: big ? 1 : 0.75, bgcolor: "background.paper", color: stage.color }}>
       <Icon size={big ? 22 : 15} aria-hidden />
     </Box>
   );
@@ -34,9 +34,9 @@ export function StageIcon({ stage, big }) {
 function More({ side, onClick }) {
   const Icon = side === "left" ? ChevronLeft : ChevronRight;
   return (
-    <Box sx={{ position: "absolute", zIndex: 2, top: 0, bottom: 0, [side]: 0, width: 56, display: "flex", alignItems: "center", justifyContent: side === "left" ? "flex-start" : "flex-end", background: `linear-gradient(to ${side}, transparent, #fff 65%)`, pointerEvents: "none" }}>
+    <Box sx={{ position: "absolute", zIndex: 2, top: 0, bottom: 0, [side]: 0, width: 56, display: "flex", alignItems: "center", justifyContent: side === "left" ? "flex-start" : "flex-end", background: `linear-gradient(to ${side}, transparent, var(--mui-palette-background-paper) 65%)`, pointerEvents: "none" }}>
       {/* the keyboard goes through the stages themselves */}
-      <ButtonBase tabIndex={-1} aria-label={side === "left" ? "Stages before" : "More stages"} onClick={onClick} sx={{ width: 32, height: 32, borderRadius: "50%", border: 1, borderColor: "divider", bgcolor: "background.paper", color: "text.primary", pointerEvents: "auto", "&:hover": { bgcolor: "#f4f4f5" } }}>
+      <ButtonBase tabIndex={-1} aria-label={side === "left" ? "Stages before" : "More stages"} onClick={onClick} sx={{ width: 32, height: 32, borderRadius: "50%", border: 1, borderColor: "divider", bgcolor: "background.paper", color: "text.primary", pointerEvents: "auto", "&:hover": { bgcolor: "var(--soft)" } }}>
         <Icon size={18} />
       </ButtonBase>
     </Box>
@@ -59,8 +59,8 @@ function Arrow({ stage: s, on, first, last, onPick, onMenu }) {
         height: 40,
         ml: first ? 0 : "-8px",
         // a light wash of the stage's colour, filled with it once chosen
-        color: on ? "#fff" : `color-mix(in srgb, ${s.color} 82%, #000)`,
-        bgcolor: on ? s.color : `color-mix(in srgb, ${s.color} ${isDragging ? 26 : 12}%, #fff)`,
+        color: on ? "#fff" : `color-mix(in srgb, ${s.color} 82%, var(--mix-ink))`,
+        bgcolor: on ? s.color : `color-mix(in srgb, ${s.color} ${isDragging ? 26 : 12}%, var(--mix-bg))`,
         clipPath: first ? FIRST_ARROW : last ? LAST_ARROW : NEXT_ARROW,
         userSelect: "none",
         WebkitTouchCallout: "none",
@@ -89,7 +89,7 @@ function Arrow({ stage: s, on, first, last, onPick, onMenu }) {
         <StageIcon stage={s} />
         {s.label}
         {/* how many, on a white tile like the icon's */}
-        <Box component="span" sx={{ minWidth: 20, px: 0.625, borderRadius: 0.75, bgcolor: "#fff", color: `color-mix(in srgb, ${s.color} 68%, #000)`, fontSize: 12, lineHeight: "20px", textAlign: "center" }}>
+        <Box component="span" sx={{ minWidth: 20, px: 0.625, borderRadius: 0.75, bgcolor: "background.paper", color: `color-mix(in srgb, ${s.color} 68%, var(--mix-ink))`, fontSize: 12, lineHeight: "20px", textAlign: "center" }}>
           {s.n}
         </Box>
       </ButtonBase>
@@ -177,7 +177,7 @@ export default function StageFilter({ value, onChange, leads, arrows }) {
   const hidden = stages.filter((s) => arrows.hidden.includes(s.value));
   // a link from another page can choose a stage that was taken away: it shows while it's chosen
   const shown = stages.filter((s) => !hidden.includes(s) || s.value === value);
-  const all = { value: "", label: "Leads", color: "#2b1b17", n: leads.length };
+  const all = { value: "", label: "Leads", color: "var(--all-leads)", n: leads.length };
   // "Leads" can go too; it shows while a link from another page asks for every lead
   if (arrows.hidden.includes("")) hidden.unshift(all);
   const items = hidden.includes(all) && value ? shown : [all, ...shown];

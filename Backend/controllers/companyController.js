@@ -12,6 +12,7 @@ const Role = require("../models/Role");
 const Settings = require("../models/Settings");
 const { forgetEveryone } = require("../middleware/authMiddleware");
 const { uploadLogoAndGetUrl } = require("../services/storageService");
+const { fillDemo, clearDemo } = require("../services/demoData");
 const { quote, move, PLANS, isPlan, EXTRA_TELECALLER, ONE_TIME, GST_PCT, TRIAL_DAYS, GRACE_DAYS } = require("../services/crmPlans");
 const { IST_TZ, dayRange } = require("../utils/days");
 const { ok, created, bad, notFound, fail } = require("../utils/respond");
@@ -88,6 +89,7 @@ const view = (c, use = NO_USE, bills = []) => ({
   id: String(c._id),
   name: c.name,
   own: c.own === true,
+  demo: c.demo === true,
   contact: c.contact,
   plan: c.plan,
   planName: PLANS[c.plan]?.name || "",
@@ -357,7 +359,7 @@ const onboard = async (req, res) => {
   }
 };
 
-// PATCH /companies/:id { name?, contact?, notes?, paused? }
+// PATCH /companies/:id { name?, contact?, notes?, paused?, demo? }
 const updateCompany = async (req, res) => {
   try {
     const company = await loadCompany(req, res);
@@ -372,6 +374,10 @@ const updateCompany = async (req, res) => {
     }
     if (b.notes !== undefined) company.notes = text(b.notes).slice(0, 2000);
     if (b.paused !== undefined) company.paused = b.paused === true;
+    if (b.demo !== undefined) {
+      company.demo = b.demo === true;
+      if (!company.demo) await inCompany(company._id, clearDemo);
+    }
     await company.save();
     forgetEveryone();
     return ok(res, { id: String(company._id) });
@@ -380,10 +386,32 @@ const updateCompany = async (req, res) => {
   }
 };
 
-// POST /companies/:id/logo with a picture, or DELETE: what its people see at the top of the CRM
-const setLogo = async (req, res) => {
+// POST /companies/:id/examples: made-up leads, calls and telecallers, for the demo only. Again: the old
+// ones go and new ones come, up to today
+const filling = new Set();
+const fillExamples = async (req, res) => {
+  const { id } = req.params;
+  if (filling.has(id)) return bad(res, "It is being filled already");
+  filling.add(id);
   try {
     const company = await loadCompany(req, res);
+    if (!company) return undefined;
+    if (!company.demo) return bad(res, "Only the demo can have example data");
+    const made = await inCompany(company._id, () => fillDemo(company));
+    forgetEveryone();
+    return ok(res, { made });
+  } catch (error) {
+    return fail(res, "Failed to fill the demo", error);
+  } finally {
+    filling.delete(id);
+  }
+};
+
+// POST /companies/:id/logo with a picture, or DELETE: what its people see at the top of the CRM
+// POST or DELETE /crm/company/logo: the same by the client's own owner
+const setLogo = async (req, res) => {
+  try {
+    const company = req.params.id ? await loadCompany(req, res) : await Company.findById(req.admin.companyId);
     if (!company) return undefined;
     if (req.method === "POST" && !req.file) return bad(res, "Choose an image to upload");
     company.logoUrl = req.file ? await uploadLogoAndGetUrl(req.file) : "";
@@ -471,4 +499,4 @@ const markPaid = async (req, res) => {
   }
 };
 
-module.exports = { listCompanies, getUse, getCompany, getQuote, onboard, updateCompany, setLogo, purchase, extendTrial, markPaid, _internals: { addMonths, monthsLeft, moveOf } };
+module.exports = { listCompanies, getUse, getCompany, getQuote, onboard, updateCompany, setLogo, fillExamples, purchase, extendTrial, markPaid, _internals: { addMonths, monthsLeft, moveOf } };

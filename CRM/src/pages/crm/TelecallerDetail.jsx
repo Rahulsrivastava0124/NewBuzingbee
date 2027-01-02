@@ -918,7 +918,7 @@ function SlipDialog({ slip, person, company, own, onClose }) {
   return (
     <Modal wide title={`Payslip · ${monthName(slip.month)}`} onClose={onClose} busy={busy}>
       <Box sx={{ overflowX: "auto" }}>
-        <Box ref={sheetRef} sx={{ px: 5, py: 4.5, bgcolor: "#fff", color: INK, width: 760, fontSize: 13 }}>
+        <Box ref={sheetRef} data-mui-color-scheme="light" sx={{ px: 5, py: 4.5, bgcolor: "#fff", color: INK, width: 760, fontSize: 13 }}>
           {/* Company and period */}
           <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start", gap: 3 }}>
             <Stack direction="row" sx={{ gap: 2, alignItems: "center" }}>

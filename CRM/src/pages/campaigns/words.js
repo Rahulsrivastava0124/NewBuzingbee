@@ -32,3 +32,31 @@ export const leftText = (left) => Object.entries(LEFT).filter(([k]) => left[k]).
 export const rateOf = ({ people, waiting, delivered }) => (people - waiting > 0 ? Math.round((delivered / (people - waiting)) * 100) : null);
 export const hasStarted = (c) => !["draft", "scheduled"].includes(c.status);
 export const peopleText = (n) => (n === 1 ? "1 person" : count(n, "person").replace("persons", "people"));
+
+// Shown in the demo company (useDemo) until it makes its first campaign, always marked as an example. Never saved, and nobody gets it
+const demoPeople = ["Asha Traders", "Rao Foods", "Green Leaf Cafe", "Mehta Textiles", "City Dental", "Sunrise School", "Kumar Motors", "Bloom Salon", "Patel Sweets", "Star Gym"].flatMap((name, i) =>
+  ["", " 2"].map((more, j) => {
+    const n = i * 2 + j;
+    return { id: `demo-${n}`, name: name + more, phone: `90000000${String(n).padStart(2, "0")}`, state: n === 19 ? "failed" : n > 14 ? "delivered" : "read", error: n === 19 ? "This number is not on WhatsApp" : "", answer: n < 6 ? "reply" : "" };
+  }),
+);
+const demoCount = (test) => demoPeople.filter(test).length;
+export const DEMO = {
+  people: demoPeople,
+  campaign: {
+    id: "demo",
+    name: "New year offer",
+    template: { name: "new_year_offer" },
+    status: "completed",
+    counts: {
+      people: demoPeople.length,
+      waiting: 0,
+      skipped: 0,
+      stops: 0,
+      delivered: demoCount((p) => p.state !== "failed"),
+      read: demoCount((p) => p.state === "read"),
+      replied: demoCount((p) => p.answer),
+      failed: demoCount((p) => p.state === "failed"),
+    },
+  },
+};

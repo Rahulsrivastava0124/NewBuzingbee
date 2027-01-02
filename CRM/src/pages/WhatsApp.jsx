@@ -20,8 +20,11 @@ import { daysLeft } from "../utils/plan";
 import { filterSelect } from "./crm/filters";
 import { prettyPhone } from "./crm/labels";
 import AutoMessage from "./whatsapp/AutoMessage";
+import useDemo from "../utils/useDemo";
 import Chats from "./whatsapp/Chats";
 import Connect, { Finish } from "./whatsapp/Connect";
+import DemoConnect from "./whatsapp/DemoConnect";
+import { demoJoined } from "./whatsapp/demoWhatsapp";
 import HealthDialog from "./whatsapp/HealthDialog";
 import ProfileDialog from "./whatsapp/ProfileDialog";
 import Spend from "./whatsapp/Spend";
@@ -174,8 +177,10 @@ const numberStatus = (n) => {
   return n.problem ? { label: "Needs attention", color: "warning" } : { label: "Live", color: "success" };
 };
 
-function Numbers({ rows, signup, may, onConnected, onEdit, onHealth, onMain, onLeave }) {
-  const { connect, can, off, busy, error } = useConnect({ signup, may, onDone: onConnected });
+function Numbers({ rows, demo, signup, may, onConnected, onEdit, onHealth, onMain, onLeave }) {
+  const real = useConnect({ signup, may, onDone: onConnected });
+  const [trying, setTrying] = useState(false);
+  const { connect, can, off, busy, error } = demo ? { connect: () => setTrying(true), can: may } : real;
   const columns = [
     // the one Meta id shown: each number has its own, the account's can be shared by several
     { key: "phoneId", label: "Number ID", value: (n) => n.phoneNumberId, render: (n) => <Box component="span" sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>{n.phoneNumberId}</Box> },
@@ -213,6 +218,7 @@ function Numbers({ rows, signup, may, onConnected, onEdit, onHealth, onMain, onL
   return (
     <>
       {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
+      {trying && <DemoConnect onClose={() => setTrying(false)} onDone={onConnected} />}
       <DataTable
         key="numbers"
         rows={rows}
@@ -279,6 +285,7 @@ function Numbers({ rows, signup, may, onConnected, onEdit, onHealth, onMain, onL
 // A client's own WhatsApp numbers: join them through Meta, make templates, send them, see what came back
 export default function WhatsApp() {
   const { admin: me } = useOutletContext();
+  const isDemo = useDemo();
   const { confirm, notify } = useFeedback();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -322,9 +329,24 @@ export default function WhatsApp() {
   if (!data) return <LoadingState text="Loading WhatsApp..." />;
   const { account, accounts } = data;
   const works = tab === "number" ? accounts.some((n) => !n.lost) : joined;
-  if (!works) return <Connect signup={data.signup} may={may("whatsapp.update")} lost={Boolean(account?.lost)} onDone={load} />;
-
-  if (tab === "messages") return account.ready ? <Chats me={me} canSend={may("messages.create")} /> : <Finish account={account} may={may("whatsapp.update")} onDone={load} />;
+  const first = !works ? (
+    <Connect signup={data.signup} may={may("whatsapp.update")} lost={Boolean(account?.lost)} demo={isDemo && !account} onDone={tab === "number" ? load : async () => (await load(), navigate("/dashboard/whatsapp?tab=number"))} />
+  ) : tab === "messages" && !account.ready ? (
+    <Finish account={account} may={may("whatsapp.update")} onDone={load} />
+  ) : null;
+  if (first && !(isDemo && tab === "messages")) return first;
+  if (tab === "messages") {
+    if (!first) return <Chats me={me} canSend={may("messages.create")} />;
+    // what has to be done first, and below it how chats will look
+    return (
+      <Box className="flush" sx={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
+        <Box sx={{ p: "10px" }}>{first}</Box>
+        <Box sx={{ flex: "1 0 460px", height: 460, borderTop: 1, borderColor: "divider" }}>
+          <Chats me={me} canSend={may("messages.create")} example />
+        </Box>
+      </Box>
+    );
+  }
 
   const openTemplates = (to) => navigate(`/dashboard/whatsapp?tab=${to}`);
   const sentToMeta = async () => {
@@ -399,7 +421,7 @@ export default function WhatsApp() {
       ))}
 
       {tab === "number" ? (
-        <Numbers rows={accounts} signup={data.signup} may={may("whatsapp.update")} onConnected={load} onEdit={setEditing} onHealth={setChecking} onMain={makeMain} onLeave={leave} />
+        <Numbers rows={accounts} demo={demoJoined()} signup={data.signup} may={may("whatsapp.update")} onConnected={load} onEdit={setEditing} onHealth={setChecking} onMain={makeMain} onLeave={leave} />
       ) : tab === "spend" ? (
         <Spend />
       ) : tab === "library" ? (

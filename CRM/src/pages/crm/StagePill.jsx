@@ -20,8 +20,8 @@ export default function StagePill({ stage, sx }) {
         fontWeight: 500,
         lineHeight: "22px",
         whiteSpace: "nowrap",
-        color: `color-mix(in srgb, ${color} 68%, #000)`,
-        bgcolor: `color-mix(in srgb, ${color} 13%, #fff)`,
+        color: `color-mix(in srgb, ${color} 68%, var(--mix-ink))`,
+        bgcolor: `color-mix(in srgb, ${color} 13%, var(--mix-bg))`,
         "&::before": { content: '""', width: 6, height: 6, borderRadius: "50%", bgcolor: color },
         ...sx,
       }}

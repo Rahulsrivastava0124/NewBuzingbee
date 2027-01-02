@@ -81,7 +81,7 @@ function Frame({ children }) {
         <FrameLogo sub="CRM" height={48} />
         <LoginSlides />
       </Box>
-      <Box sx={{ display: "grid", gridTemplateRows: "1fr auto", bgcolor: "#fff" }}>
+      <Box sx={{ display: "grid", gridTemplateRows: "1fr auto", bgcolor: "background.paper" }}>
         <Box sx={{ display: "grid", placeItems: { xs: "start center", md: "center" }, px: 2.5, py: { xs: 5, md: 6 } }}>
           <Box sx={{ width: "100%", maxWidth: 400 }}>{children}</Box>
         </Box>

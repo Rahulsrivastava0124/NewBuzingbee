@@ -16,8 +16,8 @@ import useDialOnPhone from "./useDialOnPhone";
 
 const LOOK = {
   followUp: { label: "Follow-up", ...CHOSEN, dot: "primary.main" },
-  late: { label: "Overdue", bg: "#fee2e2", text: "#b91c1c", dot: "error.main" },
-  meeting: { label: "Meeting", bg: "#dbeafe", text: "#1d4ed8", dot: "info.main" },
+  late: { label: "Overdue", bg: "var(--red-bg)", text: "var(--red)", dot: "error.main" },
+  meeting: { label: "Meeting", bg: "var(--blue-bg)", text: "var(--blue)", dot: "info.main" },
 };
 const lookOf = (e) => LOOK[e.late ? "late" : e.kind];
 const WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -48,7 +48,7 @@ function Day({ date, events, other, today, chosen, onChoose, onOpen }) {
         borderRight: 1,
         borderBottom: 1,
         borderColor: "divider",
-        bgcolor: chosen ? "rgba(245,166,35,.08)" : other ? "#fbfaf9" : "background.paper",
+        bgcolor: chosen ? "rgba(245,166,35,.08)" : other ? "var(--soft)" : "background.paper",
         boxShadow: chosen ? "inset 0 0 0 1.5px var(--mui-palette-primary-main)" : "none",
       }}
     >
@@ -103,7 +103,7 @@ function Row({ event, everyone, onOpen, onReschedule }) {
   const look = lookOf(event);
   const Icon = kind === "meeting" ? CalendarCheck : CalendarClock;
   return (
-    <Box component="li" sx={{ position: "relative", display: "flex", alignItems: "flex-start", gap: 1, px: 1.5, py: 1.25, borderBottom: 1, borderColor: "divider", "&:hover": { bgcolor: "#fafafa" } }}>
+    <Box component="li" sx={{ position: "relative", display: "flex", alignItems: "flex-start", gap: 1, px: 1.5, py: 1.25, borderBottom: 1, borderColor: "divider", "&:hover": { bgcolor: "var(--soft)" } }}>
       <Box sx={{ width: 32, height: 32, flexShrink: 0, display: "grid", placeItems: "center", borderRadius: 1, bgcolor: look.bg, color: look.text }}>
         <Icon size={17} />
       </Box>
@@ -175,7 +175,7 @@ export default function LeadCalendar({ leads, only, everyone, onOpen, onReschedu
             ))}
           </Stack>
         </Stack>
-        <Box aria-hidden sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", borderTop: 1, borderBottom: 1, borderColor: "divider", bgcolor: "#fafafa" }}>
+        <Box aria-hidden sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", borderTop: 1, borderBottom: 1, borderColor: "divider", bgcolor: "var(--soft)" }}>
           {WEEK.map((d) => (
             <Box key={d} sx={{ py: 0.75, textAlign: "center", fontSize: 13, color: "text.secondary" }}>{d}</Box>
           ))}

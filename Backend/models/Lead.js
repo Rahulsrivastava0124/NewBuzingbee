@@ -86,6 +86,7 @@ const leadSchema = new mongoose.Schema(
 
     enquiry: { type: mongoose.Schema.Types.ObjectId, ref: "Enquiry", default: null },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+    example: { type: Boolean }, // made up, in the demo company (services/demoData.js)
     activities: { type: [activitySchema], default: [] },
     // Values of the admin-defined lead fields: { <field value>: string | number }
     custom: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },

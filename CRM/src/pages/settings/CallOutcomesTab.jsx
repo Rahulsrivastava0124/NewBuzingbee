@@ -35,7 +35,7 @@ function ColorDot({ color, onChange, label }) {
                 onChange(c);
                 setAnchor(null);
               }}
-              sx={{ width: 28, height: 28, borderRadius: "50%", bgcolor: c, boxShadow: c === color ? `0 0 0 2px #fff, 0 0 0 4px ${c}` : "none", "&.Mui-focusVisible": { outline: "2px solid", outlineOffset: 2 } }}
+              sx={{ width: 28, height: 28, borderRadius: "50%", bgcolor: c, boxShadow: c === color ? `0 0 0 2px var(--mui-palette-background-paper), 0 0 0 4px ${c}` : "none", "&.Mui-focusVisible": { outline: "2px solid", outlineOffset: 2 } }}
             />
           ))}
         </Box>

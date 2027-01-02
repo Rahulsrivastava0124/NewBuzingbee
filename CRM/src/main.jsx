@@ -14,8 +14,8 @@ import App from "./App.jsx";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
+    <ThemeProvider theme={theme} defaultMode="light" noSsr>
+      <CssBaseline enableColorScheme />
       <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="en-gb">
         <LucideProvider size={20} strokeWidth={1.75}>
           <ErrorBoundary>

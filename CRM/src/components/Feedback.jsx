@@ -7,6 +7,7 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
+import { Trash2 } from "lucide-react";
 
 const FeedbackContext = createContext(null);
 
@@ -22,9 +23,10 @@ const toastStyles = {
     "--toastify-color-warning": "#d97706",
     "--toastify-color-info": "#2563eb",
     "--toastify-color-progress-light": "#f5a623",
-    "--toastify-text-color-light": "#2b1b17",
+    "--toastify-color-light": "var(--mui-palette-background-paper)",
+    "--toastify-text-color-light": "var(--mui-palette-text-primary)",
   },
-  ".Toastify__toast": { fontSize: 14, fontWeight: 500, border: "1px solid #ececef" },
+  ".Toastify__toast": { fontSize: 14, fontWeight: 500, border: "1px solid var(--mui-palette-divider)" },
 };
 
 // Replaces window.confirm / window.alert: MUI dialogs for confirmations,
@@ -88,6 +90,7 @@ export function FeedbackProvider({ children }) {
           <Button
             variant="contained"
             color={dialog?.destructive === false ? "primary" : "error"}
+            startIcon={/^(Delete|Remove)\b/.test(dialog?.confirmLabel) ? <Trash2 size={16} /> : undefined}
             onClick={() => close(true)}
             autoFocus
           >

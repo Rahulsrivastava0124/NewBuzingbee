@@ -127,7 +127,7 @@ export default function PlanInvoice({ invoice: b, seller, buyer, contact, onClos
 
   return (
     <Modal wide title={`Invoice ${b.number}`} onClose={onClose} busy={busy}>
-      <Box ref={sheet} sx={{ bgcolor: "#fff", color: INK, width: "100%", maxWidth: 794, mx: "auto", p: { xs: 0, sm: 5 }, border: { sm: `1px solid ${LINE}` }, borderRadius: { sm: 1 }, display: "flex", flexDirection: "column" }}>
+      <Box ref={sheet} data-mui-color-scheme="light" sx={{ bgcolor: "#fff", color: INK, width: "100%", maxWidth: 794, mx: "auto", p: { xs: 0, sm: 5 }, border: { sm: `1px solid ${LINE}` }, borderRadius: { sm: 1 }, display: "flex", flexDirection: "column" }}>
         <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 2, pb: 2, borderBottom: `3px solid ${HONEY}` }}>
           {logo ? <Box component="img" src={logo} alt="BuzingBee" sx={{ height: { xs: 36, sm: 50 }, maxWidth: "55%", objectFit: "contain", objectPosition: "left", mixBlendMode: "multiply" }} /> : <Typography sx={{ fontSize: 20, fontWeight: 500 }}>{seller.name}</Typography>}
           <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.2, letterSpacing: "-0.01em" }}>{kind}</Typography>

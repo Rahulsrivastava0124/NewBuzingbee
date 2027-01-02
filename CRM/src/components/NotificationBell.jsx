@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import ListItemButton from "@mui/material/ListItemButton";
@@ -9,6 +10,7 @@ import Popover from "@mui/material/Popover";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
+import { AnimatePresence, motion } from "motion/react";
 import { Bell, CalendarCheck, CheckCheck, CreditCard, MessagesSquare, PhoneCall, Smartphone, Target, UserRoundPlus } from "lucide-react";
 import { FaMeta } from "react-icons/fa6";
 import { crmAPI } from "../services/api";
@@ -43,7 +45,7 @@ const since = (at) => {
 
 function Row({ icon, title, text, when, fresh, onClick }) {
   return (
-    <ListItemButton component={onClick ? "button" : "div"} disableRipple={!onClick} onClick={onClick} sx={{ width: "100%", gap: 1.5, px: 2, py: 1.25, textAlign: "left", alignItems: "flex-start", ...(!onClick && { cursor: "default", "&:hover": { bgcolor: "transparent" } }) }}>
+    <ListItemButton component="button" onClick={onClick} sx={{ width: "100%", gap: 1.5, px: 2, py: 1.25, textAlign: "left", alignItems: "flex-start" }}>
       <Box sx={{ width: 32, height: 32, flexShrink: 0, display: "grid", placeItems: "center", borderRadius: 1, bgcolor: fresh ? CHOSEN.bg : "action.hover", color: fresh ? CHOSEN.text : "text.secondary" }}>
         {icon}
       </Box>
@@ -68,6 +70,8 @@ export default function NotificationBell() {
   const [{ notices, waiting }, setData] = useState({ notices: [], waiting: [] });
   const newest = useRef(null); // the latest one this page knows of; null until the first answer
 
+  const cleared = useRef(new Set()); // ids taken off here: an answer already on its way may still have them
+
   const load = useCallback(
     () =>
       crmAPI
@@ -75,7 +79,7 @@ export default function NotificationBell() {
         .then((data) => {
           const before = newest.current;
           if (!before || data.notices[0]?.at > before) newest.current = data.notices[0]?.at || "";
-          setData(data);
+          setData({ ...data, notices: data.notices.filter((n) => !cleared.current.has(n.id)) });
           const came = before === null ? [] : data.notices.filter((n) => !n.read && n.at > before);
           if (came.length) notify(came.length === 1 ? [came[0].title, came[0].body].filter(Boolean).join(": ") : `${came.length} new notifications`);
         })
@@ -109,6 +113,16 @@ export default function NotificationBell() {
     close();
     navigate(to);
   };
+  const clear = (gone, which) => {
+    gone.forEach((n) => cleared.current.add(n.id));
+    setData((d) => ({ ...d, notices: d.notices.filter((n) => !cleared.current.has(n.id)) }));
+    crmAPI.clearNotices(which).catch(() => {});
+  };
+  // opened, so done with: it goes off the list
+  const openNotice = (n) => {
+    clear([n], { id: n.id });
+    if (n.lead) go(`/dashboard/crm/leads?lead=${n.lead}`);
+  };
   const label = unread ? `Notifications, ${unread} new` : waiting.length ? `Notifications, ${waiting.length} waiting` : "Notifications";
 
   return (
@@ -128,7 +142,14 @@ export default function NotificationBell() {
         transformOrigin={{ vertical: "top", horizontal: "right" }}
         slotProps={{ paper: { role: "dialog", "aria-label": "Notifications", sx: { width: 380, maxWidth: "calc(100vw - 24px)", mt: 0.5 } } }}
       >
-        <Typography sx={{ px: 2, py: 1.5, fontSize: 16, fontWeight: 500 }}>Notifications</Typography>
+        <Stack direction="row" sx={{ px: 2, height: 48, alignItems: "center", justifyContent: "space-between" }}>
+          <Typography sx={{ fontSize: 16, fontWeight: 500 }}>Notifications</Typography>
+          {notices.length > 0 && (
+            <Button size="small" color="inherit" onClick={() => clear(notices, { upTo: notices[0].at })} sx={{ mr: -1, color: "text.secondary" }}>
+              Clear all
+            </Button>
+          )}
+        </Stack>
         <Divider />
         <Box sx={{ maxHeight: "min(480px, calc(100dvh - 160px))", overflowY: "auto", pb: 0.5 }}>
           {!notices.length && !waiting.length && (
@@ -143,9 +164,13 @@ export default function NotificationBell() {
           ))}
           {waiting.length > 0 && notices.length > 0 && <Divider sx={{ mt: 0.5 }} />}
           {notices.length > 0 && <Heading>Latest</Heading>}
-          {notices.map((n) => (
-            <Row key={n.id} icon={ICON[n.type] || <Bell size={17} />} title={n.title} text={n.body} when={since(n.at)} fresh={!n.read} onClick={n.lead ? () => go(`/dashboard/crm/leads?lead=${n.lead}`) : undefined} />
-          ))}
+          <AnimatePresence initial={false}>
+            {notices.map((n) => (
+              <Box component={motion.div} key={n.id} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0, x: 60 }} transition={{ duration: 0.22 }} sx={{ overflow: "hidden" }}>
+                <Row icon={ICON[n.type] || <Bell size={17} />} title={n.title} text={n.body} when={since(n.at)} fresh={!n.read} onClick={() => openNotice(n)} />
+              </Box>
+            ))}
+          </AnimatePresence>
         </Box>
       </Popover>
     </>

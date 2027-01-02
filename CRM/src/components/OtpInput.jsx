@@ -91,7 +91,7 @@ export default function OtpInput({ value, onChange, length = 6, disabled, autoFo
             fontFamily: "inherit",
             fontVariantNumeric: "tabular-nums",
             color: "text.primary",
-            bgcolor: d ? "#fffaf0" : "background.paper",
+            bgcolor: d ? "var(--amber-soft)" : "background.paper",
             border: "1.5px solid",
             borderColor: d ? "primary.main" : "grey.400",
             borderRadius: 1,

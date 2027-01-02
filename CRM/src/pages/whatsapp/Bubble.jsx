@@ -32,13 +32,13 @@ function Media({ type, url, name, demo }) {
   const Icon = MEDIA_ICON[type];
   if (type === "DOCUMENT") {
     return (
-      <Stack direction="row" sx={{ alignItems: "center", gap: 1, m: 0.5, p: 1.25, borderRadius: 0.75, bgcolor: "#f0f2f5", fontSize: 14 }}>
+      <Stack direction="row" sx={{ alignItems: "center", gap: 1, m: 0.5, p: 1.25, borderRadius: 0.75, bgcolor: "var(--soft)", fontSize: 14 }}>
         <FileText size={20} style={{ flexShrink: 0 }} />
         <Box sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name || "Your PDF"}</Box>
       </Stack>
     );
   }
-  const look = { display: "block", width: "calc(100% - 8px)", m: 0.5, borderRadius: 0.75, aspectRatio: "1.91", objectFit: "cover", bgcolor: "#dfe3e7" };
+  const look = { display: "block", width: "calc(100% - 8px)", m: 0.5, borderRadius: 0.75, aspectRatio: "1.91", objectFit: "cover", bgcolor: "var(--blank)" };
   if (!url && demo) {
     return (
       <Box sx={{ position: "relative" }}>
@@ -62,8 +62,8 @@ function Message({ media, header, body, footer, buttons = [], tail, clock = true
   const shown = buttons.length > 3 ? [...buttons.slice(0, 2), { type: "LIST", text: "See all options" }] : buttons;
   return (
     <Box sx={{ position: "relative", maxWidth: 320, filter: "drop-shadow(0 1px 0.5px rgba(11,20,26,.13))" }}>
-      {tail && <Box aria-hidden sx={{ position: "absolute", top: 0, left: -7, width: 8, height: 12, bgcolor: "#fff", clipPath: "polygon(0 0, 100% 0, 100% 100%)" }} />}
-      <Box sx={{ borderRadius: 1, ...(tail && { borderTopLeftRadius: 0 }), bgcolor: "#fff", overflow: "hidden" }}>
+      {tail && <Box aria-hidden sx={{ position: "absolute", top: 0, left: -7, width: 8, height: 12, bgcolor: "var(--chat-theirs)", clipPath: "polygon(0 0, 100% 0, 100% 100%)" }} />}
+      <Box sx={{ borderRadius: 1, ...(tail && { borderTopLeftRadius: 0 }), bgcolor: "var(--chat-theirs)", overflow: "hidden" }}>
         {media && <Media {...media} />}
         {(body || empty) && (
           <Stack spacing={0.75} sx={{ px: 1.25, pt: 1, pb: 0.75, overflowWrap: "anywhere" }}>
@@ -82,7 +82,7 @@ function Message({ media, header, body, footer, buttons = [], tail, clock = true
           return (
             <Box key={i}>
               <Divider />
-              <Stack direction="row" sx={{ alignItems: "center", justifyContent: "center", gap: 1, minHeight: 40, px: 1.5, color: "#0369a1", fontSize: 14, fontWeight: 500, overflowWrap: "anywhere" }}>
+              <Stack direction="row" sx={{ alignItems: "center", justifyContent: "center", gap: 1, minHeight: 40, px: 1.5, color: "var(--sky)", fontSize: 14, fontWeight: 500, overflowWrap: "anywhere" }}>
                 {Icon && <Icon size={16} style={{ flexShrink: 0 }} />}
                 {b.text || BUTTON_SAYS[b.type] || "Button"}
               </Stack>
@@ -113,7 +113,7 @@ function Swipe({ cards, at = 0, bleed }) {
 // A template as the customer will see it, where there is no room for the phone
 export default function Bubble({ cards, at, ...message }) {
   return (
-    <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: "#efeae2", alignSelf: "flex-start", width: "100%" }}>
+    <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: "var(--chat)", alignSelf: "flex-start", width: "100%" }}>
       <Message {...message} />
       {cards?.length > 0 && <Swipe cards={cards} at={at} />}
     </Box>
@@ -154,7 +154,7 @@ export function PhoneBubble({ from, cards, at, taken = 216, ...message }) {
       }}
     >
       {/* eslint-disable-next-line no-restricted-syntax -- the phone's screen */}
-      <Box sx={{ position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column", borderRadius: "32px", overflow: "hidden", bgcolor: "#f6f5f4", color: INK }}>
+      <Box data-mui-color-scheme="light" sx={{ position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column", borderRadius: "32px", overflow: "hidden", bgcolor: "#f6f5f4", color: INK }}>
         <Box sx={{ position: "absolute", top: 9, left: "50%", width: 68, height: 20, ml: "-34px", borderRadius: 999, bgcolor: "#0b0b0d" }} />
         <Stack direction="row" sx={{ flexShrink: 0, justifyContent: "space-between", alignItems: "center", height: 38, px: 2.25, fontSize: 13, fontWeight: 500 }}>
           {CLOCK}

@@ -32,10 +32,10 @@ import useStageArrows from "./useStageArrows";
 import useWheelSlide from "./useWheelSlide";
 
 const TEMP_TONES = {
-  hot: { fg: "#dc2626", bg: "#fee2e2" },
-  warm: { fg: "#b45309", bg: "#fef3c7" },
-  cold: { fg: "#1d4ed8", bg: "#dbeafe" },
-  "not-qualified": { fg: "#4b5563", bg: "#e5e7eb" },
+  hot: { fg: "var(--red)", bg: "var(--red-bg)" },
+  warm: { fg: "var(--amber)", bg: "var(--amber-bg)" },
+  cold: { fg: "var(--blue)", bg: "var(--blue-bg)" },
+  "not-qualified": { fg: "var(--slate)", bg: "var(--slate-bg)" },
 };
 
 const pill = (tone) => ({
@@ -102,7 +102,7 @@ function LeadCard({ lead, overlay }) {
           )}
         </Box>
         {lead.stage === "won" ? (
-          <Box aria-label="Won" sx={{ display: "grid", placeItems: "center", flex: "none", width: 24, height: 24, borderRadius: "50%", bgcolor: "#dcfce7", color: "#16a34a" }}>
+          <Box aria-label="Won" sx={{ display: "grid", placeItems: "center", flex: "none", width: 24, height: 24, borderRadius: "50%", bgcolor: "var(--green-bg)", color: "#16a34a" }}>
             <CircleCheck size={15} />
           </Box>
         ) : (
@@ -119,7 +119,7 @@ function LeadCard({ lead, overlay }) {
             </Box>
           </Box>
           {lead.stage === "won" ? (
-            <Box sx={{ ...meta, color: "#15803d", fontWeight: 500 }}>
+            <Box sx={{ ...meta, color: "var(--green)", fontWeight: 500 }}>
               <CircleCheck size={13} />
               {words.won}
             </Box>
@@ -141,7 +141,7 @@ function LeadCard({ lead, overlay }) {
           title={canCall ? `Call ${lead.businessName}` : lead.doNotContact ? "Do not contact" : "No phone number"}
           onClick={(e) => dial(lead, e)}
           {...keepFromDrag}
-          sx={{ flex: "none", bgcolor: canCall ? "#ecfdf5" : "transparent", "&:hover": { bgcolor: "#d1fae5" } }}
+          sx={{ flex: "none", bgcolor: canCall ? "var(--green-soft)" : "transparent", "&:hover": { bgcolor: "var(--green-bg)" } }}
         >
           <Phone size={15} />
         </IconButton>
@@ -175,7 +175,7 @@ function SortableCard({ lead, onOpen, fixed, ...card }) {
         cursor: fixed ? "pointer" : "grab",
         borderRadius: 1.5,
         outline: "none",
-        "&:focus-visible": { boxShadow: (t) => `0 0 0 2px ${t.palette.primary.main}` },
+        "&:focus-visible": { boxShadow: (t) => `0 0 0 2px ${t.vars.palette.primary.main}` },
       }}
     >
       <LeadCard lead={lead} {...card} />
@@ -240,7 +240,7 @@ const cardList = {
   gap: 1,
   minHeight: 0,
   borderRadius: "0 0 12px 12px",
-  bgcolor: "#f3f4f6",
+  bgcolor: "var(--soft)",
 };
 
 function Column({ column, first, last, onMenu, children }) {

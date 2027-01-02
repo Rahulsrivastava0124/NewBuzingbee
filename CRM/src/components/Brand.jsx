@@ -25,10 +25,10 @@ export function FrameLogo({ sub, height = 38 }) {
   );
 }
 
-// Whose CRM it is: the logo BuzingBee added for them, or their name. small: a phone's header
+// Whose CRM it is: its logo (Settings, or added by BuzingBee), or its name. small: a phone's header
 export function CompanyMark({ company, small }) {
-  const [broken, setBroken] = useState(false);
-  if (!company?.logoUrl || broken) {
+  const [broken, setBroken] = useState("");
+  if (!company?.logoUrl || broken === company.logoUrl) {
     return (
       <Typography noWrap sx={{ minWidth: 0, fontSize: small ? 15 : 17, fontWeight: 500 }}>
         {company?.name}
@@ -40,8 +40,12 @@ export function CompanyMark({ company, small }) {
       component="img"
       src={company.logoUrl}
       alt={company.name}
-      onError={() => setBroken(true)}
-      sx={{ minWidth: 0, height: small ? 24 : 40, maxWidth: small ? 120 : 200, objectFit: "contain", objectPosition: "left", display: "block" }}
+      onError={() => setBroken(company.logoUrl)}
+      sx={[
+        { minWidth: 0, height: small ? 24 : 40, maxWidth: small ? 120 : 200, objectFit: "contain", objectPosition: "left", display: "block" },
+        // most logos are made for white paper
+        (t) => t.applyStyles("dark", { bgcolor: "#fff", p: 0.5, borderRadius: 0.75 }),
+      ]}
     />
   );
 }
@@ -64,15 +68,9 @@ export default function BrandMark({ size = 44 }) {
         component="img"
         src={logoUrl}
         alt="Company logo"
-        sx={{
-          height: size,
-          maxWidth: size * 4.5,
-          objectFit: "contain",
-          display: "block",
-          flexShrink: 0,
-          // The uploaded logo has an off-white background; blend it into the page
-          mixBlendMode: "multiply",
-        }}
+        // The uploaded logo has an off-white background, blended into the page; in dark its own version
+        // with light letters takes its place (theme.js), but not on a salary slip, which stays light
+        sx={{ height: `calc(${size}px * var(--bee-size))`, maxWidth: size * 4.5, objectFit: "contain", display: "block", flexShrink: 0, mixBlendMode: "var(--bee-blend)", content: "var(--bee-logo)" }}
       />
     );
   }

@@ -7,6 +7,7 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
+import { Trash2 } from "lucide-react";
 
 const FeedbackContext = createContext(null);
 
@@ -88,6 +89,7 @@ export function FeedbackProvider({ children }) {
           <Button
             variant="contained"
             color={dialog?.destructive === false ? "primary" : "error"}
+            startIcon={/^(Delete|Remove)\b/.test(dialog?.confirmLabel) ? <Trash2 size={16} /> : undefined}
             onClick={() => close(true)}
             autoFocus
           >

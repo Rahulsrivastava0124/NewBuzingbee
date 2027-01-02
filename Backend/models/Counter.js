@@ -9,8 +9,9 @@ const counterSchema = new mongoose.Schema({
 const Counter = sharedModel("Counter", counterSchema);
 
 // Atomically increments and returns the next value. `floor` lifts the counter to
-// at least that value first (used to seed from numbers that already exist).
-const nextSequence = async (key, floor = 0) => {
+// at least that value first (used to seed from numbers that already exist). `by` takes
+// that many at once and returns the last of them.
+const nextSequence = async (key, floor = 0, by = 1) => {
   if (floor > 0) {
     await Counter.updateOne(
       { key },
@@ -23,16 +24,21 @@ const nextSequence = async (key, floor = 0) => {
   }
   const doc = await Counter.findOneAndUpdate(
     { key },
-    { $inc: { seq: 1 } },
+    { $inc: { seq: by } },
     { returnDocument: "after", upsert: true },
   );
   return doc.seq;
 };
 
 // The next lead number of the current company: BuzingBee's "BB045", a client's "L045"
-const nextLeadId = async () =>
-  `${String(currentCompany()) === String(HOME_ID) ? "BB" : "L"}${String(await nextSequence(companyKey("lead"))).padStart(3, "0")}`;
+const nextLeadIds = async (many) => {
+  const last = await nextSequence(companyKey("lead"), 0, many);
+  const mark = String(currentCompany()) === String(HOME_ID) ? "BB" : "L";
+  return Array.from({ length: many }, (_, i) => `${mark}${String(last - many + 1 + i).padStart(3, "0")}`);
+};
+const nextLeadId = async () => (await nextLeadIds(1))[0];
 
 module.exports = Counter;
 module.exports.nextLeadId = nextLeadId;
+module.exports.nextLeadIds = nextLeadIds;
 module.exports.nextSequence = nextSequence;

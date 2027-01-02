@@ -1,13 +1,16 @@
 const express = require("express");
+const rateLimit = require("express-rate-limit");
 const { protectAdmin, requireCrm, requireAccess } = require("../middleware/authMiddleware");
-const { uploadBlogImage, uploadTemplateFiles, uploadChatFile } = require("../middleware/uploadMiddleware");
+const { uploadBlogImage, uploadLogo, uploadTemplateFiles, uploadChatFile } = require("../middleware/uploadMiddleware");
 const t = require("../controllers/crmTeamController");
+const { setLogo } = require("../controllers/companyController");
 const { getMyCompany, saveBilling } = require("../controllers/crmPlanController");
 const w = require("../controllers/crmWhatsappController");
 const c = require("../controllers/crmCampaignController");
 const f = require("../controllers/crmFacebookController");
-const { getNotices, readNotices } = require("../controllers/crmNoticeController");
-const { getAnalytics, getReport, getDashboard } = require("../controllers/crmAnalyticsController");
+const { askSupport } = require("../controllers/crmSupportController");
+const { getNotices, readNotices, clearNotices } = require("../controllers/crmNoticeController");
+const { getAnalytics, getReport, getDashboard, saveWidgets } = require("../controllers/crmAnalyticsController");
 
 const forms = require("../controllers/crmFormController");
 const router = express.Router();
@@ -23,15 +26,26 @@ router.use((req, res, next) =>
 );
 
 router.get("/dashboard", requireAccess("leads.read"), getDashboard);
+router.put("/dashboard/widgets", requireAccess("leads.read"), saveWidgets);
+
+// Anyone may ask BuzingBee for help, a few times an hour
+router.post(
+  "/support",
+  rateLimit({ windowMs: 60 * 60 * 1000, max: 10, keyGenerator: (req) => String(req.admin.id), message: { success: false, message: "You have sent many messages. Please call us instead." } }),
+  askSupport,
+);
 
 // Everyone's own bell; what is in it goes by their role (services/notices.js)
 router.get("/notices", getNotices);
 router.put("/notices/read", readNotices);
+router.put("/notices/clear", clearNotices);
 
 const ownerOnly = (req, res, next) =>
-  req.admin.isOwner ? next() : res.status(403).json({ success: false, message: "Only the owner can see the plan" });
+  req.admin.isOwner ? next() : res.status(403).json({ success: false, message: "Only the owner can open or change this" });
 router.get("/company", ownerOnly, getMyCompany);
 router.put("/company/billing", ownerOnly, saveBilling);
+router.post("/company/logo", ownerOnly, uploadLogo, setLogo);
+router.delete("/company/logo", ownerOnly, setLogo);
 
 router.get("/team", requireAccess("team.read"), t.getTeam);
 router.post("/team", requireAccess("team.create"), t.addPerson);

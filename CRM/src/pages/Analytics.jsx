@@ -1,15 +1,9 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { CalendarClock, ChevronRight, UsersRound } from "lucide-react";
-import { crmAPI } from "../services/api";
+import { UsersRound } from "lucide-react";
 import DataTable from "../components/DataTable";
-import { LoadingState } from "../components/common";
-import { BarPanel, Change, Funnel, RangeToggle, TrendPanel } from "../components/charts";
+import { Change, Funnel, RingPanel, TrendPanel } from "../components/charts";
 import { Panel } from "../components/parts";
 import { byTime, eachText } from "../utils/format";
 import { count, rupees } from "../utils/plan";
@@ -66,114 +60,86 @@ const InAll = ({ items }) => (
   </Stack>
 );
 
-export default function Analytics() {
-  const navigate = useNavigate();
-  const [days, setDays] = useState(30);
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let live = true;
-    crmAPI
-      .analytics(days)
-      .then((r) => live && (setData(r), setError("")))
-      .catch((e) => live && setError(e.message));
-    return () => {
-      live = false;
-    };
-  }, [days]);
-
-  if (error && !data) return <Alert severity="error">{error}</Alert>;
-  if (!data) return <LoadingState text="Loading analytics..." />;
-
-  const { now, before, everyone } = data;
-  const loading = data.days !== days; // the last numbers stay, faded, until the new ones come
+// One of the Dashboard's graphs over time. show: its widget key; data: crmAPI.analytics
+export default function Analytics({ show, data }) {
+  const { now, before } = data;
   const each = eachText(data.days);
   const time = byTime(data.daily, ["leads", "calls", "answered"]);
   const answered = { now: pct(now.answered, now.calls), before: pct(before.answered, before.calls) };
 
-  return (
-    <Box>
-      <Stack direction="row" sx={{ flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 1.5, mb: 1.5, "& > *": { flex: { xs: "1 1 auto", sm: "none" } } }}>
-        <RangeToggle value={days} onChange={setDays} />
-        {data.late > 0 && (
-          <Button
-            onClick={() => navigate("/dashboard/crm/leads?stage=all&view=today")}
-            startIcon={<CalendarClock />}
-            endIcon={<ChevronRight />}
-            sx={{ minHeight: 40, px: 1.75, bgcolor: "#fff1f2", color: "#b91c1c", "&:hover": { bgcolor: "#ffe4e6" } }}
-          >
-            {count(data.late, "late follow-up")}
-          </Button>
-        )}
-      </Stack>
-      <Stack spacing={1.5} aria-busy={loading} sx={{ opacity: loading ? 0.5 : 1, transition: "opacity .15s" }}>
-        {error && <Alert severity="error">{error}</Alert>}
-        <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" } }}>
-          <TrendPanel
-            title={`New leads ${each}`}
-            hint={
-              <InAll
-                items={[
-                  [count(now.leads, "new lead"), now.leads, before.leads],
-                  [`${count(now.won, "deal")} won${now.wonValue > 0 ? `, ${rupees(now.wonValue)}` : ""}`, now.won, before.won],
-                ]}
-              />
-            }
-            data={time} series={[{ key: "leads", name: "New leads" }]}
-            empty="No new leads in this time."
-          />
-          <TrendPanel
-            title={`Calls made ${each}`}
-            hint={
-              <InAll
-                items={[
-                  [count(now.calls, "call"), now.calls, before.calls],
-                  ...(now.calls && before.calls ? [[`${answered.now}% answered`, answered.now, answered.before, (n) => `${n}%`]] : []),
-                ]}
-              />
-            }
-            data={time}
-            series={[
-              { key: "calls", name: "Calls made" },
-              { key: "answered", name: "Answered" },
+  if (show === "leadsTrend")
+    return (
+      <TrendPanel
+        title={`New leads ${each}`}
+        hint={
+          <InAll
+            items={[
+              [count(now.leads, "new lead"), now.leads, before.leads],
+              [`${count(now.won, "deal")} won${now.wonValue > 0 ? `, ${rupees(now.wonValue)}` : ""}`, now.won, before.won],
             ]}
-            empty="No calls in this time. Calls made from the mobile app show here."
           />
-          <Panel title="CRM funnel" hint="How far the new leads got.">
-            {now.leads ? <Funnel steps={data.steps} /> : <Typography color="text.secondary">No new leads in this time.</Typography>}
-          </Panel>
-          <BarPanel
-            title="Where they came from"
-            rows={data.sources.slice(0, 8).map((s) => ({ label: s.label, n: s.leads, note: `${s.won} won` }))}
-            empty="No new leads in this time."
+        }
+        data={time}
+        series={[{ key: "leads", name: "New leads" }]}
+        empty="No new leads in this time."
+      />
+    );
+  if (show === "callsTrend")
+    return (
+      <TrendPanel
+        title={`Calls made ${each}`}
+        hint={
+          <InAll
+            items={[
+              [count(now.calls, "call"), now.calls, before.calls],
+              ...(now.calls && before.calls ? [[`${answered.now}% answered`, answered.now, answered.before, (n) => `${n}%`]] : []),
+            ]}
           />
-        </Box>
-        <Box sx={{ display: "grid", gap: 1.5, alignItems: "start", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: everyone ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)" } }}>
-          <BestTime hours={data.hours} />
-          {everyone && (
-            <DataTable
-              toolbar={
-                <Typography component="h2" sx={{ fontSize: 17, fontWeight: 500, px: 1.75 }}>
-                  Who did what
-                </Typography>
-              }
-              rows={data.people}
-              getRowId={(p) => p.id}
-              minWidth={0}
-              countLabel="people"
-              columns={[
-                { key: "name", label: "Name", mobile: "title", render: (p) => <b>{p.name}</b>, value: (p) => p.name },
-                { key: "calls", label: "Calls made", align: "right", value: (p) => p.calls },
-                { key: "answered", label: "Answered", align: "right", value: (p) => pct(p.answered, p.calls), render: (p) => (p.calls ? `${pct(p.answered, p.calls)}%` : "—") },
-                { key: "talk", label: "Talk time", align: "right", value: (p) => p.talkSec, render: (p) => (p.talkSec ? talkTime(p.talkSec) : "—") },
-                { key: "won", label: "Won", align: "right", value: (p) => p.won },
-              ]}
-              empty={{ icon: <UsersRound />, title: "No one has called yet", text: "Add a telecaller to see their calls here." }}
-            />
-          )}
-        </Box>
-      </Stack>
-    </Box>
+        }
+        data={time}
+        series={[
+          { key: "calls", name: "Calls made" },
+          { key: "answered", name: "Answered" },
+        ]}
+        empty="No calls in this time. Calls made from the mobile app show here."
+      />
+    );
+  if (show === "funnel")
+    return (
+      <Panel title="CRM funnel" hint="How far the new leads got.">
+        {now.leads ? <Funnel steps={data.steps} /> : <Typography color="text.secondary">No new leads in this time.</Typography>}
+      </Panel>
+    );
+  if (show === "sources")
+    return (
+      <RingPanel
+        title="Where they came from"
+        rows={data.sources.map((s) => ({ label: s.label, n: s.leads, won: s.won }))}
+        unit={["new lead", "new leads"]}
+        note={(r) => `${r.won} won`}
+        empty="No new leads in this time."
+      />
+    );
+  if (show === "bestTime") return <BestTime hours={data.hours} />;
+  return (
+    <DataTable
+      toolbar={
+        <Typography component="h2" sx={{ fontSize: 17, fontWeight: 500, px: 1.75 }}>
+          Who did what
+        </Typography>
+      }
+      rows={data.people}
+      getRowId={(p) => p.id}
+      minWidth={0}
+      countLabel="people"
+      columns={[
+        { key: "name", label: "Name", mobile: "title", render: (p) => <b>{p.name}</b>, value: (p) => p.name },
+        { key: "calls", label: "Calls made", align: "right", value: (p) => p.calls },
+        { key: "answered", label: "Answered", align: "right", value: (p) => pct(p.answered, p.calls), render: (p) => (p.calls ? `${pct(p.answered, p.calls)}%` : "—") },
+        { key: "talk", label: "Talk time", align: "right", value: (p) => p.talkSec, render: (p) => (p.talkSec ? talkTime(p.talkSec) : "—") },
+        { key: "won", label: "Won", align: "right", value: (p) => p.won },
+      ]}
+      empty={{ icon: <UsersRound />, title: "No one has called yet", text: "Add a telecaller to see their calls here." }}
+    />
   );
 }

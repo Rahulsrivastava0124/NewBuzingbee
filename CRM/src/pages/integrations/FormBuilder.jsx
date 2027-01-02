@@ -61,7 +61,7 @@ function Field({ field, error, onChange, onRemove }) {
 function Sample({ values }) {
   const body = Object.fromEntries(values.fields.map((f) => [paramOf(f), f.ref === "phone" ? "9876543210" : f.label || "..."]));
   return (
-    <Box sx={{ position: { md: "sticky" }, top: 0, p: 2, border: 1, borderColor: "divider", borderRadius: 1.5, bgcolor: "#faf9f8" }}>
+    <Box sx={{ position: { md: "sticky" }, top: 0, p: 2, border: 1, borderColor: "divider", borderRadius: 1.5, bgcolor: "var(--soft)" }}>
       <Typography sx={{ fontWeight: 500, mb: 1 }}>What to send</Typography>
       <Box component="pre" sx={{ m: 0, fontSize: 12.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
         {JSON.stringify(body, null, 2)}
@@ -73,7 +73,7 @@ function Sample({ values }) {
 // What the website will show, and it can be filled in to see how it goes. Nothing is sent or saved.
 // (the real page is Backend/services/webForms.js)
 const INPUT = { phone: "tel", email: "email", number: "number", date: "date" };
-const BOX = { display: "block", boxSizing: "border-box", width: "100%", mt: 0.5, px: 1.5, py: 1.25, font: "inherit", fontSize: 14, color: "text.primary", bgcolor: "#fff", border: "1px solid #d6d3d1", borderRadius: 1 };
+const BOX = { display: "block", boxSizing: "border-box", width: "100%", mt: 0.5, px: 1.5, py: 1.25, font: "inherit", fontSize: 14, color: "text.primary", bgcolor: "background.paper", border: "1px solid var(--line-strong)", borderRadius: 1 };
 
 function Preview({ values }) {
   const [typed, setTyped] = useState({});
@@ -111,7 +111,7 @@ function Preview({ values }) {
     return <Box component="input" type={INPUT[f.type] || "text"} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} {...props} />;
   };
   return (
-    <Box sx={{ position: { md: "sticky" }, top: 0, p: 2, border: 1, borderColor: "divider", borderRadius: 1.5, bgcolor: "#faf9f8" }}>
+    <Box data-mui-color-scheme="light" sx={{ color: "text.primary", position: { md: "sticky" }, top: 0, p: 2, border: 1, borderColor: "divider", borderRadius: 1.5, bgcolor: "var(--soft)" }}>
       {sent ? (
         <>
           <Typography sx={{ fontSize: 20, fontWeight: 500, mb: 1.5 }}>{values.thanks}</Typography>

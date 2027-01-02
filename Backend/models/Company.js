@@ -25,6 +25,7 @@ const companySchema = new mongoose.Schema(
     // what Meta showed as their WhatsApp balance, and when they wrote it here (services/whatsappWallet.js)
     metaWallet: { amount: { type: Number, default: 0 }, at: { type: Date, default: null }, byName: { type: String, default: "" } },
     own: { type: Boolean, default: false }, // BuzingBee's: every bill is marked paid in cash as it is made
+    demo: { type: Boolean, default: false }, // the one shown to buyers: its empty pages have examples (CRM useDemo)
     plan: { type: String, enum: ["trial", ...Object.keys(PLANS)], required: true },
     paused: { type: Boolean, default: false }, // stopped by BuzingBee: nobody can sign in
     // The price agreed with this company, so a new price list never changes it

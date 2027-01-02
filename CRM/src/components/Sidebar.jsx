@@ -31,21 +31,19 @@ const rowSx = (narrow) => ({
   fontSize: 14.5,
   fontWeight: 500,
   textAlign: "left",
-  color: (t) => `color-mix(in srgb, ${t.palette.text.primary} 76%, #fff)`,
+  color: (t) => `color-mix(in srgb, ${t.vars.palette.text.primary} 76%, var(--mix-bg))`,
   "&:hover": { bgcolor: "action.hover", color: "text.primary" },
-  "&.Mui-focusVisible": { boxShadow: (t) => `inset 0 0 0 2px ${t.palette.secondary.main}` },
+  "&.Mui-focusVisible": { boxShadow: (t) => `inset 0 0 0 2px ${t.vars.palette.secondary.main}` },
   "& svg": { width: 18, height: 18, flex: "none" },
 });
 
 // Each page's icon in its own colour, by the row's name: a colour says the same thing in both apps
 const ICON_COLORS = {
   Leads: "#e5484d",
-  Analytics: "#3e63dd",
   Reports: "#8e4ec6",
   Telecallers: "#d9730d",
   Phones: "#0d9488",
   "Meta leads": "#0866ff",
-  Publishing: "#d6409f",
   Integrations: "#5b5bd6",
   Forms: "#0891b2",
   API: "#7c3aed",
@@ -83,7 +81,7 @@ const ICON_COLORS = {
   "Roles & permissions": "#d99a00",
 };
 const tint = (label, icon) => (
-  <Box component="span" sx={{ display: "flex", color: ICON_COLORS[label] }}>
+  <Box component="span" sx={{ display: "flex", color: `color-mix(in srgb, ${ICON_COLORS[label] || "currentcolor"} var(--icon-keep), #fff)` }}>
     {icon}
   </Box>
 );

@@ -32,6 +32,7 @@ export const payDetails = (s) =>
   ].filter(([, value]) => value);
 // BuzingBee's public number, as on buzingbee.com
 export const BUZINGBEE = "+91 73608 79787";
+export const BUZINGBEE_EMAIL = "hello@buzingbee.com";
 
 // By the first two digits of a GSTIN
 export const STATES_OF_INDIA = {

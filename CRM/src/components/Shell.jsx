@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import Alert from "@mui/material/Alert";
 import Avatar from "@mui/material/Avatar";
@@ -13,8 +13,8 @@ import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
+import { AnimatePresence, MotionConfig } from "motion/react";
 import {
-  ChartColumn,
   ChevronDown,
   CircleUserRound,
   CreditCard,
@@ -26,6 +26,7 @@ import {
   ListChecks,
   ListTodo,
   LibraryBig,
+  LifeBuoy,
   LogOut,
   Megaphone,
   Menu as MenuIcon,
@@ -33,11 +34,10 @@ import {
   Package,
   Phone,
   Settings,
-  Share2,
-  ShieldCheck,
   SlidersHorizontal,
   Smartphone,
   Target,
+  Route,
   UserRound,
   UsersRound,
   Zap,
@@ -48,16 +48,21 @@ import {
   Webhook,
 } from "lucide-react";
 import { FaMeta } from "react-icons/fa6";
-import { adminAPI, authHelper, hasAccess, isTelecaller } from "../services/api";
+import { adminAPI, authHelper, crmAPI, hasAccess, isTelecaller } from "../services/api";
 import { CHOSEN, STRIPE } from "../theme";
+import ThemeButton from "./ThemeButton";
 import { fmtDate } from "../utils/format";
 import { daysLeft } from "../utils/plan";
-import { LEGAL, LoadingState, WhatsAppIcon } from "./common";
+import { LoadingState, WhatsAppIcon } from "./common";
 import BrandMark, { CompanyMark } from "./Brand";
 import NotificationBell from "./NotificationBell";
 import Sidebar from "./Sidebar";
+import Tour from "./Tour";
+import { CustomizeButton } from "../pages/DashboardWidgets";
+import { setDemoCompany } from "../pages/whatsapp/demoWhatsapp";
 
 const CLOSED_KEY = "crmSidebarClosed";
+const TOURED_KEY = "crmToured"; // the demo starts with its tour, once each sign-in
 const HEADER = 60;
 // The menu, in groups
 const groupsFor = (admin) =>
@@ -67,7 +72,6 @@ const groupsFor = (admin) =>
       items: [
         hasAccess(admin, "leads.read") && { to: "/dashboard/home", label: "Dashboard", icon: <LayoutDashboard /> },
         hasAccess(admin, "leads.read") && { to: "/dashboard/crm/leads", label: "Leads", icon: <Target /> },
-        hasAccess(admin, "reports.read") && { to: "/dashboard/analytics", label: "Analytics", icon: <ChartColumn /> },
         hasAccess(admin, "reports.read") && { to: "/dashboard/crm/reports", label: "Reports", icon: <FileChartColumn /> },
       ],
     },
@@ -91,7 +95,6 @@ const groupsFor = (admin) =>
       label: "Communications",
       items: [
         hasAccess(admin, "leadAds.read") && { to: "/dashboard/lead-ads", label: "Meta leads", icon: <FaMeta size={18} /> },
-        hasAccess(admin, "whatsapp.read") && { to: "/dashboard/publishing", label: "Publishing", icon: <Share2 />, soon: true },
       ],
     },
     {
@@ -177,12 +180,20 @@ export default function Shell() {
   const [admin, setAdmin] = useState(null);
   const [error, setError] = useState("");
   const [anchor, setAnchor] = useState(null);
+  const [touring, setTouring] = useState(false);
 
   useEffect(() => {
     adminAPI
       .getProfile()
-      .then(({ admin: me }) => {
-        if (!me.appOnly) return setAdmin(me);
+      .then(async ({ admin: me }) => {
+        if (!me.appOnly) {
+          const demo = me.company?.demo === true;
+          // a demo that has joined a number of its own shows that one
+          const own = demo && (await crmAPI.realWhatsapp().catch(() => null))?.account;
+          setDemoCompany(demo && !own);
+          setTouring(demo && !sessionStorage.getItem(TOURED_KEY));
+          return setAdmin(me);
+        }
         authHelper.removeToken();
         sessionStorage.setItem("portalNotice", JSON.stringify({ appOnly: true }));
         return navigate("/login", { replace: true });
@@ -196,8 +207,13 @@ export default function Shell() {
     localStorage.setItem(CLOSED_KEY, closed ? "0" : "1");
     setClosed(!closed);
   };
+  const endTour = useCallback(() => {
+    sessionStorage.setItem(TOURED_KEY, "1");
+    setTouring(false);
+  }, []);
   const signOut = () => {
     authHelper.removeToken();
+    sessionStorage.removeItem(TOURED_KEY);
     // a fresh page: the next person to sign in here must not get this company's lists from memory
     window.location.replace("/login");
   };
@@ -279,14 +295,25 @@ export default function Shell() {
           </ListItemIcon>
           Your profile
         </MenuItem>
-        {LEGAL.map((l) => (
-          <MenuItem key={l.href} component="a" href={l.href} target="_blank" rel="noopener noreferrer" onClick={() => setAnchor(null)}>
+        <MenuItem onClick={() => go("/dashboard/settings#support")}>
+          <ListItemIcon>
+            <LifeBuoy size={17} />
+          </ListItemIcon>
+          Help &amp; support
+        </MenuItem>
+        {admin.company?.demo && (
+          <MenuItem
+            onClick={() => {
+              setAnchor(null);
+              setTouring(true);
+            }}
+          >
             <ListItemIcon>
-              <ShieldCheck size={17} />
+              <Route size={17} />
             </ListItemIcon>
-            {l.label}
+            Show the tour
           </MenuItem>
-        ))}
+        )}
         <MenuItem onClick={signOut}>
           <ListItemIcon>
             <LogOut size={17} />
@@ -297,83 +324,90 @@ export default function Shell() {
     </>
   );
 
+  // less movement for who asked their computer for it
   return (
-    <Box sx={{ display: "flex", height: "100dvh", bgcolor: "background.default" }}>
-      <Sidebar
-        logo={
-          narrow ? (
-            <Box component="img" src="/android-chrome-192x192.png" alt="BuzingBee" sx={{ width: 38, height: 38 }} />
-          ) : (
-            <Stack direction="row" sx={{ alignItems: "center", gap: 1.25 }}>
-              <BrandMark size={46} />
-              <Typography sx={{ fontSize: 17, fontWeight: 500 }}>CRM</Typography>
-            </Stack>
-          )
-        }
-        logoHeight={HEADER}
-        groups={groups}
-        settings={settings}
-        app={isTelecaller(admin)} // only they work with it
-        note={
-          trialText && (
-            <Tooltip title={narrow ? trialText : ""} placement="right">
-              <Typography noWrap sx={{ px: narrow ? 0 : 1.25, pb: 0.75, fontSize: 13, fontWeight: 500, textAlign: narrow ? "center" : "left", color: CHOSEN.text }}>
-                {narrow ? daysOf(trial) : trialText}
-              </Typography>
-            </Tooltip>
-          )
-        }
-        narrow={narrow}
-        onToggle={toggleSidebar}
-        onGo={go}
-        isDesktop={isDesktop}
-        open={open}
-        onClose={() => setOpen(false)}
-      />
-      <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-        {/* whose CRM it is, and who you are; on a phone the page's name and the menu button too */}
-        <Stack
-          component="header"
-          direction="row"
-          // md: clear of the round button on the menu's edge
-          sx={{ height: HEADER + 1, flexShrink: 0, alignItems: "center", justifyContent: "space-between", gap: 1, pl: { xs: 1, md: 3 }, pr: { xs: 1, md: 1.5 }, bgcolor: "background.paper", borderBottom: 1, borderColor: "divider" }}
-        >
-          {isDesktop ? (
-            // the menu shows which page is open; this says it to a screen reader
-            <Box component="h1" aria-label={here} sx={{ m: 0, minWidth: 0, display: "flex" }}>
-              <CompanyMark company={admin.company} />
-            </Box>
-          ) : (
-            <Stack direction="row" sx={{ minWidth: 0, alignItems: "center", gap: 1.5 }}>
-              <BrandMark size={40} />
-              <Box sx={{ minWidth: 0 }}>
-                <CompanyMark company={admin.company} small />
-                <Typography component="h1" noWrap color="text.secondary" sx={{ fontSize: 13, lineHeight: 1.3 }}>
-                  {here}
+    <MotionConfig reducedMotion="user">
+      <Box sx={{ display: "flex", height: "100dvh", bgcolor: "background.default" }}>
+        <Sidebar
+          logo={
+            narrow ? (
+              <Box component="img" src="/android-chrome-192x192.png" alt="BuzingBee" sx={{ width: 38, height: 38 }} />
+            ) : (
+              <Stack direction="row" sx={{ alignItems: "center", gap: 1.25 }}>
+                <BrandMark size={46} />
+                <Typography sx={{ fontSize: 17, fontWeight: 500 }}>CRM</Typography>
+              </Stack>
+            )
+          }
+          logoHeight={HEADER}
+          groups={groups}
+          settings={settings}
+          app={isTelecaller(admin)} // only they work with it
+          note={
+            trialText && (
+              <Tooltip title={narrow ? trialText : ""} placement="right">
+                <Typography noWrap sx={{ px: narrow ? 0 : 1.25, pb: 0.75, fontSize: 13, fontWeight: 500, textAlign: narrow ? "center" : "left", color: CHOSEN.text }}>
+                  {narrow ? daysOf(trial) : trialText}
                 </Typography>
+              </Tooltip>
+            )
+          }
+          narrow={narrow}
+          onToggle={toggleSidebar}
+          onGo={go}
+          isDesktop={isDesktop}
+          open={open}
+          onClose={() => setOpen(false)}
+        />
+        <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+          {/* whose CRM it is, and who you are; on a phone the page's name and the menu button too */}
+          <Stack
+            component="header"
+            direction="row"
+            // md: clear of the round button on the menu's edge
+            sx={{ height: HEADER + 1, flexShrink: 0, alignItems: "center", justifyContent: "space-between", gap: 1, pl: { xs: 1, md: 3 }, pr: { xs: 1, md: 1.5 }, bgcolor: "background.paper", borderBottom: 1, borderColor: "divider" }}
+          >
+            {isDesktop ? (
+              // the menu shows which page is open; this says it to a screen reader
+              <Box component="h1" aria-label={here} sx={{ m: 0, minWidth: 0, display: "flex" }}>
+                <CompanyMark company={admin.company} />
               </Box>
-            </Stack>
-          )}
-          <Stack direction="row" sx={{ flexShrink: 0, alignItems: "center", gap: { md: 1 } }}>
-            <NotificationBell />
-            {account}
-            {!isDesktop && (
-              <IconButton onClick={() => setOpen(true)} aria-label="Open menu" sx={{ width: 44, height: 44 }}>
-                <MenuIcon />
-              </IconButton>
+            ) : (
+              <Stack direction="row" sx={{ minWidth: 0, alignItems: "center", gap: 1.5 }}>
+                {/* the bee alone: the whole logo leaves no room for the company's name */}
+                <Box component="img" src="/android-chrome-192x192.png" alt="BuzingBee" sx={{ width: 34, height: 34, flexShrink: 0 }} />
+                <Box sx={{ minWidth: 0 }}>
+                  <CompanyMark company={admin.company} small />
+                  <Typography component="h1" noWrap color="text.secondary" sx={{ fontSize: 13, lineHeight: 1.3 }}>
+                    {here}
+                  </Typography>
+                </Box>
+              </Stack>
             )}
+            <Stack direction="row" sx={{ flexShrink: 0, alignItems: "center", gap: { md: 1 } }}>
+              {pathname === "/dashboard/home" && !search.includes("customize") && <CustomizeButton />}
+              <ThemeButton />
+              <NotificationBell />
+              {account}
+              {!isDesktop && (
+                <IconButton onClick={() => setOpen(true)} aria-label="Open menu" sx={{ width: 44, height: 44 }}>
+                  <MenuIcon />
+                </IconButton>
+              )}
+            </Stack>
           </Stack>
-        </Stack>
-        <Box component="main" sx={{ position: "relative", flex: 1, overflowY: "auto", p: "10px", pb: 3, "&:has(> .flush)": { p: 0, "& > .MuiAlert-root": { m: 1.5 } } }}>
-          {pathname !== "/dashboard/plan" && <PlanNotice company={admin.company} onPlan={admin.isOwner ? () => go("/dashboard/plan") : null} />}
-          {/* a page their role doesn't have, opened by its address */}
-          {pathname === "/dashboard" || items.some((i) => i.selected) ? (
-            <Outlet context={{ admin, setAdmin }} />
-          ) : (
-            <Alert severity="info">Your role doesn&apos;t include this page. Ask your admin if you need it.</Alert>
-          )}
+          <Box component="main" sx={{ position: "relative", flex: 1, overflowY: "auto", p: "10px", pb: 3, "&:has(> .flush)": { p: 0, "& > .MuiAlert-root": { m: 1.5 } } }}>
+            {pathname !== "/dashboard/plan" && <PlanNotice company={admin.company} onPlan={admin.isOwner ? () => go("/dashboard/plan") : null} />}
+            {/* a page their role doesn't have, opened by its address */}
+            {pathname === "/dashboard" || items.some((i) => i.selected) ? (
+              <Outlet context={{ admin, setAdmin, role }} />
+            ) : (
+              <Alert severity="info">Your role doesn&apos;t include this page. Ask your admin if you need it.</Alert>
+            )}
+          </Box>
         </Box>
+        <AnimatePresence>{touring && <Tour key="tour" items={items} onGo={go} onEnd={endTour} />}</AnimatePresence>
       </Box>
-    </Box>
+    </MotionConfig>
   );
 }

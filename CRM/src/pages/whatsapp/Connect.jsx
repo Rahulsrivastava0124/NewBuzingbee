@@ -10,6 +10,7 @@ import { useFeedback } from "../../components/Feedback";
 import { IconTile, WhatsAppIcon } from "../../components/common";
 import { crmAPI } from "../../services/api";
 import { prettyPhone } from "../crm/labels";
+import DemoConnect from "./DemoConnect";
 import { useConnect } from "./useConnect";
 
 const NEEDS = [
@@ -18,8 +19,9 @@ const NEEDS = [
   "A card to add in Meta: it charges you for messages, not BuzingBee",
 ];
 
-// No number is joined, or it has to be again
-export default function Connect({ signup, may, lost, onDone }) {
+// No number is joined, or it has to be again. demo: the steps are only shown (DemoConnect)
+export default function Connect({ signup, may, lost, demo, onDone }) {
+  const [trying, setTrying] = useState(false);
   const { connect, off, busy, error } = useConnect({ signup, may, onDone });
   return (
     <Paper sx={{ p: { xs: 3, sm: 5 } }}>
@@ -33,7 +35,7 @@ export default function Connect({ signup, may, lost, onDone }) {
             ? "Meta no longer lets the CRM use your number. Your templates and messages are safe; connect it again to go on."
             : "Send approved messages from your own number and see the replies here. A number on the WhatsApp Business app can stay on the phone too."}
         </Typography>
-        {signup && may && !lost && (
+        {(signup || demo) && may && !lost && (
           <Stack spacing={1.25} sx={{ alignSelf: "stretch", p: 2, borderRadius: 1.5, bgcolor: "action.hover", textAlign: "left" }}>
             {NEEDS.map((line) => (
               <Stack key={line} direction="row" sx={{ gap: 1.25, color: "success.main", "& svg": { mt: 0.25, flexShrink: 0 } }}>
@@ -50,7 +52,11 @@ export default function Connect({ signup, may, lost, onDone }) {
             {error}
           </Alert>
         )}
-        {!signup ? (
+        {demo && may ? (
+          <Button variant="contained" size="large" startIcon={<WhatsAppIcon />} onClick={() => setTrying(true)}>
+            Connect WhatsApp
+          </Button>
+        ) : !signup ? (
           <Alert severity="info">WhatsApp is not switched on yet. BuzingBee will tell you when it is.</Alert>
         ) : may ? (
           <Button variant="contained" size="large" startIcon={<WhatsAppIcon />} onClick={connect} disabled={off}>
@@ -60,6 +66,7 @@ export default function Connect({ signup, may, lost, onDone }) {
           <Alert severity="info">Ask the owner to connect the number.</Alert>
         )}
       </Stack>
+      {trying && <DemoConnect onClose={() => setTrying(false)} onDone={onDone} />}
     </Paper>
   );
 }

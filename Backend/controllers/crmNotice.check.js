@@ -106,6 +106,18 @@ const main = async () => {
   await call(a.ravi, "POST", `/mobile/tasks/${task.task.id}/ack`, { status: "done" });
   assert.deepStrictEqual(await titles(a.ravi), ["New lead assigned"], "done, so gone");
 
+  // ---- cleared: the one opened, or all shown; only ever their own
+  const [mine] = (await bell(a.ravi)).notices;
+  for (const wrong of [{}, { id: "x" }, { id: { $ne: null } }]) assert.strictEqual((await call(a.ravi, "PUT", "/crm/notices/clear", wrong)).status, 400);
+  await call(a.asha, "PUT", "/crm/notices/clear", { id: mine.id });
+  await call(b.owner, "PUT", "/crm/notices/clear", { upTo: new Date().toISOString() });
+  assert.strictEqual((await bell(a.ravi)).notices.length, 1, "not by anyone else");
+  assert.strictEqual((await call(a.ravi, "PUT", "/crm/notices/clear", { id: mine.id })).status, 200);
+  assert.deepStrictEqual(await titles(a.ravi), []);
+  await a.of(() => Notice.create([1, 2].map((n) => ({ to: a.ravi.id, title: `Old ${n}` }))));
+  await call(a.ravi, "PUT", "/crm/notices/clear", { upTo: (await bell(a.ravi)).notices[0].at });
+  assert.deepStrictEqual(await titles(a.ravi), []);
+
   // ---- a lead that came by itself: whoever it goes to, and who runs the CRM
   const come = (owner) =>
     a.of(async () => {
@@ -113,7 +125,7 @@ const main = async () => {
       await tellNewLead(l, "Meta");
     });
   await come(a.ravi.id);
-  await until(async () => (await titles(a.owner)).length === 1 && (await titles(a.ravi)).length === 2, "both");
+  await until(async () => (await titles(a.owner)).length === 1 && (await titles(a.ravi)).length === 1, "both");
   assert.deepStrictEqual(await titles(a.owner), ["New lead from Meta"]);
   await come(null);
   await until(async () => (await titles(a.owner)).length === 2, "the owner, to give it to someone");

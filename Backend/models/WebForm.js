@@ -20,6 +20,7 @@ const webFormSchema = new mongoose.Schema(
     on: { type: Boolean, default: true },
     received: { type: Number, default: 0 },
     lastAt: { type: Date, default: null },
+    example: { type: Boolean, default: undefined }, // made for the demo (services/demoData.js)
   },
   { timestamps: true },
 );

@@ -1,6 +1,7 @@
 // The CRM has one address for everyone a company has, crm.buzingbee.com (crm.localhost in
 // development); what each person sees comes from their role. admin.crm. and team.crm. open the
 // same thing. BuzingBee onboards companies in its own panel (../AdminPanel).
+import { demoAnswer } from "../pages/whatsapp/demoWhatsapp";
 const { hostname: HOST, port: PORT } = window.location;
 export const CRM_HOST = `crm.${HOST.replace(/^((admin|team)\.)?crm\./, "")}${PORT ? `:${PORT}` : ""}`;
 
@@ -207,7 +208,8 @@ export const mobileAPI = {
 };
 
 // The signed-in user's own company
-const crmRequest = (path, opts) => request(path, { ...opts, base: "/crm" });
+// (in the demo company WhatsApp can answer by itself, without Meta)
+const crmRequest = async (path, opts) => demoAnswer(path, opts) ?? request(path, { ...opts, base: "/crm" });
 const withFiles = (template, files) => {
   if (!files.length) return template;
   const body = new FormData();
@@ -216,11 +218,21 @@ const withFiles = (template, files) => {
   return body;
 };
 export const crmAPI = {
+  askSupport: (body) => crmRequest("/support", { method: "POST", body }), // { topic, message }
   notices: () => crmRequest("/notices"),
   readNotices: (upTo) => crmRequest("/notices/read", { method: "PUT", body: { upTo } }),
+  clearNotices: (which) => crmRequest("/notices/clear", { method: "PUT", body: which }), // { id } or { upTo }
   company: () => crmRequest("/company"),
   saveBilling: (body) => crmRequest("/company/billing", { method: "PUT", body }),
+  uploadLogo: (file) => {
+    const body = new FormData();
+    body.append("logo", file);
+    return crmRequest("/company/logo", { method: "POST", body });
+  },
+  removeLogo: () => crmRequest("/company/logo", { method: "DELETE" }),
   dashboard: () => crmRequest("/dashboard"),
+  // { widgets: keys in order, or null for the default; everyone: make it the default }
+  saveWidgets: (body) => crmRequest("/dashboard/widgets", { method: "PUT", body }),
   analytics: (days) => crmRequest("/analytics", { params: { days } }),
   team: () => crmRequest("/team"),
   savePerson: (id, body) => crmRequest(id ? `/team/${id}` : "/team", { method: id ? "PUT" : "POST", body }),
@@ -229,6 +241,7 @@ export const crmAPI = {
   removeRole: (id) => crmRequest(`/roles/${id}`, { method: "DELETE" }),
   // their own WhatsApp numbers, joined through Meta
   whatsapp: () => crmRequest("/whatsapp"),
+  realWhatsapp: () => request("/whatsapp", { base: "/crm" }), // never the demo's
   connectWhatsApp: (body) => crmRequest("/whatsapp/connect", { method: "POST", body }),
   finishWhatsApp: (body) => crmRequest("/whatsapp/finish", { method: "POST", body }),
   mainWhatsApp: (id) => crmRequest(`/whatsapp/numbers/${id}/main`, { method: "PUT" }),

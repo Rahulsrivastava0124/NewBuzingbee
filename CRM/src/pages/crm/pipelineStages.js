@@ -64,6 +64,8 @@ export const READY_ARROWS = [
   { value: "own:today", label: "Today's leads", date: "added", when: "today" },
   { value: "own:assigned", label: "Assigned today", date: "assigned", when: "today" },
 ];
+// The stages an own arrow shows, none is any. One saved before it could be several is a single name
+export const arrowStages = (arrow) => [].concat(arrow.stage || []);
 // Is a lead in this arrow, a stage or one of their own?
 export const arrowTest = (arrow, stageOf, now = new Date()) => {
   const day = (d, m = now.getMonth()) => new Date(now.getFullYear(), m, d);
@@ -75,9 +77,9 @@ export const arrowTest = (arrow, stageOf, now = new Date()) => {
     month: [day(1), day(1, now.getMonth() + 1)],
   }[arrow.when] || [];
   const at = arrow.own && ARROW_DATES[arrow.date]?.at;
-  const stage = arrow.own ? arrow.stage : arrow.value;
+  const stages = arrow.own ? arrowStages(arrow) : [arrow.value].filter(Boolean);
   const inTime = (date) => Boolean(date) && new Date(date) >= from && new Date(date) < to;
-  return (l) => (!at || inTime(at(l))) && (!stage || stageOf(l.stage) === stage) && (!arrow.temperature || l.temperature === arrow.temperature);
+  return (l) => (!at || inTime(at(l))) && (!stages.length || stages.includes(stageOf(l.stage))) && (!arrow.temperature || l.temperature === arrow.temperature);
 };
 
 // Chevron shapes for a row of stages: the first has a flat left edge, the rest a notch;

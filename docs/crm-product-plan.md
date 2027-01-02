@@ -437,7 +437,7 @@ Pehle yahi list. "Khud ka automation banao" wala bada tool tab banega jab client
 
 ### Offer wale message (marketing)
 
-**Ban gaya** (31 December 2026): WhatsApp → Campaigns, sirf Grow plan mein. Asli bhejna BuzingBee ke Meta setup ke baad shuru hoga, tab tak plan mein "Soon". City se chunna aur kharche ka andaaza abhi nahi hai (Meta ka rate pakka nahi pata). Client menu mein **Publishing** bhi dikhta hai, "Soon" ke saath: wo abhi bana nahi hai.
+**Ban gaya** (31 December 2026): WhatsApp → Campaigns, sirf Grow plan mein. Asli bhejna BuzingBee ke Meta setup ke baad shuru hoga, tab tak plan mein "Soon". City se chunna aur kharche ka andaaza abhi nahi hai (Meta ka rate pakka nahi pata). **Publishing** (social media post) abhi bana nahi hai, isliye menu se hata diya (2 January 2027).
 
 1. Leads chuno: stage, source, city, kab aayi
 2. Meta se pass hua template chuno

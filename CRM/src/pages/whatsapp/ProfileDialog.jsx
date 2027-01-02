@@ -44,9 +44,9 @@ function Preview({ number, form, photo }) {
     [<Globe size={16} />, form.website2],
   ].filter(([, text]) => text);
   return (
-    <Box sx={{ alignSelf: "start", p: 1.5, borderRadius: 1.5, bgcolor: "#efeae2" }}>
-      <Stack sx={{ alignItems: "center", textAlign: "center", p: 2, borderRadius: 1, bgcolor: "#fff" }}>
-        <Avatar src={photo || undefined} alt="" sx={{ width: 96, height: 96, bgcolor: "#dfe3e7", color: "text.secondary" }}>
+    <Box sx={{ alignSelf: "start", p: 1.5, borderRadius: 1.5, bgcolor: "var(--chat)" }}>
+      <Stack sx={{ alignItems: "center", textAlign: "center", p: 2, borderRadius: 1, bgcolor: "background.paper" }}>
+        <Avatar src={photo || undefined} alt="" sx={{ width: 96, height: 96, bgcolor: "var(--blank)", color: "text.secondary" }}>
           <Store size={36} />
         </Avatar>
         <Typography sx={{ mt: 1.5, fontSize: 18, fontWeight: 500, overflowWrap: "anywhere" }}>{number.name || prettyPhone(number.phone)}</Typography>
@@ -54,7 +54,7 @@ function Preview({ number, form, photo }) {
         {form.about && <Typography sx={{ mt: 1, fontSize: 14, overflowWrap: "anywhere" }}>{form.about}</Typography>}
       </Stack>
       {lines.length > 0 && (
-        <Stack spacing={1.25} sx={{ mt: 1, p: 2, borderRadius: 1, bgcolor: "#fff" }}>
+        <Stack spacing={1.25} sx={{ mt: 1, p: 2, borderRadius: 1, bgcolor: "background.paper" }}>
           {lines.map(([icon, text], i) => (
             <Stack key={i} direction="row" sx={{ gap: 1.25, color: "text.secondary", "& svg": { mt: 0.25, flexShrink: 0 } }}>
               {icon}
@@ -120,7 +120,7 @@ export default function ProfileDialog({ number, onClose, onDone }) {
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) 300px" }, gap: 3 }}>
           <Stack spacing={2.5}>
             <Stack direction="row" sx={{ alignItems: "center", gap: 2 }}>
-              <Avatar src={photo?.url || form.photo || undefined} alt="Profile photo" sx={{ width: 64, height: 64, bgcolor: "#dfe3e7", color: "text.secondary" }}>
+              <Avatar src={photo?.url || form.photo || undefined} alt="Profile photo" sx={{ width: 64, height: 64, bgcolor: "var(--blank)", color: "text.secondary" }}>
                 <Store size={26} />
               </Avatar>
               <Box>

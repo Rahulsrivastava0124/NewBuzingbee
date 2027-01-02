@@ -72,7 +72,7 @@ export default function LeadTasks({ leadId, ownerId, owners }) {
   return (
     <Paper sx={{ p: { xs: 2, md: 3 } }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 2 }}>
-        <Box sx={{ width: 36, height: 36, borderRadius: 1, display: "grid", placeItems: "center", bgcolor: "#fdf3e7", color: "#b96f18" }}>
+        <Box sx={{ width: 36, height: 36, borderRadius: 1, display: "grid", placeItems: "center", bgcolor: "var(--amber-bg)", color: "var(--amber)" }}>
           <PhoneForwarded size={18} />
         </Box>
         <Box>

@@ -14,7 +14,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { CalendarPlus, Ellipsis, Mail, Pause, Pencil, Phone, Play, Smartphone } from "lucide-react";
+import { CalendarPlus, Database, Ellipsis, Mail, Pause, Pencil, Phone, Play, Presentation, Smartphone } from "lucide-react";
 import { companyAPI } from "../../services/api";
 import DataTable from "../../components/DataTable";
 import { useFeedback } from "../../components/Feedback";
@@ -260,6 +260,38 @@ export default function CompanyPage() {
       notify(e.message, "error");
     }
   };
+  const setDemo = async () => {
+    setMenu(null);
+    const ok = await confirm(
+      c.demo
+        ? { title: `Stop using ${c.name} as the demo?`, message: "Its example leads, calls, telecallers and forms are deleted, and the example campaign and chats no longer show. What was added by hand stays.", confirmLabel: "Stop", destructive: false }
+        : { title: `Use ${c.name} as the demo?`, message: "Its CRM shows an example campaign and example chats where it has none of its own. Only for the one you show to buyers, not for a real client.", confirmLabel: "Use as demo", destructive: false },
+    );
+    if (!ok) return;
+    try {
+      await companyAPI.update(c.id, { demo: !c.demo });
+      await done(c.demo ? `${c.name} is no longer the demo` : `${c.name} is a demo now`);
+    } catch (e) {
+      notify(e.message, "error");
+    }
+  };
+  const fillExamples = async () => {
+    setMenu(null);
+    const ok = await confirm({
+      title: `Fill ${c.name} with example data?`,
+      message: "Its CRM gets made-up telecallers, phones, leads, calls and forms, up to today. Example data from before is replaced, with any change made to it. What was added by hand stays.",
+      confirmLabel: "Fill",
+      destructive: false,
+    });
+    if (!ok) return;
+    notify("Filling the demo, it takes a few seconds", "info");
+    try {
+      const { made } = await companyAPI.fillExamples(c.id);
+      await done(`${made.leads} leads, ${made.telecallers} telecallers and ${made.forms} forms are in ${c.name}`);
+    } catch (e) {
+      notify(e.message, "error");
+    }
+  };
   const saveNotes = async () => {
     try {
       await companyAPI.update(c.id, { notes });
@@ -285,6 +317,7 @@ export default function CompanyPage() {
               <Stack direction="row" component="span" sx={{ alignItems: "center", flexWrap: "wrap", columnGap: 1.25, rowGap: 0.5 }}>
                 {planText(c)}
                 <StateChip state={c.state} />
+                {c.demo && <Chip size="small" label="Demo" />}
               </Stack>
             }
             hint={c.plan !== "trial" ? `${rupees(c.perMonth)} a month` : undefined}
@@ -315,6 +348,20 @@ export default function CompanyPage() {
                         <CalendarPlus size={17} />
                       </ListItemIcon>
                       Change trial days
+                    </MenuItem>
+                  )}
+                  <MenuItem onClick={setDemo}>
+                    <ListItemIcon>
+                      <Presentation size={17} />
+                    </ListItemIcon>
+                    {c.demo ? "Stop using as demo" : "Use as demo"}
+                  </MenuItem>
+                  {c.demo && (
+                    <MenuItem onClick={fillExamples}>
+                      <ListItemIcon>
+                        <Database size={17} />
+                      </ListItemIcon>
+                      Fill with example data
                     </MenuItem>
                   )}
                   <MenuItem onClick={pause}>

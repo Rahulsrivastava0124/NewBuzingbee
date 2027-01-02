@@ -17,7 +17,7 @@ export const PersonIcon = ({ name, second, size = 28 }) => (
       component="span"
       role="img"
       aria-label={name}
-      sx={{ ...round(size), bgcolor: second ? "#2b1b17" : "primary.main", color: second ? "#fff" : "primary.contrastText", fontSize: size * 0.4, fontWeight: 500 }}
+      sx={{ ...round(size), bgcolor: second ? "var(--all-leads)" : "primary.main", color: second ? "#fff" : "primary.contrastText", fontSize: size * 0.4, fontWeight: 500 }}
     >
       {initials(name)}
     </Box>
@@ -26,7 +26,7 @@ export const PersonIcon = ({ name, second, size = 28 }) => (
 // The empty place for one: nobody yet, or a plus for one more
 export const EmptyIcon = ({ title, more, size = 28 }) => (
   <Tooltip title={title}>
-    <Box component="span" role="img" aria-label={title} sx={{ ...round(size), border: "1.5px dashed #c4c4c4", color: "text.secondary" }}>
+    <Box component="span" role="img" aria-label={title} sx={{ ...round(size), border: "1.5px dashed var(--line-strong)", color: "text.secondary" }}>
       {more ? <Plus size={size / 2} /> : <UserPlus size={size / 2} />}
     </Box>
   </Tooltip>
